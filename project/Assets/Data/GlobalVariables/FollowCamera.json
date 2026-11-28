@@ -38,11 +38,16 @@
         "Mouse Invert Y": false,
         "Mouse Sensitivity": 0.0024999999441206455,
         "Normal Deadzone": 0.18299999833106995,
-        "Normal Distance": 16.700000762939453,
-        "Normal FOV": 0.800000011920929,
+        "Normal Distance": 10.800000190734863,
+        "Normal FOV": 1.0099999904632568,
         "Normal LookAt Offset": [
             0.0,
-            8.930000305175781,
+            8.390000343322754,
+            0.0
+        ],
+        "Normal Shoulder Offset": [
+            -2.950000047683716,
+            0.0,
             0.0
         ],
         "Position Lerp Speed": 60.0,

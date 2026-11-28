@@ -1199,6 +1199,7 @@
         "RunAnimSpeed": 1.0,
         "RunSpeed": 20.170000076293945,
         "RunToIdleBlendTime": 0.25,
+        "SilenceFadeTime": 1.0,
         "SpawnPosition": [
             56.20000076293945,
             0.0,

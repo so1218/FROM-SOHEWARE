@@ -180,6 +180,8 @@ public:
     void SetControllable(bool isControllable) { isControllable_ = isControllable; }
     // true の間は、周りの音を隠れているときと同じにする
     void SetWorldSoundMuffled(bool isMuffled);
+    // true の間は、周りの音をだんだん消す
+    void SetWorldSoundSilenced(bool isSilenced);
     // false の間は、攻撃や炎でダメージを受けない (チュートリアルなど)
     void SetDamageEnabled(bool isEnabled) { isDamageEnabled_ = isEnabled; }
     bool IsControllable() const { return isControllable_; }

@@ -234,6 +234,8 @@ void PlayScene::ResetGameClock()
     isStormRequested_ = false;
     tutorialEndTimer_ = 0.0f;
     StopHelicopterSound();
+    // リザルトで消していた間に鳴った雷などを、戻ったときに聞かせない
+    AudioPlayer::GetInstance().StopWorldOneShotSounds();
 
     EnvironmentManager* environment = EnvironmentManager::GetInstance();
     environment->SetTimeFlowEnabled(false);
@@ -293,9 +295,10 @@ void PlayScene::UpdateHelicopterSound()
         {
             return;
         }
+        // リザルトで周りの音を消しても、迎えに来たヘリの音は残す
         helicopterHandle_ = isHelicopterLoop_
-            ? audio.PlayLoop(helicopterSoundName_, 0.0f)
-            : audio.Play(helicopterSoundName_, 0.0f);
+            ? audio.PlayUILoop(helicopterSoundName_, 0.0f)
+            : audio.PlayUI(helicopterSoundName_, 0.0f);
     }
 
     // 終わりの時刻に向けて、遠くから近づくように大きくする
@@ -443,8 +446,10 @@ void PlayScene::ApplyPhaseSettings()
 
     gameUI_->SetGameplayVisible(isPlaying);
     player_->SetControllable(isPlaying && !isPaused_);
-    // ポーズ中・倒れたあと・リザルトの間は、周りの音を隠れているときと同じに小さくこもらせる
-    player_->SetWorldSoundMuffled(isPaused_ || phase_ == Phase::GameOver || phase_ == Phase::Result);
+    // ポーズ中と倒れたあとは、周りの音を隠れているときと同じに小さくこもらせる
+    player_->SetWorldSoundMuffled(isPaused_ || phase_ == Phase::GameOver);
+    // リザルトでは周りの音を消して、クリアの音・隊長の無線・ヘリの音だけを聞かせる
+    player_->SetWorldSoundSilenced(phase_ == Phase::Result);
     player_->SetDamageEnabled(phase_ != Phase::Tutorial);
     // 本番の間だけ、左上に目的と制限時間を出す
     gameUI_->SetObjectiveVisible(phase_ == Phase::Playing);

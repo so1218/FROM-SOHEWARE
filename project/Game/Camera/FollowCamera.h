@@ -43,7 +43,7 @@ private:
     // 通常カメラ設定
     float normalDistance_ = 45.0f;
     FS::Vector3 normalLookAtOffset_ = { 0.0f, 1.5f, 0.0f };
-    FS::Vector3 normalShoulderOffset_ = { 0.0f, 0.0f, 0.0f };
+    FS::Vector3 normalShoulderOffset_ = { -2.0f, 0.0f, 0.0f };
     float normalFov_ = 0.45f;
     float normalDeadzone_ = 0.18f;
 

@@ -38,6 +38,11 @@ int AudioPlayer::PlayUI(const std::string& name, float volume, std::source_locat
     return StartInstance(CreateInstance(name, false, volume, location, false));
 }
 
+int AudioPlayer::PlayUILoop(const std::string& name, float volume, std::source_location location)
+{
+    return StartInstance(CreateInstance(name, true, volume, location, false));
+}
+
 void AudioPlayer::SetWorldVolume(float volume)
 {
     volume = std::clamp(volume, 0.0f, 1.0f);
@@ -127,7 +132,9 @@ int AudioPlayer::CreateInstance(const std::string& name, bool isLoop, float volu
         audioData.wfex.nChannels,
         false,
         {0, 0, 0},
-        100.0f
+        100.0f,
+        isLoop,
+        isWorldSound
     };
 
     return handleID;
@@ -183,6 +190,26 @@ void AudioPlayer::StopAll()
     }
     activeVoices_.clear();
     uniqueHandles_.clear();
+}
+
+void AudioPlayer::StopWorldOneShotSounds()
+{
+    for (auto it = activeVoices_.begin(); it != activeVoices_.end();)
+    {
+        const AudioInstance& instance = it->second;
+        if (!instance.isWorldSound || instance.isLoop)
+        {
+            ++it;
+            continue;
+        }
+        if (instance.voice)
+        {
+            instance.voice->Stop(0);
+            instance.voice->FlushSourceBuffers();
+            instance.voice->DestroyVoice();
+        }
+        it = activeVoices_.erase(it);
+    }
 }
 
 // 再生中か確認

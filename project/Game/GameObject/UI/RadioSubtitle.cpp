@@ -280,7 +280,7 @@ void RadioSubtitle::StartNoise()
     AudioPlayer& audio = AudioPlayer::GetInstance();
     if (noiseHandle_ < 0 && audio.HasSound(noiseSoundName_))
     {
-        noiseHandle_ = audio.PlayLoop(noiseSoundName_, noiseVolume_);
+        noiseHandle_ = audio.PlayUILoop(noiseSoundName_, noiseVolume_);
     }
 }
 

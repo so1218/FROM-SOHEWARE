@@ -586,6 +586,11 @@ void Player::SetWorldSoundMuffled(bool isMuffled)
     concealment_->SetWorldSoundMuffled(isMuffled);
 }
 
+void Player::SetWorldSoundSilenced(bool isSilenced)
+{
+    concealment_->SetWorldSoundSilenced(isSilenced);
+}
+
 void Player::AddMoney(int amount)
 {
     money_ += amount;

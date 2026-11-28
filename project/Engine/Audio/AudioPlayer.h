@@ -17,6 +17,8 @@ struct AudioInstance
     bool is3D;         // 3D音響として鳴らすか
     Vector3 position;  // 音源の3D座標
     float maxDistance; // 音が聞こえる最大距離
+    bool isLoop = false;
+    bool isWorldSound = true;
 };
 
 // 3D で鳴らすときの設定
@@ -50,6 +52,8 @@ public:
     int PlayLoop(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     // UI の音を鳴らす。世界の音の大きさやこもり具合の影響を受けない
     int PlayUI(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
+    // UI の音を止めるまで繰り返し鳴らす
+    int PlayUILoop(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
 
     // ゲームの世界の音の大きさ
     void SetWorldVolume(float volume);
@@ -63,6 +67,8 @@ public:
 
     // 全停止
     void StopAll();
+    // 世界の音のうち、1 回だけ鳴らしている音を止める
+    void StopWorldOneShotSounds();
 
     // BGM を繰り返し鳴らす。大きさとこもり具合の影響を受ける
     int PlayBgm(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());

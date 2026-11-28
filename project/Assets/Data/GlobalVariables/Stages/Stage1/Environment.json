@@ -28,17 +28,17 @@
         ],
         "Day_LightIntensity": 1.0,
         "Day_V_FogAmbient": [
-            0.5662975907325745,
+            0.46232783794403076,
             1.0,
-            0.546583890914917
+            0.4378882050514221
         ],
         "Day_V_FogErosion": 0.05000000074505806,
-        "Day_V_FogExtinct": 0.004999999888241291,
-        "Day_V_FogHDensity": 0.029999999329447746,
-        "Day_V_FogHFalloff": 0.05999999865889549,
+        "Day_V_FogExtinct": 0.003000000026077032,
+        "Day_V_FogHDensity": 0.30000001192092896,
+        "Day_V_FogHFalloff": 0.49000000953674316,
         "Day_V_FogNoiseIntens": 1.850000023841858,
         "Day_V_FogNoiseScale": 0.0560000017285347,
-        "Day_V_FogSunScattering": 13.600000381469727,
+        "Day_V_FogSunScattering": 25.0,
         "Day_V_FogWindSpeedMultiplier": 0.10000000149011612,
         "Day_ZenithColor": [
             0.0,
@@ -80,12 +80,12 @@
             0.6335403919219971
         ],
         "Night_V_FogErosion": 0.20999999344348907,
-        "Night_V_FogExtinct": 0.006000000052154064,
+        "Night_V_FogExtinct": 0.0010000000474974513,
         "Night_V_FogHDensity": 0.2800000011920929,
         "Night_V_FogHFalloff": 0.17000000178813934,
         "Night_V_FogNoiseIntens": 1.399999976158142,
         "Night_V_FogNoiseScale": 0.029999999329447746,
-        "Night_V_FogSunScattering": 13.0,
+        "Night_V_FogSunScattering": 16.0,
         "Night_V_FogWindSpeedMultiplier": 0.10000000149011612,
         "Night_ZenithColor": [
             0.0022182813845574856,
@@ -294,17 +294,17 @@
         "Thunder_V_Emissive": 13.0,
         "Thunder_V_EnvIntens": 0.009999999776482582,
         "Thunder_V_FogAmbient": [
-            0.31403109431266785,
-            0.5662785768508911,
-            0.6832298040390015
+            0.23231162130832672,
+            0.5272122621536255,
+            0.804347813129425
         ],
         "Thunder_V_FogErosion": 0.5799999833106995,
-        "Thunder_V_FogExtinct": 0.014000000432133675,
-        "Thunder_V_FogHDensity": 0.15000000596046448,
-        "Thunder_V_FogHFalloff": 0.30000001192092896,
+        "Thunder_V_FogExtinct": 0.004000000189989805,
+        "Thunder_V_FogHDensity": 0.699999988079071,
+        "Thunder_V_FogHFalloff": 0.23000000417232513,
         "Thunder_V_FogNoiseIntens": 1.0,
         "Thunder_V_FogNoiseScale": 0.029999999329447746,
-        "Thunder_V_FogSunScattering": 13.0,
+        "Thunder_V_FogSunScattering": 50.0,
         "Thunder_V_FogWindDir": [
             1.0,
             1.0,
@@ -323,7 +323,7 @@
         ],
         "Thunder_WindSpeed": 1.2000000476837158,
         "Thunder_WindTurbul": 0.20000000298023224,
-        "TimeOfDay": 17.200000762939453,
+        "TimeOfDay": 18.5,
         "TimeSpeedMultiplier": 0.0,
         "WeatherTransitionSpeed": 0.15000000596046448
     }

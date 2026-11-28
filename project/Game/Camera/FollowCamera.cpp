@@ -22,6 +22,7 @@ void FollowCamera::Initialize()
 
     binder_->Bind("Normal Distance", &normalDistance_, 45.0f, 0.1f, 5.0f, 200.0f);
     binder_->Bind("Normal LookAt Offset", &normalLookAtOffset_, { 0.0f, 1.5f, 0.0f });
+    binder_->Bind("Normal Shoulder Offset", &normalShoulderOffset_, { -2.0f, 0.0f, 0.0f });
     binder_->Bind("Normal FOV", &normalFov_, 0.45f, 0.01f, 0.1f, 1.5f);
     binder_->Bind("Normal Deadzone", &normalDeadzone_, 0.18f, 0.005f, 0.0f, 0.9f);
 
@@ -227,6 +228,7 @@ void FollowCamera::DebugGui()
     {
         binder_->Draw("Normal Distance", "通常時距離");
         binder_->Draw("Normal LookAt Offset", "通常時注視点オフセット");
+        binder_->Draw("Normal Shoulder Offset", "通常時の肩越しオフセット (プレイヤーを横に寄せる)");
         binder_->Draw("Normal FOV", "通常時FOV");
         binder_->Draw("Normal Deadzone", "通常時デッドゾーン");
     }

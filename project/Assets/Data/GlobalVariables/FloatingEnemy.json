@@ -34,7 +34,7 @@
         "LockFreezeTime": 0.30000001192092896,
         "LockOnSoundVolume": 0.5,
         "LockOnTime": 1.0,
-        "LoseRange": 150.0,
+        "LoseRange": 120.0,
         "MaxAliveCount": 3,
         "MaxFireDistance": 80.0,
         "MoveSpeed": 18.0,
