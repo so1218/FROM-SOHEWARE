@@ -56,6 +56,8 @@ ParticleEditor::ParticleEditor(ParticleSystem* particleSystem, Engine* engine)
 void ParticleEditor::ShowEditor()
 {
 #ifdef ENABLE_IMGUI
+    UpdatePreview();
+
     if (ImGui::Begin(EditorWindowName::kParticleEditor))
     {
         // プリセット名リスト生成
@@ -100,6 +102,8 @@ void ParticleEditor::ShowEditor()
                 ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.5f, 1.0f), "%s.json を保存", selectedPresetName.c_str());
                 saveMessageTimer_ -= ImGui::GetIO().DeltaTime;
             }
+            ImGui::Separator();
+            DrawPreviewControls(selectedPresetName);
             ImGui::Separator();
 
             auto& definition = particleSystem_->definitions_[selectedPresetName];
@@ -545,7 +549,11 @@ void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetN
         // プリセット名が一致するエミッターに設定を適用
         if (emitter->presetName_ == presetName)
         {
-            emitter->position_ = emitterConfig.position;
+            // プレビューは置いた場所のまま見たいので、位置だけは変えない
+            if (emitter.get() != previewEmitter_)
+            {
+                emitter->position_ = emitterConfig.position;
+            }
             emitter->spawnInterval_ = emitterConfig.spawnInterval;
             emitter->lifetime_ = emitterConfig.lifetime;
             emitter->amount_ = emitterConfig.amount;
@@ -559,6 +567,103 @@ void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetN
                 emitter->Play();
         }
     }
+}
+
+void ParticleEditor::DrawPreviewControls(const std::string& presetName)
+{
+#ifdef ENABLE_IMGUI
+    if (ImGui::Button("プレビュー"))
+    {
+        StartPreview(presetName);
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(previewEmitter_ == nullptr);
+    if (ImGui::Button("最初から"))
+    {
+        previewRepeatTimer_ = 0.0f;
+        previewEmitter_->Play();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("止める"))
+    {
+        StopPreview();
+    }
+    ImGui::EndDisabled();
+
+    // プリセットを選び直したら、そのプリセットで出し直す
+    if (previewEmitter_ && previewPresetName_ != presetName)
+    {
+        StartPreview(presetName);
+    }
+
+    if (ImGui::TreeNode("プレビューの設定"))
+    {
+        ImGui::Checkbox(LeftLabel("カメラの前に付いてくる").c_str(), &isPreviewFollowingCamera_);
+        ImGui::DragFloat(LeftLabel("カメラからの距離 (m)").c_str(), &previewDistance_, 0.1f, 0.5f, 100.0f);
+        ImGui::Checkbox(LeftLabel("終わったら繰り返す").c_str(), &isPreviewRepeating_);
+        ImGui::TreePop();
+    }
+#endif
+}
+
+void ParticleEditor::StartPreview(const std::string& presetName)
+{
+    StopPreview();
+    previewEmitter_ = particleSystem_->SpawnEmitter(presetName);
+    if (!previewEmitter_)
+    {
+        return;
+    }
+    previewPresetName_ = presetName;
+    previewRepeatTimer_ = 0.0f;
+    previewEmitter_->SetPosition(CalculatePreviewPosition());
+    previewEmitter_->Play();
+}
+
+void ParticleEditor::StopPreview()
+{
+    // 出た粒は寿命まで残り、エミッターだけ次の更新で消える
+    if (previewEmitter_)
+    {
+        previewEmitter_->Destroy();
+        previewEmitter_ = nullptr;
+    }
+    previewPresetName_.clear();
+}
+
+void ParticleEditor::UpdatePreview()
+{
+#ifdef ENABLE_IMGUI
+    if (!previewEmitter_)
+    {
+        return;
+    }
+
+    if (isPreviewFollowingCamera_)
+    {
+        previewEmitter_->SetPosition(CalculatePreviewPosition());
+    }
+
+    // ループしないエフェクトは、前の粒が消えるのを少し待ってから出し直し、何度でも見られるようにする
+    if (isPreviewRepeating_ && !previewEmitter_->isPlaying_)
+    {
+        previewRepeatTimer_ += ImGui::GetIO().DeltaTime;
+        if (previewRepeatTimer_ >= previewRepeatDelay_)
+        {
+            previewRepeatTimer_ = 0.0f;
+            previewEmitter_->Play();
+        }
+    }
+#endif
+}
+
+Vector3 ParticleEditor::CalculatePreviewPosition() const
+{
+    // 画面を描いているカメラの前。ビュー行列の逆がカメラの位置と向き
+    const Matrix4x4 cameraMatrix = Matrix4x4::Inverse(engine_->GetViewMatrix());
+    const Vector3 cameraPosition = { cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2] };
+    const Vector3 forward = Vector3(cameraMatrix.m[2][0], cameraMatrix.m[2][1], cameraMatrix.m[2][2]).Normalize();
+    return cameraPosition + forward * previewDistance_;
 }
 
 }
