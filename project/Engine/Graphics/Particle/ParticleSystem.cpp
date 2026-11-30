@@ -449,6 +449,9 @@ void ParticleSystem::Clear()
 
     // 名前付きエミッターのマップをクリア
     namedEmitters_.clear();
+
+    // エディターのプレビューも一緒に消えたので、覚えているポインターを捨てる
+    editor_->OnEmittersCleared();
 }
 
 std::vector<std::string> ParticleSystem::GetPresetNames() const

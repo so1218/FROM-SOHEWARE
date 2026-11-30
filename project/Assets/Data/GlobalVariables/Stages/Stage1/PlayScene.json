@@ -53,9 +53,9 @@
             0.0,
             0.0
         ],
-        "PostEffect/DoF/BokehHighlightIntensity": 3.5,
+        "PostEffect/DoF/BokehHighlightIntensity": 2.5,
         "PostEffect/DoF/BokehHighlightThreshold": 1.0,
-        "PostEffect/DoF/BokehRadius": 3.0,
+        "PostEffect/DoF/BokehRadius": 2.0,
         "PostEffect/DoF/Enable": 1,
         "PostEffect/DoF/FocusDistance": 45.0,
         "PostEffect/DoF/FocusRange": 150.0,
@@ -246,6 +246,8 @@
         "PostEffect/VolumetricFog/NoiseIntensity": 0.5,
         "PostEffect/VolumetricFog/NoiseScale": 0.05000000074505806,
         "PostEffect/VolumetricFog/TemporalWeight": 0.05000000074505806,
+        "PostEffect/VolumetricFog/TerrainFogOffset": 0.0,
+        "PostEffect/VolumetricFog/TerrainFollow": 1.0,
         "PostEffect/VolumetricFog/WindSpeedMultiplier": 1.0
     }
 }

@@ -9,11 +9,12 @@
 
 class CoinManager;
 class Player;
+class TreeField;
 
 class EnemyManager : public FS::GameObject
 {
 public:
-    EnemyManager(FS::Engine* engine, const std::string& groupName, const FS::Terrain* terrain, CoinManager* coinManager);
+    EnemyManager(FS::Engine* engine, const std::string& groupName, const FS::Terrain* terrain, const TreeField* treeField, CoinManager* coinManager);
 
     void Initialize() override;
     void Update() override;
@@ -22,6 +23,8 @@ public:
 
     // 全部消して、遊び始めの状態に戻す
     void ResetEnemies();
+    // 燃えている敵がいるか
+    bool HasBurningEnemy() const;
 
 private:
     void SpawnEnemies();
@@ -50,6 +53,7 @@ private:
     FS::Engine* engine_;
     std::string managerGroupName_;
     const FS::Terrain* terrain_ = nullptr;
+    const TreeField* treeField_ = nullptr;
     CoinManager* coinManager_ = nullptr;
 
     // 全機のスラスターがマテリアルを共有する元のモデル
@@ -73,5 +77,4 @@ private:
     std::unique_ptr<FS::AnimationModel> zombieMaterialSource_;
     float zombieSpawnTimer_ = 0.0f;
     bool hasZombieAssets_ = false;
-    std::mt19937 random_{ std::random_device{}() };
 };

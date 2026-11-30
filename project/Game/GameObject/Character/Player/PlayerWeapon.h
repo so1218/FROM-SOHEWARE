@@ -3,7 +3,6 @@
 #include "PropertyBinder.h"
 #include "ParticleEmitter.h"
 #include "Model.h"
-#include <random>
 
 namespace FS
 {
@@ -46,14 +45,23 @@ public:
         float muzzleFlashVolumetricIntensity = 1.0f;
         FS::Vector3 muzzleOffset = { 0.0f, 0.05f, 0.35f };
 
+        // 銃声
+        float shotSoundVolume = 0.2f;        
+        float shotBoomVolume = 0.8f;        
+        float shotTrailVolume = 0.15f;       
+        float shotIncendiaryVolume = 0.6f;  
+        // 弾を切り替えたときの音
+        float ammoSwitchVolume = 0.6f;
+
         int baseDamage = 20;
         float maxDistance = 150.0f;
 
         // 焼夷弾
-        float incendiaryRadius = 2.0f;        // 火をつける範囲
-        float incendiaryGroundReach = 4.0f;   // 地面からこの高さまでに当たれば、真下の草に火をつける
+        float incendiaryRadius = 2.0f;        
+        float incendiaryGroundReach = 4.0f;  
 
         int magazineSize = 10;
+        int incendiaryMagazineSize = 2;   
         float fireInterval = 0.35f;   
         float reloadTime = 1.6f;
 
@@ -92,7 +100,7 @@ public:
     FS::Vector3 GetMuzzleWorldPosition() const;
 
     // 撃てる状態か 
-    bool CanFire() const { return !IsReloading() && fireCooldown_ <= 0.0f && ammoInMagazine_ > 0; }
+    bool CanFire() const { return !IsReloading() && fireCooldown_ <= 0.0f && GetAmmo() > 0; }
     // 弾が満タンでなく、リロード中でもなければリロードを始める
     void StartReload();
     // リロードを途中でやめる
@@ -100,12 +108,17 @@ public:
     void Refill();
     // 弾の種類を普通の弾に戻す
     void ResetAmmoType() { ammoType_ = AmmoType::Normal; }
+    // 今の弾の種類の弾倉
+    int& GetCurrentAmmo() { return ammoType_ == AmmoType::Incendiary ? incendiaryAmmoInMagazine_ : ammoInMagazine_; }
 
-    int GetAmmo() const { return ammoInMagazine_; }
-    int GetMagazineSize() const { return config_.magazineSize; }
+    // 今の弾の種類の残弾と装弾数
+    int GetAmmo() const { return ammoType_ == AmmoType::Incendiary ? incendiaryAmmoInMagazine_ : ammoInMagazine_; }
+    int GetMagazineSize() const { return ammoType_ == AmmoType::Incendiary ? config_.incendiaryMagazineSize : config_.magazineSize; }
     bool IsReloading() const { return reloadTimer_ > 0.0f; }
     float GetReloadProgress() const { return 1.0f - reloadTimer_ / config_.reloadTime; }
     int GetReloadCount() const { return reloadCount_; }
+    // 焼夷弾で草に火をつけた回数
+    int GetIgniteCount() const { return igniteCount_; }
 
 
 private:
@@ -139,6 +152,8 @@ private:
     FS::ParticleEmitter* shotSmokeEmitterPtr_ = nullptr;
     FS::ParticleEmitter* shotSparkEmitterPtr_ = nullptr;
     FS::ParticleEmitter* bulletTracerEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* incendiaryTracerEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* incendiaryMuzzleBurstEmitterPtr_ = nullptr;
     FS::ParticleEmitter* woodHitBulletEmitterPtr_ = nullptr;
 
     FS::WorldTransform handTransform_;
@@ -148,15 +163,16 @@ private:
     std::unique_ptr<FS::Model> magazineModel_;
     std::unique_ptr<FS::Model> casingModel_;   
     std::vector<EjectedObject> ejectedObjects_;
-    std::mt19937 random_;
 
     Config config_;
     FS::Matrix4x4 currentHandMatrix_;
     float muzzleFlashTimer_ = 0.0f;
 
     int ammoInMagazine_ = 10;
+    int incendiaryAmmoInMagazine_ = 2;
     AmmoType ammoType_ = AmmoType::Normal;
     float fireCooldown_ = 0.0f;
     float reloadTimer_ = 0.0f;   
     int reloadCount_ = 0;      
+    int igniteCount_ = 0;
 };

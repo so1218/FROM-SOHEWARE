@@ -93,10 +93,13 @@ void Input::Update()
 
     UpdatePads();
     UpdateLastUsedDevice();
+    UpdateCursorLock();
 }
 
 void Input::Finalize()
 {
+    ApplyCursorLock(false);
+
     for (int i = 0; i < kMaxPadCount; ++i)
     {
         SetVibration(i, 0.0f, 0.0f);
@@ -107,10 +110,38 @@ void Input::UpdatePads()
 {
     const float deltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
 
+    // つながっていない番号への問い合わせは遅いので、1 秒に 1 回だけ調べる
+    constexpr float kDisconnectedPadPollInterval = 1.0f;
+
     for (int i = 0; i < kMaxPadCount; ++i)
     {
         prevPadStates_[i] = padStates_[i];
-        isPadConnected_[i] = (XInputGetState(i, &padStates_[i]) == ERROR_SUCCESS);
+
+        bool shouldPoll = isPadConnected_[i];
+        if (!shouldPoll)
+        {
+            disconnectedPadPollTimers_[i] -= deltaTime;
+            if (disconnectedPadPollTimers_[i] <= 0.0f)
+            {
+                disconnectedPadPollTimers_[i] = kDisconnectedPadPollInterval;
+                shouldPoll = true;
+            }
+        }
+
+        if (shouldPoll)
+        {
+            const bool wasConnected = isPadConnected_[i];
+            isPadConnected_[i] = (XInputGetState(i, &padStates_[i]) == ERROR_SUCCESS);
+            if (!isPadConnected_[i])
+            {
+                padStates_[i] = {};
+            }
+            else if (!wasConnected)
+            {
+                // つないだ瞬間に押していたボタンを押した瞬間と数えない
+                prevPadStates_[i] = padStates_[i];
+            }
+        }
 
         if (vibrationTimers_[i] > 0.0f)
         {
@@ -121,6 +152,54 @@ void Input::UpdatePads()
                 SetVibration(i, 0.0f, 0.0f);
             }
         }
+    }
+}
+
+void Input::UpdateCursorLock()
+{
+    wasCursorLocked_ = isCursorLocked_;
+
+    // 別のウィンドウに切り替えたら、カーソルを返す
+    const bool shouldLock = isCursorLockRequested_ && GetForegroundWindow() == hwnd_;
+    if (shouldLock != isCursorLocked_)
+    {
+        ApplyCursorLock(shouldLock);
+    }
+    if (!isCursorLocked_)
+    {
+        return;
+    }
+
+    // ウィンドウを動かしたり大きさを変えたりしても外に出ないよう、毎フレーム範囲を合わせる
+    RECT clientRect = {};
+    GetClientRect(hwnd_, &clientRect);
+    if (cursorLockAreaSize_.x > 0.0f && cursorLockAreaSize_.y > 0.0f)
+    {
+        clientRect.left = static_cast<LONG>(cursorLockAreaMin_.x);
+        clientRect.top = static_cast<LONG>(cursorLockAreaMin_.y);
+        clientRect.right = static_cast<LONG>(cursorLockAreaMin_.x + cursorLockAreaSize_.x);
+        clientRect.bottom = static_cast<LONG>(cursorLockAreaMin_.y + cursorLockAreaSize_.y);
+    }
+    POINT topLeft = { clientRect.left, clientRect.top };
+    POINT bottomRight = { clientRect.right, clientRect.bottom };
+    ClientToScreen(hwnd_, &topLeft);
+    ClientToScreen(hwnd_, &bottomRight);
+    const RECT clipRect = { topLeft.x, topLeft.y, bottomRight.x, bottomRight.y };
+    ClipCursor(&clipRect);
+}
+
+void Input::ApplyCursorLock(bool isLocked)
+{
+    isCursorLocked_ = isLocked;
+    // ShowCursor は呼んだ回数を数えているので、表示の境目をまたぐまで呼ぶ
+    if (isLocked)
+    {
+        while (ShowCursor(FALSE) >= 0) {}
+    }
+    else
+    {
+        ClipCursor(nullptr);
+        while (ShowCursor(TRUE) < 0) {}
     }
 }
 
@@ -140,8 +219,16 @@ void Input::UpdateLastUsedDevice()
     }
 
     // マウスの移動は机に当たっただけでも起きるので、キーとボタンだけで判定する
-    if (std::any_of(std::begin(keys_), std::end(keys_), IsDown) ||
-        std::any_of(std::begin(mouseState_.rgbButtons), std::end(mouseState_.rgbButtons), IsDown))
+    bool isKeyboardMouseTriggered = false;
+    for (size_t keyIndex = 0; keyIndex < std::size(keys_); ++keyIndex)
+    {
+        isKeyboardMouseTriggered |= IsDown(keys_[keyIndex]) && !IsDown(prevKeys_[keyIndex]);
+    }
+    for (size_t buttonIndex = 0; buttonIndex < std::size(mouseState_.rgbButtons); ++buttonIndex)
+    {
+        isKeyboardMouseTriggered |= IsDown(mouseState_.rgbButtons[buttonIndex]) && !IsDown(prevMouseState_.rgbButtons[buttonIndex]);
+    }
+    if (isKeyboardMouseTriggered)
     {
         lastUsedDevice_ = Device::KeyboardMouse;
     }

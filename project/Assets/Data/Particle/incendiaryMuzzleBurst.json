@@ -1,13 +1,13 @@
 {
     "EmitterConfig": {
-        "amount": 2,
-        "duration": 0.1770000010728836,
+        "amount": 8,
+        "duration": 0.05,
         "followOffset": [
             0.0,
             0.0,
             0.0
         ],
-        "lifetime": 0.2199999988079071,
+        "lifetime": 0.18,
         "looping": false,
         "playOnAwake": false,
         "position": [
@@ -15,7 +15,7 @@
             0.0,
             0.0
         ],
-        "spawnInterval": 0.029999999329447746
+        "spawnInterval": 1.0
     },
     "ParticleConfig": {
         "attractionModule": {
@@ -35,19 +35,19 @@
         "blendMode": 2,
         "colorOverLifetimeModule": {
             "enabled": true,
-            "endColor": 4294967040,
+            "endColor": 4279828480,
             "endColor2": 4294967040,
             "mode": 0,
-            "startColor": 4294967295,
+            "startColor": 4279828735,
             "startColor2": 4294967295
         },
-        "intensity": 1.0,
+        "intensity": 3.200000047683716,
         "noiseModule": {
             "enabled": false,
-            "frequency": 1.0,
+            "frequency": 1.5299999713897705,
             "scrollSpeed": 1.0,
             "separateAxes": false,
-            "strength": 1.0,
+            "strength": 15.199999809265137,
             "type": 0
         },
         "physicsModule": {
@@ -56,15 +56,15 @@
             "enabled": true,
             "gravity": [
                 0.0,
-                -9.800000190734863,
+                0.0,
                 0.0
             ],
             "windInfluence": 1.0
         },
         "rotationModule": {
-            "enabled": false,
+            "enabled": true,
             "isBillboard": true,
-            "maxAngularVelocity2D": 5.0,
+            "maxAngularVelocity2D": 324.0,
             "maxAngularVelocity3D": [
                 0.0,
                 0.0,
@@ -75,7 +75,7 @@
                 0.0,
                 360.0
             ],
-            "minAngularVelocity2D": 0.0,
+            "minAngularVelocity2D": -357.0,
             "minAngularVelocity3D": [
                 0.0,
                 0.0,
@@ -96,61 +96,61 @@
             "emitFromEdge": false,
             "enabled": true,
             "radius": [
-                10.0,
-                10.0,
-                10.0
+                0.08,
+                0.08,
+                0.08
             ],
-            "type": 0
+            "type": 2
         },
         "sizeOverLifetimeModule": {
             "enabled": true,
             "endScale": [
-                0.0,
-                0.0,
+                1.0,
+                1.0,
                 0.0
             ],
             "frequency": 1.0,
             "oscillate": false,
             "startScale": [
-                0.0,
+                1.0,
                 1.0,
                 1.0
             ]
         },
         "textureSheetModule": {
             "enabled": false,
-            "textureName": "white1x1"
+            "textureName": "fire_02"
         },
         "trailModule": {
             "alignment": 0,
-            "emissiveIntensity": 6.900000095367432,
-            "enabled": true,
+            "emissiveIntensity": 1.2000000476837158,
+            "enabled": false,
             "endColor": [
-                1.0,
-                0.07594937086105347,
+                0.852320671081543,
+                0.0,
                 0.0,
                 0.0
             ],
-            "headWidthScale": 0.10000000149011612,
+            "headWidthScale": 0.23000000417232513,
             "jitterFrequency": 10.0,
             "jitterMode": 0,
             "jitterPhase": 0.0,
             "jitterSpeed": 0.0,
             "jitterStrength": 0.0,
-            "lifetime": 0.05999999865889549,
+            "lifetime": 0.20000000298023224,
             "minVertexDistance": 0.10000000149011612,
             "startColor": [
                 1.0,
-                0.405063271522522,
-                0.0,
+                0.46162474155426025,
+                0.054852306842803955,
                 1.0
             ],
-            "tailWidthScale": 0.10000000149011612,
-            "textureName": "circle_05",
-            "width": 0.10000000149011612
+            "tailWidthScale": 0.09000000357627869,
+            "textureName": "light_01",
+            "width": 1.0
         },
         "velocityModule": {
-            "angleRange": 257.0,
+            "angleRange": 360.0,
             "direction": [
                 0.0,
                 1.0,
@@ -158,7 +158,7 @@
             ],
             "enabled": true,
             "randomDirection": true,
-            "speed": 4.539999961853027
+            "speed": 2.5
         }
     }
 }

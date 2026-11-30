@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "EnemyManager.h"
+#include "GameRandom.h"
 #include "CoinManager.h"
 #include "Player.h"
 #include "GameDefine.h"
@@ -14,19 +15,12 @@
 namespace
 {
 
-// ゾンビの Enemy の番号
 constexpr int kZombieIdOffset = 1000;
-// ゾンビの保存グループ
 constexpr const char* kZombieGroupName = "GameZombie";
-// 地形の端からこれより内側に出す
 constexpr float kZombieSpawnEdgeMargin = 10.0f;
-// 出す場所を探す回数
 constexpr int kZombieSpawnAttemptCount = 8;
-// 浮遊する敵の出す場所を探す回数
 constexpr int kFloatingSpawnAttemptCount = 16;
-// 浮遊する敵は、カメラの正面からこの角度 (度) より外の方向に出す
 constexpr float kFloatingSpawnHiddenAngle = 70.0f;
-// 飛んできた機体が最初に向かう、プレイヤーからの距離
 constexpr float kArrivalTargetMinDistance = 30.0f;
 constexpr float kArrivalTargetMaxDistance = 70.0f;
 
@@ -34,8 +28,8 @@ constexpr float kArrivalTargetMaxDistance = 70.0f;
 
 using namespace FS;
 
-EnemyManager::EnemyManager(Engine* engine, const std::string& groupName, const Terrain* terrain, CoinManager* coinManager)
-    : engine_(engine), managerGroupName_(groupName), terrain_(terrain), coinManager_(coinManager)
+EnemyManager::EnemyManager(Engine* engine, const std::string& groupName, const Terrain* terrain, const TreeField* treeField, CoinManager* coinManager)
+    : engine_(engine), managerGroupName_(groupName), terrain_(terrain), treeField_(treeField), coinManager_(coinManager)
 {}
 
 void EnemyManager::Initialize()
@@ -104,6 +98,12 @@ void EnemyManager::SpawnEnemies()
     }
 }
 
+bool EnemyManager::HasBurningEnemy() const
+{
+    return std::any_of(enemies_.begin(), enemies_.end(),
+        [](const std::unique_ptr<Enemy>& enemy) { return enemy->IsActive() && enemy->IsBurning(); });
+}
+
 int EnemyManager::CountAliveFloating() const
 {
     return static_cast<int>(std::count_if(enemies_.begin(), enemies_.end(),
@@ -134,8 +134,8 @@ bool EnemyManager::FindFieldPointAround(const Vector3& origin, float minDistance
 
     for (int attempt = 0; attempt < kFloatingSpawnAttemptCount; ++attempt)
     {
-        const float angle = angleRange(random_);
-        const float distance = distanceRange(random_);
+        const float angle = angleRange(GameRandom::GetEngine());
+        const float distance = distanceRange(GameRandom::GetEngine());
         const Vector3 candidate = { origin.x + std::cos(angle) * distance, 0.0f, origin.z + std::sin(angle) * distance };
         if (std::abs(candidate.x - center.x) <= halfSize.x && std::abs(candidate.z - center.y) <= halfSize.y)
         {
@@ -232,7 +232,7 @@ void EnemyManager::SpawnFloating(const Vector3& position, const Vector3& firstWa
         ++slot;
     }
 
-    auto behavior = std::make_unique<FloatingBehavior>(floatingConfig_, terrain_, thrusterModel_.get(), position, firstWanderTarget);
+    auto behavior = std::make_unique<FloatingBehavior>(floatingConfig_, terrain_, treeField_, thrusterModel_.get(), position, firstWanderTarget);
     auto enemy = std::make_unique<Enemy>(engine_, slot, EnemyType::Floating, std::move(behavior), managerGroupName_);
     enemy->AttachToManager(GetManager(), 0);
     enemy->Initialize();
@@ -274,7 +274,10 @@ void EnemyManager::Update()
     {
         if (enemy && !enemy->IsActive() && enemy->IsDefeated() && coinManager_)
         {
-            coinManager_->SpawnBurst(enemy->GetTransform().translation_);
+            const int coinCount = enemy->GetType() == EnemyType::Floating
+                ? coinManager_->GetFloatingCoinCount()
+                : coinManager_->GetZombieCoinCount();
+            coinManager_->SpawnBurst(enemy->GetTransform().translation_, coinCount);
         }
     }
 
@@ -359,8 +362,8 @@ bool EnemyManager::FindZombieSpawnPosition(const Vector3& playerPosition, Vector
 
     for (int attempt = 0; attempt < kZombieSpawnAttemptCount; ++attempt)
     {
-        const float angle = angleRange(random_);
-        const float distance = distanceRange(random_);
+        const float angle = angleRange(GameRandom::GetEngine());
+        const float distance = distanceRange(GameRandom::GetEngine());
         const Vector3 candidate = { playerPosition.x + std::cos(angle) * distance, 0.0f, playerPosition.z + std::sin(angle) * distance };
 
         // 歩ける地形の外には出さない
@@ -467,6 +470,16 @@ void EnemyManager::Draw()
 void EnemyManager::DebugGui()
 {
     ImGui::Begin("敵マネージャー");
+
+    // 保存はしない
+    if (Player* player = GetManager()->FindObjectWithTag<Player>(ObjectTag::Player))
+    {
+        bool isIgnoredByEnemies = player->IsIgnoredByEnemies();
+        if (ImGui::Checkbox("敵が襲ってこない", &isIgnoredByEnemies))
+        {
+            player->SetIgnoredByEnemies(isIgnoredByEnemies);
+        }
+    }
 
     binder_->DrawModel("sharedEnemyModel", "浮遊する敵のマテリアル (全機で共有)");
     binder_->DrawModel("ThrusterModel", "スラスターのモデル");

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "PlayerWeapon.h"
+#include "GameRandom.h"
 #include "Engine.h"
 #include "CollisionManager.h"
 #include "Enemy.h"
@@ -21,7 +22,7 @@ namespace
 }
 
 PlayerWeapon::PlayerWeapon(FS::Engine* engine)
-    : engine_(engine), random_(std::random_device{}())
+    : engine_(engine)
 {
     model_ = std::make_unique<FS::Model>(engine_, "P365");
     magazineModel_ = std::make_unique<FS::Model>(engine_, "cube");
@@ -49,6 +50,8 @@ void PlayerWeapon::Initialize()
     shotSmokeEmitterPtr_ = particleSystem->SpawnEmitter("shotSmokeParticle");
     shotSparkEmitterPtr_ = particleSystem->SpawnEmitter("shotSparkParticle");
     bulletTracerEmitterPtr_ = particleSystem->SpawnEmitter("bulletTracer");
+    incendiaryTracerEmitterPtr_ = particleSystem->SpawnEmitter("incendiaryTracer");
+    incendiaryMuzzleBurstEmitterPtr_ = particleSystem->SpawnEmitter("incendiaryMuzzleBurst");
     woodHitBulletEmitterPtr_ = particleSystem->SpawnEmitter("woodHitBullet");
 
     // Binderへ登録
@@ -59,11 +62,17 @@ void PlayerWeapon::Initialize()
     binder_->Bind("Muzzle Flash Volumetric", &config_.muzzleFlashVolumetricIntensity, 1.0f, 0.05f, 0.0f, 50.0f);
     binder_->Bind("Muzzle Flash Duration", &config_.muzzleFlashDuration, 0.05f, 0.005f, 0.01f, 0.2f);
     binder_->Bind("Muzzle Offset", &config_.muzzleOffset, { 0.0f, 0.05f, 0.35f });
+    binder_->Bind("Shot Sound Volume", &config_.shotSoundVolume, 0.2f, 0.01f, 0.0f, 2.0f);
+    binder_->Bind("Shot Boom Volume", &config_.shotBoomVolume, 0.8f, 0.01f, 0.0f, 2.0f);
+    binder_->Bind("Shot Trail Volume", &config_.shotTrailVolume, 0.15f, 0.01f, 0.0f, 2.0f);
+    binder_->Bind("Shot Incendiary Volume", &config_.shotIncendiaryVolume, 0.6f, 0.01f, 0.0f, 2.0f);
+    binder_->Bind("AmmoSwitchVolume", &config_.ammoSwitchVolume, 0.6f, 0.01f, 0.0f, 2.0f);
     binder_->Bind("BaseDamage", &config_.baseDamage, 1);
     binder_->Bind("MaxDistance", &config_.maxDistance, 5.0f);
     binder_->Bind("IncendiaryRadius", &config_.incendiaryRadius, 2.0f, 0.1f, 0.1f, 20.0f);
     binder_->Bind("IncendiaryGroundReach", &config_.incendiaryGroundReach, 4.0f, 0.1f, 0.0f, 50.0f);
     binder_->Bind("MagazineSize", &config_.magazineSize, 10, 1.0f, 1, 200);
+    binder_->Bind("IncendiaryMagazineSize", &config_.incendiaryMagazineSize, 2, 1.0f, 1, 200);
     binder_->Bind("FireInterval", &config_.fireInterval, 0.35f, 0.01f, 0.0f, 5.0f);
     binder_->Bind("ReloadTime", &config_.reloadTime, 1.6f, 0.05f, 0.05f, 10.0f);
 
@@ -81,7 +90,7 @@ void PlayerWeapon::Initialize()
 
 void PlayerWeapon::StartReload()
 {
-    if (IsReloading() || ammoInMagazine_ >= config_.magazineSize)
+    if (IsReloading() || GetAmmo() >= GetMagazineSize())
     {
         return;
     }
@@ -92,6 +101,7 @@ void PlayerWeapon::StartReload()
 void PlayerWeapon::Refill()
 {
     ammoInMagazine_ = config_.magazineSize;
+    incendiaryAmmoInMagazine_ = config_.incendiaryMagazineSize;
     reloadTimer_ = 0.0f;
     fireCooldown_ = 0.0f;
 }
@@ -107,7 +117,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
         if (reloadTimer_ <= 0.0f)
         {
             reloadTimer_ = 0.0f;
-            ammoInMagazine_ = config_.magazineSize;
+            GetCurrentAmmo() = GetMagazineSize();
             ++reloadCount_;
         }
     }
@@ -144,6 +154,11 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
             Quaternion rot = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
             muzzleFlashEmitterPtr_->SetRotation(rot);
         }
+    }
+
+    if (incendiaryMuzzleBurstEmitterPtr_)
+    {
+        incendiaryMuzzleBurstEmitterPtr_->SetPosition(muzzlePos);
     }
 
     if (shotSmokeEmitterPtr_)
@@ -198,7 +213,15 @@ Vector3 PlayerWeapon::GetMuzzleWorldPosition() const
 
 void PlayerWeapon::ToggleAmmoType()
 {
+    // 弾倉は弾の種類ごとに分かれているので、リロードの途中で切り替えたらやめる
+    CancelReload();
     ammoType_ = (ammoType_ == AmmoType::Normal) ? AmmoType::Incendiary : AmmoType::Normal;
+
+    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+    if (audioPlayer.HasSound("ammoSwitch"))
+    {
+        audioPlayer.Play("ammoSwitch", config_.ammoSwitchVolume);
+    }
 }
 
 bool PlayerWeapon::RaycastTerrain(const Terrain* terrain, const Vector3& start, const Vector3& direction, float maxDistance, Vector3& outPoint)
@@ -253,6 +276,7 @@ void PlayerWeapon::IgniteAt(const Terrain* terrain, const Vector3& hitPoint)
         return;
     }
     engine_->GetRendererManager()->SubmitGrassIgnition({ hitPoint.x, groundHeight, hitPoint.z }, config_.incendiaryRadius);
+    ++igniteCount_;
 }
 
 bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, CollisionManager* colManager,
@@ -260,13 +284,28 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
 {
     if (!camera || !colManager || !CanFire()) return false;
 
-    --ammoInMagazine_;
+    --GetCurrentAmmo();
     fireCooldown_ = config_.fireInterval;
 
-    AudioPlayer::GetInstance().Play("gunShot", 0.2f);
+    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+    audioPlayer.Play("gunShot", config_.shotSoundVolume);
+    audioPlayer.Play("gunShotBoom", config_.shotBoomVolume);
+    audioPlayer.Play("gunShotTrail", config_.shotTrailVolume);
+
+    // 焼夷弾は燃える音を重ねる
+    const bool isIncendiary = ammoType_ == AmmoType::Incendiary;
+    if (isIncendiary && audioPlayer.HasSound("gunShotIncendiary"))
+    {
+        audioPlayer.Play("gunShotIncendiary", config_.shotIncendiaryVolume);
+    }
 
     muzzleFlashTimer_ = config_.muzzleFlashDuration;
     if (muzzleFlashEmitterPtr_) muzzleFlashEmitterPtr_->Play();
+    if (isIncendiary && incendiaryMuzzleBurstEmitterPtr_)
+    {
+        incendiaryMuzzleBurstEmitterPtr_->SetPosition(GetMuzzleWorldPosition());
+        incendiaryMuzzleBurstEmitterPtr_->Play();
+    }
     if (shotSmokeEmitterPtr_)   shotSmokeEmitterPtr_->Play();
     if (shotSparkEmitterPtr_)   shotSparkEmitterPtr_->Play();
     Eject(config_.casing, "bullet", casingModel_.get());
@@ -276,8 +315,8 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     Vector3 baseForward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
 
     float currentSpread = maxBulletSpread * (1.0f - focusRatio);
-    float randPitch = (((float)rand() / RAND_MAX) * 2.0f - 1.0f) * currentSpread;
-    float randYaw = (((float)rand() / RAND_MAX) * 2.0f - 1.0f) * currentSpread;
+    float randPitch = GameRandom::Range(-currentSpread, currentSpread);
+    float randYaw = GameRandom::Range(-currentSpread, currentSpread);
 
     Quaternion spreadRot = Quaternion::QuaternionFromEuler({ randPitch, randYaw, 0.0f });
     Vector3 finalRayDir = spreadRot.RotateVector(baseForward).Normalize();
@@ -290,7 +329,16 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
 
     RaycastHit hitInfo;
     uint32_t targetMask = CollisionLayer::Enemy | CollisionLayer::Prop;
-    const bool hasColliderHit = colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &hitInfo, targetMask);
+    bool hasColliderHit = colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &hitInfo, targetMask);
+
+    // 弱点は体の当たり判定の中に入っているので、同じ敵の体に当たったときも弱点を優先する
+    RaycastHit weakPointHit;
+    if (colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
+        (!hasColliderHit || weakPointHit.hitObject == hitInfo.hitObject || weakPointHit.distance < hitInfo.distance))
+    {
+        hitInfo = weakPointHit;
+        hasColliderHit = true;
+    }
 
     // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視する
     const float muzzleDistance = (GetMuzzleWorldPosition() - rayStart).Dot(finalRayDir);
@@ -342,7 +390,8 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     }
 
     // 銃口から着弾点に向けた弾道の生成
-    if (bulletTracerEmitterPtr_)
+    ParticleEmitter* tracerEmitter = isIncendiary ? incendiaryTracerEmitterPtr_ : bulletTracerEmitterPtr_;
+    if (tracerEmitter)
     {
         Vector3 muzzlePos = GetMuzzleWorldPosition();
         Vector3 bulletDir = (targetPoint - muzzlePos);
@@ -351,10 +400,10 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
         {
             // 着弾点に届いたところで消えるよう寿命を決める
             const float tracerDistance = bulletDir.Length();
-            const float tracerSpeed = engine_->GetParticleSystem()->GetConfig("bulletTracer").velocity.speed;
+            const float tracerSpeed = engine_->GetParticleSystem()->GetConfig(isIncendiary ? "incendiaryTracer" : "bulletTracer").velocity.speed;
             if (tracerSpeed > 0.0f)
             {
-                bulletTracerEmitterPtr_->lifetime_ = tracerDistance / tracerSpeed;
+                tracerEmitter->lifetime_ = tracerDistance / tracerSpeed;
             }
 
             bulletDir = bulletDir.Normalize();
@@ -363,11 +412,11 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
             Quaternion tracerRot = Quaternion::LookRotation(bulletDir, { 0.0f, 1.0f, 0.0f });
 
             // エミッターの位置と向きをセット
-            bulletTracerEmitterPtr_->SetPosition(muzzlePos);
-            bulletTracerEmitterPtr_->SetRotation(tracerRot);
+            tracerEmitter->SetPosition(muzzlePos);
+            tracerEmitter->SetRotation(tracerRot);
 
             // 発射
-            bulletTracerEmitterPtr_->Play();
+            tracerEmitter->Play();
         }
     }
 
@@ -430,15 +479,15 @@ void PlayerWeapon::Eject(const EjectSettings& settings, const std::string& model
 
     // 向きを少しばらけさせて飛ばし、重力で落とす
     std::uniform_real_distribution<float> spread(-settings.spread, settings.spread);
-    // 向きはカメラを基準にする。銃の向きは構え方やリロードの傾きで変わるので、画面の右上へ飛ばすにはカメラのほうが安定する
+    // 向きはカメラを基準にする
     const Quaternion& directionBasis = camera_ ? camera_->GetWorldTransform().rotation_ : gunRotation;
     const Vector3 baseDirection = directionBasis.RotateVector(settings.direction).Normalize();
-    const Vector3 direction = (baseDirection + Vector3(spread(random_), spread(random_), spread(random_))).Normalize();
+    const Vector3 direction = (baseDirection + Vector3(spread(GameRandom::GetEngine()), spread(GameRandom::GetEngine()), spread(GameRandom::GetEngine()))).Normalize();
     ejectedObject.velocity = direction * settings.speed;
 
     std::uniform_real_distribution<float> axis(-1.0f, 1.0f);
-    ejectedObject.spinAxis = Vector3(axis(random_), axis(random_), axis(random_)).Normalize();
-    ejectedObject.spinSpeed = settings.spinSpeed * std::uniform_real_distribution<float>(0.6f, 1.4f)(random_);
+    ejectedObject.spinAxis = Vector3(axis(GameRandom::GetEngine()), axis(GameRandom::GetEngine()), axis(GameRandom::GetEngine())).Normalize();
+    ejectedObject.spinSpeed = settings.spinSpeed * std::uniform_real_distribution<float>(0.6f, 1.4f)(GameRandom::GetEngine());
 
     ejectedObjects_.push_back(std::move(ejectedObject));
 }
@@ -501,15 +550,24 @@ void PlayerWeapon::DebugGui()
         binder_->Draw("Muzzle Offset", "銃口位置オフセット");
 
         ImGui::Spacing();
+        ImGui::TextDisabled("銃声");
+        binder_->Draw("Shot Sound Volume", "本体の破裂音 (gunShot) の大きさ");
+        binder_->Draw("Shot Boom Volume", "低い音 (gunShotBoom) の大きさ");
+        binder_->Draw("Shot Trail Volume", "遠くへ響く音 (gunShotTrail) の大きさ");
+        binder_->Draw("Shot Incendiary Volume", "焼夷弾のときに重ねる燃える音 (gunShotIncendiary) の大きさ");
+        binder_->Draw("AmmoSwitchVolume", "弾を切り替えたときの音 (ammoSwitch) の大きさ");
+
+        ImGui::Spacing();
         ImGui::TextDisabled("性能設定");
         binder_->Draw("BaseDamage", "基本ダメージ");
         binder_->Draw("MaxDistance", "最大射程");
         binder_->Draw("IncendiaryRadius", "焼夷弾で火をつける範囲");
         binder_->Draw("IncendiaryGroundReach", "焼夷弾が地面に火をつける高さ");
         binder_->Draw("MagazineSize", "装弾数");
+        binder_->Draw("IncendiaryMagazineSize", "焼夷弾の装弾数");
         binder_->Draw("FireInterval", "1 発ごとの間隔 (秒)");
         binder_->Draw("ReloadTime", "リロード時間 (秒)");
-        ImGui::Text("残り: %d / %d %s", ammoInMagazine_, config_.magazineSize, IsReloading() ? "(リロード中)" : "");
+        ImGui::Text("残り: %d / %d %s", GetAmmo(), GetMagazineSize(), IsReloading() ? "(リロード中)" : "");
 
         ImGui::Spacing();
         ImGui::TextDisabled("リロードの演出");

@@ -1,9 +1,10 @@
 {
     "Tutorial": {
+        "BurnZombieWaitTime": 5.0,
         "ClearedWaitTime": 0.6000000238418579,
         "CompleteShowTime": 2.0,
         "FadeTime": 0.30000001192092896,
-        "Font": "Shippori",
+        "Font": "Maru",
         "FontSize": 43.0,
         "IconOffsetY": 26.0,
         "IconSize": 86.0,
@@ -25,6 +26,34 @@
             145.0
         ],
         "RequiredHoldTime": 1.0,
+        "SkipBarBackColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.20000000298023224
+        ],
+        "SkipBarFillColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.8999999761581421
+        ],
+        "SkipBarHeight": 4.0,
+        "SkipBarOffsetY": 26.0,
+        "SkipHintColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "SkipHintFontSize": 22.0,
+        "SkipHintIconSize": 36.0,
+        "SkipHintMargin": [
+            560.0,
+            639.0
+        ],
+        "SkipHintSpacing": 8.0,
+        "SkipHoldTime": 1.0,
         "StartDelay": 1.0,
         "Step0_Message": "移動",
         "Step1_Message": "ダッシュ",
@@ -33,7 +62,12 @@
         "Step4_Message": "エイム",
         "Step5_Message": "エイム中に射撃",
         "Step6_Message": "リロード",
-        "Step7_Message": "チュートリアル完了",
+        "Step7_Message": "準備完了だ！",
+        "StepBurnZombie_Message": "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる",
+        "StepCrawl_Message": "這う",
+        "StepHide_Message": "草むらで這うか霧の中に入ると、敵に見つかりにくくなる",
+        "StepIgnite_Message": "焼夷弾で草を撃つと燃やせる",
+        "StepSwitchAmmo_Message": "弾を切り替える",
         "TextColor": [
             1.0,
             1.0,

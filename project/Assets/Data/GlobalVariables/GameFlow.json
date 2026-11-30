@@ -1,0 +1,17 @@
+{
+    "GameFlow": {
+        "CalmDuration": 120.0,
+        "CombatBgmSound": "combatBGM",
+        "CombatBgmVolume": 0.20000000298023224,
+        "EndHour": 20.0,
+        "HelicopterLeadTime": 15.0,
+        "HelicopterLoop": false,
+        "HelicopterSound": "helicopter",
+        "HelicopterVolume": 0.800000011920929,
+        "StartHour": 17.0,
+        "StormDuration": 60.0,
+        "StormHour": 19.0,
+        "StormLeadTime": 10.0,
+        "TutorialEndDelay": 2.0
+    }
+}

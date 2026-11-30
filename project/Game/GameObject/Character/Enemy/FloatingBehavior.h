@@ -3,11 +3,11 @@
 #include "IEnemyBehavior.h"
 #include "PropertyBinder.h"
 #include "Model.h"
-#include <random>
 
 namespace FS { class Terrain; }
 
 class Player;
+class TreeField;
 
 // 浮遊する敵で共通の設定
 struct FloatingEnemyConfig
@@ -55,21 +55,15 @@ struct FloatingEnemyConfig
     float chargeRateStart = 0.3f;
     float chargeRateEnd = 2.0f;
 
-    // 撃ったとき
-    FS::Vector4 muzzleFlashColor = { 1.0f, 0.7f, 0.35f, 1.0f };
-    float muzzleFlashIntensity = 30.0f;
-    float muzzleFlashRadius = 12.0f;
-    float muzzleFlashTime = 0.06f;
-
     // 銃口の位置を合わせるときに、その場所に印を出す
     bool showMuzzleMarker = false;
 
     // 音 
     float shotSoundVolume = 0.5f;        
     float lockOnSoundVolume = 0.5f;     
-    float beepSoundVolume = 0.4f;      
-    float beepInterval = 0.25f;
-    float lockBeepInterval = 0.07f;
+    float thrusterExplosionVolume = 0.3f;
+    float bodyHitSoundVolume = 0.5f;
+    float thrusterHitSoundVolume = 0.7f;
 
     // スラスター 
     FS::Vector3 thrusterOffset = { 1.0f, 1.0f, 1.0f };  
@@ -124,7 +118,7 @@ struct FloatingEnemyConfig
 class FloatingBehavior : public IEnemyBehavior
 {
 public:
-    FloatingBehavior(const FloatingEnemyConfig& config, const FS::Terrain* terrain, const FS::Model* thrusterSourceModel,
+    FloatingBehavior(const FloatingEnemyConfig& config, const FS::Terrain* terrain, const TreeField* treeField, const FS::Model* thrusterSourceModel,
         const FS::Vector3& spawnPosition, const FS::Vector3& firstWanderTarget);
     ~FloatingBehavior() override;
 
@@ -188,12 +182,12 @@ private:
     FS::Vector3 GetThrusterLocalPosition(int thrusterIndex) const;
     void UpdateThrusters(Enemy* owner);
 
-    float RandomRange(float min, float max);
     void ReleaseEffects();
 
     const FloatingEnemyConfig& config_;
     const FS::Model* thrusterSourceModel_ = nullptr;
     const FS::Terrain* terrain_ = nullptr;  
+    const TreeField* treeField_ = nullptr;
     FS::Engine* engine_ = nullptr;
     Player* player_ = nullptr;
 
@@ -204,7 +198,6 @@ private:
     int shotsFired_ = 0;             
     int lastPlayerShotCount_ = 0;    
     float hiddenTimer_ = 0.0f;      
-    std::mt19937 random_;
 
     // 移動
     FS::Vector3 velocity_ = { 0.0f, 0.0f, 0.0f };
@@ -219,13 +212,8 @@ private:
     std::unique_ptr<FS::Model> thrusterModels_[kThrusterCount];
     float propellerAngle_ = 0.0f;
     int destroyedThrusterCount_ = 0;
-
-    // 狙い
-    bool wasLocked_ = false;
-    float beepTimer_ = 0.0f;
-
-    // 撃ったとき
-    float muzzleFlashTimer_ = 0.0f;
+    // ModifyDamage で分かった当たった場所を、OnTakeDamage で音を選ぶのに使う
+    bool wasThrusterHit_ = false;
 
     // 今のライトの色と絞り
     FS::Vector4 currentSpotColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -241,16 +229,12 @@ private:
 
     // 演出
     FS::ParticleEmitter* moveFireEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* moveSmokeEmitterPtr_ = nullptr;
     FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
     FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* thrusterBreakEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* muzzleFlashEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* muzzleSparkEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* thrusterFireEmitterPtrs_[kThrusterCount] = {};
     FS::ParticleEmitter* tracerEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* impactEmitterPtr_ = nullptr;
-    // ためている間に銃口へ吸い込まれる粒
     FS::ParticleEmitter* chargeEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* thrusterHitZapEmitterPtr_ = nullptr;
     FS::WorldTransform chargeTarget_;
     int soundHandleID_ = -1;
 };

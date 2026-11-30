@@ -29,14 +29,16 @@ public:
     void TakeDamage(int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal, const FS::Collider* hitCollider = nullptr);
     // 燃えているときなどの継続ダメージ
     void TakeDamageOverTime(int damage);
+    // 倒れていく間など、弾もプレイヤーも当たらないようにする
+    void DisableCollider() { collider_->SetEnable(false); }
     void Die();
     void Despawn();
     // 倒されて消えたか
     bool IsDefeated() const { return isDefeated_; }
+    bool IsBurning() const { return behavior_ && behavior_->IsBurning(); }
 
     // アクセサ
     FS::Engine* GetEngine() const { return engine_; }
-    FS::PropertyBinder* GetBinder() const { return binder_.get(); }
     FS::WorldTransform& GetTransform() { return model_->GetTransform(); }
     FS::Model* GetModel() const { return model_.get(); }
     EnemyType GetType() const { return type_; }

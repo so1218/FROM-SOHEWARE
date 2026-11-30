@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "WeatherEffectManager.h"
+#include "GameRandom.h"
 #include "EnvironmentManager.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
@@ -16,9 +17,6 @@ WeatherEffectManager::WeatherEffectManager(FS::Engine* engine, FS::Camera* camer
     player_ = player;
     terrain_ = terrain;
 
-    std::random_device seedGen;
-    randomEngine_.seed(seedGen());
-
     lightningSystem_ = std::make_unique<LightningSystem>(engine_);
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "WeatherEffect");
 }
@@ -32,6 +30,8 @@ void WeatherEffectManager::Initialize()
 
     lightningSystem_->Initialize();
 
+    binder_->Bind("SunnyBgmVolume", &sunnyBgmVolume_, 0.5f, 0.01f, 0.0f, 2.0f);
+    binder_->Bind("RainBgmVolume", &rainBgmVolume_, 0.8f, 0.01f, 0.0f, 2.0f);
     binder_->Bind("ThunderMinInterval", &thunderMinInterval_, 3.0f, 0.1f, 0.5f, 30.0f);
     binder_->Bind("ThunderMaxInterval", &thunderMaxInterval_, 8.0f, 0.1f, 1.0f, 60.0f);
     binder_->Bind("MinStrikeCount", &minStrikeCount_, 1, 1, 1, 10);
@@ -130,22 +130,22 @@ void WeatherEffectManager::Update()
         thunderRainParticleEmitterPtr_->Stop();
     }
 
+    // 雷雨も雨と同じ音にする。雨から雷雨に変わっても、音は途切れずに続く
     std::string nextBgm = "";
+    float nextBgmVolume = 0.0f;
     if (current == WeatherState::Sunny)
     {
         nextBgm = "sunnyBGM";
+        nextBgmVolume = sunnyBgmVolume_;
     }
-    if (current == WeatherState::Rain)
+    if (current == WeatherState::Rain || current == WeatherState::Thunderstorm)
     {
         nextBgm = "rainBGM";
-    }
-    if (current == WeatherState::Thunderstorm)
-    {
-        nextBgm = "thunderStormBGM";
+        nextBgmVolume = rainBgmVolume_;
     }
 
-    // 再生すべきBGMが、現在鳴っているものと違ったら切り替える
-    if (currentBgmName_ != nextBgm)
+    // 再生すべきBGMか音量が、現在のものと違ったら鳴らし直す。音量は鳴らし始めにしか決められない
+    if (currentBgmName_ != nextBgm || currentBgmVolume_ != nextBgmVolume)
     {
         if (!currentBgmName_.empty())
         {
@@ -154,10 +154,11 @@ void WeatherEffectManager::Update()
 
         if (!nextBgm.empty()) 
         {
-            AudioPlayer::GetInstance().PlayBgm(nextBgm, 0.5f);
+            AudioPlayer::GetInstance().PlayBgm(nextBgm, nextBgmVolume);
         }
 
         currentBgmName_ = nextBgm;
+        currentBgmVolume_ = nextBgmVolume;
     }
 
     // 落雷の制御
@@ -181,7 +182,7 @@ void WeatherEffectManager::Update()
             std::uniform_int_distribution<int> distCount(minStrikeCount_, maxStrikeCount_);
 
             // 今回落とす雷の本数を決定。エディタで最大数を増やしたときはここでエミッターが増える
-            int strikeCount = distCount(randomEngine_);
+            int strikeCount = distCount(GameRandom::GetEngine());
             PrepareThunderStrikeEmitters(strikeCount);
 
             // カメラシェイク用に最もプレイヤーに近い雷の距離を記録
@@ -190,8 +191,8 @@ void WeatherEffectManager::Update()
             // 決定した本数分ループして雷を落とす
             for (int i = 0; i < strikeCount; ++i)
             {
-                float angle = distAngle(randomEngine_);
-                float radius = distRadius(randomEngine_);
+                float angle = distAngle(GameRandom::GetEngine());
+                float radius = distRadius(GameRandom::GetEngine());
 
                 if (radius < closestRadius) {
                     closestRadius = radius;
@@ -210,19 +211,19 @@ void WeatherEffectManager::Update()
                 // 3Dサウンドの再生
                 AudioPlayer::GetInstance().Play3D("lightningStrike", endPos, { .volume = 0.3f, .maxDistance = 500.0f });
 
-                // 落雷パーティクルの再生。1本ごとに別のエミッターを使う
+                // 落雷パーティクルの再生
                 thunderStrikeEmitters_[i]->SetPosition(endPos);
                 thunderStrikeEmitters_[i]->Play();
 
-                // 落ちた所の草に火がつく。雨で濡れているので、燃え広がる距離は短い
+                // 落ちた所の草に火がつく
                 std::uniform_real_distribution<float> distIgnite(0.0f, 1.0f);
-                if (thunderIgniteRadius_ > 0.0f && distIgnite(randomEngine_) < thunderIgniteChance_)
+                if (thunderIgniteRadius_ > 0.0f && distIgnite(GameRandom::GetEngine()) < thunderIgniteChance_)
                 {
                     engine_->GetRendererManager()->SubmitGrassIgnition(endPos, thunderIgniteRadius_);
                 }
             }
 
-            // カメラシェイク (一番近い雷の距離を使って1回だけ揺らす)
+            // カメラシェイク
             if (cameraManager_ && closestRadius < thunderShakeMaxDistance_)
             {
                 float distanceAttenuation = 1.0f - (closestRadius / thunderShakeMaxDistance_);
@@ -237,7 +238,7 @@ void WeatherEffectManager::Update()
 
             // 次の雷までのインターバルを設定
             std::uniform_real_distribution<float> dist(thunderMinInterval_, thunderMaxInterval_);
-            thunderIntervalTimer_ = dist(randomEngine_);
+            thunderIntervalTimer_ = dist(GameRandom::GetEngine());
         }
     }
 }
@@ -247,6 +248,12 @@ void WeatherEffectManager::DebugGui()
     if (!FS::BeginEnvironmentTab("雷"))
     {
         return;
+    }
+
+    if (ImGui::CollapsingHeader("天気の音"))
+    {
+        binder_->Draw("SunnyBgmVolume", "晴れの音の大きさ");
+        binder_->Draw("RainBgmVolume", "雨と雷雨の音の大きさ");
     }
 
     if (ImGui::CollapsingHeader("落雷の発生", ImGuiTreeNodeFlags_DefaultOpen))

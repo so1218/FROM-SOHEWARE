@@ -3,7 +3,7 @@
 
 class Enemy; 
 
-// 敵のパラメータ。同じ種類の敵で共有
+// 敵のパラメータ
 struct EnemyBodyConfig
 {
     int maxHP = 100;
@@ -48,4 +48,6 @@ public:
 
     // 倒されずに消えるとき
     virtual void OnDespawn(Enemy* owner) {}
+    // 燃えているか
+    virtual bool IsBurning() const { return false; }
 };

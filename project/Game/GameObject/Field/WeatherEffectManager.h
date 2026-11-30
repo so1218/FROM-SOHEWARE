@@ -37,16 +37,9 @@ private:
 
     // 雷雨用の制御タイマー
     float thunderIntervalTimer_ = 0.0f; 
-    float flashTimer_ = 0.0f;           
-    bool isFlashing_ = false;         
 
     float thunderMinInterval_ = 3.0f;    
     float thunderMaxInterval_ = 8.0f;  
-    FS::Vector3 flashColor_ = { 0.9f, 0.95f, 1.0f }; 
-    float flashDuration_ = 0.4f;      
-    float maxFlashIntensity_ = 10.0f;  
-
-    std::mt19937 randomEngine_;
 
     std::unique_ptr<FS::LightningSystem> lightningSystem_;
 
@@ -62,13 +55,18 @@ private:
     float thunderShakeDuration_ = 0.5f;
     float thunderShakeIntensity_ = 2.0f;
     float thunderShakeMaxDistance_ = 300.0f;
-    // 落ちた所の草に火がつく半径。0 でつかない
+    // 落ちた所の草に火がつく半径
     float thunderIgniteRadius_ = 4.0f;
     // 1 本の雷が火をつける割合 (0 ~ 1)
     float thunderIgniteChance_ = 0.3f;
 
     FS::CameraManager* cameraManager_ = nullptr;
 
-    // 現在再生中のBGMの名前
+    // 現在再生中のBGMの名前と、鳴らし始めたときの音量
     std::string currentBgmName_ = "";
+    float currentBgmVolume_ = 0.0f;
+
+    // 天気ごとの BGM の音量
+    float sunnyBgmVolume_ = 0.5f;
+    float rainBgmVolume_ = 0.8f;
 };

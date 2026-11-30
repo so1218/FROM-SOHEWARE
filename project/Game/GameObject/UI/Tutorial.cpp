@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "Tutorial.h"
+#include "UITextStyle.h"
 #include "Player.h"
+#include "EnemyManager.h"
 #include "PlayerWeapon.h"
 #include "PlayerStateSprint.h"
 #include "PlayerStateDodge.h"
@@ -9,21 +11,28 @@
 #include "TextureLoader.h"
 #include "TimeManager.h"
 #include "GameInput.h"
+#include "TextureManager.h"
+#include "UISound.h"
 
 using namespace FS;
 
 namespace
 {
-    const char* const kDefaultStepContents[][3] =
+    const char* const kDefaultStepContents[][4] =
     {
-        { "移動", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
-        { "ダッシュ", "keyboard_shift", "xbox_stick_l_press" },
-        { "回避", "keyboard_ctrl", "xbox_button_b" },
-        { "ジャンプ", "keyboard_space", "xbox_button_a" },
-        { "エイム", "keyboard_k", "xbox_lt" },
-        { "エイム中に射撃", "keyboard_j", "xbox_rt" },
-        { "リロード", "keyboard_r", "xbox_button_x" },
-        { "チュートリアル完了", "", "" },
+        { "Step0", "移動", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
+        { "Step1", "ダッシュ", "keyboard_shift", "xbox_stick_l_press" },
+        { "Step2", "回避", "keyboard_ctrl", "xbox_button_b" },
+        { "Step3", "ジャンプ", "keyboard_space", "xbox_button_a" },
+        { "StepCrawl", "這う", "keyboard_c", "xbox_stick_r_press" },
+        { "StepHide", "草むらで這うか霧の中に入ると、敵から隠れられる", "", "" },
+        { "Step4", "エイム", "mouse_right", "xbox_lt" },
+        { "Step5", "エイム中に射撃", "mouse_left", "xbox_rt" },
+        { "Step6", "リロード", "keyboard_r", "xbox_button_x" },
+        { "StepSwitchAmmo", "弾を切り替える", "keyboard_q", "xbox_button_y" },
+        { "StepIgnite", "焼夷弾で草を撃つと燃やせる", "mouse_left", "xbox_rt" },
+        { "StepBurnZombie", "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる", "", "" },
+        { "Step7", "準備完了だ！！", "", "" },
     };
 
     std::vector<std::string> SplitByComma(const std::string& text)
@@ -47,11 +56,28 @@ Tutorial::Tutorial(Engine* engine, Player* player)
 {
     binder_ = std::make_unique<PropertyBinder>(engine_, "Tutorial");
     panel_ = std::make_unique<Sprite>(engine_);
-    messageText_ = std::make_unique<Text>(engine_);
+    messageText_ = std::make_unique<Text>(engine_, "Maru");
+    UITextStyle::ApplyMaruShadow(*messageText_);
+
+    // 右下に置く。右端から左へ、文字・画像の順に並べる
+    skipText_ = std::make_unique<Text>(engine_, "Maru");
+    UITextStyle::ApplyMaruShadow(*skipText_);
+    skipText_->SetScreenAnchor({ 1.0f, 1.0f });
+    skipText_->SetPivot({ 1.0f, 0.5f });
+    skipText_->SetLayerOrder(21);
+    skipIcon_ = std::make_unique<Sprite>(engine_);
+    skipBarBack_ = std::make_unique<Sprite>(engine_);
+    skipBarFill_ = std::make_unique<Sprite>(engine_);
+    for (Sprite* sprite : { skipIcon_.get(), skipBarBack_.get(), skipBarFill_.get() })
+    {
+        sprite->SetScreenAnchor({ 1.0f, 1.0f });
+        sprite->SetAnchorPoint({ 0.0f, 0.5f });
+        sprite->SetLayerOrder(21);
+    }
 
     for (const auto& defaultContent : kDefaultStepContents)
     {
-        stepContents_.push_back({ defaultContent[0], defaultContent[1], defaultContent[2] });
+        stepContents_.push_back({ defaultContent[0], defaultContent[1], defaultContent[2], defaultContent[3] });
     }
 }
 
@@ -63,6 +89,17 @@ void Tutorial::Initialize()
     binder_->Bind("ClearedWaitTime", &clearedWaitTime_, 0.6f, 0.01f, 0.0f, 5.0f);
     binder_->Bind("RequiredHoldTime", &requiredHoldTime_, 1.0f, 0.01f, 0.0f, 10.0f);
     binder_->Bind("CompleteShowTime", &completeShowTime_, 2.0f, 0.01f, 0.0f, 10.0f);
+    binder_->Bind("BurnZombieWaitTime", &burnZombieWaitTime_, 5.0f, 0.01f, 0.0f, 30.0f);
+    binder_->Bind("SkipHoldTime", &skipHoldTime_, 1.0f, 0.01f, 0.1f, 5.0f);
+    binder_->Bind("SkipHintMargin", &skipHintMargin_, { 40.0f, 40.0f }, 1.0f);
+    binder_->Bind("SkipHintFontSize", &skipHintFontSize_, 22.0f, 0.5f, 4.0f, 200.0f);
+    binder_->Bind("SkipHintIconSize", &skipHintIconSize_, 36.0f, 0.5f, 4.0f, 256.0f);
+    binder_->Bind("SkipHintSpacing", &skipHintSpacing_, 8.0f, 0.5f, 0.0f, 100.0f);
+    binder_->BindColor("SkipHintColor", &skipHintColor_, { 1.0f, 1.0f, 1.0f, 0.8f });
+    binder_->Bind("SkipBarHeight", &skipBarHeight_, 4.0f, 0.1f, 0.0f, 50.0f);
+    binder_->Bind("SkipBarOffsetY", &skipBarOffsetY_, 26.0f, 0.5f);
+    binder_->BindColor("SkipBarBackColor", &skipBarBackColor_, { 1.0f, 1.0f, 1.0f, 0.2f });
+    binder_->BindColor("SkipBarFillColor", &skipBarFillColor_, { 1.0f, 1.0f, 1.0f, 0.9f });
 
     binder_->Bind("PanelOffset", &panelOffset_, { 0.0f, 200.0f }, 1.0f);
     binder_->Bind("PanelSize", &panelSize_, { 1280.0f, 130.0f }, 1.0f, 1.0f, 4000.0f);
@@ -74,7 +111,7 @@ void Tutorial::Initialize()
     binder_->Bind("FontSize", &fontSize_, 28.0f, 0.5f, 4.0f, 200.0f);
     binder_->Bind("TextOffsetY", &textOffsetY_, -24.0f, 0.5f);
     binder_->BindFontName("Font", messageText_->GetFontName(),
-        [this](const std::string& fontName) { messageText_->SetFont(fontName); });
+        [this](const std::string& fontName) { messageText_->SetFont(fontName); skipText_->SetFont(fontName); });
 
     binder_->Bind("IconSize", &iconSize_, 48.0f, 0.5f, 4.0f, 256.0f);
     binder_->Bind("IconSpacing", &iconSpacing_, 8.0f, 0.5f, 0.0f, 100.0f);
@@ -83,7 +120,7 @@ void Tutorial::Initialize()
     for (size_t stepIndex = 0; stepIndex < stepContents_.size(); ++stepIndex)
     {
         StepContent& content = stepContents_[stepIndex];
-        const std::string prefix = std::format("Step{}_", stepIndex);
+        const std::string prefix = content.saveKey + "_";
 
         binder_->BindString(prefix + "Message", content.message,
             [this, &content](const std::string& message) { content.message = message; StartStep(currentStep_); });
@@ -99,15 +136,28 @@ void Tutorial::Initialize()
     messageText_->SetLayerOrder(21);
 
     isUsingController_ = GameInput::IsUsingController();
+    ApplySkipIcon();
     StartStep(Step::Finished);
 }
 
 void Tutorial::Begin()
 {
-    if (isEnabled_)
+    if (!isEnabled_)
     {
-        StartStep(Step::Move);
+        resumeStep_ = Step::Finished;
+        return;
     }
+
+    // 長押しで飛ばせるので、前に終えていても毎回最初から出す
+    resumeStep_ = Step::Move;
+    isSkipped_ = false;
+    skipHoldTimer_ = 0.0f;
+    skipHintVisibility_ = 0.0f;
+
+    // ゲームが始まってから少し待って出す
+    currentStep_ = Step::Finished;
+    StartStep(resumeStep_);
+    phase_ = Phase::Delay;
 }
 
 void Tutorial::CreatePanelTexture()
@@ -152,6 +202,8 @@ void Tutorial::StartStep(Step step)
         heldTime_ = 0.0f;
         shotCountAtStart_ = player_->GetShotCount();
         reloadCountAtStart_ = player_->GetWeapon()->GetReloadCount();
+        igniteCountAtStart_ = player_->GetWeapon()->GetIgniteCount();
+        ammoTypeAtStart_ = static_cast<int>(player_->GetWeapon()->GetAmmoType());
     }
     currentStep_ = step;
 
@@ -171,7 +223,60 @@ void Tutorial::UpdateInputDevice()
     if (isUsingController_ != wasUsingController)
     {
         ApplyIcons();
+        ApplySkipIcon();
     }
+}
+
+void Tutorial::ApplySkipIcon()
+{
+    // 画像が置かれていなければ、キーの名前を文字で出す
+    const char* iconName = isUsingController_ ? "xbox_button_view" : "keyboard_tab";
+    hasSkipIcon_ = FS::TextureManager::GetInstance().GetMetaData(iconName) != nullptr;
+    if (hasSkipIcon_)
+    {
+        skipIcon_->SetTexture(iconName);
+        skipText_->SetText("長押しでスキップ");
+    }
+    else
+    {
+        skipText_->SetText(isUsingController_ ? "View 長押しでスキップ" : "Tab 長押しでスキップ");
+    }
+}
+
+bool Tutorial::UpdateSkip(float deltaTime)
+{
+    // 完了を出している間は、もう飛ばすものがない
+    if (currentStep_ == Step::Complete)
+    {
+        skipHoldTimer_ = 0.0f;
+        skipHintVisibility_ = std::max(skipHintVisibility_ - deltaTime / fadeTime_, 0.0f);
+        return false;
+    }
+
+    skipHintVisibility_ = std::min(skipHintVisibility_ + deltaTime / fadeTime_, 1.0f);
+
+    if (GameInput::IsPressed(GameAction::SkipTutorial))
+    {
+        skipHoldTimer_ += deltaTime;
+    }
+    else
+    {
+        // 離したらすばやく戻す
+        skipHoldTimer_ = std::max(skipHoldTimer_ - deltaTime * 3.0f, 0.0f);
+    }
+
+    if (skipHoldTimer_ < skipHoldTime_)
+    {
+        return false;
+    }
+
+    UISound::PlayConfirm();
+    isSkipped_ = true;
+    skipHoldTimer_ = 0.0f;
+    skipHintVisibility_ = 0.0f;
+    resumeStep_ = Step::Finished;
+    StartStep(Step::Finished);
+    return true;
 }
 
 void Tutorial::ApplyIcons()
@@ -183,8 +288,15 @@ void Tutorial::ApplyIcons()
     }
 
     const StepContent& content = stepContents_[static_cast<size_t>(currentStep_)];
-    const std::vector<std::string> iconNames =
-        SplitByComma(isUsingController_ ? content.controllerIcons : content.keyboardIcons);
+    // 画像が置かれていないボタンは出さない
+    std::vector<std::string> iconNames;
+    for (const std::string& iconName : SplitByComma(isUsingController_ ? content.controllerIcons : content.keyboardIcons))
+    {
+        if (TextureManager::GetInstance().GetMetaData(iconName))
+        {
+            iconNames.push_back(iconName);
+        }
+    }
 
     while (iconSprites_.size() < iconNames.size())
     {
@@ -229,6 +341,20 @@ bool Tutorial::IsStepCleared()
     case Step::Jump:
         return playerStateMachine->IsCurrentState<PlayerStateJump>();
 
+    case Step::Crawl:
+        if (player_->IsCrawling())
+        {
+            heldTime_ += deltaTime;
+        }
+        return heldTime_ >= requiredHoldTime_;
+
+    case Step::Hide:
+        if (player_->IsHidden())
+        {
+            heldTime_ += deltaTime;
+        }
+        return heldTime_ >= requiredHoldTime_;
+
     case Step::Aim:
         if (playerStateMachine->IsCurrentState<PlayerStateAiming>())
         {
@@ -246,6 +372,20 @@ bool Tutorial::IsStepCleared()
         const bool isFull = weapon->GetAmmo() == weapon->GetMagazineSize() && !weapon->IsReloading();
         return weapon->GetReloadCount() > reloadCountAtStart_ || isFull;
     }
+
+    case Step::SwitchAmmo:
+        return static_cast<int>(player_->GetWeapon()->GetAmmoType()) != ammoTypeAtStart_;
+
+    case Step::Ignite:
+        return player_->GetWeapon()->GetIgniteCount() > igniteCountAtStart_;
+
+    case Step::BurnZombie:
+        // 実際にゾンビに火がついたら、少し待ってから先へ進む
+        if (heldTime_ > 0.0f || (enemyManager_ && enemyManager_->HasBurningEnemy()))
+        {
+            heldTime_ += deltaTime;
+        }
+        return heldTime_ >= burnZombieWaitTime_;
 
     case Step::Complete:
         heldTime_ += deltaTime;
@@ -267,6 +407,10 @@ void Tutorial::Update()
     UpdateInputDevice();
 
     const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    if (UpdateSkip(deltaTime))
+    {
+        return;
+    }
     phaseTimer_ += deltaTime;
 
     switch (phase_)
@@ -293,6 +437,13 @@ void Tutorial::Update()
         {
             phase_ = Phase::Cleared;
             phaseTimer_ = 0.0f;
+            resumeStep_ = static_cast<Step>(static_cast<int>(currentStep_) + 1);
+
+            // 這えたら立たせて、次の説明を立った姿勢から始める
+            if (currentStep_ == Step::Crawl)
+            {
+                player_->StandUp();
+            }
         }
         break;
 
@@ -316,7 +467,15 @@ void Tutorial::Update()
 
 void Tutorial::Draw()
 {
-    if (currentStep_ == Step::Finished || visibility_ <= 0.0f)
+    if (currentStep_ == Step::Finished)
+    {
+        return;
+    }
+
+    // 説明の切り替わりで帯が消えている間も、案内は出したままにする
+    DrawSkipHint();
+
+    if (visibility_ <= 0.0f)
     {
         return;
     }
@@ -330,7 +489,9 @@ void Tutorial::Draw()
     const float textY = (iconCount_ > 0) ? panelOffset_.y + textOffsetY_ : panelOffset_.y;
     messageText_->SetPosition({ panelOffset_.x, textY });
     messageText_->SetFontSize(fontSize_);
-    messageText_->SetColor(Vector4(textColor_.x, textColor_.y, textColor_.z, textColor_.w * visibility_));
+    // 影も一緒に薄くするため、色ではなく不透明度で消す
+    messageText_->SetColor(textColor_);
+    messageText_->SetOpacity(visibility_);
     messageText_->Draw();
 
     // 画像は横に並べて、全体を中央にそろえる
@@ -344,6 +505,55 @@ void Tutorial::Draw()
         iconSprite->SetColor(Vector4(1.0f, 1.0f, 1.0f, visibility_));
         iconSprite->Draw();
         iconCenterX += iconSize_ + iconSpacing_;
+    }
+}
+
+void Tutorial::DrawSkipHint()
+{
+    if (skipHintVisibility_ <= 0.0f)
+    {
+        return;
+    }
+
+    skipText_->SetFontSize(skipHintFontSize_);
+    const float textWidth = skipText_->MeasureSize().x;
+    const float iconWidth = hasSkipIcon_ ? skipHintIconSize_ + skipHintSpacing_ : 0.0f;
+    const float rowWidth = iconWidth + textWidth;
+    const float rightX = -skipHintMargin_.x;
+    const float leftX = rightX - rowWidth;
+    const float rowY = -skipHintMargin_.y;
+
+    skipText_->SetPosition({ rightX, rowY });
+    skipText_->SetColor(skipHintColor_);
+    skipText_->SetOpacity(skipHintVisibility_);
+    skipText_->Draw();
+
+    if (hasSkipIcon_)
+    {
+        skipIcon_->SetPosition({ leftX, rowY });
+        skipIcon_->SetSize({ skipHintIconSize_, skipHintIconSize_ });
+        skipIcon_->SetColor({ 1.0f, 1.0f, 1.0f, skipHintColor_.w * skipHintVisibility_ });
+        skipIcon_->Draw();
+    }
+
+    // 押している長さを、左から伸びる線で見せる
+    const float barY = rowY + skipBarOffsetY_;
+    Vector4 backColor = skipBarBackColor_;
+    backColor.w *= skipHintVisibility_;
+    skipBarBack_->SetPosition({ leftX, barY });
+    skipBarBack_->SetSize({ rowWidth, skipBarHeight_ });
+    skipBarBack_->SetColor(backColor);
+    skipBarBack_->Draw();
+
+    const float holdRatio = std::clamp(skipHoldTimer_ / std::max(skipHoldTime_, 0.001f), 0.0f, 1.0f);
+    if (holdRatio > 0.0f)
+    {
+        Vector4 fillColor = skipBarFillColor_;
+        fillColor.w *= skipHintVisibility_;
+        skipBarFill_->SetPosition({ leftX, barY });
+        skipBarFill_->SetSize({ rowWidth * holdRatio, skipBarHeight_ });
+        skipBarFill_->SetColor(fillColor);
+        skipBarFill_->Draw();
     }
 }
 
@@ -363,13 +573,15 @@ void Tutorial::DebugGui()
 
     if (ImGui::Button("最初から"))
     {
+        resumeStep_ = Step::Move;
         currentStep_ = Step::Finished;
         StartStep(Step::Move);
     }
     ImGui::SameLine();
     if (ImGui::Button("次へ飛ばす") && currentStep_ != Step::Finished)
     {
-        StartStep(static_cast<Step>(static_cast<int>(currentStep_) + 1));
+        resumeStep_ = static_cast<Step>(static_cast<int>(currentStep_) + 1);
+        StartStep(resumeStep_);
     }
 
     binder_->Draw("IsEnabled", "ゲーム開始時に表示する");
@@ -378,6 +590,8 @@ void Tutorial::DebugGui()
     binder_->Draw("ClearedWaitTime", "できてから消えるまで (秒)");
     binder_->Draw("RequiredHoldTime", "移動・ダッシュ・エイムを続ける時間 (秒)");
     binder_->Draw("CompleteShowTime", "完了を出しておく時間 (秒)");
+    binder_->Draw("BurnZombieWaitTime", "ゾンビに火がついてから次へ進むまで (秒)");
+    binder_->Draw("SkipHoldTime", "長押しで飛ばすまでの時間 (秒)");
 
     if (ImGui::CollapsingHeader("帯"))
     {
@@ -402,11 +616,24 @@ void Tutorial::DebugGui()
         binder_->Draw("IconOffsetY", "帯の中心からの高さ");
     }
 
+    if (ImGui::CollapsingHeader("長押しでスキップの案内"))
+    {
+        binder_->Draw("SkipHintMargin", "画面の右下からの距離");
+        binder_->Draw("SkipHintFontSize", "文字の大きさ");
+        binder_->Draw("SkipHintIconSize", "ボタンの絵の大きさ");
+        binder_->Draw("SkipHintSpacing", "絵と文字の間隔");
+        binder_->Draw("SkipHintColor", "色");
+        binder_->Draw("SkipBarHeight", "線の太さ");
+        binder_->Draw("SkipBarOffsetY", "線の位置 (文字の中心から下へ)");
+        binder_->Draw("SkipBarBackColor", "線の下地の色");
+        binder_->Draw("SkipBarFillColor", "押している長さの色");
+    }
+
     if (ImGui::CollapsingHeader("説明の内容"))
     {
         for (size_t stepIndex = 0; stepIndex < stepContents_.size(); ++stepIndex)
         {
-            binder_->Draw(std::format("Step{}_Message", stepIndex), std::format("{} 番目", stepIndex + 1));
+            binder_->Draw(stepContents_[stepIndex].saveKey + "_Message", std::format("{} 番目", stepIndex + 1));
         }
     }
 

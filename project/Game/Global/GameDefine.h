@@ -1,18 +1,6 @@
 #pragma once
 #include <cstdint>
 
-namespace ObjectUpdateOrder
-{
-    enum Priority
-    {
-        Field = 10,
-        Player = 30,
-        Default = 50,
-        Effect = 60,
-        UI = 90,
-    };
-}
-
 namespace ObjectTag
 {
     enum ID : uint32_t
@@ -20,9 +8,6 @@ namespace ObjectTag
         None = 0,
         Player,
         Enemy,
-        PlayerAttack,
-        EnemyAttack, 
-        Item,
     };
 }
 

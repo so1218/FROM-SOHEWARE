@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "FollowCamera.h"
+#include "GameRandom.h"
 #include "Player.h"
 #include "GameInput.h"
 #include "ImGuiManager.h"
@@ -21,6 +22,7 @@ void FollowCamera::Initialize()
 
     binder_->Bind("Normal Distance", &normalDistance_, 45.0f, 0.1f, 5.0f, 200.0f);
     binder_->Bind("Normal LookAt Offset", &normalLookAtOffset_, { 0.0f, 1.5f, 0.0f });
+    binder_->Bind("Normal Shoulder Offset", &normalShoulderOffset_, { -2.0f, 0.0f, 0.0f });
     binder_->Bind("Normal FOV", &normalFov_, 0.45f, 0.01f, 0.1f, 1.5f);
     binder_->Bind("Normal Deadzone", &normalDeadzone_, 0.18f, 0.005f, 0.0f, 0.9f);
 
@@ -39,6 +41,9 @@ void FollowCamera::Initialize()
 
     binder_->Bind("Rotate Speed Yaw", &rotateSpeedYaw_, 2.0f, 0.01f, 0.0f, 10.0f);
     binder_->Bind("Rotate Speed Pitch", &rotateSpeedPitch_, 2.0f, 0.01f, 0.0f, 10.0f);
+    binder_->Bind("Mouse Sensitivity", &mouseSensitivity_, 0.0025f, 0.0001f, 0.0001f, 0.02f);
+    binder_->Bind("Mouse Aim Sens Multiplier", &mouseAimSensitivityMultiplier_, 0.6f, 0.05f, 0.1f, 2.0f);
+    binder_->Bind("Mouse Invert Y", &isMouseYInverted_, false);
     binder_->Bind("Rotation Acceleration Time", &rotationAccelerationTime_, 0.1f, 0.005f, 0.0f, 1.0f);
     binder_->Bind("Rotation Deceleration Time", &rotationDecelerationTime_, 0.04f, 0.005f, 0.0f, 1.0f);
     binder_->Bind("Position Lerp Speed", &positionLerpSpeed_, 8.0f, 0.1f, 0.0f, 20.0f);
@@ -105,8 +110,9 @@ void FollowCamera::UpdateCamera(Camera* camera)
     // ---------------------------------------------------------
     // バインドされたデッドゾーンを使用
     const float currentDeadzone = isAiming_ ? aimDeadzone_ : normalDeadzone_;
-    // 倒れている間は回せない
-    const Vector2 lookAxis = isDeathFocus_ ? Vector2(0.0f, 0.0f) : GameInput::GetLookAxis(currentDeadzone);
+    // 倒れている間と、回せなくしている間は回せない
+    const bool canLook = isLookInputEnabled_ && !isDeathFocus_;
+    const Vector2 lookAxis = canLook ? GameInput::GetLookAxis(currentDeadzone) : Vector2(0.0f, 0.0f);
     const float rx = lookAxis.x;
     const float ry = lookAxis.y;
 
@@ -120,6 +126,16 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
     currentYaw_ = std::remainder(currentYaw_ + yawRate_ * dt, Math::PI * 2.0f);
     currentPitch_ += pitchRate_ * dt;
+
+    // マウスは動かした量をそのまま角度にする
+    if (canLook)
+    {
+        const Vector2 mouseDelta = GameInput::GetMouseLookDelta();
+        const float mouseSensitivity = isAiming_ ? mouseSensitivity_ * mouseAimSensitivityMultiplier_ : mouseSensitivity_;
+        const float pitchSign = isMouseYInverted_ ? -1.0f : 1.0f;
+        currentYaw_ = std::remainder(currentYaw_ + mouseDelta.x * mouseSensitivity, Math::PI * 2.0f);
+        currentPitch_ += mouseDelta.y * mouseSensitivity * pitchSign;
+    }
 
     if (isDeathFocus_)
     {
@@ -212,6 +228,7 @@ void FollowCamera::DebugGui()
     {
         binder_->Draw("Normal Distance", "通常時距離");
         binder_->Draw("Normal LookAt Offset", "通常時注視点オフセット");
+        binder_->Draw("Normal Shoulder Offset", "通常時の肩越しオフセット (プレイヤーを横に寄せる)");
         binder_->Draw("Normal FOV", "通常時FOV");
         binder_->Draw("Normal Deadzone", "通常時デッドゾーン");
     }
@@ -244,6 +261,9 @@ void FollowCamera::DebugGui()
     {
         binder_->Draw("Rotate Speed Yaw", "左右回転速度");
         binder_->Draw("Rotate Speed Pitch", "上下回転速度");
+        binder_->Draw("Mouse Sensitivity", "マウス感度 (1 ピクセルで回す角度)");
+        binder_->Draw("Mouse Aim Sens Multiplier", "エイム時のマウス感度倍率");
+        binder_->Draw("Mouse Invert Y", "マウスの上下を反転");
         binder_->Draw("Rotation Acceleration Time", "回し始めの加速時間 (秒)");
         binder_->Draw("Rotation Deceleration Time", "止めるときの減速時間 (秒)");
         binder_->Draw("Position Lerp Speed", "追従スピード");
@@ -308,7 +328,7 @@ void FollowCamera::AddRecoil(float pitchAmount, float yawAmount)
     recoilPitch_ -= pitchAmount;
 
     // 左右のランダムブレを加える
-    float randYaw = (((float)rand() / RAND_MAX) * 2.0f - 1.0f) * yawAmount;
+    float randYaw = GameRandom::Range(-yawAmount, yawAmount);
     recoilYaw_ += randYaw;
 }
 

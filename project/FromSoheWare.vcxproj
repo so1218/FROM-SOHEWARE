@@ -79,7 +79,7 @@
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <TreatWarningAsError>false</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Game;$(ProjectDir)Game\Scene;$(ProjectDir)Game\GameObject;$(ProjectDir)Game\GameObject\Character;$(ProjectDir)Game\GameObject\Field;$(ProjectDir)Game\GameObject\Item;$(ProjectDir)Game\Global;$(ProjectDir)Game\Camera;$(ProjectDir)Game\GameObject\Character\Enemy;$(ProjectDir)Game\GameObject\Character\Player;$(ProjectDir)Game\Utility;$(ProjectDir)Game\Map;$(ProjectDir)Game\Scene\TestScene;$(ProjectDir)Game\GameObject\Character\Boss;$(ProjectDir)Game\GameObject\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Game;$(ProjectDir)Game\Scene;$(ProjectDir)Game\GameObject;$(ProjectDir)Game\GameObject\Character;$(ProjectDir)Game\GameObject\Field;$(ProjectDir)Game\GameObject\Item;$(ProjectDir)Game\Global;$(ProjectDir)Game\Camera;$(ProjectDir)Game\GameObject\Character\Enemy;$(ProjectDir)Game\GameObject\Character\Player;$(ProjectDir)Game\Scene\TestScene;$(ProjectDir)Game\GameObject\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -101,7 +101,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Game;$(ProjectDir)Game\Scene;$(ProjectDir)Game\GameObject;$(ProjectDir)Game\GameObject\Character;$(ProjectDir)Game\GameObject\Field;$(ProjectDir)Game\GameObject\Item;$(ProjectDir)Game\Global;$(ProjectDir)Game\Camera;$(ProjectDir)Game\GameObject\Character\Enemy;$(ProjectDir)Game\GameObject\Character\Player;$(ProjectDir)Game\Utility;$(ProjectDir)Game\Map;$(ProjectDir)Game\Scene\TestScene;$(ProjectDir)Game\GameObject\Character\Boss;$(ProjectDir)Game\GameObject\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Game;$(ProjectDir)Game\Scene;$(ProjectDir)Game\GameObject;$(ProjectDir)Game\GameObject\Character;$(ProjectDir)Game\GameObject\Field;$(ProjectDir)Game\GameObject\Item;$(ProjectDir)Game\Global;$(ProjectDir)Game\Camera;$(ProjectDir)Game\GameObject\Character\Enemy;$(ProjectDir)Game\GameObject\Character\Player;$(ProjectDir)Game\Scene\TestScene;$(ProjectDir)Game\GameObject\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -123,7 +123,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Game;$(ProjectDir)Game\Scene;$(ProjectDir)Game\GameObject;$(ProjectDir)Game\GameObject\Character;$(ProjectDir)Game\GameObject\Field;$(ProjectDir)Game\GameObject\Item;$(ProjectDir)Game\Global;$(ProjectDir)Game\Camera;$(ProjectDir)Game\GameObject\Character\Enemy;$(ProjectDir)Game\GameObject\Character\Player;$(ProjectDir)Game\Utility;$(ProjectDir)Game\Map;$(ProjectDir)Game\Scene\TestScene;$(ProjectDir)Game\GameObject\Character\Boss;$(ProjectDir)Game\GameObject\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Game;$(ProjectDir)Game\Scene;$(ProjectDir)Game\GameObject;$(ProjectDir)Game\GameObject\Character;$(ProjectDir)Game\GameObject\Field;$(ProjectDir)Game\GameObject\Item;$(ProjectDir)Game\Global;$(ProjectDir)Game\Camera;$(ProjectDir)Game\GameObject\Character\Enemy;$(ProjectDir)Game\GameObject\Character\Player;$(ProjectDir)Game\Scene\TestScene;$(ProjectDir)Game\GameObject\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>MaxSpeed</Optimization>
       <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
@@ -173,12 +173,16 @@
     <ClCompile Include="Game\GameObject\UI\PauseMenuHint.cpp" />
     <ClCompile Include="Game\GameObject\UI\PauseMenu.cpp" />
     <ClCompile Include="Game\GameObject\UI\UISound.cpp" />
+    <ClCompile Include="Game\GameObject\UI\RadioSubtitle.cpp" />
     <ClCompile Include="Game\GameObject\UI\GameOverScreen.cpp" />
+    <ClCompile Include="Game\GameObject\UI\ResultScreen.cpp" />
+    <ClCompile Include="Game\GameObject\UI\ObjectiveBanner.cpp" />
     <ClCompile Include="Game\GameObject\Field\GrassField.cpp" />
     <ClCompile Include="Game\GameObject\Field\GrassFireEffects.cpp" />
     <ClCompile Include="Game\GameObject\Field\FireflyField.cpp" />
     <ClCompile Include="Game\GameObject\Field\DistantMountains.cpp" />
     <ClCompile Include="Game\Global\GameInput.cpp" />
+    <ClCompile Include="Game\Global\GameRecords.cpp" />
     <ClCompile Include="Game\Global\StageCatalog.cpp" />
     <ClCompile Include="Game\Camera\FollowCamera.cpp" />
     <ClCompile Include="Game\Camera\TitleCamera.cpp" />
@@ -226,7 +230,11 @@
     <ClInclude Include="Game\GameObject\UI\PauseMenuHint.h" />
     <ClInclude Include="Game\GameObject\UI\PauseMenu.h" />
     <ClInclude Include="Game\GameObject\UI\UISound.h" />
+    <ClInclude Include="Game\GameObject\UI\RadioSubtitle.h" />
+    <ClInclude Include="Game\GameObject\UI\UITextStyle.h" />
     <ClInclude Include="Game\GameObject\UI\GameOverScreen.h" />
+    <ClInclude Include="Game\GameObject\UI\ResultScreen.h" />
+    <ClInclude Include="Game\GameObject\UI\ObjectiveBanner.h" />
     <ClInclude Include="Game\GameObject\Field\GrassField.h" />
     <ClInclude Include="Game\GameObject\Field\GrassFireEffects.h" />
     <ClInclude Include="Game\GameObject\Field\FireflyField.h" />
@@ -241,6 +249,8 @@
     <ClInclude Include="Game\GameObject\Field\TreeField.h" />
     <ClInclude Include="Game\GameObject\Field\WeatherEffectManager.h" />
     <ClInclude Include="Game\Global\GameDefine.h" />
+    <ClInclude Include="Game\Global\GameRandom.h" />
+    <ClInclude Include="Game\Global\GameRecords.h" />
     <ClInclude Include="Game\Global\CollisionConfig.h" />
     <ClInclude Include="Game\Scene\TestScene\TestScene.h" />
     <ClInclude Include="Game\GameObject\Field\Ground.h" />

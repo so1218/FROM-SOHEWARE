@@ -1,0 +1,58 @@
+{
+    "ObjectiveBanner": {
+        "BottomOffset": -70.0,
+        "CharactersPerSecond": 12.0,
+        "ClickSound": "radioClick",
+        "ClickVolume": 1.0,
+        "CommaPause": 0.11999999731779099,
+        "FadeInTime": 0.800000011920929,
+        "FadeOutTime": 0.800000011920929,
+        "FirstReadTime": 2.5,
+        "FlickerTime": 0.3499999940395355,
+        "Font": "Maru",
+        "FontSize": 30.0,
+        "HoldTime": 0.5,
+        "LeaveTime": 0.5,
+        "Line1": "…熱血隊より通達。お前の仕事は金を稼ぐことだ",
+        "Line2": "{hour}時に回収ヘリが着く。それまで奴らを倒して稼げ",
+        "Line3": "無能に払う報酬はない。…己の価値を証明してみせろ",
+        "LineGap": 42.0,
+        "LinePause": 0.4000000059604645,
+        "NoiseSound": "radioNoise",
+        "NoiseVolume": 0.44999998807907104,
+        "OffsetY": 30.0,
+        "PeriodPause": 0.25,
+        "RepeatReadTime": 1.2000000476837158,
+        "ReplyColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "ReplyDelay": 0.30000001192092896,
+        "ReplyFontSize": 26.0,
+        "ReplyGap": 60.0,
+        "ReplyIconGap": 10.0,
+        "ReplyIconSize": 40.0,
+        "ReplyLabel": "イエス！サー！",
+        "ReplyPulseSpeed": 3.0,
+        "SkipDelay": 0.5,
+        "Speaker": "ホーリー隊長",
+        "SpeakerColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "SpeakerFontSize": 20.0,
+        "SpeakerGap": 34.0,
+        "TextColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "TypeSound": "radioType",
+        "TypeSoundVolume": 0.6000000238418579
+    }
+}

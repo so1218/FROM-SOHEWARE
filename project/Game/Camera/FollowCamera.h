@@ -23,6 +23,8 @@ public:
 
     // 倒れている間は操作を受け付けず、倒れた体を見下ろす位置へ寄る
     void SetDeathFocus(bool isDeathFocus);
+    // false の間は、視点の入力でカメラを回せない
+    void SetLookInputEnabled(bool isEnabled) { isLookInputEnabled_ = isEnabled; }
 
 private:
     float SmoothDamp(float current, float target, float& currentVelocity,
@@ -41,7 +43,7 @@ private:
     // 通常カメラ設定
     float normalDistance_ = 45.0f;
     FS::Vector3 normalLookAtOffset_ = { 0.0f, 1.5f, 0.0f };
-    FS::Vector3 normalShoulderOffset_ = { 0.0f, 0.0f, 0.0f };
+    FS::Vector3 normalShoulderOffset_ = { -2.0f, 0.0f, 0.0f };
     float normalFov_ = 0.45f;
     float normalDeadzone_ = 0.18f;
 
@@ -56,6 +58,7 @@ private:
 
     // 倒れたときのカメラ設定
     bool isDeathFocus_ = false;
+    bool isLookInputEnabled_ = true;
     float deathDistance_ = 30.0f;
     FS::Vector3 deathLookAtOffset_ = { 0.0f, 0.5f, 0.0f };
     float deathPitch_ = 0.6f;
@@ -91,14 +94,12 @@ private:
 
     float rotationAccelerationTime_ = 0.1f;   
     float rotationDecelerationTime_ = 0.04f;   
-    float zoomSmoothTime_ = 0.2f;
     float positionLerpSpeed_ = 8.0f;
 
     FS::Vector3 smoothedTargetPos_;
     FS::Vector3 posVelocity_;
 
     FS::Quaternion currentCameraRot_;
-    FS::Vector3 lookAtOffset_ = { 0.0f, 1.5f, 0.0f };
 
     float minPitch_ = -0.8f;
     float maxPitch_ = 1.4f;
@@ -107,6 +108,11 @@ private:
 
     float rotateSpeedYaw_ = 2.0f;
     float rotateSpeedPitch_ = 2.0f;
+
+    // マウスを 1 ピクセル動かしたときに回す角度
+    float mouseSensitivity_ = 0.0025f;
+    float mouseAimSensitivityMultiplier_ = 0.6f;
+    bool isMouseYInverted_ = false;
 
     FS::Terrain* terrain_ = nullptr;
     float minGroundOffset_ = 0.8f;

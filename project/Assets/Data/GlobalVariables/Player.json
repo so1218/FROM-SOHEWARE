@@ -11,13 +11,14 @@
             1.0,
             0.20000000298023224
         ],
-        "Ammo_FontSize": 56.0,
+        "Ammo_FontSize": 61.0,
         "Ammo_IncendiaryColor": [
             1.0,
             0.550000011920929,
             0.15000000596046448,
             0.949999988079071
         ],
+        "Ammo_LabelFont": "Maru",
         "Ammo_LowColor": [
             1.0,
             0.3499999940395355,
@@ -25,10 +26,10 @@
             0.949999988079071
         ],
         "Ammo_LowRatio": 0.30000001192092896,
-        "Ammo_MagazineFontSize": 26.0,
+        "Ammo_MagazineFontSize": 31.5,
         "Ammo_MagazineTextOffset": [
-            -40.0,
-            -44.0
+            125.0,
+            -55.0
         ],
         "Ammo_NormalColor": [
             1.0,
@@ -36,12 +37,14 @@
             1.0,
             0.949999988079071
         ],
-        "Ammo_PromptFontSize": 24.0,
-        "Ammo_PromptIconSize": 36.0,
-        "Ammo_PromptOffset": [
-            -40.0,
-            -150.0
+        "Ammo_NumberFont": "Title",
+        "Ammo_PromptCenterOffset": [
+            0.0,
+            -21.0
         ],
+        "Ammo_PromptFontSize": 31.0,
+        "Ammo_PromptIconGap": 8.0,
+        "Ammo_PromptIconSize": 36.0,
         "Ammo_ReloadBarOffset": [
             0.0,
             80.0
@@ -59,23 +62,23 @@
             6.0,
             18.0
         ],
-        "Ammo_RoundSpacing": 4.0,
+        "Ammo_RoundSpacing": 6.5,
         "Ammo_RoundsOffset": [
-            -40.0,
-            -110.0
+            35.5,
+            -111.0
         ],
         "Ammo_TextOffset": [
-            -110.0,
-            -36.0
+            75.0,
+            -45.0
         ],
-        "Ammo_TypeFontSize": 22.0,
+        "Ammo_TypeFontSize": 32.5,
         "Ammo_TypeTextOffset": [
-            -200.0,
-            -44.0
+            208.0,
+            -59.0
         ],
-        "Burn_AfterburnTime": 2.0,
+        "Burn_AfterburnTime": 11.0,
         "Burn_CameraShake": 0.012000000104308128,
-        "Burn_DamagePerSecond": 8.0,
+        "Burn_DamagePerSecond": 3.0,
         "Burn_FadeInTime": 0.20000000298023224,
         "Burn_FadeOutTime": 0.6000000238418579,
         "Burn_FireThreshold": 0.20000000298023224,
@@ -116,6 +119,7 @@
         "CrouchIdleAnimSpeed": 1.0,
         "CrouchSpeed": 5.0,
         "CrouchWalkAnimSpeed": 1.1299999952316284,
+        "DamagedSoundVolume": 0.6000000238418579,
         "DashCost": 1.0,
         "DashSpeed": 1.2999999523162842,
         "DodgeAnimSpeed": 1.0,
@@ -139,26 +143,19 @@
         ],
         "Health_FlashDuration": 0.3499999940395355,
         "Health_GaugeColor": [
-            0.8999999761581421,
-            0.8999999761581421,
-            0.8999999761581421,
-            0.8999999761581421
+            0.0621117427945137,
+            0.6211180090904236,
+            0.0,
+            0.949999988079071
         ],
         "Health_GaugeOffset": [
-            40.0,
+            35.0,
             -40.0
         ],
         "Health_GaugeSize": [
             300.0,
-            10.0
+            6.0
         ],
-        "Health_LowColor": [
-            0.8999999761581421,
-            0.20000000298023224,
-            0.15000000596046448,
-            0.8999999761581421
-        ],
-        "Health_LowRatio": 0.30000001192092896,
         "Health_Max": 100,
         "HiddenBurntThreshold": 0.30000001192092896,
         "HiddenFadeInTime": 0.28999999165534973,
@@ -171,6 +168,8 @@
         ],
         "HiddenVignetteEnd": 0.8100000023841858,
         "HiddenVignetteStart": 0.0,
+        "HiddenWorldMuffle": 0.6000000238418579,
+        "HiddenWorldVolume": 0.5,
         "HitCameraShake": 0.03999999910593033,
         "HitInvulnerableTime": 0.800000011920929,
         "HitKnockbackDistance": 3.0,
@@ -196,33 +195,23 @@
             1.0,
             0.949999988079071
         ],
+        "Money_Font": "Title",
         "Money_FontSize": 36.0,
-        "Money_GainColor": [
-            1.0,
-            0.8500000238418579,
-            0.3499999940395355,
-            1.0
-        ],
-        "Money_GainFontSize": 28.0,
-        "Money_GainOffset": [
-            -38.0,
-            140.0
-        ],
-        "Money_GainRise": 12.0,
-        "Money_GainShowTime": 1.2000000476837158,
         "Money_IconColor": [
-            0.9780101776123047,
+            0.9751553535461426,
             1.0,
-            0.11490684747695923,
+            0.0,
             0.949999988079071
         ],
-        "Money_IconGap": 10.0,
-        "Money_IconOffsetY": 0.0,
+        "Money_IconGap": 6.0,
+        "Money_IconOffsetY": -7.0,
+        "Money_IconPopScale": 1.600000023841858,
+        "Money_IconPopTime": 0.3499999940395355,
         "Money_IconScale": 1.0,
         "Money_IconTexture": "pouch",
         "Money_Offset": [
-            -38.0,
-            88.0
+            -954.0,
+            630.0
         ],
         "Muzzle Flash Color": [
             1.0,
@@ -1210,6 +1199,7 @@
         "RunAnimSpeed": 1.0,
         "RunSpeed": 20.170000076293945,
         "RunToIdleBlendTime": 0.25,
+        "SilenceFadeTime": 1.0,
         "SpawnPosition": [
             56.20000076293945,
             0.0,
@@ -1221,27 +1211,21 @@
         "SprintStaminaPerSecond": 20.0,
         "Stamina": 4.550000190734863,
         "StaminaRecovery": 0.5,
-        "Stamina_ExhaustedColor": [
-            0.8999999761581421,
-            0.25,
-            0.20000000298023224,
-            0.8999999761581421
-        ],
+        "Stamina_ExhaustedBlinkMinAlpha": 0.3499999940395355,
+        "Stamina_ExhaustedBlinkSpeed": 3.0,
         "Stamina_ExhaustedRecover": 40.0,
         "Stamina_GaugeColor": [
-            1.0,
-            1.0,
-            1.0,
-            0.8999999761581421
+            0.7950310707092285,
+            0.7282596230506897,
+            0.02715945988893509,
+            0.949999988079071
         ],
-        "Stamina_GaugeOffset": [
-            0.0,
-            -60.0
-        ],
+        "Stamina_GaugeGap": 5.5,
         "Stamina_GaugeSize": [
-            240.0,
-            6.0
+            300.0,
+            4.0
         ],
+        "Stamina_HideWhenFull": false,
         "Stamina_Max": 100.0,
         "Stamina_RegenDelay": 2.0,
         "Stamina_RegenPerSecond": 7.5,

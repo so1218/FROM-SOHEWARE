@@ -5,6 +5,7 @@
 #include "RendererManager.h"
 #include "TimeManager.h"
 #include "MathUtils.h"
+#include "AudioPlayer.h"
 
 using namespace FS;
 
@@ -21,6 +22,9 @@ void PlayerConcealment::BindProperties(PropertyBinder& binder)
     binder.Bind("HiddenVignetteEnd", &vignetteEnd_, 0.85f, 0.01f, 0.0f, 1.5f);
     binder.Bind("HiddenFadeInTime", &fadeInTime_, 0.25f, 0.01f, 0.01f, 3.0f);
     binder.Bind("HiddenFadeOutTime", &fadeOutTime_, 0.5f, 0.01f, 0.01f, 3.0f);
+    binder.Bind("HiddenWorldVolume", &hiddenWorldVolume_, 0.7f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("HiddenWorldMuffle", &hiddenWorldMuffle_, 0.6f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("SilenceFadeTime", &silenceFadeTime_, 1.0f, 0.01f, 0.01f, 5.0f);
 }
 
 void PlayerConcealment::DrawProperties(PropertyBinder& binder)
@@ -37,6 +41,9 @@ void PlayerConcealment::DrawProperties(PropertyBinder& binder)
     binder.Draw("HiddenVignetteEnd", "ビネットが一番暗くなる距離");
     binder.Draw("HiddenFadeInTime", "隠れたときに暗くなるまで (秒)");
     binder.Draw("HiddenFadeOutTime", "出たときに戻るまで (秒)");
+    binder.Draw("HiddenWorldVolume", "隠れている間の周りの音の大きさ (1 で元のまま)");
+    binder.Draw("HiddenWorldMuffle", "隠れている間の周りの音のこもり具合 (0 で元のまま)");
+    binder.Draw("SilenceFadeTime", "リザルトで周りの音を消しきるまで (秒)");
 }
 
 void PlayerConcealment::Update(const Vector3& footPosition, const Vector3& bodyCenter, bool isCrawling, bool isControllable)
@@ -65,6 +72,26 @@ void PlayerConcealment::Update(const Vector3& footPosition, const Vector3& bodyC
         const float easedRatio = effectRatio_ * effectRatio_ * (3.0f - 2.0f * effectRatio_);
         postEffectManager->SetOverlayVignette(vignetteAmount_ * easedRatio, vignetteColor_, vignetteStart_, vignetteEnd_);
     }
+
+    // 周りの音を小さくこもらせる
+    const float unscaledDeltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    if (isHidden_ || isWorldSoundMuffled_)
+    {
+        soundRatio_ = std::min(soundRatio_ + unscaledDeltaTime / fadeInTime_, 1.0f);
+    }
+    else
+    {
+        soundRatio_ = std::max(soundRatio_ - unscaledDeltaTime / fadeOutTime_, 0.0f);
+    }
+    const float easedSoundRatio = soundRatio_ * soundRatio_ * (3.0f - 2.0f * soundRatio_);
+
+    const float silenceStep = unscaledDeltaTime / silenceFadeTime_;
+    silenceRatio_ = isWorldSoundSilenced_ ? std::min(silenceRatio_ + silenceStep, 1.0f) : std::max(silenceRatio_ - silenceStep, 0.0f);
+    const float easedSilenceRatio = silenceRatio_ * silenceRatio_ * (3.0f - 2.0f * silenceRatio_);
+
+    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+    audioPlayer.SetWorldVolume((1.0f + (hiddenWorldVolume_ - 1.0f) * easedSoundRatio) * (1.0f - easedSilenceRatio));
+    audioPlayer.SetWorldMuffle(hiddenWorldMuffle_ * easedSoundRatio);
 }
 
 void PlayerConcealment::Reset()
@@ -74,12 +101,17 @@ void PlayerConcealment::Reset()
     isInFogVolume_ = false;
     isHidden_ = false;
     effectRatio_ = 0.0f;
+    soundRatio_ = 0.0f;
 
     PostEffectManager* postEffectManager = engine_ ? engine_->GetPostEffectManager() : nullptr;
     if (postEffectManager)
     {
         postEffectManager->SetOverlayVignette(0.0f, vignetteColor_);
     }
+    // リザルトから戻ったときは、周りの音を一気に戻さず、消したときと同じ速さで戻す
+    const float easedSilenceRatio = silenceRatio_ * silenceRatio_ * (3.0f - 2.0f * silenceRatio_);
+    AudioPlayer::GetInstance().SetWorldVolume(1.0f - easedSilenceRatio);
+    AudioPlayer::GetInstance().SetWorldMuffle(0.0f);
 }
 
 bool PlayerConcealment::IsInsideFogVolume(const Vector3& position) const

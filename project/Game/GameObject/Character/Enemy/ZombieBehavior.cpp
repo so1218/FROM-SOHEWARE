@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ZombieBehavior.h"
+#include "GameRandom.h"
 #include "Enemy.h"
 #include "Player.h"
 #include "GameDefine.h"
@@ -10,6 +11,7 @@
 #include "Terrain.h"
 #include "AudioPlayer.h"
 #include "RendererManager.h"
+#include "CollisionConfig.h"
 
 using namespace FS;
 
@@ -38,7 +40,7 @@ float HorizontalDistance(const Vector3& from, const Vector3& to)
 }
 
 ZombieBehavior::ZombieBehavior(const ZombieConfig& config, const Terrain* terrain, const AnimationModel* materialSource, const Vector3& spawnPosition, float spawnYaw)
-    : config_(config), terrain_(terrain), materialSource_(materialSource), spawnPosition_(spawnPosition), spawnYaw_(spawnYaw), random_(std::random_device{}())
+    : config_(config), terrain_(terrain), materialSource_(materialSource), spawnPosition_(spawnPosition), spawnYaw_(spawnYaw)
 {
 }
 
@@ -53,6 +55,22 @@ void ZombieBehavior::Initialize(Enemy* owner)
     {
         auraEmitterPtr_->SetTargetAnimationModel(animationModel_.get());
         auraEmitterPtr_->Play();
+    }
+
+    // 頭は弾のレイだけが当たる球にする
+    headCollider_ = owner->AddSphereCollider(config_.headRadius);
+    headCollider_->SetCollisionLayer(CollisionLayer::EnemyWeakPoint);
+    headCollider_->SetRaycastOnly(true);
+    headCollider_->SetRotateCenterOffset(false);
+    headCollider_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });  
+
+    for (const char* jointName : { "mixamorig1:Head", "mixamorig:Head" })
+    {
+        if (animationModel_->GetSkeleton().jointMap.contains(jointName))
+        {
+            headJointName_ = jointName;
+            break;
+        }
     }
 
     // 頭のてっぺんまで地面の下に埋まった所から始める
@@ -75,9 +93,15 @@ void ZombieBehavior::Initialize(Enemy* owner)
 
     explosionEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("floatingEnemyExplosion");
     deathSparkEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("enemyDeathSpark");
+    headshotZapEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieHeadshotZap");
 
     PlayAnimation(kEmergeAnimation, false, config_.emergeAnimSpeed);
     ChangeState(State::Emerge);
+
+    AudioPlayer::GetInstance().Play3D("zombieEmerge", spawnPosition_,
+        { .volume = config_.emergeSoundVolume, .maxDistance = config_.emergeSoundMaxDistance });
+    // 出てきてすぐ吠えないよう、最初も間を空ける
+    roarTimer_ = GameRandom::Range(config_.roarMinInterval, std::max(config_.roarMinInterval, config_.roarMaxInterval));
 }
 
 float ZombieBehavior::MeasureHeadHeight()
@@ -123,6 +147,7 @@ void ZombieBehavior::Update(Enemy* owner)
     case State::Search: UpdateSearch(owner, deltaTime); break;
     case State::Wander: UpdateWander(owner, deltaTime); break;
     case State::Dying:  UpdateDying(owner, deltaTime);  break;
+    case State::Flinch: UpdateFlinch(owner, deltaTime); break;
     }
 
     // Dying の中で Die() されたときはここで終わる
@@ -150,8 +175,9 @@ void ZombieBehavior::Update(Enemy* owner)
     // テクスチャを変えたときも反映されるよう、毎フレーム写す
     animationModel_->ShareMaterialsFrom(materialSource_);
     animationModel_->Update();
+    UpdateHeadCollider(owner);
 
-    UpdateFootsteps(owner);
+    UpdateRoar(owner, deltaTime);
 }
 
 void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
@@ -293,8 +319,8 @@ void ZombieBehavior::UpdateWander(Enemy* owner, float deltaTime)
     PlayAnimation(kIdleAnimation, true, 1.0f);
     if (stateTimer_ >= kWanderPauseTime)
     {
-        const float angle = RandomRange(0.0f, Math::PI * 2.0f);
-        const float distance = RandomRange(config_.wanderRadius * 0.3f, config_.wanderRadius);
+        const float angle = GameRandom::Range(0.0f, Math::PI * 2.0f);
+        const float distance = GameRandom::Range(config_.wanderRadius * 0.3f, config_.wanderRadius);
         wanderTarget_ = { position.x + std::cos(angle) * distance, position.y, position.z + std::sin(angle) * distance };
         stateTimer_ = 0.0f;
     }
@@ -311,6 +337,47 @@ void ZombieBehavior::UpdateDying(Enemy* owner, float deltaTime)
     }
 }
 
+void ZombieBehavior::UpdateFlinch(Enemy* owner, float deltaTime)
+{
+    // ひるむアニメーションが無いときは、その場で立ち止まる
+    const bool hasFlinchAnimation = HasAnimation(kFlinchAnimation);
+    PlayAnimation(hasFlinchAnimation ? kFlinchAnimation : kIdleAnimation, false, config_.flinchAnimSpeed);
+
+    // 一番のけぞった所まで流したら、止めずにそのまま追いかけに戻す
+    constexpr float kFlinchFallbackTime = 0.5f;
+    const bool isFinished = hasFlinchAnimation
+        ? animationModel_->IsFinished() || animationModel_->GetNormalizedTime() >= config_.flinchEndTime
+        : stateTimer_ >= kFlinchFallbackTime;
+    if (isFinished || stateTimer_ >= kAnimationFallbackTime)
+    {
+        if (player_)
+        {
+            lastKnownPlayerPosition_ = player_->GetTransform().translation_;
+        }
+        ChangeState(State::Chase);
+    }
+}
+
+void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
+{
+    if (!headCollider_)
+    {
+        return;
+    }
+
+    const bool isEnabled = !headJointName_.empty() && state_ != State::Dying;
+    headCollider_->SetEnable(isEnabled);
+    if (!isEnabled)
+    {
+        return;
+    }
+
+    const Matrix4x4 headMatrix = animationModel_->GetJointWorldMatrix(headJointName_);
+    const Vector3 headPosition = Vector3(headMatrix.m[3][0], headMatrix.m[3][1], headMatrix.m[3][2]) + config_.headOffset;
+    headCollider_->SetCenterOffset(headPosition - owner->GetTransform().GetWorldPosition());
+    headCollider_->SetRadius(config_.headRadius);
+}
+
 void ZombieBehavior::ChangeState(State state)
 {
     state_ = state;
@@ -321,7 +388,7 @@ void ZombieBehavior::ChangeState(State state)
 
 bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
 {
-    if (!player_ || !player_->IsControllable())
+    if (!player_ || !player_->CanBeNoticed())
     {
         return false;
     }
@@ -411,58 +478,25 @@ void ZombieBehavior::PlayAnimation(const char* name, bool isLoop, float speed)
     // 用意していないアニメーションは、歩きで代わりにする
     const char* animation = HasAnimation(name) ? name : kWalkAnimation;
     animationModel_->Play(animation, isLoop, speed, config_.animBlendTime);
-
-    // 切り替えた直後に足音が鳴らないよう、今の進み具合から数え直す
-    if (currentAnimation_ != animation)
-    {
-        currentAnimation_ = animation;
-        previousFootstepTime_ = animationModel_->GetNormalizedTime();
-    }
 }
 
-void ZombieBehavior::UpdateFootsteps(Enemy* owner)
+void ZombieBehavior::UpdateRoar(Enemy* owner, float deltaTime)
 {
-    // 歩いて移動している状態だけ。攻撃のアニメーションが無くて歩きで代わりにしているときは鳴らさない
-    const bool isMovingState = state_ == State::Chase || state_ == State::Search || state_ == State::Wander;
-    if (!isMovingState || currentAnimation_ != kWalkAnimation)
+    // 這い出ている間と倒れていく間は吠えない
+    if (state_ == State::Emerge || state_ == State::Dying)
     {
         return;
     }
 
-    const float currentTime = animationModel_->GetNormalizedTime();
-    // 1 周して頭に戻ったときは、前の値を 1 周分戻して比べる
-    float previousTime = previousFootstepTime_;
-    if (currentTime < previousTime)
-    {
-        previousTime -= 1.0f;
-    }
-    previousFootstepTime_ = currentTime;
-
-    int stepCount = 0;
-    for (float stepTime : { config_.footstepLeftTime, config_.footstepRightTime })
-    {
-        // 1 周前の分も見て、頭に戻ったフレームで跨いだ足も拾う
-        for (float cycleOffset : { -1.0f, 0.0f })
-        {
-            const float time = stepTime + cycleOffset;
-            if (previousTime < time && time <= currentTime)
-            {
-                ++stepCount;
-            }
-        }
-    }
-    if (stepCount == 0)
+    roarTimer_ -= deltaTime;
+    if (roarTimer_ > 0.0f)
     {
         return;
     }
+    roarTimer_ = GameRandom::Range(config_.roarMinInterval, std::max(config_.roarMinInterval, config_.roarMaxInterval));
 
-    AudioPlayer::GetInstance().Play3D("zombieFootstep", owner->GetTransform().translation_,
-        { .volume = config_.footstepVolume, .maxDistance = config_.footstepMaxDistance });
-}
-
-float ZombieBehavior::RandomRange(float min, float max)
-{
-    return std::uniform_real_distribution<float>(min, max)(random_);
+    AudioPlayer::GetInstance().Play3D("zombieRoar", owner->GetTransform().translation_,
+        { .volume = config_.roarVolume, .maxDistance = config_.roarMaxDistance });
 }
 
 void ZombieBehavior::OnDeath(Enemy* owner)
@@ -482,6 +516,16 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     {
         deathSparkEmitterPtr_->SetPosition(owner->GetTransform().translation_);
         deathSparkEmitterPtr_->Play();
+    }
+
+    // 敵はこのあと消えるので、出し終わったら消えるようにして手放す
+    for (FS::ParticleEmitter** emitter : { &explosionEmitterPtr_, &deathSparkEmitterPtr_, &headshotZapEmitterPtr_ })
+    {
+        if (*emitter)
+        {
+            (*emitter)->DestroyWhenFinished();
+            *emitter = nullptr;
+        }
     }
 
     // 足元の草に火がつく
@@ -508,35 +552,43 @@ void ZombieBehavior::OnDespawn(Enemy* owner)
         deathSparkEmitterPtr_->Destroy();
         deathSparkEmitterPtr_ = nullptr;
     }
+
+    if (headshotZapEmitterPtr_)
+    {
+        headshotZapEmitterPtr_->Destroy();
+        headshotZapEmitterPtr_ = nullptr;
+    }
 }
 
 void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
 {
-    // 倒れている最中は、もう燃えても HP は減らさない。まとっている炎はそのまま残す
-    if (state_ != State::Dying)
+    // 倒れている最中は燃えない
+    if (state_ == State::Dying)
     {
-        const int damage = burn_.Update(owner->GetEngine()->GetRendererManager(), owner->GetTransform().translation_, config_.burn, deltaTime);
-        if (damage > 0)
-        {
-            owner->TakeDamageOverTime(damage);
-        }
+        return;
+    }
+
+    const int damage = burn_.Update(owner->GetEngine()->GetRendererManager(), owner->GetTransform().translation_, config_.burn, deltaTime);
+    if (damage > 0)
+    {
+        owner->TakeDamageOverTime(damage);
     }
     UpdateBurnEffects(owner);
 
     if (!burn_.IsBurning())
     {
         // ゾンビごとにずらしておき、何体も同時に燃え始めても音がそろわないようにする
-        burnSparkTimer_ = RandomRange(0.0f, config_.burnSparkInterval);
+        burnSparkTimer_ = GameRandom::Range(0.0f, config_.burnSparkInterval);
         return;
     }
 
-    // 回路が焼ける音を、間を置いて鳴らす。遠いゾンビほど小さく、遠すぎれば鳴らさない
+    // 回路が焼ける音を、間を置いて鳴らす
     burnSparkTimer_ -= deltaTime;
     if (burnSparkTimer_ > 0.0f)
     {
         return;
     }
-    burnSparkTimer_ = config_.burnSparkInterval * RandomRange(0.7f, 1.3f);
+    burnSparkTimer_ = config_.burnSparkInterval * GameRandom::Range(0.7f, 1.3f);
 
     if (!player_ || config_.burnSparkHearingDistance <= 0.0f)
     {
@@ -601,6 +653,20 @@ bool ZombieBehavior::OnHealthDepleted(Enemy* owner)
     {
         ChangeState(State::Dying);
     }
+
+    // 倒れていく間は当たらず、オーラも炎も出さない
+    owner->DisableCollider();
+    burn_.Extinguish();
+    isBurnEffectPlaying_ = false;
+    for (FS::ParticleEmitter** emitter : { &auraEmitterPtr_, &burnEmbersEmitterPtr_ })
+    {
+        if (*emitter)
+        {
+            (*emitter)->Stop();
+            (*emitter)->Destroy();
+            *emitter = nullptr;
+        }
+    }
     return true;
 }
 
@@ -611,8 +677,14 @@ int ZombieBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hitCo
         return 0;
     }
 
+    wasHeadHit_ = hitCollider && hitCollider == headCollider_;
+    if (wasHeadHit_)
+    {
+        damage = static_cast<int>(static_cast<float>(damage) * config_.headDamageRate);
+    }
+
     // 撃たれたら、隠れていてもそちらへ向かう
-    if (player_ && (state_ == State::Search || state_ == State::Wander))
+    if (player_ && player_->CanBeNoticed() && (state_ == State::Search || state_ == State::Wander))
     {
         lastKnownPlayerPosition_ = player_->GetTransform().translation_;
         ChangeState(State::Chase);
@@ -632,6 +704,31 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
     audioPlayer.Play("zombieDamaged", config_.damagedSoundVolume);
     audioPlayer.Play("zombieSpark", config_.sparkSoundVolume);
+
+    if (!wasHeadHit_)
+    {
+        return;
+    }
+    wasHeadHit_ = false;
+
+    if (audioPlayer.HasSound("zombieHeadshot"))
+    {
+        audioPlayer.Play("zombieHeadshot", config_.headshotSoundVolume);
+    }
+
+    // 頭の真ん中で、電撃を一瞬だけ走らせる
+    const Vector3 headPosition = headCollider_ ? headCollider_->GetWorldPosition() : hitPoint;
+    if (headshotZapEmitterPtr_)
+    {
+        headshotZapEmitterPtr_->SetPosition(headPosition);
+        headshotZapEmitterPtr_->Play();
+    }
+
+    // 這い出ている途中はひるませない
+    if (state_ != State::Emerge)
+    {
+        ChangeState(State::Flinch);
+    }
 }
 
 void ZombieBehavior::Draw(Enemy* owner)
@@ -641,7 +738,7 @@ void ZombieBehavior::Draw(Enemy* owner)
 
 void ZombieBehavior::DebugGui(Enemy* owner)
 {
-    constexpr const char* kStateNames[] = { "這い出る", "追跡", "攻撃", "捜索", "うろつく", "倒れる" };
+    constexpr const char* kStateNames[] = { "這い出る", "追跡", "攻撃", "捜索", "うろつく", "倒れる", "ひるむ" };
     ImGui::Text("状態: %s", kStateNames[static_cast<int>(state_)]);
 }
 
@@ -689,15 +786,24 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("DamagedSoundVolume", &damagedSoundVolume, 0.6f, 0.01f, 0.0f, 2.0f);
     binder.Bind("SparkSoundVolume", &sparkSoundVolume, 0.5f, 0.01f, 0.0f, 2.0f);
 
+    binder.Bind("HeadRadius", &headRadius, 1.2f, 0.01f, 0.01f, 20.0f);
+    binder.Bind("HeadOffset", &headOffset, { 0.0f, 0.6f, 0.0f });
+    binder.Bind("HeadDamageRate", &headDamageRate, 2.0f, 0.1f, 0.0f, 20.0f);
+    binder.Bind("FlinchAnimSpeed", &flinchAnimSpeed, 0.5f, 0.01f, 0.1f, 5.0f);
+    binder.Bind("FlinchEndTime", &flinchEndTime, 0.6f, 0.01f, 0.05f, 1.0f);
+    binder.Bind("HeadshotSoundVolume", &headshotSoundVolume, 0.8f, 0.01f, 0.0f, 2.0f);
+
     burn.Bind(binder, "Burn", ZombieConfig().burn);
     binder.Bind("BurnSparkInterval", &burnSparkInterval, 0.8f, 0.01f, 0.05f, 10.0f);
     binder.Bind("BurnSparkVolume", &burnSparkVolume, 0.35f, 0.01f, 0.0f, 2.0f);
     binder.Bind("BurnSparkHearingDistance", &burnSparkHearingDistance, 30.0f, 0.5f, 0.0f, 500.0f);
 
-    binder.Bind("FootstepVolume", &footstepVolume, 0.5f, 0.01f, 0.0f, 2.0f);
-    binder.Bind("FootstepMaxDistance", &footstepMaxDistance, 25.0f, 0.5f, 1.0f, 200.0f);
-    binder.Bind("FootstepLeftTime", &footstepLeftTime, 0.1f, 0.01f, 0.0f, 1.0f);
-    binder.Bind("FootstepRightTime", &footstepRightTime, 0.6f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("EmergeSoundVolume", &emergeSoundVolume, 0.7f, 0.01f, 0.0f, 2.0f);
+    binder.Bind("EmergeSoundMaxDistance", &emergeSoundMaxDistance, 60.0f, 0.5f, 1.0f, 500.0f);
+    binder.Bind("RoarVolume", &roarVolume, 0.6f, 0.01f, 0.0f, 2.0f);
+    binder.Bind("RoarMaxDistance", &roarMaxDistance, 60.0f, 0.5f, 1.0f, 500.0f);
+    binder.Bind("RoarMinInterval", &roarMinInterval, 6.0f, 0.1f, 0.5f, 120.0f);
+    binder.Bind("RoarMaxInterval", &roarMaxInterval, 14.0f, 0.1f, 0.5f, 120.0f);
 
     binder.Bind("DeathIgniteRadius", &deathIgniteRadius, 4.0f, 0.1f, 0.0f, 50.0f);
 }
@@ -774,6 +880,17 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         ImGui::TreePop();
     }
 
+    if (ImGui::TreeNode("頭"))
+    {
+        binder.Draw("HeadRadius", "頭の当たり判定の半径");
+        binder.Draw("HeadOffset", "頭の骨からのずれ");
+        binder.Draw("HeadDamageRate", "頭に当たったときのダメージ (倍)");
+        binder.Draw("FlinchAnimSpeed", "ひるむ速さ (humanHit)。遅いほど長くひるむ");
+        binder.Draw("FlinchEndTime", "ひるむアニメーションをどこまで流すか (0 ~ 1)");
+        binder.Draw("HeadshotSoundVolume", "頭に当たったときの音 (zombieHeadshot) の大きさ");
+        ImGui::TreePop();
+    }
+
     if (ImGui::TreeNode("燃える"))
     {
         burn.Draw(binder, "Burn");
@@ -784,12 +901,14 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("足音"))
+    if (ImGui::TreeNode("声"))
     {
-        binder.Draw("FootstepVolume", "足音 (zombieFootstep) の大きさ");
-        binder.Draw("FootstepMaxDistance", "足音が聞こえる距離 (m)");
-        binder.Draw("FootstepLeftTime", "左足が着く位置 (歩きのアニメーションの 0 ~ 1)");
-        binder.Draw("FootstepRightTime", "右足が着く位置 (歩きのアニメーションの 0 ~ 1)");
+        binder.Draw("EmergeSoundVolume", "這い出る音 (zombieEmerge) の大きさ");
+        binder.Draw("EmergeSoundMaxDistance", "這い出る音が聞こえる距離 (m)");
+        binder.Draw("RoarVolume", "吠える声 (zombieRoar) の大きさ");
+        binder.Draw("RoarMaxDistance", "吠える声が聞こえる距離 (m)");
+        binder.Draw("RoarMinInterval", "次に吠えるまでの最短 (秒)");
+        binder.Draw("RoarMaxInterval", "次に吠えるまでの最長 (秒)");
         ImGui::TreePop();
     }
 }

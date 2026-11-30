@@ -5,13 +5,12 @@
 #include "AnimationModel.h"
 #include "ParticleEmitter.h"
 #include "BurnStatus.h"
-#include <random>
 
 namespace FS { class Terrain; }
 
 class Player;
 
-// ゾンビで共通の設定。出現のさせ方も持つ
+// ゾンビで共通の設定
 struct ZombieConfig
 {
     void Bind(FS::PropertyBinder& binder);
@@ -62,6 +61,14 @@ struct ZombieConfig
     float damagedSoundVolume = 0.6f;
     float sparkSoundVolume = 0.5f;
 
+    // 頭の当たり判定
+    float headRadius = 1.2f;
+    FS::Vector3 headOffset = { 0.0f, 0.6f, 0.0f };   
+    float headDamageRate = 2.0f;
+    float flinchAnimSpeed = 0.5f;
+    float flinchEndTime = 0.6f;    
+    float headshotSoundVolume = 0.8f;
+
     // 燃えている草の上での継続ダメージ
     BurnConfig burn = { 0.2f, 20.0f, 0.5f, 3.0f };
     // 燃えている間に、回路が焼ける音を鳴らす間隔と大きさ
@@ -69,13 +76,16 @@ struct ZombieConfig
     float burnSparkVolume = 0.35f;
     float burnSparkHearingDistance = 30.0f; 
 
-    // 足音
-    float footstepVolume = 0.5f;
-    float footstepMaxDistance = 25.0f;
-    float footstepLeftTime = 0.1f;
-    float footstepRightTime = 0.6f;
+    // 這い出るときの音
+    float emergeSoundVolume = 0.7f;
+    float emergeSoundMaxDistance = 60.0f;
+    // 吠える
+    float roarVolume = 0.6f;
+    float roarMaxDistance = 60.0f;
+    float roarMinInterval = 6.0f;
+    float roarMaxInterval = 14.0f;
 
-    // 倒されて爆発したときに、足元の草に火がつく半径。0 でつかない
+    // 倒されて爆発したときに、足元の草に火がつく半径
     float deathIgniteRadius = 4.0f;
 };
 
@@ -89,6 +99,7 @@ public:
     static constexpr const char* kWalkAnimation = "zombieWalk";
     static constexpr const char* kAttackAnimation = "zombieAttack";
     static constexpr const char* kDeathAnimation = "zombieDeath";
+    static constexpr const char* kFlinchAnimation = "humanHit";
 
     // materialSource は全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);
@@ -100,6 +111,7 @@ public:
 
     const EnemyBodyConfig& GetBodyConfig() const override { return config_.body; }
     std::string GetDamageParticleName() const override { return "zombieHitBullet"; }
+    bool IsBurning() const override { return burn_.IsBurning(); }
     bool DrawsBodyModel() const override { return false; }
 
     bool OnHealthDepleted(Enemy* owner) override;
@@ -107,9 +119,6 @@ public:
     void OnDespawn(Enemy* owner) override;
     int ModifyDamage(Enemy* owner, int damage, const FS::Collider* hitCollider) override;
     void OnTakeDamage(Enemy* owner, int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal) override;
-
-    // ゾンビどうしを押し離すのに使う
-    bool IsDying() const { return state_ == State::Dying; }
 
 private:
     enum class State
@@ -120,6 +129,7 @@ private:
         Search, 
         Wander, 
         Dying,  
+        Flinch,     
     };
 
     void UpdateEmerge(Enemy* owner, float deltaTime);
@@ -128,6 +138,9 @@ private:
     void UpdateSearch(Enemy* owner, float deltaTime);
     void UpdateWander(Enemy* owner, float deltaTime);
     void UpdateDying(Enemy* owner, float deltaTime);
+    void UpdateFlinch(Enemy* owner, float deltaTime);
+    // 頭の当たり判定を頭の骨の位置へ動かす
+    void UpdateHeadCollider(Enemy* owner);
     void ChangeState(State state);
 
     // 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えて true
@@ -139,13 +152,12 @@ private:
     void FaceDirection(Enemy* owner, const FS::Vector3& direction, float deltaTime);
     float GetGroundHeight(float x, float z) const;
     void PlayAnimation(const char* name, bool isLoop, float speed);
-    float RandomRange(float min, float max);
     void ReleaseEffects();
     // 足元の炎で燃え、継続ダメージを受ける
     void UpdateBurning(Enemy* owner, float deltaTime);
     void UpdateBurnEffects(Enemy* owner);
-    // 歩いている間、足が着いた瞬間に足音を鳴らす
-    void UpdateFootsteps(Enemy* owner);
+    // 生きて動いている間、ときどき吠える
+    void UpdateRoar(Enemy* owner, float deltaTime);
     // 本体と同じ大きさで立たせたときの、足元から頭までの高さ
     float MeasureHeadHeight();
 
@@ -154,21 +166,21 @@ private:
     const FS::AnimationModel* materialSource_ = nullptr;
     Player* player_ = nullptr;
     std::unique_ptr<FS::AnimationModel> animationModel_;
-    // 体にまとわせ、生きている間ずっと出すパーティクル
+    FS::Collider* headCollider_ = nullptr;
+    std::string headJointName_;
+    // ModifyDamage で頭に当たったかを覚え、OnTakeDamage で使う
+    bool wasHeadHit_ = false;
     FS::ParticleEmitter* auraEmitterPtr_ = nullptr;
-    // 這い出ている間だけ出す土煙
     FS::ParticleEmitter* dustEmitterPtr_ = nullptr;
-    // 倒されて消えるときの爆発
     FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
     FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
-    // 燃えている間だけ出す火の粉
+    FS::ParticleEmitter* headshotZapEmitterPtr_ = nullptr;
     FS::ParticleEmitter* burnEmbersEmitterPtr_ = nullptr;
     bool isBurnEffectPlaying_ = false;
     BurnStatus burn_;
     float burnSparkTimer_ = 0.0f;
-    // 今流しているアニメーションと、足音を判定するための前のフレームの進み具合
-    const char* currentAnimation_ = nullptr;
-    float previousFootstepTime_ = 0.0f;
+    // 次に吠えるまでの時間
+    float roarTimer_ = 0.0f;
     // 這い出る前に埋まっている深さ
     float buriedDepth_ = 0.0f;
 
@@ -183,5 +195,4 @@ private:
     FS::Vector3 lastKnownPlayerPosition_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 wanderTarget_ = { 0.0f, 0.0f, 0.0f };
 
-    std::mt19937 random_;
 };
