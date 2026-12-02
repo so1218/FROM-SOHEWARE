@@ -229,9 +229,6 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
 
     propCount_--;
     gv.SetValue({ managerGroupName_ }, "PropCount", propCount_);
-
-    // 数と番号を詰めた結果をそろえて保存する
-    gv.SaveFile({ managerGroupName_ });
 }
 
 void EnvironmentPropManager::ExecutePrefabModelChange()

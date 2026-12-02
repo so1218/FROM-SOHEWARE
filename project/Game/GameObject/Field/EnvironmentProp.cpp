@@ -433,12 +433,12 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
         {
             hitObj->GetTransform().translation_ += pushVector;
 
-            // 上に押し戻されたら、プロップの上に立っている
-            if (pushVector.y > 0.0f)
+            // 上に押し戻され、かつ落ちているときだけ、プロップの上に立っている
+            Player* player = static_cast<Player*>(hitObj);
+            if (pushVector.y > 0.0f && player->GetVelocityY() <= 0.0f)
             {
-                Player* player = static_cast<Player*>(hitObj);
-                player->SetVelocityY(0.0f);       
-                player->SetGroundedOnObject(true); 
+                player->SetVelocityY(0.0f);
+                player->SetGroundedOnObject(true);
             }
         }
     }
@@ -453,7 +453,4 @@ void EnvironmentProp::ReassignID(int newID)
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, parentGroupName_, childGroupName);
 
     SetupProperties();
-
-    // 新しい保存先にすぐ書いておく
-    FS::GlobalVariables::GetInstance().SaveFile(binder_->GetGroupPath());
 }
