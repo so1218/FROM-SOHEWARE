@@ -46,10 +46,6 @@ struct AnimatedModelData
 {
     const ModelData* modelData = nullptr;
     const Animation* currentAnimation = nullptr;
-
-    float animationTime = 0.0f;
-    Matrix4x4 localMatrix;  // 現在のアニメーション変換行列
-
 };
 
 struct Joint
@@ -113,8 +109,6 @@ struct SkinCluster
 
 Skeleton CreateSkeleton(const Node& rootNode);
 
-Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time);
-Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& keyframes, float time);
 void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animationTime);
 void ApplyBlendAnimation(
     Skeleton& skeleton,

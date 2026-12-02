@@ -5,9 +5,6 @@
 #include "TimeManager.h"
 #include "ImGuiManager.h"
 #include "LightManager.h"
-#include "MaterialManager.h"
-#include "TextureLoader.h"
-#include "PostEffectManager.h"
 #include "DebugCamera.h"
 #include "SRVManager.h"
 #include "DebugDraw.h"
@@ -20,14 +17,10 @@ namespace FS
 DebugGuiManager::DebugGuiManager() = default;
 DebugGuiManager::~DebugGuiManager() = default;
 
-void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, MaterialManager* materialManager,
-    TextureLoader* textureLoader, PostEffectManager* postEffectManager, DebugCamera* debugCamera)
+void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, DebugCamera* debugCamera)
 {
     engine_ = engine;
     lightManager_ = lightManager;
-    materialManager_ = materialManager;
-    textureLoader_ = textureLoader;
-    postEffectManager_ = postEffectManager;
     debugCamera_ = debugCamera;
 
     engineBinder_ = std::make_unique<PropertyBinder>(engine_, "EngineGlobal");
@@ -37,7 +30,7 @@ void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, Mat
     }
 }
 
-void DebugGuiManager::Update(Camera* targetCamera)
+void DebugGuiManager::Update()
 {
 #ifdef ENABLE_IMGUI
     // メインのデバッグウィンドウ

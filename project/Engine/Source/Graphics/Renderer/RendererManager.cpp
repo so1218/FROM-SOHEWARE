@@ -7,7 +7,6 @@
 #include "LightManager.h"
 #include "SRVManager.h"
 #include "GlobalConstants.h"
-#include "MaterialManager.h"
 #include "BufferManager.h"
 #include "ShapeGenerator.h"
 #include "Camera.h"
@@ -37,7 +36,7 @@ void RendererManager::Initialize(
 	GraphicsDevice* device, CommandManager* commandManager,
 	PSOManager* psoManager, RootSignatureManager* rootSignatureManager,
 	TextureLoader* textureLoader, SRVManager* srvManager, LightManager* lightManager,
-	GlobalConstants* globalConstants, MaterialManager* materialManager,
+	GlobalConstants* globalConstants,
 	PostEffectManager* postEffectManager, RenderCoordinator* renderCoordinator,
 	int clientWidth, int clientHeight, ShadowMap* shadowMap)
 {
@@ -50,7 +49,6 @@ void RendererManager::Initialize(
 	srvManager_ = srvManager;
 	lightManager_ = lightManager;
 	globalConstants_ = globalConstants;
-	materialManager_ = materialManager;
 	postEffectManager_ = postEffectManager;
 	renderCoordinator_ = renderCoordinator;
 
@@ -62,7 +60,6 @@ void RendererManager::Initialize(
 	env_.srvManager = srvManager_;
 	env_.lightManager = lightManager_;
 	env_.globalConstants = globalConstants_;
-	env_.materialManager = materialManager_;
 	env_.postEffectManager = postEffectManager_;
 
 	modelRenderer_ = std::make_unique<ModelRenderer>();

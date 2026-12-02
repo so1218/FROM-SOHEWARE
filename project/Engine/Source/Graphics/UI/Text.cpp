@@ -248,7 +248,8 @@ void Text::Draw()
         // 影は縁取りも含めた形で落とす
         const float shadowThickness = ToSdfDistance(std::max(outlineWidth_, 0.0f) + shadowSpread_);
         // 太らせた分とぼかした分を合わせても、アトラスの余白からはみ出さないようにする
-        const float maxDistance = ToSdfDistance(static_cast<float>(Font::kSdfPadding) * GetDisplayScale());
+        // ToSdfDistance が返す最大の値と同じ
+        const float maxDistance = static_cast<float>(Font::kSdfPadding - 1) * Font::kSdfDistancePerPixel;
         const float shadowSoftness = std::min(ToSdfDistance(shadowSoftness_), maxDistance - shadowThickness);
         SubmitGlyphs(layout, blockTopLeft + shadowOffset_, shadowColor, shadowThickness, shadowSoftness);
     }

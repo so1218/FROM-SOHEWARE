@@ -1,13 +1,11 @@
 #include "pch.h"
-#include "MaterialManager.h"
-#include "BufferManager.h"  
-#include "TimeManager.h"  
-#include "Engine.h" 
+#include "Material.h"
+#include "BufferManager.h"
 
 namespace FS
 {
 
-MaterialHandle MaterialManager::CreateMaterial(ID3D12Device* device)
+MaterialHandle CreateMaterial(ID3D12Device* device)
 {
     MaterialHandle handle;
     handle.resource = BufferManager::CreateMappedConstantBuffer<MaterialData>(

@@ -11,7 +11,6 @@ class TextureLoader;
 class SRVManager;
 class LightManager;
 class GlobalConstants;
-class MaterialManager;
 class PostEffectManager; 
 
 struct RenderEnvironment
@@ -24,7 +23,6 @@ struct RenderEnvironment
     SRVManager* srvManager = nullptr;
     LightManager* lightManager = nullptr;
     GlobalConstants* globalConstants = nullptr;
-    MaterialManager* materialManager = nullptr;
     PostEffectManager* postEffectManager = nullptr;
 };
 

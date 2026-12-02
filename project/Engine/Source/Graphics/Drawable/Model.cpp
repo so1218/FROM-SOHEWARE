@@ -4,7 +4,7 @@
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "MaterialManager.h"
+#include "Material.h"
 
 namespace FS
 {
@@ -183,7 +183,7 @@ void Model::MakeMaterialUnique()
 
     for (const auto& oldMat : materials_)
     {
-        MaterialHandle newMat = engine_->GetMaterialManager()->CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle newMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         // ハンドルと同時に、文字列（名前）も忘れずにコピーする
         newMat.textureName = oldMat.textureName;

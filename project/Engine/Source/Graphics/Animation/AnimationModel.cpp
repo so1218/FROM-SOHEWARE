@@ -6,7 +6,7 @@
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "MaterialManager.h"
+#include "Material.h"
 #include "SRVManager.h"
 
 namespace FS
@@ -35,7 +35,7 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
     materials_.reserve(animeModelData_.modelData->meshes.size());
     for (const auto& mesh : animeModelData_.modelData->meshes)
     {
-        MaterialHandle newMaterial = engine_->GetMaterialManager()->CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         auto& texManager = TextureManager::GetInstance();
 

@@ -398,7 +398,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialManager.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RTVManager.cpp">
@@ -820,7 +820,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialManager.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RTVManager.h">

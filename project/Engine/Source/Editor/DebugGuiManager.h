@@ -4,11 +4,7 @@
 namespace FS
 {
 
-class Camera;
 class LightManager;
-class MaterialManager;
-class TextureLoader;
-class PostEffectManager;
 class DebugCamera;
 class Engine;
 class SRVManager;
@@ -20,9 +16,8 @@ public:
     DebugGuiManager();
     ~DebugGuiManager(); 
 
-    void Initialize(Engine* engine, LightManager* lightManager, MaterialManager* materialManager, 
-        TextureLoader* textureLoader, PostEffectManager* postEffectManager, DebugCamera* debugCamera);
-    void Update(Camera* targetCamera);
+    void Initialize(Engine* engine, LightManager* lightManager, DebugCamera* debugCamera);
+    void Update();
 
     void BeginSceneView(SRVManager* srvManager, uint32_t srvIndexToShow);
     void EndSceneView();
@@ -30,12 +25,9 @@ public:
     void DrawSelectedLightGizmo();
 
 private:
-    Engine* engine_; 
-    LightManager* lightManager_;
-    MaterialManager* materialManager_;
-    TextureLoader* textureLoader_;
-    PostEffectManager* postEffectManager_;
-    DebugCamera* debugCamera_;
+    Engine* engine_ = nullptr;
+    LightManager* lightManager_ = nullptr;
+    DebugCamera* debugCamera_ = nullptr;
 
     // フレームの途中で表示が切り替わっても、Begin した回だけ End するために覚えておく
     bool isSceneViewBegun_ = false;

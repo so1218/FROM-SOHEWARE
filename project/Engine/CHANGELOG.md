@@ -70,12 +70,15 @@
 - ほかの GameObject が持つ子のための `GameObject::AttachAsChild` を足した
 - `Fade` の中の値を private にした。`BaseScene` の関数から意味の無い `virtual ... final` を外した。`ParticleSystemWrapper` を `FS` 名前空間に入れた
 - 使っていないコードを消した (`Logger` のコンソールの色、`AudioPlayer` の `VoiceCallback`、`DebugCamera` と `Camera` の使っていない関数など)
-- マテリアルの定数バッファが解放されず、Model や AnimationModel を作るたびに GPU メモリが増え続けていたのを直した。`MaterialManager` はマテリアルを作るだけにして、寿命は `MaterialHandle` の ComPtr で決める
+- マテリアルの定数バッファが解放されず、Model や AnimationModel を作るたびに GPU メモリが増え続けていたのを直した。マテリアルは作った所で持たず、寿命は `MaterialHandle` の ComPtr で決める
 - フェンスの値を `CommandManager` だけで数えるようにした。`RenderCoordinator` が別に数えていたため、終了時の `WaitForGPU` が実際には待っていなかった
 - アニメーションのファイルが読めないときやアニメーションが無いときに、落ちずに DevError を出すようにした。1 秒あたりの tick 数が無いファイルは 25 とみなす。キーが 1 つも無い成分は初期姿勢のままにする
 - `AnimationModel` を止めている間やループしないアニメーションが終わった後に `AddJointRotationOffset` を毎フレーム呼ぶと、回転が重なっていくのを直した。ブレンド中に新しいアニメーションが終わっても、ブレンドは最後まで進む
 - `RequestQuit` で終わるときに、ウィンドウが閉じずに最小化されていたのを直した
 - FontList.csv の文字の大きさが数字でないときに、落ちずに警告を出してその行を飛ばすようにした
+- `CalculateValue` を Vector3 用と Quaternion 用の 2 つから、テンプレート 1 つにまとめた
+- `#pragma comment(lib)` の重複を消した
+- `MaterialManager` クラスをやめ、`Material.h` の関数 `CreateMaterial(device)` にした。状態を持たないクラスを Engine から RendererManager まで渡し回していたため
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする
@@ -95,10 +98,13 @@
   - `Vector4::Normalized` → `Vector4::Normalize`
 - パーティクルの発生する形や、`Decompose` で取った回転の向きを、今までの逆向きに合わせて調整していたら調整し直す。`Quaternion::FromMatrix` に自分で作った行列を渡しているときは、上の 3 行に軸を入れる形にする
 - ゲームのプロジェクトのインクルードのパスに、エンジンのフォルダ (`Engine\Core` など) を自分で足している場合は、`Engine\Source\Core` のように直す。`Engine.vcxitems` のパスだけを使っている場合は何もしなくてよい
-- `MaterialManager::SetGlobalLightMode` と `GetMaterials` を消した
 - `CommandManager::GetFence`・`GetFenceEvent` と `RenderCoordinator::GetFence`・`GetFenceValue` を消した。フェンスは `CommandManager::Signal`・`WaitForFenceValue`・`GetLastSignaledFenceValue` を使う
 - `LoadAnimationFile` は `std::optional<Animation>` を返すようにした
 - `AnimationModel` をコピーできないようにした。中身の無かった引数 3 つの `Play(const Animation*, bool, float)` の宣言を消した
+- `DebugGuiManager::Initialize` から使っていなかった `MaterialManager`・`TextureLoader`・`PostEffectManager` を、`Update` から使っていなかったカメラを外した
+- `GraphicsDevice` の `CreateFactory`・`SelectAdapter`・`CreateDevice` を private にし、`EnableDebugLayer` は中身に合わせて `ConfigureInfoQueue` にした
+- `CalculateValue` をヘッダーから外した。`AnimatedModelData` の使っていなかった `animationTime` と `localMatrix` を消した
+- `Engine::GetMaterialManager()->CreateMaterial(device)` は `CreateMaterial(device)` にする (`#include "Material.h"`)。`RendererManager::Initialize` と `RenderEnvironment` から `MaterialManager` を外した
 
 ## v1.3.0 (2026-11-30)
 

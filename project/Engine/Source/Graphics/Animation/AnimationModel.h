@@ -33,6 +33,8 @@ public:
     // アニメーション制御 (文字列)
     // ========================================================================
     // 名前指定で再生
+    // 再生中と同じアニメーションを渡したときは、ループと速度を変えるだけで最初には戻さない。毎フレーム呼んでもよい
+    // 終わったアニメーションをもう一度最初から流すときは ResetAnimation を呼ぶ
     void Play(const std::string& animationName, bool isLoop = true, float speedScale = 1.0f, float blendTime = 0.2f);
     void Play(const Animation* animation, bool isLoop = true, float speedScale = 1.0f, float blendTime = 0.2f);
 

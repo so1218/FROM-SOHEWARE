@@ -13,7 +13,6 @@
 #include "ShaderManager.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
-#include "MaterialManager.h"
 #include "DebugCamera.h"
 #include "DebugGuiManager.h"
 #include "AudioDevice.h"
@@ -37,11 +36,9 @@
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
-#pragma comment(lib, "Dbghelp.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dxcompiler.lib")
 #pragma comment(lib, "xaudio2.lib")
-#pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "winmm.lib")
 
 namespace FS
@@ -131,7 +128,7 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 #endif
 
 #ifdef ENABLE_IMGUI
-	debugGuiManager_->Update(sceneCamera);
+	debugGuiManager_->Update();
 	// ギズモは実際に描いているカメラに合わせる
 	ImGuiManager::SetGizmoCamera(camera.view, camera.projection);
 #endif
@@ -288,7 +285,7 @@ void Engine::InitializeGraphics()
 	lightManager_ = std::make_unique<LightManager>();
 	lightManager_->Initialize(graphicsDevice_->GetDevice());
 
-	// カメラマネージャの初期化
+	// 全シェーダーで共通の定数の初期化
 	globalConstants_ = std::make_unique<GlobalConstants>();
 	globalConstants_->Initialize(graphicsDevice_->GetDevice());
 }
@@ -314,9 +311,6 @@ void Engine::InitializeRenderer()
 		shaderManager_.get(),
 		rootSignatureManager_.get()
 	);
-
-	// モデルやポストエフェクトのマテリアルは、ここで作る定数バッファを使う
-	materialManager_ = std::make_unique<MaterialManager>();
 
 	// RenderPipelineを作成、初期化
 	renderPipeline_ = std::make_unique<RenderPipeline>();
@@ -344,7 +338,6 @@ void Engine::InitializeResources()
 		srvManager_.get(),
 		lightManager_.get(),
 		globalConstants_.get(),
-		materialManager_.get(),
 		GetPostEffectManager(),
 		renderPipeline_->GetRenderCoordinator(),
 		GetClientWidth(),
@@ -381,7 +374,7 @@ void Engine::InitializeDevelopmentTools()
 	debugCamera_->Initialize();
 
 	debugGuiManager_ = std::make_unique<DebugGuiManager>();
-	debugGuiManager_->Initialize(this, lightManager_.get(), materialManager_.get(), textureLoader_.get(), GetPostEffectManager(), debugCamera_.get());
+	debugGuiManager_->Initialize(this, lightManager_.get(), debugCamera_.get());
 }
 
 void Engine::InitializeAudio()

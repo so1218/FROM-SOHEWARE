@@ -119,7 +119,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\WorldInteractionSystem.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\DSVManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RTVManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\ShaderManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Lighting\ShadowMap.cpp" />
@@ -293,7 +293,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\WorldInteractionSystem.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\DSVManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RTVManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\ShaderManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Lighting\ShadowMap.h" />

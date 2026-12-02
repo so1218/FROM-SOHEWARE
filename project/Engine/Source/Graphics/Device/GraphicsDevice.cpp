@@ -13,7 +13,7 @@ void GraphicsDevice::Initialize()
     // 最適なアダプターを選定
     SelectAdapter();
     CreateDevice();
-    EnableDebugLayer();
+    ConfigureInfoQueue();
 }
 
 // DXGIファクトリーの生成
@@ -80,7 +80,7 @@ void GraphicsDevice::CreateDevice()
     // デバイスの生成がうまくいかなかったので起動できない
     assert(device_ != nullptr);
 }
-void GraphicsDevice::EnableDebugLayer()
+void GraphicsDevice::ConfigureInfoQueue()
 {
 #ifdef _DEBUG
     if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue_))))

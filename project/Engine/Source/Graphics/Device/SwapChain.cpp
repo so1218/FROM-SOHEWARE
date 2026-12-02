@@ -1,8 +1,6 @@
 #include "pch.h"
 #include "SwapChain.h"
 
-#pragma comment(lib, "d3d12.lib")
-#pragma comment(lib, "dxgi.lib")
 
 namespace FS
 {

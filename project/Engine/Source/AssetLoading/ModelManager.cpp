@@ -6,7 +6,7 @@
 #include "TextureManager.h" 
 #include "Engine.h" 
 #include "GraphicsDevice.h"
-#include "MaterialManager.h"
+#include "Material.h"
 
 namespace FS
 {
@@ -46,7 +46,7 @@ void ModelManager::Load(const std::string& name, const std::string& path)
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {
         // 1回だけ作成
-        MaterialHandle defMat = engine_->GetMaterialManager()->CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle defMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         defMat.textureHandle = texManager.Get("white1x1");
         defMat.envMapHandle = texManager.Get("pureSky");

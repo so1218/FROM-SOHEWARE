@@ -50,7 +50,6 @@ public:
         SRVManager* srvManager,
         LightManager* lightManager,
         GlobalConstants* globalConstants,
-        MaterialManager* materialManager,
         PostEffectManager* postEffectManager,
         RenderCoordinator* renderCoordinator,
         int clientWidth, int clientHeight, ShadowMap* shadowMap
@@ -223,7 +222,6 @@ private:
     SRVManager* srvManager_ = nullptr;
     LightManager* lightManager_ = nullptr;
     GlobalConstants* globalConstants_ = nullptr;
-    MaterialManager* materialManager_ = nullptr;
     PostEffectManager* postEffectManager_ = nullptr;
     ShadowMap* shadowMap_ = nullptr;
     RenderCoordinator* renderCoordinator_ = nullptr;

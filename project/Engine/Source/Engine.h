@@ -27,7 +27,6 @@ class RenderContext;
 class ShaderManager;
 class RootSignatureManager;
 class PSOManager;
-class MaterialManager;
 class TextureLoader;
 class DebugCamera;
 class DebugGuiManager;
@@ -64,7 +63,6 @@ public:
     RenderContext* GetRenderContext() const { return renderContext_.get(); }
     RootSignatureManager* GetRootSignatureManager() const { return rootSignatureManager_.get(); }
     PSOManager* GetPSOManager() const { return psoManager_.get(); }
-    MaterialManager* GetMaterialManager() const { return materialManager_.get(); }
     TextureLoader* GetTextureLoader() const { return textureLoader_.get(); }
     SRVManager* GetSRVManager() const { return srvManager_.get(); }
     DSVManager* GetDSVManager() const { return dsvManager_.get(); }
@@ -126,7 +124,6 @@ private:
     std::unique_ptr<ShaderManager> shaderManager_;
     std::unique_ptr<RootSignatureManager> rootSignatureManager_;
     std::unique_ptr<PSOManager> psoManager_;
-    std::unique_ptr<MaterialManager> materialManager_;
     std::unique_ptr<RenderPipeline> renderPipeline_;
     std::unique_ptr<TextureLoader> textureLoader_;
     std::unique_ptr<RendererManager> rendererManager_;

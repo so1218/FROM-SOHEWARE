@@ -9,7 +9,21 @@
 namespace FS
 {
 
-Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time)
+namespace
+{
+// キーとキーの間の補間。回転は球面線形補間
+Vector3 Interpolate(const Vector3& start, const Vector3& end, float t)
+{
+	return Math::Lerp(start, end, t);
+}
+
+Quaternion Interpolate(const Quaternion& start, const Quaternion& end, float t)
+{
+	return Quaternion::Slerp(start, end, t);
+}
+
+template<typename tValue>
+tValue CalculateValue(const std::vector<Keyframe<tValue>>& keyframes, float time)
 {
 	assert(!keyframes.empty()); // キーが無いものは返す値がわからないのでダメ
 	if (keyframes.size() == 1 || time <= keyframes[0].time)// キーが1つか、時刻がキーフレーム前なら最初の値とする
@@ -23,37 +37,16 @@ Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time
 		// indexとnextIndexの2つのkeyframeを取得して範囲内に時刻があるかを判定
 		if (keyframes[index].time <= time && time <= keyframes[nextIndex].time)
 		{
-			// 範囲内を保管する
+			// 範囲内を補間する
 			float t = (time - keyframes[index].time) / (keyframes[nextIndex].time - keyframes[index].time);
-			return Math::Lerp(keyframes[index].value, keyframes[nextIndex].value, t);
+			return Interpolate(keyframes[index].value, keyframes[nextIndex].value, t);
 		}
 	}
 
 	// ここまできた場合は一番後の時刻よりも後ろなので最後の値を返すことにする
-	return (*keyframes.rbegin()).value;
-}
-
-Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& keyframes, float time)
-{
-	assert(!keyframes.empty());
-	if (keyframes.size() == 1 || time <= keyframes[0].time)
-	{
-		return keyframes[0].value;
-	}
-
-	for (size_t index = 0; index < keyframes.size() - 1; ++index)
-	{
-		size_t nextIndex = index + 1;
-		if (keyframes[index].time <= time && time <= keyframes[nextIndex].time)
-		{
-			float t = (time - keyframes[index].time) / (keyframes[nextIndex].time - keyframes[index].time);
-			return Quaternion::Slerp(keyframes[index].value, keyframes[nextIndex].value, t);
-		}
-	}
-
 	return keyframes.back().value;
 }
-
+}
 
 int32_t CreateJoint(const Node& node, std::optional<int32_t> parentIndex, std::vector<Joint>& joints)
 {
