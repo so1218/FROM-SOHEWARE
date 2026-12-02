@@ -148,7 +148,9 @@ void EnvironmentProp::UpdateParticleEmitter(
     bool isFollowing,
     FS::ParticleEmitter*& outEmitter)
 {
-    if (hasParticle)
+    // 有効にしても、まだプリセットを選んでいないとき、選んだプリセットが無くなったときは出さない
+    const bool canSpawn = hasParticle && engine_->GetParticleSystem()->HasPreset(particleName);
+    if (canSpawn)
     {
         if (!outEmitter)
         {
@@ -357,7 +359,8 @@ void EnvironmentProp::DebugGui()
                     std::string comboLabel = "アセット名##" + std::string(idSuffix);
                     ImGui::SetNextItemWidth(200.0f);
 
-                    if (ImGui::BeginCombo(comboLabel.c_str(), partName.c_str()))
+                    const char* preview = partName.empty() ? "(未選択)" : partName.c_str();
+                    if (ImGui::BeginCombo(comboLabel.c_str(), preview))
                     {
                         for (const auto& preset : presetNames)
                         {

@@ -40,6 +40,7 @@ public:
     // 吸い寄せる先を消す前に呼ぶ
     void ReleaseAttractionTarget(const WorldTransform* target);
     std::vector<std::string> GetPresetNames() const;
+    bool HasPreset(const std::string& presetName) const { return definitions_.contains(presetName); }
 
 public:
     bool ShouldSkipDraw(const ParticleState& particle) const;

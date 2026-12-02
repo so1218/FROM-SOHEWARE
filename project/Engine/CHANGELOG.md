@@ -90,6 +90,7 @@
 - 続けられない間違いを知らせて終了する `DevError::Fatal` を足した
 - `PropertyBinder::BindModel` で、結び付ける前に `MakeMaterialUnique` を呼ぶようにした。作ったばかりの Model は同じモデルを使う全ての Model とマテリアルを共有しているので、編集や保存した値がほかの Model にも移っていた
 - `Sprite` の UV 行列を `UVTransform::MakeMatrix` で作るようにした
+- `ParticleSystem::HasPreset` を足した。プリセットがあるかを、エミッターを作らずに確かめられる
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする

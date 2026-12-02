@@ -187,16 +187,13 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
     // 指定した番号のプロップを消す
     for (auto& [prefabName, group] : groups_)
     {
-        auto it = std::remove_if(group.instances.begin(), group.instances.end(),
+        auto it = std::find_if(group.instances.begin(), group.instances.end(),
             [targetId](const std::unique_ptr<EnvironmentProp>& p) { return p->GetID() == targetId; });
 
         if (it != group.instances.end())
         {
-            for (auto removed = it; removed != group.instances.end(); ++removed)
-            {
-                (*removed)->ReleaseEmitters();
-            }
-            group.instances.erase(it, group.instances.end());
+            (*it)->ReleaseEmitters();
+            group.instances.erase(it);
             break;
         }
     }

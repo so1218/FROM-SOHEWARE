@@ -106,13 +106,13 @@ private:
 
     // パーティクル 1 つ目
     bool hasParticle_ = false;
-    std::string particleName_ = "enemyAura";
+    std::string particleName_;
     FS::ParticleEmitter* activeEmitter_ = nullptr;
     bool isParticleFollowing_ = true;
 
     // パーティクル 2 つ目
     bool hasParticle2_ = false;
-    std::string particleName2_ = "enemyAura";
+    std::string particleName2_;
     FS::ParticleEmitter* activeEmitter2_ = nullptr;
     bool isParticleFollowing2_ = true;
 };
