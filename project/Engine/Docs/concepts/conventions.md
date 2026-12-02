@@ -60,7 +60,7 @@ using namespace FS;
 
 | ファイル | 内容 |
 | :--- | :--- |
-| `Game/Global/GameDefine.h` | シーンの名前 (`SceneName`)、オブジェクトの種類 (`ObjectTag`)、更新の順番 (`ObjectUpdateOrder`) |
+| `Game/Global/GameDefine.h` | シーンの名前 (`SceneName`)、オブジェクトの種類 (`ObjectTag`) |
 | `Game/Global/GameInput.h` / `.cpp` | 操作 (`GameAction`) とキー・ボタンの割り当て |
 | `Game/Global/CollisionConfig.h` | 当たり判定のレイヤー (`CollisionLayer`) |
 

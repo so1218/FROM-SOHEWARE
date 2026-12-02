@@ -144,26 +144,26 @@
         "PostEffect/FogVolumes/1/WindSpeed": 0.30000001192092896,
         "PostEffect/FogVolumes/2/BlendDistance": 0.2199999988079071,
         "PostEffect/FogVolumes/2/Color": [
-            0.24534159898757935,
-            0.7797694206237793,
+            0.12422358989715576,
+            0.689942479133606,
             1.0
         ],
         "PostEffect/FogVolumes/2/Coverage": 0.7599999904632568,
-        "PostEffect/FogVolumes/2/Density": 1.0,
+        "PostEffect/FogVolumes/2/Density": 0.49000000953674316,
         "PostEffect/FogVolumes/2/DistortionAmount": 0.15000000596046448,
         "PostEffect/FogVolumes/2/Erosion": 0.6700000166893005,
         "PostEffect/FogVolumes/2/HeightFalloff": 0.0,
         "PostEffect/FogVolumes/2/IsVisible": true,
         "PostEffect/FogVolumes/2/NoiseFeather": 1.0199999809265137,
-        "PostEffect/FogVolumes/2/NoiseIntensity": 0.9800000190734863,
+        "PostEffect/FogVolumes/2/NoiseIntensity": 0.9700000286102295,
         "PostEffect/FogVolumes/2/NoiseScale": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612
+            0.03999999910593033,
+            0.05000000074505806,
+            0.05000000074505806
         ],
         "PostEffect/FogVolumes/2/Position": [
             4.599999904632568,
-            0.4000000059604645,
+            2.0999999046325684,
             125.80000305175781
         ],
         "PostEffect/FogVolumes/2/Rotation": [
@@ -173,7 +173,7 @@
         ],
         "PostEffect/FogVolumes/2/Scale": [
             46.70000076293945,
-            7.699999809265137,
+            9.600000381469727,
             55.70000076293945
         ],
         "PostEffect/FogVolumes/2/Type": 1,
