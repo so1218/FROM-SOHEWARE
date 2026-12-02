@@ -10,27 +10,11 @@
 namespace FS
 {
 
-struct RenderData
-{
-    Mesh mesh;
-    MaterialHandle materialHandle;
-    Matrix4x4 worldMatrix;
-    Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource;
-    TransformationMatrix* mappedData = nullptr;
-    Microsoft::WRL::ComPtr<ID3D12Resource> outlineResource;
-};
-
-// 描画するオブジェクトの種類
+// モデルの種類。スキニングするモデルは骨の行列を使うので、まとめて描くときに分ける
 enum class RenderType
 {
-    Model,      
-    Skinning,   
-    Sprite,     
-    Trail,      
-    Particle,   
-    Line,       
-    Skybox,     
-	Grass       
+    Model,
+    Skinning,
 };
 
 // 描画グループ（描画順の優先度や用途で分類）

@@ -1,7 +1,7 @@
 {
   "RootSignature": "Lightning",
-  "VertexShader": "Effects/Lightning.VS.hlsl",
-  "PixelShader": "Effects/Lightning.PS.hlsl",
+  "VertexShader": "Environment/Lightning.VS.hlsl",
+  "PixelShader": "Environment/Lightning.PS.hlsl",
   "InputLayout": "Lightning",
   "BlendState": "Additive",
   "RasterizerState": "NoCullSolid",

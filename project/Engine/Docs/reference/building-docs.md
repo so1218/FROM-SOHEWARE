@@ -62,7 +62,7 @@ $env:SKIP_DOXYGEN = "1"
 (api-fs-newclass)=
 ### FS::NewClass
 
-ヘッダー: `Engine/Core/NewClass.h`
+ヘッダー: `Engine/Source/Core/NewClass.h`
 
 ```{doxygenclass} FS::NewClass
 :members:

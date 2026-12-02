@@ -128,7 +128,7 @@
 - **参考資料**: 
   - [The Book of Shaders: Random](https://thebookofshaders.com/10/) (Patricio Gonzalez Vivo & Jen Lowe / 擬似乱数・Hashノイズ)
   - [Inigo Quilez: Useful Little Functions](https://iquilezles.org/articles/functions/) (プロシージャル制御・シェーダー関数)
-- **該当ソースコード**: `Engine/Shaders/Effects/Lightning.PS.hlsl`, `Engine/Shaders/Effects/Lightning.VS.hlsl`
+- **該当ソースコード**: `Engine/Shaders/Environment/Lightning.PS.hlsl`, `Engine/Shaders/Environment/Lightning.VS.hlsl`
 - **概要**: UV座標に基づく距離計算から中心の芯と外周の発光を独立して算出し、Hashノイズによる時間的明滅とHDR Bloom対応の高輝度Emissiveを組み合わせたプロシージャルな雷。
 
 ## インタラクションシステム
