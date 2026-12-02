@@ -14,14 +14,17 @@ public:
     ID3D12CommandQueue* GetCommandQueue() const { return commandQueue_.Get(); }
     ID3D12CommandAllocator* GetCommandAllocator() const { return commandAllocator_.Get(); }
     ID3D12GraphicsCommandList* GetCommandList() const { return commandList_.Get(); }
-    ID3D12Fence* GetFence() const { return fence_.Get(); }
-    HANDLE GetFenceEvent() const { return fenceEvent_; }
 
-    // フェンス・同期関連
-    // コマンドキューに積まれた全ての処理が完了するまでCPUを待機させる
+    // フェンスの値はここだけで数える
+    uint64_t Signal();
+    // GPU が指定した値まで終わるのを待つ
+    void WaitForFenceValue(uint64_t fenceValue);
+    // コマンドキューに積まれた全ての処理が終わるまで待つ
     void WaitForGPU();
 
-    // 現在GPUが完了しているフェンスの値を取得
+    // 最後に積んだフェンスの値
+    uint64_t GetLastSignaledFenceValue() const { return fenceValue_; }
+    // GPU が終わっているフェンスの値
     uint64_t GetCompletedFenceValue() const { return fence_->GetCompletedValue(); }
 
 private:

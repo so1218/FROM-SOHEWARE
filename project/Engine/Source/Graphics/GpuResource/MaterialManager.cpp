@@ -7,11 +7,6 @@
 namespace FS
 {
 
-MaterialManager::~MaterialManager()
-{
-    materials_.clear();
-}
-
 MaterialHandle MaterialManager::CreateMaterial(ID3D12Device* device)
 {
     MaterialHandle handle;
@@ -60,20 +55,7 @@ MaterialHandle MaterialManager::CreateMaterial(ID3D12Device* device)
     handle.materialData->outlineWidth = 5.0f;
     handle.materialData->outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 
-    materials_.push_back(handle);
     return handle;
-}
-
-void MaterialManager::SetGlobalLightMode(int32_t mode)
-{
-    for (auto& handle : materials_)
-    {
-        // 安全のためヌルチェック
-        if (handle.materialData)
-        {
-            handle.materialData->lightMode = mode;
-        }
-    }
 }
 
 }

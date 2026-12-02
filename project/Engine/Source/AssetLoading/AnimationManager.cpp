@@ -31,8 +31,11 @@ void AnimationManager::Load(const std::string& name, const std::string& path)
         return;
     }
 
-    // 実データのロード
-    animations_[name] = LoadAnimationFile(path.c_str());
+    // 読めなかったものは登録しない
+    if (std::optional<Animation> animation = LoadAnimationFile(path))
+    {
+        animations_[name] = std::move(*animation);
+    }
 }
 
 const Animation* AnimationManager::Get(const std::string& name)

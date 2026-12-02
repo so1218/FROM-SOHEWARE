@@ -80,80 +80,80 @@ AnimationModel::~AnimationModel()
 
 void AnimationModel::Update()
 {
-    if (!animeModelData_.currentAnimation || animeModelData_.currentAnimation->duration <= 0.0f)
-    {
-        UpdateSkeleton(skeleton_);
-        UpdateSkinCluster(skinCluster_, skeleton_);
-        return;
-    }
+    const Animation* animation = animeModelData_.currentAnimation;
+    const bool hasDuration = (animation != nullptr) && (animation->duration > 0.0f);
 
-    if (isPlaying_ && !isFinished_)
+    if (isPlaying_)
     {
-        // 実際の時間と、アニメーション用の時間を分ける
-        float realDeltaTime = TimeManager::GetInstance().GetDeltaTime();
-        float animDeltaTime = realDeltaTime * speedScale_;
+        // ブレンドの長さは再生速度によらず秒で数え、アニメーションの時間にだけ再生速度を掛ける
+        const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+        const float animationDeltaTime = deltaTime * speedScale_;
 
         // 新しいアニメーションの時間を進める
-        float duration = animeModelData_.currentAnimation->duration;
-        animationTime_ += animDeltaTime; 
-
-        float rawT = animationTime_ / duration;
-        if (isLoop_)
+        if (hasDuration && !isFinished_)
         {
-            rawT = std::fmod(rawT, 1.0f);
-            if (rawT < 0.0f) rawT += 1.0f;
-            animationTime_ = rawT * duration;
-        }
-        else if (rawT >= 1.0f)
-        {
-            rawT = 1.0f;
-            animationTime_ = duration;
-            isFinished_ = true;
+            const float duration = animation->duration;
+            animationTime_ += animationDeltaTime;
+            if (isLoop_)
+            {
+                animationTime_ = std::fmod(animationTime_, duration);
+                if (animationTime_ < 0.0f) animationTime_ += duration;
+            }
+            else if (animationTime_ >= duration)
+            {
+                animationTime_ = duration;
+                isFinished_ = true;
+            }
         }
 
-        float easedT = Easing::Evaluate(easingType_, rawT);
-        float playbackTime = easedT * duration;
-
-        // ブレンド中の処理
+        // 前のアニメーションも流し続け、ブレンドの時間が過ぎたら切り替えを終える
         if (isBlending_ && prevAnimation_)
         {
-            // ブレンドタイマーに realDeltaTime を足す
-            blendTimer_ += realDeltaTime;
-            float blendFactor = blendTimer_ / blendDuration_;
-
-            // 旧アニメーションの時間更新
-            prevAnimationTime_ += animDeltaTime;
+            blendTimer_ += deltaTime;
+            prevAnimationTime_ += animationDeltaTime;
             if (prevAnimation_->duration > 0.0f)
             {
                 prevAnimationTime_ = std::fmod(prevAnimationTime_, prevAnimation_->duration);
             }
-
-            if (blendFactor >= 1.0f)
+            if (blendTimer_ >= blendDuration_)
             {
-                // ブレンド完了
                 isBlending_ = false;
                 prevAnimation_ = nullptr;
             }
-            else
-            {
-                // ブレンド中
-                ApplyBlendAnimation(
-                    skeleton_,
-                    *prevAnimation_, prevAnimationTime_,
-                    *animeModelData_.currentAnimation, playbackTime,
-                    blendFactor
-                );
-            }
-        }
-
-        // 通常時
-        if (!isBlending_)
-        {
-            ApplyAnimation(skeleton_, *animeModelData_.currentAnimation, playbackTime);
         }
     }
 
-    // 行列更新とスキニング更新はそのまま実行
+    // 止まっている間も毎フレーム初期姿勢から作り直す
+    if (animation == nullptr)
+    {
+        for (Joint& joint : skeleton_.joints)
+        {
+            joint.transform = joint.initialTransform;
+        }
+    }
+    else
+    {
+        // 再生位置にイージングをかける
+        const float playbackTime = hasDuration
+            ? Easing::Evaluate(easingType_, animationTime_ / animation->duration) * animation->duration
+            : 0.0f;
+
+        if (isBlending_ && prevAnimation_)
+        {
+            ApplyBlendAnimation(
+                skeleton_,
+                *prevAnimation_, prevAnimationTime_,
+                *animation, playbackTime,
+                blendTimer_ / blendDuration_
+            );
+        }
+        else
+        {
+            ApplyAnimation(skeleton_, *animation, playbackTime);
+        }
+    }
+
+    // 行列更新とスキニング更新
     UpdateSkeleton(skeleton_);
     UpdateSkinCluster(skinCluster_, skeleton_);
 }

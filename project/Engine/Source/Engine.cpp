@@ -75,7 +75,11 @@ void Engine::Finalize()
 	frameLimiter_->Finalize();
 	rendererManager_->Finalize();
 
-	CloseWindow(window_->GetHwnd());
+	// CloseWindow は最小化するだけなので、DestroyWindow で閉じる
+	if (IsWindow(window_->GetHwnd()))
+	{
+		DestroyWindow(window_->GetHwnd());
+	}
 	CoUninitialize();
 }
 
@@ -193,7 +197,7 @@ void Engine::EndFrame()
 
 	// アップロードリソース管理
 	textureLoader_->OnFrameEnd(
-		renderPipeline_->GetRenderCoordinator()->GetFenceValue(),
+		commandManager_->GetLastSignaledFenceValue(),
 		commandManager_->GetCompletedFenceValue());
 }
 

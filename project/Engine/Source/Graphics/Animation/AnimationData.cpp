@@ -91,22 +91,41 @@ Skeleton CreateSkeleton(const Node& rootNode)
 	return skeleton;
 }
 
+namespace
+{
+// 初期姿勢から始めて、アニメーションにキーがある成分だけ上書きした姿勢
+WorldTransform EvaluateJoint(const Joint& joint, const Animation& animation, float animationTime)
+{
+	WorldTransform transform = joint.initialTransform;
+	auto it = animation.nodeAnimations.find(joint.name);
+	if (it == animation.nodeAnimations.end())
+	{
+		return transform;
+	}
+
+	// キーが 1 つも無い成分を CalculateValue に渡すと範囲外を読むので、初期姿勢のままにする
+	const NodeAnimation& nodeAnimation = it->second;
+	if (!nodeAnimation.translate.keyframes.empty())
+	{
+		transform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, animationTime);
+	}
+	if (!nodeAnimation.rotate.keyframes.empty())
+	{
+		transform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, animationTime);
+	}
+	if (!nodeAnimation.scale.keyframes.empty())
+	{
+		transform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, animationTime);
+	}
+	return transform;
+}
+}
+
 void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animationTime)
 {
 	for (Joint& joint : skeleton.joints)
 	{
-		// 初期姿勢にリセット
-		joint.transform = joint.initialTransform; 
-
-		// アニメーションデータが存在すれば上書き
-		if (auto it = animation.nodeAnimations.find(joint.name); it != animation.nodeAnimations.end())
-		{
-			const NodeAnimation& nodeAnimation = it->second;
-
-			joint.transform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, animationTime);
-			joint.transform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, animationTime);
-			joint.transform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, animationTime);
-		}
+		joint.transform = EvaluateJoint(joint, animation, animationTime);
 	}
 }
 
@@ -119,23 +138,8 @@ void ApplyBlendAnimation(
 	for (Joint& joint : skeleton.joints)
 	{
 		// 初期値は前フレームの値ではなく、初期姿勢にしておく
-		WorldTransform prevTransform = joint.initialTransform;
-		if (auto it = prevAnimation.nodeAnimations.find(joint.name); it != prevAnimation.nodeAnimations.end())
-		{
-			const NodeAnimation& nodeAnimation = it->second;
-			prevTransform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, prevTime);
-			prevTransform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, prevTime);
-			prevTransform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, prevTime);
-		}
-
-		WorldTransform currentTransform = joint.initialTransform;
-		if (auto it = currentAnimation.nodeAnimations.find(joint.name); it != currentAnimation.nodeAnimations.end())
-		{
-			const NodeAnimation& nodeAnimation = it->second;
-			currentTransform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, currentTime);
-			currentTransform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, currentTime);
-			currentTransform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, currentTime);
-		}
+		const WorldTransform prevTransform = EvaluateJoint(joint, prevAnimation, prevTime);
+		const WorldTransform currentTransform = EvaluateJoint(joint, currentAnimation, currentTime);
 
 		joint.transform.translation_ = Math::Lerp(prevTransform.translation_, currentTransform.translation_, blendFactor);
 		joint.transform.rotation_ = Quaternion::Slerp(prevTransform.rotation_, currentTransform.rotation_, blendFactor);

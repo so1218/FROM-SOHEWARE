@@ -4,6 +4,7 @@
 namespace FS
 {
 
-Animation LoadAnimationFile(const std::string& filePath);
+// 読めなかったときは DevError を出して nullopt
+std::optional<Animation> LoadAnimationFile(const std::string& filePath);
 
 }

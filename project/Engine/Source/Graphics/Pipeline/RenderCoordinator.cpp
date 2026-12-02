@@ -29,8 +29,6 @@ void RenderCoordinator::Initialize(
     offscreenRTVManager_ = offscreenRenderTargetManager;
     commandManager_ = commandManager;
     renderContext_ = renderContext;
-    fence_ = commandManager_->GetFence();
-    fenceEvent_ = commandManager_->GetFenceEvent();
     graphicDevice_ = graphicDevice;
     dsvManager_ = dsvManager;
     srvManager_ = srvManager;
@@ -120,15 +118,9 @@ void RenderCoordinator::EndFrame()
     commandManager_->GetCommandQueue()->ExecuteCommandLists(1, commandLists);
 
     // フェンスでGPU完了を待つ
-    fenceValue_++;
-    commandManager_->GetCommandQueue()->Signal(fence_.Get(), fenceValue_);
+    const uint64_t fenceValue = commandManager_->Signal();
     swapChain_->Present();
-
-    if (fence_->GetCompletedValue() < fenceValue_)
-    {
-        fence_->SetEventOnCompletion(fenceValue_, fenceEvent_);
-        WaitForSingleObject(fenceEvent_, INFINITE);
-    }
+    commandManager_->WaitForFenceValue(fenceValue);
 
     // 次フレーム用にコマンドアロケーターとリストをリセット
     hr = commandManager_->GetCommandAllocator()->Reset();

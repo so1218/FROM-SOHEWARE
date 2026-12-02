@@ -4,6 +4,7 @@
 #include "Logger.h"
 #include "StringUtils.h"
 #include "AssetFiles.h"
+#include <charconv>
 
 namespace FS
 {
@@ -70,7 +71,17 @@ void FontManager::LoadFromCSV(Engine* engine, const std::string& csvPath)
             charsetFileName = columns[3];
         }
 
-        Load(engine, columns[0], ResolveFontFilePath(columns[1]), std::stof(columns[2]), ResolveFontFilePath(charsetFileName));
+        // std::stof は書式が違うと例外を投げるので、from_chars で読む
+        float pixelHeight = 0.0f;
+        const std::string& heightText = columns[2];
+        const auto [parseEnd, parseError] = std::from_chars(heightText.data(), heightText.data() + heightText.size(), pixelHeight);
+        if (parseError != std::errc() || parseEnd != heightText.data() + heightText.size() || pixelHeight <= 0.0f)
+        {
+            LOG_WARN("FontList.csv の文字の大きさが正しくない: {}", line);
+            continue;
+        }
+
+        Load(engine, columns[0], ResolveFontFilePath(columns[1]), pixelHeight, ResolveFontFilePath(charsetFileName));
     }
 }
 

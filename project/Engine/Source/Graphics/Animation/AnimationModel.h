@@ -20,6 +20,9 @@ public:
     AnimationModel(Engine* engine, const ModelData* modelData, const Animation* animation);
     ~AnimationModel();
 
+    AnimationModel(const AnimationModel&) = delete;
+    AnimationModel& operator=(const AnimationModel&) = delete;
+
     // 更新処理
     void Update();
 
@@ -39,7 +42,6 @@ public:
     // ========================================================================
     // アニメーション制御 (内部処理用)
     // ========================================================================
-    void Play(const Animation* animation, bool isLoop = true, float speedScale = 1.0f);
     void SetAnimation(const Animation* animation);
 
     // 最初から再生しなおす
