@@ -61,7 +61,8 @@ void Input::Initialize(HINSTANCE hInstance, HWND hwnd)
     assert(SUCCEEDED(hr));
     hr = mouse_->SetDataFormat(&c_dfDIMouse);
     assert(SUCCEEDED(hr));
-    hr = mouse_->SetCooperativeLevel(hwnd_, DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
+    // ほかのアプリを操作しているときのクリックを、ゲームの入力として数えない
+    hr = mouse_->SetCooperativeLevel(hwnd_, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     assert(SUCCEEDED(hr));
 
     // 起動時にパッドがつながっていれば、パッドで遊ぶものとして始める
@@ -77,15 +78,22 @@ void Input::Update()
     memcpy(prevKeys_, keys_, sizeof(keys_));
     prevMouseState_ = mouseState_;
 
+    // ウィンドウが裏にあると読めない
     if (keyboard_)
     {
         keyboard_->Acquire();
-        keyboard_->GetDeviceState(sizeof(keys_), keys_);
+        if (FAILED(keyboard_->GetDeviceState(sizeof(keys_), keys_)))
+        {
+            memset(keys_, 0, sizeof(keys_));
+        }
     }
     if (mouse_)
     {
         mouse_->Acquire();
-        mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_);
+        if (FAILED(mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_)))
+        {
+            mouseState_ = {};
+        }
     }
 
     GetCursorPos(&mousePosition_);

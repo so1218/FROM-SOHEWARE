@@ -44,6 +44,14 @@
 - `Camera` の位置や視野角をエディターで変えたときに、ビュー射影行列が古いまま残っていたのを直した
 - `DebugCamera` をマウスで回したときに、真上や真下を越えてひっくり返らないようにした
 - アセットのファイル名とフォルダ名は英数字と記号だけにした。日本語などの名前のファイルは読まずに、開発用のエラーを出す
+- `Matrix4x4::TransformVector` が逆向きの回転を掛けていたのを直した。パーティクルの発生する形と `DebugDraw::DrawOBB` の向きが変わる
+- `Matrix4x4::Decompose` が逆向きの回転を返していたのと、軸ごとに大きさが違う行列で大きさを間違えていたのを直した。`Quaternion::FromMatrix` は `ToMatrix` と同じ形 (上の 3 行が回転後の X・Y・Z 軸) の行列を読む
+- `ParticleEmitter` で対象を追いかけるとき、ずらす量が対象と一緒に回らず、`SetOffsetScale` も効いていなかったのを直した
+- ウィンドウが裏に回ると、押していたキーが押されたままになっていたのを直した。ほかのアプリを操作しているときのマウスのクリックも、入力として数えない
+- `GlobalVariables` の JSON が壊れていても、起動や保存で止まらないようにした。壊れたファイルは読まず、上書きもしない
+- `GlobalVariables::Get*Value` で、項目が無いときや型が違うときに Release で落ちていたのを直した。開発用のエラーを出して既定の値を返す。float の項目に整数が書かれていたら float にして読む
+- `GlobalVariables` の画面で 256 バイト以上の文字列を表示すると落ちていたのを直した
+- `PropertyBinder::Clear` で、スプライトと文字の登録が残っていたのを直した
 - 使っていないコードを消した (`Logger` のコンソールの色、`AudioPlayer` の `VoiceCallback`、`DebugCamera` と `Camera` の使っていない関数など)
 
 ### 対応が必要
@@ -53,6 +61,7 @@
 - `Camera` の `SetViewMatrix`・`SetProjectionMatrix`・`SetViewProjectionMatrix`・`SetWorldRotationEuler`・`GetForward`・`GetFrustumPlanes`・`UpdateViewMatrix`・`UpdateProjectionMatrix` を消した。行列は `UpdateViewProjectionMatrix` でまとめて作り直す
 - `TimeManager::Reset` と `ShakeEffect::IsJustFinished` を消した
 - アセットのファイル名やフォルダ名に日本語などを使っていたら、英数字に変える
+- パーティクルの発生する形や、`Decompose` で取った回転の向きを、今までの逆向きに合わせて調整していたら調整し直す。`Quaternion::FromMatrix` に自分で作った行列を渡しているときは、上の 3 行に軸を入れる形にする
 - ゲームのプロジェクトのインクルードのパスに、エンジンのフォルダ (`Engine\Core` など) を自分で足している場合は、`Engine\Source\Core` のように直す。`Engine.vcxitems` のパスだけを使っている場合は何もしなくてよい
 
 ## v1.3.0 (2026-11-30)

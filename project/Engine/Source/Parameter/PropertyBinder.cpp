@@ -389,6 +389,13 @@ namespace
         revertMenuSavedValue_.reset();
         modelBindMap_.clear();
         animationBindMap_.clear();
+        spriteBindMap_.clear();
+        textBindMap_.clear();
+
+        // 消した項目には書き込めないので、戻す予定と取り消しからも外す
+        auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
+        std::erase_if(GetPendingChanges(), isMine);
+        std::erase_if(GetBulkUndo(), isMine);
 
         // JSONのデータも完全に消去
         if (eraseData)

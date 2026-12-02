@@ -35,7 +35,7 @@ void ParticleEmitter::SetTargetToFollow(WorldTransform* target)
 
 void ParticleEmitter::Update(ParticleSystem& particleSystem)
 {
-    // 再生中でなければ何もしない。終わったら消す指定のものは、途中で止められたときもここで消す
+    // 再生中でなければ何もしない
     if (!isPlaying_)
     {
         if (isDestroyedWhenFinished_)
@@ -60,7 +60,7 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
 
         Vector3 rotatedOffset = targetMatrix.TransformVector(finalOffset);
 
-        Vector3 targetPos = targetToFollow_->translation_ + followOffset_;
+        Vector3 targetPos = targetToFollow_->translation_ + rotatedOffset;
 
         if (followX_) position_.x = targetPos.x;
         if (followY_) position_.y = targetPos.y;

@@ -458,9 +458,9 @@ Vector3 Matrix4x4::TransformPoint(const Vector3& point) const
 Vector3 Matrix4x4::TransformVector(const Vector3& v) const
 {
     Vector3 result;
-    result.x = m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z;
-    result.y = m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z;
-    result.z = m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z;
+    result.x = v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0];
+    result.y = v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1];
+    result.z = v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2];
     return result;
 }
 
@@ -471,29 +471,25 @@ void Matrix4x4::Decompose(
     Vector3& outTranslation
 ) 
 {
-    // 平行移動（位置）
+    // 平行移動
     outTranslation = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
 
-    // 回転 + スケールが混ざった軸ベクトル
-    Vector3 colX(matrix.m[0][0], matrix.m[1][0], matrix.m[2][0]);
-    Vector3 colY(matrix.m[0][1], matrix.m[1][1], matrix.m[2][1]);
-    Vector3 colZ(matrix.m[0][2], matrix.m[1][2], matrix.m[2][2]);
+    Vector3 axisX(matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]);
+    Vector3 axisY(matrix.m[1][0], matrix.m[1][1], matrix.m[1][2]);
+    Vector3 axisZ(matrix.m[2][0], matrix.m[2][1], matrix.m[2][2]);
 
-    // スケールの抽出
-    outScale.x = colX.Length();
-    outScale.y = colY.Length();
-    outScale.z = colZ.Length();
+    outScale.x = axisX.Length();
+    outScale.y = axisY.Length();
+    outScale.z = axisZ.Length();
 
-    // 回転だけを抽出（スケーリング除去）
-    if (outScale.x != 0.0f) colX /= outScale.x;
-    if (outScale.y != 0.0f) colY /= outScale.y;
-    if (outScale.z != 0.0f) colZ /= outScale.z;
+    if (outScale.x != 0.0f) axisX /= outScale.x;
+    if (outScale.y != 0.0f) axisY /= outScale.y;
+    if (outScale.z != 0.0f) axisZ /= outScale.z;
 
-    // 回転行列の組み立て（列ベース）
     Matrix4x4 rotationMatrix = Matrix4x4::MakeIdentity();
-    rotationMatrix.m[0][0] = colX.x; rotationMatrix.m[0][1] = colY.x; rotationMatrix.m[0][2] = colZ.x;
-    rotationMatrix.m[1][0] = colX.y; rotationMatrix.m[1][1] = colY.y; rotationMatrix.m[1][2] = colZ.y;
-    rotationMatrix.m[2][0] = colX.z; rotationMatrix.m[2][1] = colY.z; rotationMatrix.m[2][2] = colZ.z;
+    rotationMatrix.m[0][0] = axisX.x; rotationMatrix.m[0][1] = axisX.y; rotationMatrix.m[0][2] = axisX.z;
+    rotationMatrix.m[1][0] = axisY.x; rotationMatrix.m[1][1] = axisY.y; rotationMatrix.m[1][2] = axisY.z;
+    rotationMatrix.m[2][0] = axisZ.x; rotationMatrix.m[2][1] = axisZ.y; rotationMatrix.m[2][2] = axisZ.z;
 
     // クォータニオンに変換
     outRotation = Quaternion::FromMatrix(rotationMatrix);

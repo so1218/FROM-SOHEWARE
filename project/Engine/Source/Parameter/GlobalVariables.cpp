@@ -7,6 +7,67 @@
 namespace FS
 {
 
+namespace
+{
+
+std::string JoinPath(const std::vector<std::string>& groupPath, const std::string& key)
+{
+	std::string path;
+	for (const std::string& name : groupPath)
+	{
+		path += name + "/";
+	}
+	return path + key;
+}
+
+// 見つからないときと型が違うときは、開発用のエラーを出して defaultValue を返す
+template <typename T>
+T GetValueOrDefault(const GlobalVariables& globalVariables, const std::vector<std::string>& groupPath, const std::string& key, T defaultValue)
+{
+	const GlobalVariables::Group* group = globalVariables.FindGroup(groupPath);
+	if (!group || !group->items.contains(key))
+	{
+		DevError::Report(std::format("パラメータ \"{}\" が無い", JoinPath(groupPath, key)));
+		return defaultValue;
+	}
+
+	const std::any& stored = group->items.at(key);
+	if (const T* value = std::any_cast<T>(&stored))
+	{
+		return *value;
+	}
+
+	if constexpr (std::is_same_v<T, float>)
+	{
+		if (const int32_t* value = std::any_cast<int32_t>(&stored))
+		{
+			return static_cast<float>(*value);
+		}
+	}
+	DevError::Report(std::format("パラメータ \"{}\" の型がコードと JSON で違う", JoinPath(groupPath, key)));
+	return defaultValue;
+}
+
+#ifdef ENABLE_IMGUI
+// 長さに上限を作らないよう、足りなくなったら ImGui に std::string を広げさせて編集
+bool InputString(const char* label, std::string* text)
+{
+	auto resize = [](ImGuiInputTextCallbackData* data) -> int
+		{
+			if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+			{
+				auto* resizedText = static_cast<std::string*>(data->UserData);
+				resizedText->resize(data->BufTextLen);
+				data->Buf = resizedText->data();
+			}
+			return 0;
+		};
+	return ImGui::InputText(label, text->data(), text->capacity() + 1, ImGuiInputTextFlags_CallbackResize, resize, text);
+}
+#endif
+
+}
+
 GlobalVariables& GlobalVariables::GetInstance()
 {
 	static GlobalVariables instance;
@@ -114,17 +175,7 @@ void GlobalVariables::DrawGroupRecursive(const std::vector<std::string>& groupPa
 			}
 			else if (value.type() == typeid(std::string)) {
 				std::string* ptr = std::any_cast<std::string>(&value);
-
-				char buffer[256];
-				// 現在の値をバッファにコピー
-				strcpy_s(buffer, ptr->c_str());
-
-				// 入力欄を表示
-				if (ImGui::InputText(label.c_str(), buffer, sizeof(buffer)))
-				{
-					// バッファの内容をstringに戻す
-					*ptr = std::string(buffer);
-				}
+				InputString(label.c_str(), ptr);
 			}
 		}
 
@@ -157,119 +208,32 @@ void GlobalVariables::CreateGroup(const std::vector<std::string>& groupPath)
 
 int32_t GlobalVariables::GetIntValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	const Group* group = FindGroup(groupPath);
-	assert(group != nullptr);
-
-	auto itItem = group->items.find(key);
-	assert(itItem != group->items.end());
-
-	// std::anyからint32_tにキャスト
-	try
-	{
-		return std::any_cast<int32_t>(itItem->second);
-	}
-	catch (const std::bad_any_cast&)
-	{
-		assert(false && "Item type is not int32_t");
-		return 0; // 失敗時のデフォルト
-	}
+	return GetValueOrDefault<int32_t>(*this, groupPath, key, 0);
 }
 
 float GlobalVariables::GetFloatValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	const Group* group = FindGroup(groupPath);
-	assert(group != nullptr);
-
-	auto itItem = group->items.find(key);
-	assert(itItem != group->items.end());
-
-	try
-	{
-		return std::any_cast<float>(itItem->second);
-	}
-	catch (const std::bad_any_cast&)
-	{
-		assert(false && "Item type is not float");
-		return 0.f;
-	}
+	return GetValueOrDefault<float>(*this, groupPath, key, 0.0f);
 }
 
 bool GlobalVariables::GetBoolValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	const Group* group = FindGroup(groupPath);
-	assert(group != nullptr);
-
-	auto itItem = group->items.find(key);
-	assert(itItem != group->items.end());
-
-	try
-	{
-		return std::any_cast<bool>(itItem->second);
-	}
-	catch (const std::bad_any_cast&)
-	{
-		assert(false && "Item type is not bool");
-		return false;
-	}
+	return GetValueOrDefault<bool>(*this, groupPath, key, false);
 }
 
 Vector2 GlobalVariables::GetVector2Value(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	const Group* group = FindGroup(groupPath);
-	assert(group != nullptr);
-
-	auto itItem = group->items.find(key);
-	assert(itItem != group->items.end());
-
-	try
-	{
-		return std::any_cast<Vector2>(itItem->second);
-	}
-	catch (const std::bad_any_cast&)
-	{
-		assert(false && "Item type is not Vector2");
-		return Vector2{};
-	}
+	return GetValueOrDefault<Vector2>(*this, groupPath, key, Vector2{});
 }
-
 
 Vector3 GlobalVariables::GetVector3Value(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	const Group* group = FindGroup(groupPath);
-	assert(group != nullptr);
-
-	auto itItem = group->items.find(key);
-	assert(itItem != group->items.end());
-
-	try
-	{
-		return std::any_cast<Vector3>(itItem->second);
-	}
-	catch (const std::bad_any_cast&)
-	{
-		assert(false && "Item type is not Vector3");
-		return Vector3{};
-	}
+	return GetValueOrDefault<Vector3>(*this, groupPath, key, Vector3{});
 }
-
 
 Vector4 GlobalVariables::GetVector4Value(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	const Group* group = FindGroup(groupPath);
-	assert(group != nullptr);
-
-	auto itItem = group->items.find(key);
-	assert(itItem != group->items.end());
-
-	try
-	{
-		return std::any_cast<Vector4>(itItem->second);
-	}
-	catch (const std::bad_any_cast&)
-	{
-		assert(false && "Item type is not Vector4");
-		return Vector4{};
-	}
+	return GetValueOrDefault<Vector4>(*this, groupPath, key, Vector4{});
 }
 
 std::string GlobalVariables::GetStringValue(const std::vector<std::string>& groupPath, const std::string& key)
@@ -467,8 +431,15 @@ void GlobalVariables::SaveFile(const std::vector<std::string>& groupPath)
 	std::ifstream ifs(filePath);
 	if (ifs.is_open()) {
 		// ファイルが存在すれば、その内容を読み込む
-		ifs >> rootJson;
+		rootJson = json::parse(ifs, nullptr, false);
 		ifs.close();
+
+		// 読めないまま書くと、ファイルにあったほかのグループの値が消えるので、保存しない
+		if (rootJson.is_discarded())
+		{
+			DevError::Report(std::format("{} の JSON が壊れているので、保存しなかった\nマージでぶつかった印などが残っていないか確認する", filePathStr));
+			return;
+		}
 	}
 
 	// JSONデータ内で、更新したい階層まで移動する
@@ -605,11 +576,16 @@ void GlobalVariables::LoadFile(const std::string& groupName)
 		return;
 	}
 
-	json root;
-	ifs >> root;
+	// 壊れた JSON が 1 つあっても、起動は止めない
+	const json root = json::parse(ifs, nullptr, false);
 	ifs.close();
+	if (root.is_discarded())
+	{
+		DevError::Report(std::format("{} の JSON が壊れているので、読まなかった\nマージでぶつかった印などが残っていないか確認する", filePath));
+		return;
+	}
 
-	json::iterator itGroup = root.find(groupName);
+	auto itGroup = root.find(groupName);
 	// グループが見つからない場合は、ルート全体を読み込む
 	if (itGroup == root.end())
 	{

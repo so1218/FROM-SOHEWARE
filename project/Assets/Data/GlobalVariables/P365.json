@@ -3,12 +3,12 @@
         "AmmoSwitchVolume": 0.6000000238418579,
         "BaseDamage": 10,
         "Casing Direction": [
-            0.30000001192092896,
+            0.5,
             1.0,
-            -0.15000000596046448
+            -0.09000000357627869
         ],
-        "Casing Eject Speed": 8.0,
-        "Casing Gravity": 30.0,
+        "Casing Eject Speed": 9.0,
+        "Casing Gravity": 26.5,
         "Casing Life Time": 1.5,
         "Casing Offset": [
             -1.0,
