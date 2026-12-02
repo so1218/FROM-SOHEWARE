@@ -40,6 +40,9 @@ private:
     // プレハブのグループを作り、モデルを読み込む
     void CreateGroup(const std::string& prefabName, const std::string& fallbackModelName);
 
+    // グループの PropertyBinder に、モデル名と元のモデルを結び付ける
+    void BindGroup(PropGroup& group);
+
     // ImGui で選んだモデルへの差し替えを、次のフレームの頭で行う
     void ExecutePrefabModelChange();
 
@@ -56,5 +59,4 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     int propCount_ = 0;
-    int selectedPropIndex_ = -1;
 };

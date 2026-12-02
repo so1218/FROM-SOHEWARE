@@ -42,9 +42,6 @@ public:
     // シーンの途中でこのプロップを消す前に呼ぶ
     void ReleaseEmitters();
 
-    // 今のマテリアルの値を保存データに書く
-    void SyncMaterialsToJSON();
-
     // 形を借りる元のモデルを差し替える
     void ChangeMasterModel(FS::Model* newMaster);
 

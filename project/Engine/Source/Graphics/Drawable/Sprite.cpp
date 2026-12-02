@@ -10,9 +10,6 @@ namespace FS
 Sprite::Sprite(Engine* engine)
     : engine_(engine)
 {
-    textureName_ = "white1x1";
-    dissolveTextureName_ = "white1x1";
-
     auto& textureManager = TextureManager::GetInstance();
     textureHandle_ = textureManager.Get(textureName_);
     dissolveTextureHandle_ = textureManager.Get(dissolveTextureName_);
@@ -56,10 +53,7 @@ void Sprite::Draw()
     instance.uvRect = uvRect_;
 
     // UV 変換 
-    Matrix4x4 uvTransformMatrix =
-        Matrix4x4::MakeScale(uvTransform_.scale) *
-        Matrix4x4::MakeRotateZ(uvTransform_.rotation.z) *
-        Matrix4x4::MakeTranslate(uvTransform_.translation);
+    const Matrix4x4 uvTransformMatrix = uvTransform_.MakeMatrix();
     instance.uvMatrix = Vector4(
         uvTransformMatrix.m[0][0], uvTransformMatrix.m[0][1],
         uvTransformMatrix.m[1][0], uvTransformMatrix.m[1][1]);

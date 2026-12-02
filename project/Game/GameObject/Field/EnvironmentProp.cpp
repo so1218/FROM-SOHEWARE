@@ -33,12 +33,11 @@ void EnvironmentProp::Initialize()
     const std::string childGroupName = "Prop_" + std::to_string(id_);
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, parentGroupName_, childGroupName);
 
-    // 元のモデルがあれば、形とマテリアルだけ借りる
+    // 元のモデルがあれば、同じモデルで作ってマテリアルだけ借りる
     if (masterModel_ != nullptr)
     {
         modelName_ = masterModel_->GetName();
         model_ = std::make_unique<FS::Model>(engine_, masterModel_->GetName());
-        model_->ShareModelDataFrom(masterModel_);
         model_->ShareMaterialsFrom(masterModel_);
     }
 
@@ -48,16 +47,7 @@ void EnvironmentProp::Initialize()
 void EnvironmentProp::SetupProperties()
 {
     // 作り直す前に、前のエミッターを消す
-    if (activeEmitter_)
-    {
-        activeEmitter_->Destroy();
-        activeEmitter_ = nullptr;
-    }
-    if (activeEmitter2_)
-    {
-        activeEmitter2_->Destroy();
-        activeEmitter2_ = nullptr;
-    }
+    ReleaseEmitters();
 
     binder_->Clear();
 
@@ -185,6 +175,9 @@ void EnvironmentProp::Update()
 {
     if (!IsActive()) return;
 
+    // GameObject の位置をモデルに合わせる
+    SetTransform(model_->GetTransform());
+
     // 調整中に変えた色をすぐ反映する
     model_->SetBaseColor(baseColor_);
 
@@ -213,9 +206,6 @@ void EnvironmentProp::Update()
             lightVolumetricScatteringIntensity_
         );
     }
-
-    // GameObject の位置をモデルに合わせる
-    SetTransform(model_->GetTransform());
 }
 
 void EnvironmentProp::Draw()
@@ -430,17 +420,7 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
         SetActive(false);
 
         // 付いていたパーティクルも消す
-        if (activeEmitter_)
-        {
-            activeEmitter_->Destroy();
-            activeEmitter_ = nullptr;
-        }
-
-        if (activeEmitter2_)
-        {
-            activeEmitter2_->Destroy();
-            activeEmitter2_ = nullptr;
-        }
+        ReleaseEmitters();
     }
     // 押し戻す
     else if (GetBehavior() == PropBehavior::PushBack)

@@ -353,9 +353,6 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\LightningSystem.cpp">
       <Filter>Graphics\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Line.cpp">
-      <Filter>Graphics\Drawable</Filter>
-    </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Model.cpp">
       <Filter>Graphics\Drawable</Filter>
     </ClCompile>
@@ -768,9 +765,6 @@
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\LightningSystem.h">
       <Filter>Graphics\Environment</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Line.h">
-      <Filter>Graphics\Drawable</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Model.h">
       <Filter>Graphics\Drawable</Filter>

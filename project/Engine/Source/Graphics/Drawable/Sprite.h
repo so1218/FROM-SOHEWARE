@@ -52,7 +52,6 @@ public:
 
     // テクスチャの一部だけを描く
     void SetUVRect(const Vector4& uvRect) { uvRect_ = uvRect; }
-    const Vector4& GetUVRect() const { return uvRect_; }
 
     // 色の直接代入
     void SetColor(uint32_t color) { color_ = color; }

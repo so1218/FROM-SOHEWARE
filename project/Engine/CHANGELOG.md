@@ -88,6 +88,8 @@
 - 異方性フィルタのサンプラーが実際には線形補間になっていたのを直した (`MaxAnisotropy` 16)
 - 使っていなかったメイン用の深度バッファ、深度の SRV の重複、`BlendMode.cpp` の `GetBlendDesc` などを消した
 - 続けられない間違いを知らせて終了する `DevError::Fatal` を足した
+- `PropertyBinder::BindModel` で、結び付ける前に `MakeMaterialUnique` を呼ぶようにした。作ったばかりの Model は同じモデルを使う全ての Model とマテリアルを共有しているので、編集や保存した値がほかの Model にも移っていた
+- `Sprite` の UV 行列を `UVTransform::MakeMatrix` で作るようにした
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする
@@ -117,6 +119,8 @@
 - `ParticleSystem::SpawnParticle` から使っていなかったモデルの引数 2 つを、`ShapeModule` から `sourceModelData` を消した
 - `RenderCoordinator::Initialize` から `GraphicsDevice` と `SRVManager` を外した。使っていなかった getter (`GetOffscreenDepthSRVGPUHandle` など) を消した。深度の SRV は `DSVManager::GetDSVTextureSRVIndex` で取る
 - `TextureLoader` の `UploadTex`・`LoadMultipleTextures`・`GetPendingUploadResources`、`SRVAllocator` の数を返す関数、`BufferManager::CreateMappedConstantBufferArrayPacked`、`GlobalConstants::GetFrameData`、`DSVManager::GetHeap`、`Mesh::GetVertexData`・`GetIndexResource`、`RenderPipeline::GetWorldInteractionSize`・`GetWorldInteractionPass`、`PostEffectManager::SetSceneDepthIndex` を消した
+- 使われていなかった `Line` クラスを消した。線は `DebugDraw::DrawLine` を使う
+- `Model` の `CopyMaterialsFrom`・`ShareModelDataFrom`・`UpdateUV`・`GetUVTransform`・`GetMaterialColorPtr`・`GetBlendMode` と `Sprite::GetUVRect` を消した。`ShareModelDataFrom` は同じ名前で作った Model には何もしていなかったので、呼んでいる所は消すだけでよい
 
 ## v1.3.0 (2026-11-30)
 

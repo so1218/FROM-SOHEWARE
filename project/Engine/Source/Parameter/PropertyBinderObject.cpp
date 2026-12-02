@@ -14,6 +14,9 @@ namespace FS
 
 void PropertyBinder::BindModel(const std::string& groupName, Model* model)
 {
+    // 自分専用にする
+    model->MakeMaterialUnique();
+
     modelBindMap_[groupName] = { model };
 
     auto* transform = &model->GetTransform();

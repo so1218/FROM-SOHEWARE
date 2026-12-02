@@ -20,9 +20,6 @@ public:
     // 描画処理
     void Draw();
 
-    // UV情報の更新
-    void UpdateUV();
-
     // ========================================================================
     // 基本トランスフォーム
     // ========================================================================
@@ -40,10 +37,7 @@ public:
     void SetDissolveTexture(const std::string& textureName);
     void SetNormalMapTexture(const std::string& textureName);
 
-    // 別のモデルからマテリアル情報をすべてコピーする関数
-    void CopyMaterialsFrom(const Model* sourceModel);
     void ShareMaterialsFrom(const Model* sourceModel);
-    void ShareModelDataFrom(const Model* sourceModel);
     // マテリアルを共有状態から切り離し、自分専用のクローンにする
     void MakeMaterialUnique();
 
@@ -70,7 +64,6 @@ public:
     // 描画ステート
     void SetRenderGroup(RenderGroup group) { renderGroup_ = group; }
     void SetBlendMode(BlendMode blendMode) { blendMode_ = blendMode; }
-    BlendMode GetBlendMode() const { return blendMode_; }
     void SetCullMode(CullMode mode) { cullMode_ = mode; }
     void SetDepthMode(DepthMode mode) { depthMode_ = mode; }
 
@@ -84,9 +77,6 @@ public:
     // ゲッター
     // ========================================================================
 
-    // UVトランスフォーム取得
-    UVTransform* GetUVTransform(size_t index = 0);
-
     // マテリアルデータ取得
     MaterialData* GetMaterialData(size_t index = 0);
     const MaterialData* GetMaterialData(size_t index = 0) const;
@@ -98,9 +88,6 @@ public:
     const std::string& GetName() const { return name_; }
 
     const Vector4& GetBaseColor() const { return baseColor_; }
-
-    // 色ポインタ取得 (ImGui等で直接編集する場合に使用)
-    Vector4* GetMaterialColorPtr(size_t index);
 
     // マテリアル数
     size_t GetMaterialCount() const { return materials_.size(); }

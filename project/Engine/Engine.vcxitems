@@ -104,7 +104,6 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\GrassSystem.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Lighting\LightManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\LightningSystem.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Line.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Model.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\PSOManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\RenderCoordinator.cpp" />
@@ -276,7 +275,6 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\GrassSystem.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Lighting\LightManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\LightningSystem.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Line.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Model.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\PSOManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RenderCommon.h" />
