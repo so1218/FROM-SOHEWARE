@@ -22,8 +22,6 @@ public:
     void BeginSceneView(SRVManager* srvManager, uint32_t srvIndexToShow);
     void EndSceneView();
 
-    void DrawSelectedLightGizmo();
-
 private:
     Engine* engine_ = nullptr;
     LightManager* lightManager_ = nullptr;

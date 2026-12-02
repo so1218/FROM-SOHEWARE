@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "DevError.h"
 #include "Logger.h"
+#include "StringUtils.h"
 
 namespace FS::DevError
 {
@@ -69,6 +70,13 @@ void Report(const std::string& message, std::source_location location)
     if (!reportedKeys.insert(key).second) return;
 
     LOG_ERROR("{} (場所: {})", message, place);
+}
+
+void Fatal(const std::string& message, std::source_location location)
+{
+    LOG_ERROR("{} (場所: {})", message, MakePlace(location));
+    MessageBoxW(nullptr, StringUtils::ConvertString(message).c_str(), L"エラー", MB_OK | MB_ICONERROR);
+    std::exit(EXIT_FAILURE);
 }
 
 void DrawGui()

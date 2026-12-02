@@ -48,9 +48,7 @@ void ParticleSystem::SpawnParticle(
     const WorldTransform& transform,
     const std::string& presetName,
     float lifetime,
-    const WorldTransform* attractionTarget,
-    const ModelData* emitterModelData,
-    const AnimationModel* emitterAnimModel)
+    const WorldTransform* attractionTarget)
 {
     if (particles_.size() >= engine_->GetRendererManager()->GetMaxParticleCount()) return;
 
@@ -72,7 +70,7 @@ void ParticleSystem::SpawnParticle(
     particle.config = &config; 
 
     // Shape オフセット計算
-    Vector3 localOffset = config.shape.GetInitialPositionOffset(emitterModelData, emitterAnimModel);
+    Vector3 localOffset = config.shape.GetInitialPositionOffset();
     Matrix4x4 transformMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, { 0.0f, 0.0f, 0.0f });
     Vector3 worldOffset = transformMatrix.TransformVector(localOffset);
 
@@ -161,9 +159,7 @@ void ParticleSystem::Update()
         auto& emitter = *it;
         if (emitter->isDead_)
         {
-            std::string name = emitter->presetName_;
             it = emitters_.erase(it);
-            namedEmitters_.erase(name);
             continue;
         }
         emitter->Update(*this);
@@ -386,10 +382,6 @@ ParticleEmitter* ParticleSystem::SpawnEmitter(const std::string& presetName, std
 
 void ParticleSystem::AddEmitter(std::unique_ptr<ParticleEmitter> emitter)
 {
-    const std::string& name = emitter->presetName_;
-
-    namedEmitters_[name] = emitter.get();
-
     emitters_.push_back(std::move(emitter));
 }
 
@@ -446,9 +438,6 @@ void ParticleSystem::Clear()
 
     // すべてのエミッターを削除
     emitters_.clear();
-
-    // 名前付きエミッターのマップをクリア
-    namedEmitters_.clear();
 
     // エディターのプレビューも一緒に消えたので、覚えているポインターを捨てる
     editor_->OnEmittersCleared();

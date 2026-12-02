@@ -130,8 +130,6 @@ public:
     D3D12_CPU_DESCRIPTOR_HANDLE GetFinalPassRTV() const { return finalPassRTVHandle_; }
     ID3D12Resource* GetFinalPassResource() const { return finalPassResource_.Get(); }
 
-    void SetSceneDepthIndex(uint32_t index) { sceneDepthIndex_ = index; }
-
     void SetOverlayVignette(float amount, const Vector3& color, float start = 0.25f, float end = 0.85f);
 
     // このフレームだけ画面演出を重ねる

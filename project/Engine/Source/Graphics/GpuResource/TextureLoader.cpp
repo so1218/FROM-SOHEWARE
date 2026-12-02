@@ -8,6 +8,34 @@
 namespace FS
 {
 
+namespace
+{
+// 変換の決まりを変えたら書き換える
+const std::filesystem::path kTextureSettingsPath = "Cache/TextureSettings.txt";
+const std::string kTextureSettings = "ColorSpaceByType 1";
+
+// 色として見るものは sRGB、法線・ノイズ・トゥーンランプのように値として使うものはリニア
+bool IsSRGBType(TextureType type)
+{
+    switch (type)
+    {
+    case TextureType::Normal:
+    case TextureType::Noise:
+    case TextureType::Toon:
+        return false;
+    default:
+        return true;
+    }
+}
+
+// 種類に合わせて、フォーマットだけを sRGB かリニアに付け替える
+void ApplyColorSpace(DirectX::ScratchImage& image, TextureType type)
+{
+    const DXGI_FORMAT format = image.GetMetadata().format;
+    image.OverrideFormat(IsSRGBType(type) ? DirectX::MakeSRGB(format) : DirectX::MakeLinear(format));
+}
+}
+
 TextureLoader::TextureLoader() {};
 
 TextureLoader::~TextureLoader()
@@ -19,23 +47,24 @@ void TextureLoader::Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* 
     device_ = device;
     commandList_ = commandList;
     srvManager_ = srvManager;
-}
 
-// テクスチャタイプから最適な Direct3D 12 圧縮フォーマットを選択
-DXGI_FORMAT GetCompressedFormat(TextureType type, bool isSRGB)
-{
-    switch (type)
+#ifdef ENABLE_DEV_TOOLS
+    // DDS は元の画像より新しければ使い回すので、変換の決まりを変えただけでは作り直されない。決まりが違うキャッシュは消す
+    std::string savedSettings;
+    if (std::ifstream settingsFile(kTextureSettingsPath); settingsFile)
     {
-    case TextureType::Albedo:
-    case TextureType::Normal:
-    case TextureType::Noise:
-    case TextureType::Toon:
-    case TextureType::Particle:
-    case TextureType::UI:
-    default:
-        // アルベドや一般的な画像は BC7 (最も高品質な圧縮)
-        return isSRGB ? DXGI_FORMAT_BC7_UNORM_SRGB : DXGI_FORMAT_BC7_UNORM;
+        std::getline(settingsFile, savedSettings);
     }
+    if (savedSettings != kTextureSettings)
+    {
+        std::error_code errorCode;
+        std::filesystem::remove_all("Cache/Textures", errorCode);
+        std::filesystem::remove_all("Cache/EngineTextures", errorCode);
+        std::filesystem::create_directories(kTextureSettingsPath.parent_path(), errorCode);
+        std::ofstream newSettingsFile(kTextureSettingsPath);
+        newSettingsFile << kTextureSettings;
+    }
+#endif
 }
 
 bool TextureLoader::ConvertAndSaveToDDS(
@@ -52,6 +81,8 @@ bool TextureLoader::ConvertAndSaveToDDS(
     // WICロード (WIC_FLAGS_NONE に変更して読み込み失敗を防止)
     hr = DirectX::LoadFromWICFile(srcPathW.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, srcImage);
     if (FAILED(hr)) return false;
+
+    ApplyColorSpace(srcImage, type);
 
     // ミップマップ生成
     DirectX::ScratchImage mipImages{};
@@ -75,7 +106,8 @@ bool TextureLoader::ConvertAndSaveToDDS(
     }
 
     // BCn 圧縮
-    DXGI_FORMAT compressFormat = GetCompressedFormat(type, isSRGB);
+    // BC7 (最も高品質な圧縮)
+    const DXGI_FORMAT compressFormat = isSRGB ? DXGI_FORMAT_BC7_UNORM_SRGB : DXGI_FORMAT_BC7_UNORM;
     DirectX::ScratchImage compressedImage{};
 
     if (!DirectX::IsCompressed(mipImages.GetMetadata().format))
@@ -164,6 +196,11 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
     }
 
     DirectX::ScratchImage mipImages = LoadTexture(finalLoadPath);
+    // DDS に変換できずに元の画像を読んだときも、種類に合わせる
+    if (std::filesystem::path(finalLoadPath).extension() != ".dds")
+    {
+        ApplyColorSpace(mipImages, type);
+    }
     TextureResources texResources = UploadTexture(mipImages);
 
     textureCache_[filePath] = texResources.srvIndex;
@@ -291,20 +328,13 @@ TextureLoader::TextureResources TextureLoader::UploadTexture(DirectX::ScratchIma
 
     result.srvIndex = srvManager_->CreateSRV(result.texture.Get(), srvDesc);
 
-    // 中間バッファはTextureResourcesには保持させず、後でフェンス同期で自動解放
-    result.intermediate = intermediate; // トランジション完了までは一時保持
+    // 中間バッファは GPU がコピーし終わるまで要る
+    result.intermediate = intermediate;
+    newUploads_.push_back(result);
+
+    // ずっと持つ方には中間バッファを入れない
+    result.intermediate.Reset();
     loadedTextures_.push_back(result);
-
-    return result;
-}
-
-TextureLoader::TextureResources TextureLoader::UploadTex(DirectX::ScratchImage& mipImages)
-{
-    TextureResources result;
-
-    result.metadata = mipImages.GetMetadata();
-    result.texture = CreateTextureResource(device_, result.metadata);
-    result.intermediate = UploadTextureData(result.texture.Get(), mipImages, device_, commandList_);
 
     return result;
 }
@@ -316,7 +346,6 @@ void TextureLoader::RegisterPendingUpload(Microsoft::WRL::ComPtr<ID3D12Resource>
 
 void TextureLoader::CleanupCompletedUploads(uint64_t completedFenceValue)
 {
-    size_t before = pendingUploadResources_.size();
     auto it = pendingUploadResources_.begin();
     while (it != pendingUploadResources_.end()) {
         if (it->fenceValue <= completedFenceValue) {
@@ -326,18 +355,6 @@ void TextureLoader::CleanupCompletedUploads(uint64_t completedFenceValue)
             ++it;
         }
     }
-    size_t after = pendingUploadResources_.size();
-}
-
-std::vector<DirectX::ScratchImage> TextureLoader::LoadMultipleTextures(const std::vector<std::string>& texturePaths)
-{
-    std::vector<DirectX::ScratchImage> images;
-    for (const auto& path : texturePaths)
-    {
-        DirectX::ScratchImage img = TextureLoader::LoadTexture(path);
-        images.push_back(std::move(img));
-    }
-    return images;
 }
 
 uint32_t TextureLoader::Load(const std::string& filePath)

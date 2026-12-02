@@ -36,9 +36,9 @@ public:
     // 発生量の倍率を設定
     void SetEmissionRateMultiplier(float multiplier);
 
+    // モデルの位置と向きについていく
     void SetTargetModel(const Model* model)
     {
-        targetModel_ = model;
         if (model)
         {
             SetTargetToFollow(const_cast<WorldTransform*>(&model->GetTransform()));
@@ -47,7 +47,6 @@ public:
 
     void SetTargetAnimationModel(const AnimationModel* animModel)
     {
-        targetAnimModel_ = animModel;
         if (animModel)
         {
             SetTargetToFollow(const_cast<WorldTransform*>(&animModel->GetTransform()));
@@ -75,8 +74,6 @@ public:
     EmitterConfig emitterConfig_;
     ParticleConfig particleConfig_;
 
-    const Model* targetModel_ = nullptr;
-    const AnimationModel* targetAnimModel_ = nullptr;
 
     bool isDead_ = false;
     bool isDestroyedWhenFinished_ = false;

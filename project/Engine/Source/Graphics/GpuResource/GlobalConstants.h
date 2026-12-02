@@ -4,8 +4,6 @@
 namespace FS
 {
 
-class Camera;
-
 // シーン全体で共有する定数バッファの管理
 class GlobalConstants
 {
@@ -24,7 +22,6 @@ public:
     );
 
     // ゲッター
-    FrameData* GetFrameData() { return frameData_; }
     ID3D12Resource* GetResource() { return constantBuffer_.Get(); }
 
 private:

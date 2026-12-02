@@ -9,13 +9,10 @@
 namespace FS
 {
 
-class AnimationModel;
-
 struct ShapeModule
 {
     enum class Type { Point, Box, Sphere };
 
-    const ModelData* sourceModelData = nullptr;
 
     bool enabled = true;     
     Type type = Type::Point;  
@@ -28,7 +25,7 @@ struct ShapeModule
     Vector3 boxSize = { 20.0f, 20.0f, 20.0f };
 
     // 初期位置オフセットを形状に基づいて計算
-    Vector3 GetInitialPositionOffset(const ModelData* overrideModelData = nullptr, const AnimationModel* overrideAnimModel = nullptr) const;
+    Vector3 GetInitialPositionOffset() const;
 };
 
 struct VelocityModule

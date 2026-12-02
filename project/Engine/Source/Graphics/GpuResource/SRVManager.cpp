@@ -2,6 +2,7 @@
 #include "SRVManager.h"
 #include "DescriptorHeapManager.h"
 #include "Logger.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -34,7 +35,7 @@ void SRVManager::Initialize(ID3D12Device* device)
 uint32_t SRVManager::CreateSRV(ID3D12Resource* resource, const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
 {
     // 空きインデックスを取得
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     // 表側（GPU可視）ヒープにSRVを作成
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = srvHeap_->GetCPUDescriptorHandleForHeapStart();
@@ -51,7 +52,7 @@ uint32_t SRVManager::CreateSRV(ID3D12Resource* resource, const D3D12_SHADER_RESO
 
 uint32_t SRVManager::CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride)
 {
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
     srvDesc.Format = DXGI_FORMAT_UNKNOWN;
@@ -72,7 +73,7 @@ uint32_t SRVManager::CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_
 // 構造化バッファ専用のUAV作成
 uint32_t SRVManager::CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride)
 {
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
     uavDesc.Format = DXGI_FORMAT_UNKNOWN;
@@ -90,7 +91,7 @@ uint32_t SRVManager::CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_
 
 uint32_t SRVManager::CreateAppendStructuredBufferUAV(ID3D12Resource* resource, ID3D12Resource* counterResource, uint32_t numElements, uint32_t stride)
 {
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
     uavDesc.Format = DXGI_FORMAT_UNKNOWN;
@@ -110,7 +111,7 @@ uint32_t SRVManager::CreateAppendStructuredBufferUAV(ID3D12Resource* resource, I
 
 uint32_t SRVManager::CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeInBytes)
 {
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
     srvDesc.Format = DXGI_FORMAT_R32_TYPELESS;         
@@ -131,7 +132,7 @@ uint32_t SRVManager::CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeI
 // ExecuteIndirect用など、Rawバッファ専用のUAV作成
 uint32_t SRVManager::CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeInBytes)
 {
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
     uavDesc.Format = DXGI_FORMAT_R32_TYPELESS;
@@ -148,7 +149,7 @@ uint32_t SRVManager::CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeI
 
 uint32_t SRVManager::CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_ACCESS_VIEW_DESC& uavDesc)
 {
-    uint32_t index = allocator_->Allocate();
+    uint32_t index = AllocateIndex();
 
     // 可視ヒープ
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = GetSRVHandleCPU_Visible(index);
@@ -159,6 +160,16 @@ uint32_t SRVManager::CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_A
     device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, cpuHandleCopy);
 
     return index;
+}
+
+uint32_t SRVManager::AllocateIndex()
+{
+    std::optional<uint32_t> index = allocator_->Allocate();
+    if (!index)
+    {
+        DevError::Fatal(std::format("SRV の枠 ({} 個) が足りなくなった\nSRVManager::kMaxDescriptorCount を増やす", kMaxDescriptorCount));
+    }
+    return *index;
 }
 
 void SRVManager::FreeSRV(uint32_t index)

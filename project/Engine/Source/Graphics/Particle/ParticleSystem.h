@@ -24,8 +24,7 @@ public:
 
     void Initialize();
     void SpawnParticle(const WorldTransform& transform, const std::string& presetName, float lifetime,
-        const WorldTransform* attractionTarget, const ModelData* emitterModelData = nullptr,
-        const AnimationModel* emitterAnimModel = nullptr);
+        const WorldTransform* attractionTarget);
     void Update();
     // プリセットからエミッターを作って登録
     ParticleEmitter* SpawnEmitter(const std::string& presetName, std::source_location location = std::source_location::current());
@@ -52,7 +51,6 @@ public:
     std::vector<ParticleState> particles_;
     // プリセット名(string)をキーとして、定義(ParticleDefinition)をマッピング
     std::map<std::string, ParticleDefinition> definitions_;
-    std::unordered_map<std::string, ParticleEmitter*> namedEmitters_;
 };
 
 }

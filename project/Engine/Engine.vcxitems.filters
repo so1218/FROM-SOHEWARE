@@ -425,9 +425,6 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Text.cpp">
       <Filter>Graphics\UI</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\BlendMode.cpp">
-      <Filter>Graphics\Pipeline</Filter>
-    </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>

@@ -19,9 +19,6 @@ public:
     // 作成したリソースとCPUハンドルを返す
     uint32_t CreateDepthStencilView(uint32_t width, uint32_t height);
 
-    // DSVヒープを取得
-    ID3D12DescriptorHeap* GetHeap() const { return dsvHeap_.Get(); }
-
     // インデックスから必要な情報を取得するゲッター
     D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle(uint32_t dsvIndex) const;
     ID3D12Resource* GetResource(uint32_t dsvIndex) const;

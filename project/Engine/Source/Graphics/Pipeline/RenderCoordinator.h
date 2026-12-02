@@ -8,9 +8,7 @@ class RTVManager;
 class OffscreenRTVManager;
 class CommandManager;
 class RenderContext;
-class GraphicsDevice;
 class DSVManager;
-class SRVManager;
 
 class RenderCoordinator
 {
@@ -22,9 +20,7 @@ public:
         OffscreenRTVManager* offscreenRenderTargetManager,
         CommandManager* commandManager,
         RenderContext* renderContext,
-        GraphicsDevice* graphicDevice,
-        DSVManager* dsvManager, 
-        SRVManager* srvManager
+        DSVManager* dsvManager
     );
 
     // フレーム描画開始・終了
@@ -35,26 +31,13 @@ public:
     void BeginOffscreenRender();
     void EndOffscreenRender();
 
-    // オフスクリーンRTV/DSVハンドル取得
-    D3D12_CPU_DESCRIPTOR_HANDLE GetOffscreenRTVHandle() const { return offscreenRtvColor_; }
-    D3D12_CPU_DESCRIPTOR_HANDLE GetOffscreenDSVHandle() const { return offscreenDsvHandle_; }
-
     // オフスクリーンカラーリソース取得 
     ID3D12Resource* GetOffscreenColorResource() const { return offscreenTexColor_.Get(); }
-    // オフスクリーン深度リソース取得
-    ID3D12Resource* GetOffscreenDepthResource() const { return offscreenDepthResource_; }
-
-    // オフスクリーンカラーテクスチャの SRV (GPU) ハンドル取得
-    D3D12_GPU_DESCRIPTOR_HANDLE GetOffscreenColorSRVGPUHandle() const;
-    // オフスクリーン深度テクスチャの SRV (GPU) ハンドル取得
-    D3D12_GPU_DESCRIPTOR_HANDLE GetOffscreenDepthSRVGPUHandle() const;
-    // 深度 SRV インデックスの設定用（初期化時などに保存する場合）
-    void SetOffscreenDepthSRVIndex(uint32_t srvIndex) { offscreenDepthSrvIndex_ = srvIndex; }
 
     void TransitionDepthToShaderResource();
     void TransitionDepthToDepthWrite();
 
-    uint32_t GetMainDsvIndex() const { return mainDsvIndex_; }
+    // 深度の SRV は DSVManager::GetDSVTextureSRVIndex にこの番号を渡して取る
     uint32_t GetOffscreenDsvIndex() const { return offscreenDsvIndex_; }
 
 private:
@@ -64,19 +47,10 @@ private:
     OffscreenRTVManager* offscreenRTVManager_ = nullptr;
     CommandManager* commandManager_ = nullptr;
     RenderContext* renderContext_ = nullptr;
-    GraphicsDevice* graphicDevice_ = nullptr;
-    SRVManager* srvManager_ = nullptr;
-    DSVManager* dsvManager_ = nullptr;
 
-    // DSVヒープとハンドル
-    ID3D12DescriptorHeap* dsvDescriptorHeap_ = nullptr;
-    D3D12_CPU_DESCRIPTOR_HANDLE mainDsvHandle_;      // メイン用DSV
-    D3D12_CPU_DESCRIPTOR_HANDLE offscreenDsvHandle_; // オフスクリーンDSV
-
-    // オフスクリーン深度リソース
+    // オフスクリーンの深度
+    D3D12_CPU_DESCRIPTOR_HANDLE offscreenDsvHandle_{};
     ID3D12Resource* offscreenDepthResource_ = nullptr;
-    // 深度テクスチャの SRV インデックスを保持
-    uint32_t offscreenDepthSrvIndex_ = 0;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> offscreenTexColor_;
     Microsoft::WRL::ComPtr<ID3D12Resource> offscreenTexNormal_;
@@ -89,7 +63,6 @@ private:
 
 
     // DSVインデックスを保持
-    uint32_t mainDsvIndex_ = 0;
     uint32_t offscreenDsvIndex_ = 0;
 };
 

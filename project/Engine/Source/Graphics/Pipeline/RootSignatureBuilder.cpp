@@ -100,7 +100,9 @@ void RootSignatureBuilder::AddStaticSampler(
     sampler.MaxLOD = maxLod;
     sampler.ShaderRegister = shaderRegister;
     sampler.ShaderVisibility = visibility;
-    sampler.MaxAnisotropy = 1;
+    // 異方性フィルタは MaxAnisotropy が 1 だと線形と変わらないので、異方性のときだけ上げる
+    const bool isAnisotropic = (filter == D3D12_FILTER_ANISOTROPIC || filter == D3D12_FILTER_COMPARISON_ANISOTROPIC);
+    sampler.MaxAnisotropy = isAnisotropic ? kMaxAnisotropy : 1;
 
     // シャドウマップの場合、枠外は白（影なし）にしないと、マップ外が全部影になる可能性がある
     if (filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR ||

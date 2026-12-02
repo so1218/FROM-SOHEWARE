@@ -52,9 +52,12 @@ public:
     // コマンドリストにセットするためのSRVヒープを取得
     ID3D12DescriptorHeap* GetSRVHeap() const { return srvHeap_.Get(); }
 
-    uint32_t Allocate() { return allocator_->Allocate(); }
+    uint32_t Allocate() { return AllocateIndex(); }
 
 private:
+    // 空きが無いときは、続けられないので知らせて終了する
+    uint32_t AllocateIndex();
+
     ID3D12Device* device_ = nullptr;               
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;    // GPU可視用SRVヒープ
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeapCPU_; // CPU操作用SRVヒープ

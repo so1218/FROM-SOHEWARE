@@ -128,7 +128,6 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Font.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\FontManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Text.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\BlendMode.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\ShapeGenerator.cpp" />

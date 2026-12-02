@@ -5,6 +5,12 @@
 namespace FS
 {
 
+namespace
+{
+// 発生間隔の下限
+constexpr float kMinSpawnInterval = 0.001f;
+}
+
 void ParticleEmitter::Initialize(const EmitterConfig& config)
 {
     emitterConfig_ = config;
@@ -91,23 +97,18 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
     timeSinceLastSpawn_ += deltaTime;
 
     // 定期的にパーティクルを生成
-    while (timeSinceLastSpawn_ >= spawnInterval_)
+    const float spawnInterval = (std::max)(spawnInterval_, kMinSpawnInterval);
+    while (timeSinceLastSpawn_ >= spawnInterval)
     {
         for (int i = 0; i < amount_; ++i)
         {
             WorldTransform spawnTransform;
             spawnTransform.translation_ = position_;
-            const ModelData* currentModelData = nullptr;
 
             if (targetToFollow_)
             {
                 spawnTransform.scale_ = targetToFollow_->scale_;
                 spawnTransform.rotation_ = targetToFollow_->rotation_;
-
-                if (targetModel_)
-                {
-                    currentModelData = targetModel_->GetModelData();
-                }
             }
             else
             {
@@ -116,11 +117,10 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
                 spawnTransform.rotation_ = rotation_;
             }
 
-            particleSystem.SpawnParticle(spawnTransform, presetName_, lifetime_, attractionTarget_,
-                currentModelData, targetAnimModel_);
+            particleSystem.SpawnParticle(spawnTransform, presetName_, lifetime_, attractionTarget_);
         }
 
-        timeSinceLastSpawn_ -= spawnInterval_;
+        timeSinceLastSpawn_ -= spawnInterval;
     }
 }
 

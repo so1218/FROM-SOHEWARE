@@ -79,6 +79,15 @@
 - `CalculateValue` を Vector3 用と Quaternion 用の 2 つから、テンプレート 1 つにまとめた
 - `#pragma comment(lib)` の重複を消した
 - `MaterialManager` クラスをやめ、`Material.h` の関数 `CreateMaterial(device)` にした。状態を持たないクラスを Engine から RendererManager まで渡し回していたため
+- テクスチャを GPU に送るときの一時バッファが解放されず、全テクスチャ分残っていたのを直した
+- テクスチャを sRGB として読むかを、元の画像の情報ではなく種類で決めるようにした。Albedo・UI・Particle・CubeMap は sRGB、Normal・Noise・Toon (Ramps) はリニア。同じ種類なのに画像によって明るさが違っていたのが揃う。決まりを変えたので、最初の起動で `Cache/Textures` と `Cache/EngineTextures` を作り直す
+- パーティクルの発生間隔が 0 以下だとゲームが止まっていたのを直した
+- パーティクルの JSON が壊れているときや値の型が違うときに、落ちずに DevError を出すようにした
+- シェーダーのコンパイルに失敗したときや PSO の定義が無いときに、null で落ちずにメッセージを出して終了するようにした。SRV の枠が足りなくなったときも同じ
+- PSO の定義に知らない名前 (ブレンドなど) を書いたときに DevError を出すようにした。`ShadowMapTreeFoliage` の `NoneCullSolid` は打ち間違いで裏面カリングになっていたので `NoCullSolid` に直した
+- 異方性フィルタのサンプラーが実際には線形補間になっていたのを直した (`MaxAnisotropy` 16)
+- 使っていなかったメイン用の深度バッファ、深度の SRV の重複、`BlendMode.cpp` の `GetBlendDesc` などを消した
+- 続けられない間違いを知らせて終了する `DevError::Fatal` を足した
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする
@@ -105,6 +114,9 @@
 - `GraphicsDevice` の `CreateFactory`・`SelectAdapter`・`CreateDevice` を private にし、`EnableDebugLayer` は中身に合わせて `ConfigureInfoQueue` にした
 - `CalculateValue` をヘッダーから外した。`AnimatedModelData` の使っていなかった `animationTime` と `localMatrix` を消した
 - `Engine::GetMaterialManager()->CreateMaterial(device)` は `CreateMaterial(device)` にする (`#include "Material.h"`)。`RendererManager::Initialize` と `RenderEnvironment` から `MaterialManager` を外した
+- `ParticleSystem::SpawnParticle` から使っていなかったモデルの引数 2 つを、`ShapeModule` から `sourceModelData` を消した
+- `RenderCoordinator::Initialize` から `GraphicsDevice` と `SRVManager` を外した。使っていなかった getter (`GetOffscreenDepthSRVGPUHandle` など) を消した。深度の SRV は `DSVManager::GetDSVTextureSRVIndex` で取る
+- `TextureLoader` の `UploadTex`・`LoadMultipleTextures`・`GetPendingUploadResources`、`SRVAllocator` の数を返す関数、`BufferManager::CreateMappedConstantBufferArrayPacked`、`GlobalConstants::GetFrameData`、`DSVManager::GetHeap`、`Mesh::GetVertexData`・`GetIndexResource`、`RenderPipeline::GetWorldInteractionSize`・`GetWorldInteractionPass`、`PostEffectManager::SetSceneDepthIndex` を消した
 
 ## v1.3.0 (2026-11-30)
 

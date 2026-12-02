@@ -49,10 +49,8 @@ public:
     ShadowMap* GetShadowMap() const { return shadowMap_.get(); }
     PostEffectManager* GetPostEffectManager() const { return postEffectManager_.get(); }
     RenderCoordinator* GetRenderCoordinator() const { return renderCoordinator_.get(); }
-    WorldInteractionPass* GetWorldInteractionPass() const { return worldInteractionPass_.get(); }
 
     uint32_t GetWorldInteractionSRVIndex() const;
-    float GetWorldInteractionSize() const;
 
 private:
     // 描画手順に特化したマネージャー群

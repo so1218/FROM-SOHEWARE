@@ -21,11 +21,9 @@ public:
     // ゲッター
     size_t GetVertexCount() const { return vertexCount_; }
     size_t GetIndexCount() const { return indexCount_; }
-    VertexData* GetVertexData() const { return vertexData_; }
 
     // GPUリソース取得
     ID3D12Resource* GetVertexResource() const { return vertexResource_.Get(); }
-    ID3D12Resource* GetIndexResource() const { return indexResource_.Get(); }
 
     // ビュー取得
     const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView() const { return vertexBufferView_; }

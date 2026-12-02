@@ -157,6 +157,13 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         includeHandler_.Get(),
         IID_PPV_ARGS(&shaderResult));
 
+    // DXC 自体を呼べなかったときは結果が無いので、前回のキャッシュがあればそれを使う
+    if (FAILED(hr) || !shaderResult)
+    {
+        LOG_ERROR("DXC を呼べなかった: {}", StringUtils::ConvertString(filePath));
+        return LoadBlobFromFile(csoPath, dxcUtils_.Get());
+    }
+
     // エラーチェック
     if (SUCCEEDED(hr)) {
         Microsoft::WRL::ComPtr<IDxcBlobUtf8> shaderError;

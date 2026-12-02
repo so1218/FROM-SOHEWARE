@@ -8,6 +8,9 @@ using Microsoft::WRL::ComPtr;
 class RootSignatureBuilder
 {
 public:
+    // 異方性フィルタの最大の倍率
+    static constexpr uint32_t kMaxAnisotropy = 16;
+
     RootSignatureBuilder() = default;
     ~RootSignatureBuilder() = default;
 

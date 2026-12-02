@@ -5,8 +5,6 @@
 #include "CommandManager.h"
 #include "RenderContext.h"
 #include "DSVManager.h"
-#include "SRVManager.h"
-#include "GraphicsDevice.h"
 #include "Engine.h"
 
 namespace FS
@@ -18,9 +16,7 @@ void RenderCoordinator::Initialize(
     OffscreenRTVManager* offscreenRenderTargetManager,
     CommandManager* commandManager,
     RenderContext* renderContext,
-    GraphicsDevice* graphicDevice,
-    DSVManager* dsvManager, 
-    SRVManager* srvManager
+    DSVManager* dsvManager
 )
 {
     // 各マネージャーとリソースのポインタを保持
@@ -29,16 +25,11 @@ void RenderCoordinator::Initialize(
     offscreenRTVManager_ = offscreenRenderTargetManager;
     commandManager_ = commandManager;
     renderContext_ = renderContext;
-    graphicDevice_ = graphicDevice;
-    dsvManager_ = dsvManager;
-    srvManager_ = srvManager;
 
-    // 深度ステンシルビュー (DSV) の作成
-    mainDsvIndex_ = dsvManager->CreateDepthStencilView(Engine::GetClientWidth(), Engine::GetClientHeight());
+    // 深度ステンシルビューの作成
     offscreenDsvIndex_ = dsvManager->CreateDepthStencilView(Engine::GetClientWidth(), Engine::GetClientHeight());
 
     // ハンドルとリソースを取得して保持
-    mainDsvHandle_ = dsvManager->GetDSVHandle(mainDsvIndex_);
     offscreenDsvHandle_ = dsvManager->GetDSVHandle(offscreenDsvIndex_);
     offscreenDepthResource_ = dsvManager->GetResource(offscreenDsvIndex_);
 
@@ -53,26 +44,6 @@ void RenderCoordinator::Initialize(
         Engine::GetClientWidth(), Engine::GetClientHeight(), Vector4(0, 0, 0, 0), DXGI_FORMAT_R16G16B16A16_FLOAT);
     offscreenTexNormal_ = texNormal;
     offscreenRtvNormal_ = rtvNormal;
-
-    // --------------------------------------------------------
-    // 深度リソース用 SRV の作成
-    // --------------------------------------------------------
-    // SRV ヒープ領域を確保
-    offscreenDepthSrvIndex_ = srvManager->Allocate();
-
-    // SRV 設定
-    D3D12_SHADER_RESOURCE_VIEW_DESC depthSrvDesc{};
-    depthSrvDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
-    depthSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-    depthSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-    depthSrvDesc.Texture2D.MipLevels = 1;
-
-    // SRV の生成
-    graphicDevice_->GetDevice()->CreateShaderResourceView(
-        offscreenDepthResource_,
-        &depthSrvDesc,
-        srvManager->GetSRVHandleCPU(offscreenDepthSrvIndex_)
-    );
 }
 
 void RenderCoordinator::BeginFrame()
@@ -86,16 +57,14 @@ void RenderCoordinator::BeginFrame()
     );
     commandManager_->GetCommandList()->ResourceBarrier(1, &barrier);
 
-    // 描画先のRTVとDSVを設定。バックバッファはフルスクリーンだと DSV と大きさが違うので、深度は付けない (使っていない)
+    // 描画先のRTVを設定
     commandManager_->GetCommandList()->OMSetRenderTargets(1, &rtvManager_->rtvHandles[backBufferIndex], false, nullptr);
 
-    // レンダーターゲットと深度ステンシルをクリア
+    // レンダーターゲットをクリア
     float clearColor[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     commandManager_->GetCommandList()->ClearRenderTargetView(rtvManager_->rtvHandles[backBufferIndex], clearColor, 0, nullptr);
-    commandManager_->GetCommandList()->ClearDepthStencilView(mainDsvHandle_, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-    // このあと最終合成 (ゲームを描く解像度の画面) に描くので、ゲームの解像度のビューポートにしておく。
-    // バックバッファへ貼るときは RenderPipeline で出力用のビューポートに切り替える
+    // このあと最終合成に描くので、ゲームの解像度のビューポートにしておく
     commandManager_->GetCommandList()->RSSetViewports(1, &renderContext_->GetViewport());
     commandManager_->GetCommandList()->RSSetScissorRects(1, &renderContext_->GetScissorRect());
 }
@@ -170,23 +139,6 @@ void RenderCoordinator::EndOffscreenRender()
 
     // 次のフレームの BeginOffscreenRender のためにステートを更新
     currentOffscreenState_ = readState;
-}
-
-D3D12_GPU_DESCRIPTOR_HANDLE RenderCoordinator::GetOffscreenColorSRVGPUHandle() const
-{
-    // OffscreenRTVManager から Color の SRV インデックスを取得
-    uint32_t colorSrvIndex = offscreenRTVManager_->GetOffscreenSRVIndex(
-        static_cast<uint32_t>(GBufferIndex::Color)
-    );
-
-    // SRVManager を通して GPU ハンドルに変換して返す
-    return srvManager_->GetSRVHandleGPU(colorSrvIndex);
-}
-
-D3D12_GPU_DESCRIPTOR_HANDLE RenderCoordinator::GetOffscreenDepthSRVGPUHandle() const
-{
-    // 保存しておいた深度の SRV インデックスから GPU ハンドルを取得
-    return srvManager_->GetSRVHandleGPU(offscreenDepthSrvIndex_);
 }
 
 void RenderCoordinator::TransitionDepthToShaderResource()

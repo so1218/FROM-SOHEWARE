@@ -35,9 +35,7 @@ void RenderPipeline::Initialize(Engine* engine)
         engine->GetOffscreenRTVManager(),
         engine->GetCommandManager(),
         engine->GetRenderContext(),
-        engine->GetGraphicsDevice(),
-        engine->GetDSVManager(), 
-        engine->GetSRVManager()
+        engine->GetDSVManager()
     );
 
     // PostEffectManagerの初期化
@@ -52,7 +50,6 @@ void RenderPipeline::Initialize(Engine* engine)
         engine->GetSRVManager(),
         offscreenDepthSrvIndex
     );
-    postEffectManager_->SetSceneDepthIndex(offscreenDepthSrvIndex);
 
     // ShadowMapの初期化
     shadowMap_ = std::make_unique<ShadowMap>();
@@ -210,11 +207,6 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
 uint32_t RenderPipeline::GetWorldInteractionSRVIndex() const 
 { 
     return worldInteractionPass_->GetCurrentSRVIndex();
-}
-
-float RenderPipeline::GetWorldInteractionSize() const 
-{ 
-    return worldInteractionPass_->GetWorldSize();
 }
 
 }
