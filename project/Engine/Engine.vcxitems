@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)Source;$(MSBuildThisFileDirectory)Source\Core;$(MSBuildThisFileDirectory)Source\Scene;$(MSBuildThisFileDirectory)Source\Scene\Transition;$(MSBuildThisFileDirectory)Source\Editor;$(MSBuildThisFileDirectory)Source\Diagnostics;$(MSBuildThisFileDirectory)Source\Platform;$(MSBuildThisFileDirectory)Source\Input;$(MSBuildThisFileDirectory)Source\Parameter;$(MSBuildThisFileDirectory)Source\Graphics\Pipeline;$(MSBuildThisFileDirectory)Source\Graphics\Drawable;$(MSBuildThisFileDirectory)Source\Graphics\Environment;$(MSBuildThisFileDirectory)Source\Graphics\Lighting;$(MSBuildThisFileDirectory)Source\Audio;$(MSBuildThisFileDirectory)Source\Graphics\Utility;$(MSBuildThisFileDirectory)Source\Graphics\GpuResource;$(MSBuildThisFileDirectory)Source\Graphics\Device;$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)Shaders;$(MSBuildThisFileDirectory)Source\Collision;$(MSBuildThisFileDirectory)externals\assimp\include;$(MSBuildThisFileDirectory)Source\Graphics\PostProcess;$(MSBuildThisFileDirectory)externals\nlohmann;$(MSBuildThisFileDirectory)Source\Camera;$(MSBuildThisFileDirectory)Source\Graphics\Particle;$(MSBuildThisFileDirectory)Source\Math;$(MSBuildThisFileDirectory)Source\Graphics\Animation;$(MSBuildThisFileDirectory)externals\imgui;$(MSBuildThisFileDirectory)externals\ImGuizmo;$(MSBuildThisFileDirectory)Source\AssetLoading;$(MSBuildThisFileDirectory)Source\Graphics\Renderer;$(MSBuildThisFileDirectory)externals\DirectXTex;$(MSBuildThisFileDirectory)Source\Graphics\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)Source;$(MSBuildThisFileDirectory)Source\Core;$(MSBuildThisFileDirectory)Source\Scene;$(MSBuildThisFileDirectory)Source\Editor;$(MSBuildThisFileDirectory)Source\Diagnostics;$(MSBuildThisFileDirectory)Source\Platform;$(MSBuildThisFileDirectory)Source\Input;$(MSBuildThisFileDirectory)Source\Parameter;$(MSBuildThisFileDirectory)Source\Graphics\Pipeline;$(MSBuildThisFileDirectory)Source\Graphics\Drawable;$(MSBuildThisFileDirectory)Source\Graphics\Environment;$(MSBuildThisFileDirectory)Source\Graphics\Lighting;$(MSBuildThisFileDirectory)Source\Audio;$(MSBuildThisFileDirectory)Source\Graphics\Utility;$(MSBuildThisFileDirectory)Source\Graphics\GpuResource;$(MSBuildThisFileDirectory)Source\Graphics\Device;$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)Shaders;$(MSBuildThisFileDirectory)Source\Collision;$(MSBuildThisFileDirectory)externals\assimp\include;$(MSBuildThisFileDirectory)Source\Graphics\PostProcess;$(MSBuildThisFileDirectory)externals\nlohmann;$(MSBuildThisFileDirectory)Source\Camera;$(MSBuildThisFileDirectory)Source\Graphics\Particle;$(MSBuildThisFileDirectory)Source\Math;$(MSBuildThisFileDirectory)Source\Graphics\Animation;$(MSBuildThisFileDirectory)externals\imgui;$(MSBuildThisFileDirectory)externals\ImGuizmo;$(MSBuildThisFileDirectory)Source\AssetLoading;$(MSBuildThisFileDirectory)Source\Graphics\Renderer;$(MSBuildThisFileDirectory)externals\DirectXTex;$(MSBuildThisFileDirectory)Source\Graphics\UI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -56,12 +56,10 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Application.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\EnvironmentManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Environment.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\Fade.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeInState.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeOutState.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Fade.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\BaseScene.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObject.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\NormalState.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\SceneManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Animation\AnimationData.cpp" />
@@ -228,13 +226,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\BaseScene.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\EnvironmentManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Environment.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\Fade.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeInState.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeOutState.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Fade.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObject.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\ISceneTransitionState.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\NormalState.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\SceneManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Core\StateMachine.h" />

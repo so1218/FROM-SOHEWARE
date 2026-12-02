@@ -54,6 +54,9 @@ public:
     // マネージャーへの追加時に 1 回だけ呼ばれる
     void AttachToManager(GameObjectManager* manager, uint64_t id);
 
+    /// owner が自分で持って Update などを呼ぶ子にする
+    void AttachAsChild(const GameObject& owner);
+
     // オブジェクトごとに一意な ID 
     uint64_t GetId() const { return id_; }
 
@@ -65,6 +68,8 @@ public:
 
 private:
     Collider* AddColliderWithShape(std::unique_ptr<Collider> collider);
+    // コンストラクタで付けたコライダーも、collisionManager に登録
+    void JoinCollisionManager(CollisionManager* collisionManager);
 
     WorldTransform transform_;
     uint32_t tag_ = 0;

@@ -24,7 +24,7 @@
   - `Graphics/GpuResource`: `Graphics/Resource` の名前を変えた。頂点とインデックスのバッファの `Mesh` もここへ移した
   - `Audio`: `AudioManager` (`Resources` から)
 - 上の層のフォルダを整理した
-  - `Scene`: `SceneManager`・`BaseScene`・`GameObject`・`GameObjectManager`・`ParticleSystemWrapper`・`Environment` (`Framework` から)。シーンの切り替えの状態 (`Fade` など) は `Scene/Transition`
+  - `Scene`: `SceneManager`・`BaseScene`・`GameObject`・`GameObjectManager`・`ParticleSystemWrapper`・`Environment` (`Framework` から)。`Fade` も `Scene` に置く
   - `Graphics/Environment`: 時間と天候の `EnvironmentManager` (`Framework` から)。描画の多くが時間と天候を読むので、描画の層に置いた。`Skybox`・`Skydome`・`Terrain` も `Graphics/Drawable` から移した
   - `Editor`: `Debugs` の名前を変えた
   - `Application` はエンジンの入り口なので、`Engine` と同じく `Source/` の直下に置いた
@@ -54,9 +54,21 @@
 - `PropertyBinder::Clear` で、スプライトと文字の登録が残っていたのを直した
 - 行列とベクトルを掛ける順番を `Docs/concepts/conventions.md` の「座標と行列」と `Matrix4x4.h` に書いた。位置を変える関数は `TransformPoint`、方向を変える関数は `TransformVector` の 2 つにした
 - `Math::PI` を `std::numbers::pi_v<float>` から作るようにした
+- `Math::RandomFloat` と `Math::RandomInt` を `rand()` から `<random>` (`std::mt19937`) にした。起動するたびに違う並びになり、`RandomInt` の偏りも無くなった
 - `GlobalVariables` の、中だけで使う関数 (`DrawGroupRecursive`・`GroupToJson`・`LoadFile`・`LoadGroupRecursive`・`JsonToAny`・`FindOrCreateGroup`) を private にした
 - `ImGuiManager` の Gizmo の、操作の切り替えと右手系への変換の重複をまとめた。`dockInitialized_` と `resetSceneSize_` を private にした
 - ウィンドウのクラス名を `FromSoheWareWindow` にした。使っていない `Window::RegisterWindowClass` を消した
+- シーンは入るたびに作り直すようにした。前は登録したときに 1 回だけ作り、戻ると同じシーンのオブジェクトの `Initialize` をもう一度呼んでいたので、状態が中途半端に残っていた。起動時に全部のシーンを作らなくなった
+- シーンの切り替えの 3 つの状態クラス (`NormalState`・`FadeInState`・`FadeOutState`) を、`SceneManager` の中の切り替えの段階 1 つにまとめた
+- フェードを、時間の速さに関係なく進めるようにした。ポーズ (時間の速さ 0) 中にシーンの切り替えを頼むと、フェードが終わらずに止まっていた。フェードの時間が 0 のときに NaN になっていたのも直した
+- `GameObjectManager` の `Draw`・`DebugGui` の中で GameObject を作ると落ちていたのを直した。作った物は次の `Update` の最後に足す
+- シーンの名前の重なりや、登録していないシーンへの切り替えを、Release でも開発用のエラーで知らせるようにした
+- ウィンドウを最小化しているあいだは描かずに待つようにした
+- 当たり判定の通知の途中で `Destroy` された物に、同じフレームの残りの `OnCollisionEnter`・`OnCollisionStay` を送らないようにした (消えた敵に 2 発目が当たっていた)。レイも消された物には当たらない
+- 時間を進めてから入力を読むようにした。入力の更新は `Engine::BeginFrame` の中に移した
+- `BaseScene` の処理を `BaseScene.cpp` に移した。派生したシーンが使っていない `sceneName_`・`collisionManager_`・`isColliderVisible_` を private にした
+- ほかの GameObject が持つ子のための `GameObject::AttachAsChild` を足した
+- `Fade` の中の値を private にした。`BaseScene` の関数から意味の無い `virtual ... final` を外した。`ParticleSystemWrapper` を `FS` 名前空間に入れた
 - 使っていないコードを消した (`Logger` のコンソールの色、`AudioPlayer` の `VoiceCallback`、`DebugCamera` と `Camera` の使っていない関数など)
 
 ### 対応が必要
@@ -66,6 +78,9 @@
 - `Camera` の `SetViewMatrix`・`SetProjectionMatrix`・`SetViewProjectionMatrix`・`SetWorldRotationEuler`・`GetForward`・`GetFrustumPlanes`・`UpdateViewMatrix`・`UpdateProjectionMatrix` を消した。行列は `UpdateViewProjectionMatrix` でまとめて作り直す
 - `TimeManager::Reset` と `ShakeEffect::IsJustFinished` を消した
 - アセットのファイル名やフォルダ名に日本語などを使っていたら、英数字に変える
+- シーンの登録を `GetSceneManager().RegisterScene<MainScene>(SceneName::Main);` の形に直す。`RegisterScene(std::make_unique<...>(...))` は使えなくなった。シーンは入るたびに作り直すので、シーンをまたいで残したい値はシーンの外に持たせる
+- 自分で持つ子の GameObject に `AttachToManager(GetManager(), 0)` を呼んでいたら、`AttachAsChild(*this)` にする
+- `Camera::GetWorldTransform()` は読むだけになった。書き換えると行列が古いまま残っていたので、カメラは `SetTranslation`・`SetRotation` などで動かす
 - 名前を変えた・消した関数を直す
   - `Quaternion::QuaternionFromEuler` → `Quaternion::FromEuler`、`Quaternion::QuaternionToEuler` → `Quaternion::ToEuler`
   - `Math::MyMin`・`Math::MyMax`・`Math::Clamp` → `std::min`・`std::max`・`std::clamp`

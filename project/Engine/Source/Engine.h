@@ -58,6 +58,7 @@ public:
     GraphicsDevice* GetGraphicsDevice() const { return graphicsDevice_.get(); }
     CommandManager* GetCommandManager() const { return commandManager_.get(); }
     SwapChain* GetSwapChain() const { return swapChain_.get(); }
+    Window* GetWindow() const { return window_.get(); }
     RTVManager* GetRTVManager() const { return rtvManager_.get(); }
     OffscreenRTVManager* GetOffscreenRTVManager() const { return offscreenRTVManager_.get(); }
     RenderContext* GetRenderContext() const { return renderContext_.get(); }

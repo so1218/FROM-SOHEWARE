@@ -2,38 +2,19 @@
 #include "SceneManager.h"
 #include "Engine.h"
 #include "BaseScene.h"
-#include "NormalState.h"
-#include "FadeInState.h"
-#include "ISceneTransitionState.h"
 #include "Fade.h"
-#include "Logger.h"
+#include "DevError.h"
 #include "ImGuiManager.h"
 #include "AudioPlayer.h"
 
 namespace FS
 {
 
-SceneManager::SceneManager() : currentScene_(nullptr)
-{}
+SceneManager::SceneManager() = default;
 
 SceneManager::~SceneManager()
 {
     Finalize();
-}
-
-void SceneManager::Finalize()
-{
-    if (currentScene_)
-    {
-        currentScene_->Finalize();
-        currentScene_ = nullptr;
-    }
-
-    state_.reset();
-    retiredScene_.reset();
-    scenes_.clear();
-    sceneFactories_.clear();
-    fade_.reset();
 }
 
 void SceneManager::Initialize(Engine* engine)
@@ -41,26 +22,72 @@ void SceneManager::Initialize(Engine* engine)
     engine_ = engine;
     fade_ = std::make_unique<Fade>(engine_);
     fade_->Initialize();
+}
 
-    state_ = std::make_unique<NormalState>();
+void SceneManager::Finalize()
+{
+    if (currentScene_)
+    {
+        currentScene_->Finalize();
+    }
+    currentScene_.reset();
+    retiredScene_.reset();
+    sceneFactories_.clear();
+    fade_.reset();
 }
 
 void SceneManager::Update()
 {
-    // 前のフレームの描画は GPU が終えているので、作り直す前のシーンをここで捨てる
+    // 前のフレームの描画は GPU が終えているので、前のシーンをここで捨てる
     retiredScene_.reset();
 
-    if (state_)
+    if (currentScene_)
     {
-        state_->Update(this);
+        currentScene_->Update();
+    }
+
+    switch (transition_)
+    {
+    case Transition::None:
+        if (nextSceneName_)
+        {
+            fade_->Start(Fade::Status::FadeOut);
+            transition_ = Transition::FadeOut;
+        }
+        break;
+
+    case Transition::FadeOut:
+        fade_->Update();
+        if (fade_->IsFinished())
+        {
+            // 暗くなりきってから作り直すので、作り直す瞬間は見えない
+            ChangeScene(*nextSceneName_);
+            nextSceneName_.reset();
+            fade_->Start(Fade::Status::FadeIn);
+            transition_ = Transition::FadeIn;
+        }
+        break;
+
+    case Transition::FadeIn:
+        fade_->Update();
+        if (fade_->IsFinished())
+        {
+            fade_->Stop();
+            transition_ = Transition::None;
+        }
+        break;
     }
 }
 
 void SceneManager::Draw()
 {
-    if (state_)
+    if (currentScene_)
     {
-        state_->Draw(this);
+        currentScene_->Draw();
+    }
+    if (transition_ != Transition::None)
+    {
+        fade_->Draw();
     }
 }
 
@@ -72,96 +99,54 @@ void SceneManager::DebugGui()
     {
         currentScene_->DebugGui();
     }
-	fade_->DebugGui();
+    fade_->DebugGui();
 }
 
-void SceneManager::RegisterScene(std::function<std::unique_ptr<BaseScene>()> factory)
+void SceneManager::RegisterScene(const std::string& sceneName, std::function<std::unique_ptr<BaseScene>()> factory)
 {
-    std::unique_ptr<BaseScene> scene = factory();
-    sceneFactories_[scene->GetSceneName()] = std::move(factory);
-    RegisterScene(std::move(scene));
-}
-
-void SceneManager::RegisterScene(std::unique_ptr<BaseScene> scene)
-{
-    const std::string& name = scene->GetSceneName();
-    assert(!scenes_.contains(name) && "同じ名前のシーンが二重に登録されている");
-
-    scene->SetSceneManager(this);
-    sceneOrder_.push_back(name);
-    scenes_[name] = std::move(scene);
-}
-
-BaseScene* SceneManager::FindScene(const std::string& sceneName) const
-{
-    auto it = scenes_.find(sceneName);
-    return (it != scenes_.end()) ? it->second.get() : nullptr;
+    if (sceneFactories_.contains(sceneName))
+    {
+        DevError::Report(std::format("シーン \"{}\" が二重に登録されているので、2 つ目は登録しなかった", sceneName));
+        return;
+    }
+    sceneOrder_.push_back(sceneName);
+    sceneFactories_[sceneName] = std::move(factory);
 }
 
 void SceneManager::SetInitialScene(const std::string& sceneName)
 {
-    BaseScene* scene = FindScene(sceneName);
-    assert(scene && "SetInitialScene: 登録されていないシーン名");  
-
-    SetScene(scene);
-    ChangeState(std::make_unique<FadeInState>());
-    fade_->Start(Fade::Status::FadeIn, fade_->GetDuration());
+    if (!sceneFactories_.contains(sceneName))
+    {
+        DevError::Report(std::format("最初のシーン \"{}\" が登録されていない\nRegisterScene で登録しているか確認する", sceneName));
+        return;
+    }
+    ChangeScene(sceneName);
+    fade_->Start(Fade::Status::FadeIn);
+    transition_ = Transition::FadeIn;
 }
 
 void SceneManager::RequestSceneChange(const std::string& sceneName)
 {
-    if (!FindScene(sceneName))
+    if (!sceneFactories_.contains(sceneName))
     {
-        LOG_WARN("RequestSceneChange: 登録されていないシーン名: {}", sceneName);
-        return;   
+        DevError::Report(std::format("シーン \"{}\" が登録されていないので、切り替えなかった", sceneName));
+        return;
     }
     nextSceneName_ = sceneName;
-    isReloadRequested_ = false;
 }
 
 void SceneManager::RequestSceneReload()
 {
-    if (!currentScene_)
-    {
-        return;
-    }
-
-    const std::string& sceneName = currentScene_->GetSceneName();
-    if (!sceneFactories_.contains(sceneName))
-    {
-        LOG_WARN("RequestSceneReload: 作る関数を登録していないシーンは作り直せない: {}", sceneName);
-        return;
-    }
-    nextSceneName_ = sceneName;
-    isReloadRequested_ = true;
-}
-
-
-// 内部用のシーン設定処理
-void SceneManager::SetScene(BaseScene* newScene)
-{
-    // 古いシーンがあれば終了処理
     if (currentScene_)
     {
-        currentScene_->Finalize();
-    }
-
-    engine_->GetParticleSystem()->Clear();
-    AudioPlayer::GetInstance().InvalidateListener();
-    currentScene_ = newScene;
-
-    // 新しいシーンの初期化処理
-    if (currentScene_)
-    {
-        currentScene_->Initialize();
+        nextSceneName_ = currentScene_->GetSceneName();
     }
 }
 
-void SceneManager::ReloadScene(const std::string& sceneName)
+void SceneManager::ChangeScene(const std::string& sceneName)
 {
     auto factory = sceneFactories_.find(sceneName);
-    auto scene = scenes_.find(sceneName);
-    if (factory == sceneFactories_.end() || scene == scenes_.end())
+    if (factory == sceneFactories_.end())
     {
         return;
     }
@@ -170,37 +155,19 @@ void SceneManager::ReloadScene(const std::string& sceneName)
     if (currentScene_)
     {
         currentScene_->Finalize();
-        currentScene_ = nullptr;
+        retiredScene_ = std::move(currentScene_);
     }
-    retiredScene_ = std::move(scene->second);
+    engine_->GetParticleSystem()->Clear();
+    AudioPlayer::GetInstance().InvalidateListener();
 
-    std::unique_ptr<BaseScene> newScene = factory->second();
-    newScene->SetSceneManager(this);
-    BaseScene* newScenePointer = newScene.get();
-    scene->second = std::move(newScene);
-    SetScene(newScenePointer);
-}
-
-void SceneManager::ChangeState(std::unique_ptr<ISceneTransitionState> newState)
-{
-    state_ = std::move(newState);
-}
-
-void SceneManager::ChangeSceneActual()
-{
-    if (nextSceneName_)
+    currentScene_ = factory->second();
+    if (currentScene_->GetSceneName() != sceneName)
     {
-        if (isReloadRequested_)
-        {
-            ReloadScene(*nextSceneName_);
-        }
-        else if (BaseScene* scene = FindScene(*nextSceneName_))
-        {
-            SetScene(scene);
-        }
-        nextSceneName_ = std::nullopt;
-        isReloadRequested_ = false;
+        DevError::Report(std::format("\"{}\" で登録したシーンが、\"{}\" という名前で作られた\nRegisterScene の名前とシーンの名前をそろえる",
+            sceneName, currentScene_->GetSceneName()));
     }
+    currentScene_->SetSceneManager(this);
+    currentScene_->Initialize();
 }
 
 }

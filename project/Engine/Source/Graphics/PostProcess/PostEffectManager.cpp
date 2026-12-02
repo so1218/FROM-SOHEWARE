@@ -44,7 +44,7 @@ void PostEffectManager::Initialize(
     bloomPass_ = std::make_unique<BloomPass>();
     bloomPass_->Initialize(engine, width, height, psoManager);
 
-    // DOF(Bokeh)の初期化
+    // DOF の初期化
     uint32_t halfW = std::max(1u, width / 2);
     uint32_t halfH = std::max(1u, height / 2);
 

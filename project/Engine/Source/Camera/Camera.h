@@ -19,8 +19,7 @@ public:
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "Camera");
     void DebugGui(PropertyBinder& binder);
 
-    // WorldTransform関連
-    WorldTransform& GetWorldTransform() { return worldTransform_; }
+    // 書き換えると行列が古いまま残るので、読むだけにする。動かすときは SetTranslation などを使う
     const WorldTransform& GetWorldTransform() const { return worldTransform_; }
 
     void SetWorldTransform(const WorldTransform& wt) {

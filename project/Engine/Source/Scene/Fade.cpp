@@ -52,15 +52,15 @@ void Fade::Update()
     // フェード中なら表示ON
     sprite_->SetIsVisible(true);
 
-    // 時間経過の処理
-    counter_ += TimeManager::GetInstance().GetDeltaTime();
+    // ポーズやスローで時間の速さが変わっても、フェードは同じ速さで進める
+    counter_ += TimeManager::GetInstance().GetUnscaledDeltaTime();
     if (counter_ >= duration_)
     {
         counter_ = duration_;
     }
 
-    // 進行度t
-    float t = std::clamp(counter_ / duration_, 0.0f, 1.0f);
+    // 進行度
+    float t = (duration_ > 0.0f) ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
 
     // 透明度フェード
     float alpha = 1.0f;
@@ -149,13 +149,11 @@ void Fade::DebugGui()
     ImGui::End();
 }
 
-void Fade::Start(Status status, float duration)
+void Fade::Start(Status status)
 {
     status_ = status;
-    duration_ = duration;
     counter_ = 0.0f;
 
-    // 開始時に表示ON
     sprite_->SetIsVisible(true);
 }
 

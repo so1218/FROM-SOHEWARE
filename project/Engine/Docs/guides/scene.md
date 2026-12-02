@@ -80,7 +80,7 @@ void TitleScene::OnFinalize() {}
 
 ```cpp
 // Game のコンストラクタで
-GetSceneManager().RegisterScene(std::make_unique<TitleScene>(GetEngine()));
+GetSceneManager().RegisterScene<TitleScene>(SceneName::Title);
 GetSceneManager().SetInitialScene(SceneName::Title);   // 起動したときのシーン
 ```
 
@@ -97,7 +97,7 @@ GetSceneManager().SetInitialScene(SceneName::Title);   // 起動したときの�
 sceneManager_->RequestSceneChange(SceneName::Play);
 ```
 
-すぐには切り替わらず、フェードアウト → 切り替え → フェードインの順に進みます。フェードの長さはエディター画面の「フェード設定」ウィンドウで調整できます。
+すぐには切り替わらず、フェードアウト → 切り替え → フェードインの順に進みます。切り替えるたびに、シーンは新しく作られます。フェードの長さはエディター画面の「フェード設定」ウィンドウで調整できます。
 
 GameObject の中からシーンを切り替えたいときは、シーンが作るときに `SceneManager*` を渡しておくか、シーンの `OnUpdate()` で GameObject の状態を見て切り替えます。
 
@@ -122,10 +122,10 @@ GameObject の中からシーンを切り替えたいときは、シーンが作
 
 ```mermaid
 flowchart LR
-    A["コンストラクタ<br/>(登録したとき 1 回)"] --> B["OnInitialize<br/>→ 全オブジェクトの Initialize"]
+    A["コンストラクタ<br/>(入るたびに 1 回)"] --> B["OnInitialize<br/>→ 全オブジェクトの Initialize"]
     B --> C["毎フレーム<br/>Update / Draw"]
     C --> D["OnFinalize<br/>(抜けるとき)"]
-    D -. "また入ったとき" .-> B
+    D -. "また入ったとき<br/>(新しく作り直す)" .-> A
 ```
 
 毎フレームの中身は次の順です。
@@ -136,7 +136,8 @@ flowchart LR
 ## つまずきやすい点
 
 - **`sceneManager_->` でエラーになる。** 「不完全な型」のエラーなら、その `.cpp` で `#include "SceneManager.h"` していない
-- **シーンのインスタンスは使い回される。** 登録したときに 1 回だけ作られ、同じシーンに戻るとコンストラクタではなく `OnInitialize()` からやり直す。入るたびにリセットしたい値は `OnInitialize()` やオブジェクトの `Initialize()` で決める
+- **シーンは入るたびに作り直される。** 前に入ったときの状態は残らない。シーンをまたいで残したい値 (スコアなど) は、シーンの外 (`Game` など) に持たせる
+- **`RegisterScene` の名前とシーンの名前をそろえる。** `RegisterScene<TitleScene>(SceneName::Title)` の名前と、`TitleScene` が `BaseScene` に渡す名前が違うと、開発用のエラーが出る
 - **シーンを切り替えると、パーティクルのエミッターはすべて消える。** エミッターは `Initialize()` で作る ([エフェクトとライト](effects.md))
 - **モデルが真っ黒に映る。** シーンに `Environment` を置いていない。太陽の光は `Environment` が決めている ([エフェクトとライト](effects.md#時間帯と天気))
 - **一時停止中はシーンの更新が止まる。** `TimeManager::GetInstance().Pause()` の間は `Update` が呼ばれないが、`Draw` は続く。メニューを開いている間だけゲームを止めたいときは、`SetTimeScale(0.0f)` で時間を止める方が扱いやすい

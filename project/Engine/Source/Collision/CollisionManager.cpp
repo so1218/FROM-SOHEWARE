@@ -25,6 +25,13 @@ bool IsBoxOverlap(const Vector3& centerA, const Vector3& halfSizeA, const Vector
         && std::abs(diff.z) < halfSizeA.z + halfSizeB.z;
 }
 
+// 持ち主が無いか、持ち主が有効で消されていない
+bool IsOwnerAlive(const Collider* collider)
+{
+    const GameObject* owner = collider->GetOwner();
+    return !owner || (owner->IsActive() && !owner->IsDead());
+}
+
 bool IsBoxSphereOverlap(const Vector3& boxCenter, const Vector3& halfSize, const Vector3& sphereCenter, float radius)
 {
     // 球の中心に一番近い箱の上の点
@@ -85,7 +92,7 @@ void CollisionManager::CheckAllCollisions()
     {
         Collider* colliderA = colliders_[i];
 
-        if (!colliderA->IsEnable() || colliderA->IsRaycastOnly() || (colliderA->GetOwner() && !colliderA->GetOwner()->IsActive()))
+        if (!colliderA->IsEnable() || colliderA->IsRaycastOnly() || !IsOwnerAlive(colliderA))
         {
             continue;
         }
@@ -94,7 +101,7 @@ void CollisionManager::CheckAllCollisions()
         {
             Collider* colliderB = colliders_[j];
 
-            if (!colliderB->IsEnable() || colliderB->IsRaycastOnly() || (colliderB->GetOwner() && !colliderB->GetOwner()->IsActive()))
+            if (!colliderB->IsEnable() || colliderB->IsRaycastOnly() || !IsOwnerAlive(colliderB))
             {
                 continue;
             }
@@ -166,18 +173,23 @@ void CollisionManager::RemoveCollider(Collider* collider)
     }
 }
 
+// 同じフレームの先の通知で Destroy された物は、もう当たらないものとして扱う
 void CollisionManager::NotifyEnter(Collider* mine, Collider* other)
 {
+    if (!IsOwnerAlive(mine) || !IsOwnerAlive(other)) return;
     if (GameObject* owner = mine->GetOwner()) owner->OnCollisionEnter(mine, other);
 }
 
 void CollisionManager::NotifyStay(Collider* mine, Collider* other)
 {
+    if (!IsOwnerAlive(mine) || !IsOwnerAlive(other)) return;
     if (GameObject* owner = mine->GetOwner()) owner->OnCollisionStay(mine, other);
 }
 
+// 相手が消えても、離れたことは知らせる
 void CollisionManager::NotifyExit(Collider* mine, Collider* other)
 {
+    if (!IsOwnerAlive(mine)) return;
     if (GameObject* owner = mine->GetOwner()) owner->OnCollisionExit(mine, other);
 }
 
@@ -288,7 +300,7 @@ bool CollisionManager::Raycast(
     {
         // 無効なコライダーや非アクティブなオブジェクトはスキップ
         if (!collider || !collider->IsEnable()) continue;
-        if (collider->GetOwner() && !collider->GetOwner()->IsActive()) continue;
+        if (!IsOwnerAlive(collider)) continue;
 
         if ((collider->GetCollisionLayer() & layerMask) == 0) continue;
 

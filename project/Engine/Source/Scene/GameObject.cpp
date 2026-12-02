@@ -62,15 +62,27 @@ void GameObject::AttachToManager(GameObjectManager* manager, uint64_t id)
     assert(manager_ == nullptr && "GameObject は 1 つのマネージャーにしか追加できない");
     manager_ = manager;
     id_ = id;
+    JoinCollisionManager(manager->GetCollisionManager());
+}
 
-    // コンストラクタで付けたコライダーを登録
-    collisionManager_ = manager->GetCollisionManager();
-    if (collisionManager_)
+void GameObject::AttachAsChild(const GameObject& owner)
+{
+    assert(manager_ == nullptr && "GameObject は 1 つのマネージャーにしか追加できない");
+    assert(owner.manager_ != nullptr && "持ち主がマネージャーに足されてから呼ぶ");
+    manager_ = owner.manager_;
+    JoinCollisionManager(owner.collisionManager_);
+}
+
+void GameObject::JoinCollisionManager(CollisionManager* collisionManager)
+{
+    collisionManager_ = collisionManager;
+    if (!collisionManager_)
     {
-        for (const auto& collider : colliders_)
-        {
-            collisionManager_->AddCollider(collider.get());
-        }
+        return;
+    }
+    for (const auto& collider : colliders_)
+    {
+        collisionManager_->AddCollider(collider.get());
     }
 }
 

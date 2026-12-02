@@ -31,7 +31,7 @@ Game::Game()
     : Application(MakeConfig())
 {
     // シーンを足したら、ここで登録する
-    GetSceneManager().RegisterScene(std::make_unique<MainScene>(GetEngine()));
+    GetSceneManager().RegisterScene<MainScene>(SceneName::Main);
 
     GetSceneManager().SetInitialScene(SceneName::Main);
 }

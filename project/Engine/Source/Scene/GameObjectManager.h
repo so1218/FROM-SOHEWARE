@@ -87,7 +87,8 @@ private:
     std::unordered_map<uint64_t, GameObject*> idMap_;           // IDからオブジェクト
     uint64_t nextId_ = 1;                              
 
-    bool isUpdating_ = false;     // 現在 Update ループ中か
+    // Update・Draw・DebugGui で objects_ を回している間は true。その間に作られた物は pendingObjects_ に入れる
+    bool isIterating_ = false;
     bool isSortNeeded_ = false;   // 次の Update で並べ替えるか
     bool isInitialized_ = false;  // シーンの Initialize が済んだか
     CollisionManager* collisionManager_ = nullptr;

@@ -4,12 +4,13 @@ namespace FS
 {
 class Engine;
 class BaseScene;
-class ISceneTransitionState;
 class Fade;
 
+/// シーンを名前で登録し、フェードを挟んで切り替える
 class SceneManager
 {
 public:
+    // Fade と BaseScene は前方宣言だけなので、コンストラクタとデストラクタは中身が見える .cpp で作る
     SceneManager();
     ~SceneManager();
 
@@ -19,48 +20,50 @@ public:
     void Draw();
     void DebugGui();
 
-    // シーンを作る関数を登録し、1 つ作っておく
-    void RegisterScene(std::function<std::unique_ptr<BaseScene>()> factory);
-    // 作り直さないシーンを登録
-    void RegisterScene(std::unique_ptr<BaseScene> scene);
+    /// シーンを作る関数を、シーンの名前で登録する
+    void RegisterScene(const std::string& sceneName, std::function<std::unique_ptr<BaseScene>()> factory);
+    /// コンストラクタが Engine* だけを受け取るシーンを登録する
+    template <typename SceneType>
+    void RegisterScene(const std::string& sceneName)
+    {
+        RegisterScene(sceneName, [this]() { return std::make_unique<SceneType>(engine_); });
+    }
 
-    // 最初のシーンをフェードインでセット
+    /// 最初のシーンを作り、フェードインで始める
     void SetInitialScene(const std::string& sceneName);
 
-    // シーン切り替えをリクエスト
+    /// 画面を暗くしてから、sceneName のシーンを新しく作って切り替える
     void RequestSceneChange(const std::string& sceneName);
-    // 今のシーンを捨てて作り直す
+    /// 今のシーンを作り直す
     void RequestSceneReload();
 
     // 登録順のシーン名一覧 (デバッグ UI 用)
     const std::vector<std::string>& GetSceneNames() const { return sceneOrder_; }
-
-    // 状態クラスからアクセスするためのもの
-    Fade* GetFade() const { return fade_.get(); }
-    BaseScene* GetCurrentScene() const { return currentScene_; }
-    bool HasNextScene() const { return nextSceneName_.has_value(); }
-    void ChangeState(std::unique_ptr<ISceneTransitionState> newState);
-    void ChangeSceneActual();
+    BaseScene* GetCurrentScene() const { return currentScene_.get(); }
 
 private:
-    void SetScene(BaseScene* newScene);
-    // 古いシーンを終わらせてから捨て場へ移し、新しく作ったシーンに切り替える
-    void ReloadScene(const std::string& sceneName);
-    BaseScene* FindScene(const std::string& sceneName) const;
+    enum class Transition
+    {
+        None,
+        FadeOut,
+        FadeIn,
+    };
 
-    BaseScene* currentScene_ = nullptr;
+    // 古いシーンを終わらせ、sceneName のシーンを作って始める
+    void ChangeScene(const std::string& sceneName);
+
     Engine* engine_ = nullptr;
 
-    std::optional<std::string> nextSceneName_;
-    bool isReloadRequested_ = false;
-    std::map<std::string, std::unique_ptr<BaseScene>> scenes_;
     std::map<std::string, std::function<std::unique_ptr<BaseScene>()>> sceneFactories_;
-    // 作り直す前のシーン
-    std::unique_ptr<BaseScene> retiredScene_;
-    std::vector<std::string> sceneOrder_;   // 登録順
+    std::vector<std::string> sceneOrder_;
 
+    std::unique_ptr<BaseScene> currentScene_;
+    // 前のフレームの描画が古いシーンの物を使っているかもしれないので、捨てるのは次のフレームの頭
+    std::unique_ptr<BaseScene> retiredScene_;
+    std::optional<std::string> nextSceneName_;
+
+    Transition transition_ = Transition::None;
     std::unique_ptr<Fade> fade_;
-    std::unique_ptr<ISceneTransitionState> state_;
 };
 
 }

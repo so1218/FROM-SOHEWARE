@@ -25,7 +25,7 @@ void GameObjectManager::SetupNewObject(GameObject* obj)
 
 void GameObjectManager::Update()
 {
-    isUpdating_ = true;
+    isIterating_ = true;
 
     if (isSortNeeded_)
     {
@@ -51,7 +51,7 @@ void GameObjectManager::Update()
         }
     }
 
-    isUpdating_ = false;
+    isIterating_ = false;
 
     RemoveDeadObjects();
     MergePendingObjects();
@@ -95,6 +95,8 @@ void GameObjectManager::MergePendingObjects()
 
 void GameObjectManager::Draw()
 {
+    const bool wasIterating = isIterating_;
+    isIterating_ = true;
     for (auto& obj : objects_)
     {
         if (obj->IsActive() && !obj->IsDead())
@@ -102,10 +104,14 @@ void GameObjectManager::Draw()
             obj->Draw();
         }
     }
+    isIterating_ = wasIterating;
 }
 
 void GameObjectManager::DebugGui()
 {
+    // エディターのボタンで物を作っても、回している配列には足さない
+    const bool wasIterating = isIterating_;
+    isIterating_ = true;
     for (auto& obj : objects_)
     {
         if (obj->IsActive() && !obj->IsDead())
@@ -113,6 +119,7 @@ void GameObjectManager::DebugGui()
             obj->DebugGui();
         }
     }
+    isIterating_ = wasIterating;
 }
 
 void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
@@ -120,9 +127,9 @@ void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
     obj->AttachToManager(this, nextId_++);
     idMap_[obj->GetId()] = obj.get();
 
-    if (isUpdating_)
+    if (isIterating_)
     {
-        pendingObjects_.push_back(std::move(obj));   // 更新中は待機リストへ
+        pendingObjects_.push_back(std::move(obj));   // 回している最中は待機リストへ。次の Update の最後に足す
         return;
     }
 

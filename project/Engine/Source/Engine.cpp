@@ -152,6 +152,9 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 
 void Engine::BeginFrame()
 {
+	TimeManager::GetInstance().Update();
+	Input::GetInstance().Update();
+
 	// ImGuiのフレーム開始
 	ImGuiManager::BeginFrame();
 
@@ -164,9 +167,6 @@ void Engine::BeginFrame()
 
 	// デバッグカメラ更新
 	debugCamera_->Update();
-
-	// 時間の更新
-	TimeManager::GetInstance().Update();
 
 	// 全3D音源の音量と左右バランスを自動計算
 	AudioPlayer::GetInstance().Update();

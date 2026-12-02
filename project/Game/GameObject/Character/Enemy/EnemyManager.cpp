@@ -234,7 +234,7 @@ void EnemyManager::SpawnFloating(const Vector3& position, const Vector3& firstWa
 
     auto behavior = std::make_unique<FloatingBehavior>(floatingConfig_, terrain_, treeField_, thrusterModel_.get(), position, firstWanderTarget);
     auto enemy = std::make_unique<Enemy>(engine_, slot, EnemyType::Floating, std::move(behavior), managerGroupName_);
-    enemy->AttachToManager(GetManager(), 0);
+    enemy->AttachAsChild(*this);
     enemy->Initialize();
     enemy->GetModel()->ShareMaterialsFrom(floatingMaterialSource_.get());
     enemies_.push_back(std::move(enemy));
@@ -404,7 +404,7 @@ void EnemyManager::SpawnZombie(const Vector3& position, const Vector3& playerPos
 
     auto behavior = std::make_unique<ZombieBehavior>(zombieConfig_, terrain_, zombieMaterialSource_.get(), position, yaw);
     auto enemy = std::make_unique<Enemy>(engine_, kZombieIdOffset + slot, EnemyType::Zombie, std::move(behavior), kZombieGroupName);
-    enemy->AttachToManager(GetManager(), 0);
+    enemy->AttachAsChild(*this);
     enemy->Initialize();
     enemies_.push_back(std::move(enemy));
 }

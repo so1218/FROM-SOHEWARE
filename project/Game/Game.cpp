@@ -31,11 +31,9 @@ ProjectConfig MakeConfig()
 Game::Game()
     : Application(MakeConfig())
 {
-    // シーンの生成と登録
-    // プレイシーンは、タイトルでステージを切り替えたときに作り直す
-    Engine* engine = GetEngine();
-    GetSceneManager().RegisterScene([engine]() { return std::make_unique<PlayScene>(engine); });
-    GetSceneManager().RegisterScene(std::make_unique<TestScene>(GetEngine()));
+    // シーンの登録
+    GetSceneManager().RegisterScene<PlayScene>(SceneName::Play);
+    GetSceneManager().RegisterScene<TestScene>(SceneName::Test);
 
     // 初期シーンを設定
     GetSceneManager().SetInitialScene(SceneName::Play);

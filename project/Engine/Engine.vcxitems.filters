@@ -7,9 +7,6 @@
     <Filter Include="Scene">
       <UniqueIdentifier>{dfc17cf1-153c-4d12-8801-b125c4838084}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Scene\Transition">
-      <UniqueIdentifier>{2118b66a-94df-43cf-bb82-ba075841135f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Audio">
       <UniqueIdentifier>{fdcd1b1f-5f9c-480d-8672-ffa9651d255b}</UniqueIdentifier>
     </Filter>
@@ -212,23 +209,17 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Environment.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\Fade.cpp">
-      <Filter>Scene\Transition</Filter>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Fade.cpp">
+      <Filter>Scene</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeInState.cpp">
-      <Filter>Scene\Transition</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeOutState.cpp">
-      <Filter>Scene\Transition</Filter>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\BaseScene.cpp">
+      <Filter>Scene</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObject.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.cpp">
       <Filter>Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\NormalState.cpp">
-      <Filter>Scene\Transition</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.cpp">
       <Filter>Scene</Filter>
@@ -628,26 +619,14 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Environment.h">
       <Filter>Scene</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\Fade.h">
-      <Filter>Scene\Transition</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeInState.h">
-      <Filter>Scene\Transition</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeOutState.h">
-      <Filter>Scene\Transition</Filter>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Fade.h">
+      <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObject.h">
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.h">
       <Filter>Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\ISceneTransitionState.h">
-      <Filter>Scene\Transition</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\NormalState.h">
-      <Filter>Scene\Transition</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.h">
       <Filter>Scene</Filter>

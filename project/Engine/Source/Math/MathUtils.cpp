@@ -7,6 +7,17 @@ namespace FS
 namespace Math
 {
 
+namespace
+{
+
+std::mt19937& GetRandomEngine()
+{
+    thread_local std::mt19937 engine{ std::random_device{}() };
+    return engine;
+}
+
+}
+
 Vector3 Project(
     const Vector3 worldPosition,
     float viewportX, float viewportY, float viewportWidth, float viewportHeight,
@@ -64,7 +75,7 @@ float RandomFloat(float min, float max)
         return min;
     }
 
-    return min + static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / (max - min)));
+    return std::uniform_real_distribution<float>(min, max)(GetRandomEngine());
 }
 
 int RandomInt(int min, int max)
@@ -74,7 +85,7 @@ int RandomInt(int min, int max)
         return min;
     }
 
-    return min + (rand() % (max - min + 1));
+    return std::uniform_int_distribution<int>(min, max)(GetRandomEngine());
 }
 
 float ToRadians(float degrees)

@@ -3,9 +3,9 @@
 #include "EditorWindowName.h"
 #include "Engine.h"
 #include "BaseScene.h"
-#include "Input.h"
 #include "TimeManager.h"
 #include "ProjectConfig.h"
+#include "Window.h"
 
 namespace FS
 {
@@ -38,7 +38,13 @@ void Application::Run()
             continue;
         }
 
-        Input::GetInstance().Update();
+        // 最小化しているあいだは何も見えないので、描かずに待つ
+        if (IsIconic(engine_->GetWindow()->GetHwnd()))
+        {
+            Sleep(16);
+            continue;
+        }
+
         engine_->BeginFrame();
 
         Update();
