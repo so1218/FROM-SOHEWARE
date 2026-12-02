@@ -52,29 +52,7 @@ std::string Logger::LevelToString(LogLevel level)
     case LogLevel::Info:    return "INFO";
     case LogLevel::Warning: return "WARN";
     case LogLevel::Error:   return "ERROR";
-    case LogLevel::Debug:   return "DEBUG";
     default:                return "UNKNOWN";
-    }
-}
-
-// コンソールの文字色を変更 (Windows APIを使用)
-void Logger::SetConsoleColor(LogLevel level)
-{
-    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-    switch (level)
-    {
-    case LogLevel::Info:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE); // 白
-        break;
-    case LogLevel::Warning:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_RED | FOREGROUND_GREEN); // 黄色
-        break;
-    case LogLevel::Error:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_RED); // 赤
-        break;
-    case LogLevel::Debug:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_GREEN | FOREGROUND_BLUE); // シアン
-        break;
     }
 }
 
@@ -124,18 +102,6 @@ LONG WINAPI Logger::ExportDump(EXCEPTION_POINTERS* exception)
     );
 
     return EXCEPTION_EXECUTE_HANDLER;
-}
-
-std::string Logger::GetAnsiColorCode(LogLevel level)
-{
-    switch (level)
-    {
-    case LogLevel::Info:    return "\x1B[37m"; // 白
-    case LogLevel::Warning: return "\x1B[93m"; // 明るい黄色
-    case LogLevel::Error:   return "\x1B[91m"; // 明るい赤
-    case LogLevel::Debug:   return "\x1B[96m"; // 明るいシアン
-    default:                return "\x1B[37m"; // デフォルト (白)
-    }
 }
 
 }

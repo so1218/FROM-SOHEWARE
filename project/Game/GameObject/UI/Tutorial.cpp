@@ -316,7 +316,7 @@ void Tutorial::ApplyIcons()
 
 bool Tutorial::IsStepCleared()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     const StateMachine<Player>* playerStateMachine = player_->GetStateMachine();
 
     switch (currentStep_)
@@ -406,7 +406,7 @@ void Tutorial::Update()
 
     UpdateInputDevice();
 
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     if (UpdateSkip(deltaTime))
     {
         return;

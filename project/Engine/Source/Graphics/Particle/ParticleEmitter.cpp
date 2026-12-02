@@ -69,7 +69,7 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
     }
 
     // 経過時間を更新
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
 
     // Durationを超えたかチェック

@@ -59,7 +59,7 @@ void EnemyManager::Initialize()
     // モデルが無いと作るときにエラーになるので、置いてあるときだけ出す
     const std::vector<std::string> modelNames = ModelManager::GetInstance().GetLoadedModelNames();
     const bool hasMesh = std::find(modelNames.begin(), modelNames.end(), ZombieBehavior::kMeshName) != modelNames.end();
-    const bool hasWalk = AnimationManager::GetInstance()->Get(ZombieBehavior::kWalkAnimation) != nullptr;
+    const bool hasWalk = AnimationManager::GetInstance().Get(ZombieBehavior::kWalkAnimation) != nullptr;
     hasZombieAssets_ = hasMesh && hasWalk;
 
     if (hasZombieAssets_ && !zombieMaterialSource_)
@@ -255,7 +255,7 @@ void EnemyManager::UpdateFloatingSpawning()
         return;
     }
 
-    floatingSpawnTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+    floatingSpawnTimer_ += TimeManager::GetInstance().GetDeltaTime();
     if (floatingSpawnTimer_ < floatingConfig_.spawnInterval)
     {
         return;
@@ -332,7 +332,7 @@ void EnemyManager::UpdateZombieSpawning()
         return;
     }
 
-    zombieSpawnTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+    zombieSpawnTimer_ += TimeManager::GetInstance().GetDeltaTime();
     if (zombieSpawnTimer_ < zombieConfig_.spawnInterval)
     {
         return;

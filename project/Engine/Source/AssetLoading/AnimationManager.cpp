@@ -1,14 +1,15 @@
 #include "pch.h"
 #include "AnimationManager.h"
 #include "AssetFiles.h"
+#include "DevError.h"
 
 namespace FS
 {
 
-AnimationManager* AnimationManager::GetInstance()
+AnimationManager& AnimationManager::GetInstance()
 {
     static AnimationManager instance;
-    return &instance;
+    return instance;
 }
 
 void AnimationManager::LoadAllAnimations()
@@ -26,7 +27,7 @@ void AnimationManager::Load(const std::string& name, const std::string& path)
 {
     if (animations_.contains(name))
     {
-        std::cerr << "[AnimationManager] Duplicate animation name, skipped: " << path << std::endl;
+        DevError::Report(std::format("アニメーションの名前 \"{}\" が重なっているので、{} は読まなかった\nファイルの名前を変える", name, path));
         return;
     }
 

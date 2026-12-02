@@ -39,6 +39,9 @@ private:
     X3DAUDIO_HANDLE x3dInstance_ = {};
     uint32_t masterChannels_ = 0;
     uint32_t masterSampleRate_ = 48000;
+
+    // MFShutdown を呼ぶのは、MFStartup が成功したときだけ
+    bool isMediaFoundationStarted_ = false;
 };
 
 }

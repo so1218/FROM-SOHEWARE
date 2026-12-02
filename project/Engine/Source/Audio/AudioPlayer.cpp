@@ -10,16 +10,18 @@ namespace FS
 // ロード処理
 void AudioPlayer::Load(const std::string& name, const std::wstring& filePath)
 {
-    // 重複チェック
-    if (audioDataMap_.find(name) != audioDataMap_.end())
+    if (audioDataMap_.contains(name))
     {
         return;
     }
 
-    AudioData audioData = MediaAudioDecoder::DecodeAudioFile(filePath);
-
-    // ムーブで格納
-    audioDataMap_[name] = std::move(audioData);
+    std::optional<AudioData> audioData = MediaAudioDecoder::DecodeAudioFile(filePath);
+    if (!audioData)
+    {
+        DevError::Report(std::format("音 \"{}\" を読めなかった\nファイルが壊れていないか、mp3 か wav になっているか確認する", name));
+        return;
+    }
+    audioDataMap_[name] = std::move(*audioData);
 }
 
 // 再生処理
@@ -89,6 +91,9 @@ void AudioPlayer::SetWorldMuffle(float amount)
 
 int AudioPlayer::CreateInstance(const std::string& name, bool isLoop, float volume, const std::source_location& location, bool isWorldSound)
 {
+    // 音を出す機器が無いときは、何も鳴らさない
+    if (!AudioDevice::GetInstance().GetXAudio2()) return -1;
+
     auto it = audioDataMap_.find(name);
     if (it == audioDataMap_.end())
     {
@@ -97,8 +102,6 @@ int AudioPlayer::CreateInstance(const std::string& name, bool isLoop, float volu
     }
 
     const auto& audioData = it->second;
-
-    if (!AudioDevice::GetInstance().GetXAudio2()) return -1;
 
     // 世界の音と BGM は通り道へ送り、UI の音はそのまま最後の出力へ送る
     IXAudio2SourceVoice* sourceVoice = nullptr;

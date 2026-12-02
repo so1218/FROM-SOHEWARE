@@ -96,7 +96,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
 
 void FloatingBehavior::Update(Enemy* owner)
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
     stateTimer_ += deltaTime;
     propellerAngle_ = std::fmod(propellerAngle_ + config_.propellerSpeed * deltaTime, Math::PI * 2.0f);

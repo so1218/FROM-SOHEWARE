@@ -56,7 +56,7 @@ void Application::Run()
 
 void Application::Update()
 {
-    if (!TimeManager::GetInstance()->IsPaused())
+    if (!TimeManager::GetInstance().IsPaused())
     {
         sceneManager_.Update();
     }

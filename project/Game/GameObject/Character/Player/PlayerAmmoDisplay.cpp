@@ -134,7 +134,7 @@ void PlayerAmmoDisplay::DrawProperties(PropertyBinder& binder)
 
 void PlayerAmmoDisplay::Draw(const PlayerWeapon& weapon)
 {
-    elapsedTime_ += TimeManager::GetInstance()->GetDeltaTime();
+    elapsedTime_ += TimeManager::GetInstance().GetDeltaTime();
 
     const int ammo = weapon.GetAmmo();
     const int magazineSize = weapon.GetMagazineSize();

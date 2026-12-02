@@ -84,7 +84,7 @@ void CoinManager::Clear()
 
 void CoinManager::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
 
     PlayerArea playerArea = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };

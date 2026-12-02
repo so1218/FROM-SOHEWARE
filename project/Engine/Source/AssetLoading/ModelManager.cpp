@@ -28,14 +28,18 @@ void ModelManager::Load(const std::string& name, const std::string& path)
 {
     if (models_.contains(name))
     {
-        std::cerr << "[ModelManager] Duplicate model name, skipped: " << path << std::endl;
+        DevError::Report(std::format("モデルの名前 \"{}\" が重なっているので、{} は読まなかった\nファイルの名前を変える", name, path));
         return;
     }
 
     ModelLoader loader;
-
-    // ModelLoaderの実装に合わせて呼び出し
     ModelData data = loader.LoadModel(path.c_str());
+
+    // 読めなかったときは ModelLoader が知らせているので、登録しない
+    if (data.meshes.empty())
+    {
+        return;
+    }
 
     // ロードした直後に、1回だけマテリアルを作ってキャッシュしておく
     auto& texManager = TextureManager::GetInstance();

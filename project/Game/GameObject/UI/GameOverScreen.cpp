@@ -139,7 +139,7 @@ void GameOverScreen::Begin()
     revealTimer_ = 0.0f;
     isRestartRequested_ = false;
 
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     timeScaleBeforeDeath_ = timeManager->GetTimeScale();
     timeManager->SetTimeScale(timeScaleBeforeDeath_ * slowMotionScale_);
     isSlowMotionActive_ = true;
@@ -151,7 +151,7 @@ void GameOverScreen::Cancel()
 {
     if (isSlowMotionActive_)
     {
-        TimeManager::GetInstance()->SetTimeScale(timeScaleBeforeDeath_);
+        TimeManager::GetInstance().SetTimeScale(timeScaleBeforeDeath_);
         isSlowMotionActive_ = false;
     }
     isRestartRequested_ = false;
@@ -178,7 +178,7 @@ void GameOverScreen::Update()
         return;
     }
 
-    const float deltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     phaseTimer_ += deltaTime;
     deathTimer_ += deltaTime;
     UpdateTimeScale();
@@ -245,7 +245,7 @@ void GameOverScreen::UpdateTimeScale()
     // 倒れた瞬間を一番遅くし、だんだん普通の速さに戻す
     const float ratio = Ratio(deathTimer_, slowMotionTime_);
     const float scale = slowMotionScale_ + (1.0f - slowMotionScale_) * ratio * ratio;
-    TimeManager::GetInstance()->SetTimeScale(timeScaleBeforeDeath_ * scale);
+    TimeManager::GetInstance().SetTimeScale(timeScaleBeforeDeath_ * scale);
     if (ratio >= 1.0f)
     {
         isSlowMotionActive_ = false;

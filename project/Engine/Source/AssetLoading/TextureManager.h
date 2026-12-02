@@ -23,14 +23,14 @@ public:
         return instance;
     }
 
+    TextureManager(const TextureManager&) = delete;
+    TextureManager& operator=(const TextureManager&) = delete;
+
     // Engine/Assets/Textures と Assets/Textures のテクスチャをすべて読む
     void LoadAllTextures(Engine* engine);
     uint32_t Get(const std::string& name, std::source_location location = std::source_location::current());
     const TextureHandleData* GetMetaData(const std::string& name);
     const std::vector<TextureHandleData>& GetAllTextures() const { return textures_; }
-
-    // 指定タイプのテクスチャ名前一覧を取得する関数
-    std::vector<std::string> GetTextureNamesByType(TextureType type) const;
 
 private:
     TextureManager() = default;

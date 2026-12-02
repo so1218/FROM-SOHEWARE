@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "ModelLoader.h"
 #include "Logger.h"
-#include "Engine.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -17,8 +17,6 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
     std::filesystem::path path(filePath);
     std::string directoryPath = path.parent_path().string();
 
-    bool isGLTF = IsGLTFFile(filePath);
-
     const aiScene* scene = importer.ReadFile(
         filePath,
         aiProcess_Triangulate |
@@ -28,16 +26,14 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
-        LOG_ERROR("Failed to load model file or scene is incomplete: {}", filePath);
-        LOG_ERROR("Assimp error: {}", importer.GetErrorString());
-        LOG_ERROR("-------------------- ModelLoader::LoadModel Failed ---------------------\n");
-
+        DevError::Report(std::format("モデルを読めなかった: {}\n{}", filePath, importer.GetErrorString()));
         return modelData;
     }
 
     if (!scene->HasMeshes())
     {
-        LOG_ERROR("Model scene has no meshes: {}", filePath);
+        DevError::Report(std::format("モデルにメッシュが無い: {}", filePath));
+        return modelData;
     }
 
     modelData.rootNode = ReadNode(scene->mRootNode);
@@ -50,18 +46,15 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
         if (!mesh->HasNormals())
         {
-            LOG_WARN("Mesh '{}' (Index {}) has no normals. Skipping or using default.", mesh->mName.C_Str(), meshIndex);
+            LOG_WARN("メッシュ '{}' ({} 番目) に法線が無いので、上向きの法線を使う: {}", mesh->mName.C_Str(), meshIndex, filePath);
         }
         if (!mesh->HasTextureCoords(0))
         {
-            LOG_WARN("Mesh '{}' (Index {}) has no texture coordinates (UVs). Skipping or using default.", mesh->mName.C_Str(), meshIndex);
+            LOG_WARN("メッシュ '{}' ({} 番目) に UV が無いので、(0, 0) を使う: {}", mesh->mName.C_Str(), meshIndex, filePath);
         }
 
-        assert(mesh->HasNormals()); // 法線が無いMeshは非対応
-        assert(mesh->HasTextureCoords(0)); // Texcoordが無いMeshは非対応
-
         // メッシュデータの構築
-        ProcessMesh(mesh, scene, meshPart, isGLTF);
+        ProcessMesh(mesh, meshPart);
 
         // マテリアルの読み込み
         LoadMaterialForMesh(scene, mesh, meshPart, directoryPath);
@@ -81,7 +74,7 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
     return modelData;
 }
 
-void ModelLoader::ProcessMesh(aiMesh* mesh, const aiScene* scene, MeshData& outMeshData, bool isGLTF)
+void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
 {
     // AABB計算用の初期値（floatの最大・最小値）
     Vector3 minPos = { FLT_MAX, FLT_MAX, FLT_MAX };
@@ -197,56 +190,36 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, const aiScene* scene, MeshData& outM
 
 void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshData& outMeshData, const std::string& directoryPath)
 {
-    // メッシュが参照しているマテリアルのインデックスを確認
-    if (mesh->mMaterialIndex >= 0)
+    outMeshData.textureData.textureFilePath = "";
+
+    // ベースカラーまたはディフューズテクスチャを探す
+    aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+    aiString texturePath;
+    if (material->GetTexture(aiTextureType_BASE_COLOR, 0, &texturePath) != AI_SUCCESS &&
+        material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) != AI_SUCCESS)
     {
-        aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
-        aiString texturePath;
-
-        // ベースカラーまたはディフューズテクスチャを探す
-        if (material->GetTexture(aiTextureType_BASE_COLOR, 0, &texturePath) == AI_SUCCESS ||
-            material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS)
-        {
-            // Assimpの文字列をstd::stringに変換
-            std::string pathStr = texturePath.C_Str();
-
-            // 埋め込みテクスチャのチェック
-            if (pathStr.size() > 0 && pathStr[0] == '*')
-            {
-                outMeshData.textureData.textureFilePath = "";
-                printf("[ModelLoader] Embedded texture found (not supported yet): %s\n", pathStr.c_str());
-                return;
-            }
-
-            try
-            {
-                // パスの結合
-                std::filesystem::path dir(directoryPath);
-                std::filesystem::path file(pathStr);
-
-                std::filesystem::path fullTexturePath = dir / file.filename();
-
-                outMeshData.textureData.textureFilePath = fullTexturePath.string();
-            }
-            catch (const std::system_error& e)
-            {
-                // エラー内容を表示してクラッシュを防ぐ
-                printf("[Error] Filesystem Error: %s\nPath: %s\n", e.what(), pathStr.c_str());
-                outMeshData.textureData.textureFilePath = "";
-            }
-        }
-        else
-        {
-            outMeshData.textureData.textureFilePath = ""; // テクスチャなし
-        }
+        return;
     }
-}
 
-bool ModelLoader::IsGLTFFile(const std::string& path)
-{
-    std::string ext = std::filesystem::path(path).extension().string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-    return ext == ".gltf" || ext == ".glb";
+    const std::string pathStr = texturePath.C_Str();
+
+    // "*0" のような名前は、モデルに埋め込まれたテクスチャ
+    if (!pathStr.empty() && pathStr[0] == '*')
+    {
+        DevError::Report(std::format("モデルに埋め込まれたテクスチャには対応していない: {}\nテクスチャを別のファイルにして書き出し直す", directoryPath));
+        return;
+    }
+
+    try
+    {
+        // モデルと同じフォルダにあるものとして探す
+        const std::filesystem::path fullTexturePath = std::filesystem::path(directoryPath) / std::filesystem::path(pathStr).filename();
+        outMeshData.textureData.textureFilePath = fullTexturePath.string();
+    }
+    catch (const std::system_error& e)
+    {
+        DevError::Report(std::format("テクスチャの場所を読めなかった: {} ({})", pathStr, e.what()));
+    }
 }
 
 Node ModelLoader::ReadNode(aiNode* node)

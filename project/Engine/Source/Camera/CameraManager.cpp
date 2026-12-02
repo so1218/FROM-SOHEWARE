@@ -10,7 +10,6 @@ CameraManager::CameraManager(Camera* camera) : mainCamera_(camera)
 
 void CameraManager::ChangeController(ICameraController* controller)
 {
-    defaultController_ = controller;
     currentController_ = controller;
 }
 

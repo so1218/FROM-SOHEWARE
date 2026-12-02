@@ -53,7 +53,7 @@ void Fade::Update()
     sprite_->SetIsVisible(true);
 
     // 時間経過の処理
-    counter_ += TimeManager::GetInstance()->GetDeltaTime();
+    counter_ += TimeManager::GetInstance().GetDeltaTime();
     if (counter_ >= duration_)
     {
         counter_ = duration_;

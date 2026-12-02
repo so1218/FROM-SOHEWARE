@@ -2,14 +2,15 @@
 #include "GlobalVariables.h"
 #include "EditorWindowName.h"
 #include "PropertyBinder.h"
+#include "DevError.h"
 
 namespace FS
 {
 
-GlobalVariables* GlobalVariables::GetInstance()
+GlobalVariables& GlobalVariables::GetInstance()
 {
 	static GlobalVariables instance;
-	return &instance;
+	return instance;
 }
 
 void GlobalVariables::Update()
@@ -544,8 +545,7 @@ json GlobalVariables::GroupToJson(const Group& group)
 			j[key] = std::any_cast<std::string>(value);
 		}
 		else {
-			// 対応してない型は無視 or ログ
-			std::cerr << "Unsupported type in GlobalVariables: " << key << std::endl;
+			DevError::Report(std::format("\"{}\" は保存できない型なので、保存しなかった", key));
 		}
 	}
 

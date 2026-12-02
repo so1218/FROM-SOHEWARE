@@ -7,12 +7,8 @@ namespace FS
 class MediaAudioDecoder
 {
 public:
-    static AudioData DecodeAudioFile(const std::wstring& filePath);
-
-private:
-    Microsoft::WRL::ComPtr<IMFSourceReader> sourceReader_;
-    WAVEFORMATEX waveFormat_;
+    // 読めなかったときは何も返さない
+    static std::optional<AudioData> DecodeAudioFile(const std::wstring& filePath);
 };
 
 }
-

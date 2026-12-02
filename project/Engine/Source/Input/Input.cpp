@@ -108,7 +108,7 @@ void Input::Finalize()
 
 void Input::UpdatePads()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
 
     // つながっていない番号への問い合わせは遅いので、1 秒に 1 回だけ調べる
     constexpr float kDisconnectedPadPollInterval = 1.0f;

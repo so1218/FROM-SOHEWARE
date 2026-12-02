@@ -2,7 +2,6 @@
 #include "Structures.h"
 #include "WorldTransform.h"
 #include "MathUtils.h"
-#include "Frustum.h"
 
 namespace FS
 {
@@ -44,51 +43,30 @@ public:
     }
 
     Vector3 GetWorldRotationEuler() const { return worldTransform_.GetRotationEuler(); }
-    void SetWorldRotationEuler(const Vector3& euler) {
-        worldTransform_.SetRotationEuler(euler);
-    }
 
     // カメラパラメータ
     float GetFov() const { return fovY_; }
     void SetFov(float fovY) {
         fovY_ = fovY;
-        UpdateProjectionMatrix();
         UpdateViewProjectionMatrix();
     }
 
     float GetAspectRatio() const { return aspectRatio_; }
     void SetAspectRatio(float aspectRatio) {
         aspectRatio_ = aspectRatio;
-        UpdateProjectionMatrix();
         UpdateViewProjectionMatrix();
     }
 
     float GetNearClip() const { return nearClip_; }
     void SetNearClip(float nearClip) {
         nearClip_ = nearClip;
-        UpdateProjectionMatrix();
         UpdateViewProjectionMatrix();
     }
 
     float GetFarClip() const { return farClip_; }
     void SetFarClip(float farClip) {
         farClip_ = farClip;
-        UpdateProjectionMatrix();
         UpdateViewProjectionMatrix();
-    }
-
-    // フラスタムの平面情報を配列として取得
-    const Plane* GetFrustumPlanes() const { return frustum_.planes; }
-
-    // カメラの前方ベクトルを取得
-    Vector3 GetForward() const
-    {
-        // ワールド行列のZ軸成分が前方ベクトル
-        Vector3 forward;
-        forward.x = worldTransform_.GetWorldMatrix().m[2][0];
-        forward.y = worldTransform_.GetWorldMatrix().m[2][1];
-        forward.z = worldTransform_.GetWorldMatrix().m[2][2];
-        return forward;
     }
 
     // 行列取得
@@ -96,36 +74,11 @@ public:
     const Matrix4x4& GetProjectionMatrix() const { return matProjection_; }
     const Matrix4x4& GetViewProjectionMatrix() const { return matViewProjection_; }
 
-    void SetViewMatrix(const Matrix4x4& view)
-    {
-        matView_ = view;
-        matViewProjection_ = matView_ * matProjection_;
-    }
-
-    void SetProjectionMatrix(const Matrix4x4& projection)
-    {
-        matProjection_ = projection;
-        matViewProjection_ = matView_ * matProjection_;
-    }
-
-    void SetViewProjectionMatrix(const Matrix4x4& vp) {
-        matViewProjection_ = vp;
-    }
-
-    // 更新関数
-    void UpdateViewMatrix() {
-        matView_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
-    }
-
-    void UpdateProjectionMatrix() {
-        matProjection_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);
-    }
-
+    // 位置・回転・視野角などから、3 つの行列をまとめて作り直す
     void UpdateViewProjectionMatrix() {
-        UpdateViewMatrix();
-        UpdateProjectionMatrix();
+        matView_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
+        matProjection_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);
         matViewProjection_ = matView_ * matProjection_;
-        frustum_.ExtractFromMatrix(matViewProjection_);
     }
 
 private:
@@ -135,13 +88,11 @@ private:
     float fovY_ = 0.45f;
     float aspectRatio_ = 16.0f / 9.0f;
     float nearClip_ = 0.1f;
-    float farClip_ = 1000.0f;
+    float farClip_ = 500.0f;
 
     Matrix4x4 matView_;
     Matrix4x4 matProjection_;
     Matrix4x4 matViewProjection_;
-
-    Frustum frustum_;
 };
 
 }

@@ -3,6 +3,7 @@
 #include "StringUtils.h"
 #include "BufferManager.h"
 #include "SRVManager.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -150,7 +151,7 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
 
         if (needConvert)
         {
-            std::cout << "[TextureLoader] Auto converting to DDS Cache: " << ddsPath.string() << std::endl;
+            LOG_INFO("DDS に変換して保存する: {}", ddsPath.string());
             if (ConvertAndSaveToDDS(filePath, ddsPath.string(), type))
             {
                 finalLoadPath = ddsPath.string();

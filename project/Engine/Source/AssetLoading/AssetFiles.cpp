@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "AssetFiles.h"
+#include "Logger.h"
+#include "DevError.h"
+#include "StringUtils.h"
 
 namespace FS
 {
@@ -7,11 +10,10 @@ namespace FS
 namespace
 {
 
-std::string ToLower(std::string text)
+bool IsAsciiPath(const std::filesystem::path& path)
 {
-    std::transform(text.begin(), text.end(), text.begin(),
-        [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
-    return text;
+    const std::u8string text = path.generic_u8string();
+    return std::all_of(text.begin(), text.end(), [](char8_t character) { return character < 0x80; });
 }
 
 std::vector<std::filesystem::path> CollectFilesInDirectory(
@@ -27,7 +29,17 @@ std::vector<std::filesystem::path> CollectFilesInDirectory(
     {
         if (!entry.is_regular_file()) continue;
 
-        const std::string extension = ToLower(entry.path().extension().string());
+        // 日本語などの名前は、文字コードの違いでコードに書いた名前と一致しないので読まない
+        const std::filesystem::path relativePath = entry.path().lexically_relative(rootDirectory);
+        if (!IsAsciiPath(relativePath))
+        {
+            const std::u8string name = relativePath.generic_u8string();
+            DevError::Report(std::format("アセットのファイル名とフォルダ名には英数字と記号だけを使う: {}/{}",
+                rootDirectory.generic_string(), std::string(name.begin(), name.end())));
+            continue;
+        }
+
+        const std::string extension = StringUtils::ToLower(entry.path().extension().string());
         if (std::find(extensions.begin(), extensions.end(), extension) != extensions.end())
         {
             files.push_back(entry.path());
@@ -54,7 +66,7 @@ std::vector<std::filesystem::path> CollectAssetFiles(
 
     if (files.empty())
     {
-        std::cerr << "[AssetFiles] No asset found in " << subDirectory << std::endl;
+        LOG_WARN("{} のアセットが 1 つも見つからない", subDirectory);
     }
     return files;
 }
@@ -66,7 +78,7 @@ std::string GetAssetName(const std::filesystem::path& path)
 
 bool ContainsMesh(const std::filesystem::path& path)
 {
-    if (ToLower(path.extension().string()) != ".gltf")
+    if (StringUtils::ToLower(path.extension().string()) != ".gltf")
     {
         return true;
     }

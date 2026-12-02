@@ -14,7 +14,7 @@ namespace
 
 const char* SelectAnimation(const char* crawlName, const char* fallbackName)
 {
-    return AnimationManager::GetInstance()->Get(crawlName) ? crawlName : fallbackName;
+    return AnimationManager::GetInstance().Get(crawlName) ? crawlName : fallbackName;
 }
 
 }

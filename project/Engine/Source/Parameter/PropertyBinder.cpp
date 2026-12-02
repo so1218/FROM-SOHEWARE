@@ -67,7 +67,7 @@ namespace
     std::vector<PropertyBinder::SavedValueChange> PropertyBinder::CollectChangesFromSaved(const std::vector<std::string>& groupPath)
     {
         std::vector<SavedValueChange> changes;
-        auto* gv = GlobalVariables::GetInstance();
+        auto* gv = &GlobalVariables::GetInstance();
 
         for (PropertyBinder* binder : GetInstances())
         {
@@ -213,7 +213,7 @@ namespace
             return;
         }
 
-        auto* gv = GlobalVariables::GetInstance();
+        auto* gv = &GlobalVariables::GetInstance();
         if (recordUndo)
         {
             undoValues_[key] = gv->GetAnyValue(groupPath_, key);
@@ -247,7 +247,7 @@ namespace
             return false;
         }
 
-        auto* gv = GlobalVariables::GetInstance();
+        auto* gv = &GlobalVariables::GetInstance();
         if (ImGui::IsWindowAppearing() || revertMenuKey_ != popupId)
         {
             revertMenuKey_ = popupId;
@@ -318,7 +318,7 @@ namespace
             });
         RegisterRevert(key, std::any(int32_t(defaultValue ? 1 : 0)), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetIntValue(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -330,7 +330,7 @@ namespace
             if (ImGui::Checkbox(label.c_str(), &isChecked))
             {
                 *ptr = isChecked ? 1 : 0;
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -393,7 +393,7 @@ namespace
         // JSONのデータも完全に消去
         if (eraseData)
         {
-            GlobalVariables::GetInstance()->ClearGroup(groupPath_);
+            GlobalVariables::GetInstance().ClearGroup(groupPath_);
         }
     }
 
@@ -405,7 +405,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetIntValue(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -415,7 +415,7 @@ namespace
 
             if (ImGui::Combo(label.c_str(), ptr, items)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -431,7 +431,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetIntValue(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -441,7 +441,7 @@ namespace
 
             if (ImGui::DragInt(label.c_str(), ptr, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -459,7 +459,7 @@ namespace
         // 保存すると int32_t で読み込まれるので、初期値も int32_t で持つ
         RegisterRevert(key, std::any(static_cast<int32_t>(defaultValue)), [this, key, ptr]()
             {
-                *ptr = static_cast<uint32_t>(GlobalVariables::GetInstance()->GetIntValue(groupPath_, key));
+                *ptr = static_cast<uint32_t>(GlobalVariables::GetInstance().GetIntValue(groupPath_, key));
             });
 
 #ifdef ENABLE_IMGUI
@@ -471,7 +471,7 @@ namespace
             if (ImGui::DragInt(label.c_str(), &val, speed, static_cast<int>(min), static_cast<int>(max)))
             {
                 *ptr = static_cast<uint32_t>(val);
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, val);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, val);
                 return true;
             }
             return false;
@@ -487,7 +487,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetFloatValue(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetFloatValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -497,7 +497,7 @@ namespace
 
             if (ImGui::DragFloat(label.c_str(), ptr, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -513,7 +513,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetFloatValue(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetFloatValue(groupPath_, key);
                 if (onChange) onChange();
             });
 
@@ -524,7 +524,7 @@ namespace
 
             if (ImGui::DragFloat(label.c_str(), ptr, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 if (onChange) {
                     onChange();
                 }
@@ -543,7 +543,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetBoolValue(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetBoolValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -552,7 +552,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::Checkbox(label.c_str(), ptr)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -568,7 +568,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector2Value(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetVector2Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -577,7 +577,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::DragFloat2(label.c_str(), &ptr->x, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -608,7 +608,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector4Value(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetVector4Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -617,7 +617,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::DragFloat4(label.c_str(), &ptr->x, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -634,7 +634,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector3Value(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetVector3Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -643,7 +643,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::ColorEdit3(label.c_str(), &ptr->x)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -659,7 +659,7 @@ namespace
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector4Value(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetVector4Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -668,7 +668,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::ColorEdit4(label.c_str(), &ptr->x)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -678,7 +678,7 @@ namespace
 
     void PropertyBinder::BindColor(const std::string& key, uint32_t* ptr, uint32_t defaultValue)
     {
-        auto* gv = GlobalVariables::GetInstance();
+        auto* gv = &GlobalVariables::GetInstance();
 
         // 未登録なら Vector4 に変換して初期値を登録
         if (items_.find(key) == items_.end()) 
@@ -691,7 +691,7 @@ namespace
         *ptr = Math::ColorVectorToUint32(gv->GetVector4Value(groupPath_, key));
         RegisterRevert(key, std::any(Math::Uint32ToColorVector(defaultValue)), [this, key, ptr]()
             {
-                *ptr = Math::ColorVectorToUint32(GlobalVariables::GetInstance()->GetVector4Value(groupPath_, key));
+                *ptr = Math::ColorVectorToUint32(GlobalVariables::GetInstance().GetVector4Value(groupPath_, key));
             });
 
 #ifdef ENABLE_IMGUI
@@ -703,7 +703,7 @@ namespace
             if (ImGui::ColorEdit4(label.c_str(), &tempColor.x)) 
             {
                 *ptr = Math::ColorVectorToUint32(tempColor);
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, tempColor);
+                GlobalVariables::GetInstance().SetValue(groupPath_, key, tempColor);
                 return true;
             }
             return false;
@@ -715,7 +715,7 @@ namespace
     template<typename T>
     void PropertyBinder::RegisterItem(const std::string& key, const T& defaultValue, T* /*ptr*/)
     {
-        auto* gv = GlobalVariables::GetInstance();
+        auto* gv = &GlobalVariables::GetInstance();
         // 重複登録防止
         if (items_.find(key) == items_.end())
         {
@@ -730,10 +730,10 @@ namespace
         RegisterItem(key, defaultValue, ptr);
 
         // 保存データを反映
-        *ptr = GlobalVariables::GetInstance()->GetVector3Value(groupPath_, key);
+        *ptr = GlobalVariables::GetInstance().GetVector3Value(groupPath_, key);
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector3Value(groupPath_, key);
+                *ptr = GlobalVariables::GetInstance().GetVector3Value(groupPath_, key);
                 if (onChange) onChange();
             });
 
@@ -746,7 +746,7 @@ namespace
                 // 値が変更されたら
                 if (ImGui::DragFloat3(label.c_str(), &ptr->x, speed, min, max))
                 {
-                    GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                    GlobalVariables::GetInstance().SetValue(groupPath_, key, *ptr);
 
                     // コールバックがあれば実行
                     if (onChange)

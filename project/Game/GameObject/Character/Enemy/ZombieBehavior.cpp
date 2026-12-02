@@ -27,7 +27,7 @@ constexpr float kAnimationFallbackTime = 3.0f;
 
 bool HasAnimation(const char* name)
 {
-    return AnimationManager::GetInstance()->Get(name) != nullptr;
+    return AnimationManager::GetInstance().Get(name) != nullptr;
 }
 
 float HorizontalDistance(const Vector3& from, const Vector3& to)
@@ -129,7 +129,7 @@ float ZombieBehavior::MeasureHeadHeight()
 
 void ZombieBehavior::Update(Enemy* owner)
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     stateTimer_ += deltaTime;
 
     if (!player_)

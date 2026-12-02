@@ -75,7 +75,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
 {
     if (!target_ || !camera) return;
 
-    float dt = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    float dt = TimeManager::GetInstance().GetUnscaledDeltaTime();
 
     // エイム状態に応じた目標値の設定
     const bool isAimView = isAiming_ && !isDeathFocus_;

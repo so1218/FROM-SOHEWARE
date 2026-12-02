@@ -56,7 +56,7 @@ void PropertyBinder::BindModelName(
     const std::string& defaultName,
     std::function<void(const std::string&)> onChange)
 {
-    auto* gv = GlobalVariables::GetInstance();
+    auto* gv = &GlobalVariables::GetInstance();
 
     // ロード処理または初期値の設定
     std::string loadedName = gv->GetStringValue(groupPath_, key);
@@ -71,7 +71,7 @@ void PropertyBinder::BindModelName(
     keys_.push_back(key);
     RegisterRevert(key, std::any(defaultName), [this, key, currentModelName, onChange]()
         {
-            *currentModelName = GlobalVariables::GetInstance()->GetStringValue(groupPath_, key);
+            *currentModelName = GlobalVariables::GetInstance().GetStringValue(groupPath_, key);
             if (onChange) onChange(*currentModelName);
         });
 
@@ -99,7 +99,7 @@ void PropertyBinder::BindModelName(
 
         if (ImGui::Combo(label.c_str(), &currentIndex, items.data(), static_cast<int>(items.size()))) {
             *currentModelName = modelNames[currentIndex];
-            GlobalVariables::GetInstance()->SetValue(groupPath_, key, *currentModelName);
+            GlobalVariables::GetInstance().SetValue(groupPath_, key, *currentModelName);
 
             if (onChange) {
                 onChange(*currentModelName);
@@ -131,7 +131,7 @@ bool PropertyBinder::DrawModel(const std::string& groupName, const std::string& 
         isChanged |= Draw(prefix + "Scale", "スケール");
 
         ImGui::Spacing();
-        isChanged |= DrawMaterialUI(targetModel, prefix, GlobalVariables::GetInstance(), groupPath_);
+        isChanged |= DrawMaterialUI(targetModel, prefix, &GlobalVariables::GetInstance(), groupPath_);
     }
     ImGui::PopID();
 
@@ -159,7 +159,7 @@ void PropertyBinder::DrawAnimationModel(const std::string& groupName, const std:
         Draw(prefix + "Scale", "スケール");
 
         ImGui::Spacing();
-        DrawMaterialUI(targetModel, prefix, GlobalVariables::GetInstance(), groupPath_);
+        DrawMaterialUI(targetModel, prefix, &GlobalVariables::GetInstance(), groupPath_);
     }
     ImGui::PopID();
 #endif
@@ -327,7 +327,7 @@ void PropertyBinder::DrawSprite(const std::string& groupName, const std::string&
 {
 #ifdef ENABLE_IMGUI
     std::string prefix = groupName + "_";
-    GlobalVariables* globalVariables = GlobalVariables::GetInstance();
+    GlobalVariables* globalVariables = &GlobalVariables::GetInstance();
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
 
     ImGui::PushID(groupName.c_str());
@@ -412,7 +412,7 @@ void PropertyBinder::BindTexture(
     const std::string& defaultName,
     TextureType filterType)
 {
-    auto* gv = GlobalVariables::GetInstance();
+    auto* gv = &GlobalVariables::GetInstance();
 
     // デフォルト値の決定と登録
     std::string valToSave = initialValue.empty() ? defaultName : initialValue;
@@ -428,7 +428,7 @@ void PropertyBinder::BindTexture(
     }
     RegisterRevert(key, std::any(valToSave), [this, key, onValueChanged]()
         {
-            if (onValueChanged) onValueChanged(GlobalVariables::GetInstance()->GetStringValue(groupPath_, key));
+            if (onValueChanged) onValueChanged(GlobalVariables::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
@@ -440,7 +440,7 @@ void PropertyBinder::BindTexture(
         {
         auto& texManager = TextureManager::GetInstance();
         auto* srvManager = this->engine_->GetSRVManager();
-        auto* gv = GlobalVariables::GetInstance();
+        auto* gv = &GlobalVariables::GetInstance();
 
         std::string currentName = gv->GetStringValue(groupPath_, key);
         uint32_t currentHandle = texManager.Get(currentName);
@@ -858,7 +858,7 @@ void PropertyBinder::BindString(
     std::function<void(const std::string&)> onChange,
     bool isMultiline)
 {
-    auto* globalVariables = GlobalVariables::GetInstance();
+    auto* globalVariables = &GlobalVariables::GetInstance();
 
     if (items_.find(key) == items_.end())
     {
@@ -874,13 +874,13 @@ void PropertyBinder::BindString(
     }
     RegisterRevert(key, std::any(defaultValue), [this, key, onChange]()
         {
-            if (onChange) onChange(GlobalVariables::GetInstance()->GetStringValue(groupPath_, key));
+            if (onChange) onChange(GlobalVariables::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
     items_[key] = [this, key, onChange, isMultiline](const std::string& nameOverride)
         {
-            auto* globalVariables = GlobalVariables::GetInstance();
+            auto* globalVariables = &GlobalVariables::GetInstance();
             const std::string currentValue = globalVariables->GetStringValue(groupPath_, key);
 
             std::array<char, 1024> inputBuffer{};
@@ -919,7 +919,7 @@ void PropertyBinder::BindFontName(
     const std::string& defaultName,
     std::function<void(const std::string&)> onChange)
 {
-    auto* globalVariables = GlobalVariables::GetInstance();
+    auto* globalVariables = &GlobalVariables::GetInstance();
 
     if (items_.find(key) == items_.end())
     {
@@ -933,13 +933,13 @@ void PropertyBinder::BindFontName(
     }
     RegisterRevert(key, std::any(defaultName), [this, key, onChange]()
         {
-            if (onChange) onChange(GlobalVariables::GetInstance()->GetStringValue(groupPath_, key));
+            if (onChange) onChange(GlobalVariables::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
     items_[key] = [this, key, onChange](const std::string& nameOverride)
         {
-            auto* globalVariables = GlobalVariables::GetInstance();
+            auto* globalVariables = &GlobalVariables::GetInstance();
             const std::vector<std::string>& fontNames = FontManager::GetInstance().GetFontNames();
             const std::string currentName = globalVariables->GetStringValue(groupPath_, key);
 
@@ -981,7 +981,7 @@ bool PropertyBinder::DrawAnchorPreset(const std::string& screenAnchorKey, Vector
         "左下", "下", "右下",
     };
 
-    auto* globalVariables = GlobalVariables::GetInstance();
+    auto* globalVariables = &GlobalVariables::GetInstance();
     bool isChanged = false;
 
     ImGui::PushID(screenAnchorKey.c_str());

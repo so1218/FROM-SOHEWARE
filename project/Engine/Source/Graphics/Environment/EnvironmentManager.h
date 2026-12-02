@@ -97,9 +97,9 @@ inline TimeOfDayProfile BlendProfiles(const TimeOfDayProfile& a, const TimeOfDay
 class EnvironmentManager
 {
 public:
-    static EnvironmentManager* GetInstance() {
+    static EnvironmentManager& GetInstance() {
         static EnvironmentManager instance;
-        return &instance;
+        return instance;
     }
 
     // 初期化関数

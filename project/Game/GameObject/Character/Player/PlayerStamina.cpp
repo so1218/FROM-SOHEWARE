@@ -52,7 +52,7 @@ void PlayerStamina::DrawProperties(PropertyBinder& binder)
 
 void PlayerStamina::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     timeSinceUsed_ += deltaTime;
     exhaustedTime_ = isExhausted_ ? exhaustedTime_ + deltaTime : 0.0f;
 
@@ -85,7 +85,7 @@ bool PlayerStamina::TryConsume(float amount)
 
 void PlayerStamina::Drain(float amountPerSecond)
 {
-    currentStamina_ -= amountPerSecond * TimeManager::GetInstance()->GetDeltaTime();
+    currentStamina_ -= amountPerSecond * TimeManager::GetInstance().GetDeltaTime();
     timeSinceUsed_ = 0.0f;
     if (currentStamina_ <= 0.0f)
     {

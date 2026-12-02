@@ -40,7 +40,7 @@ void PlayerReticle::Update(bool isMoving, bool isAiming)
         return;
     }
 
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // エイム中のアルファ値フェードイン
     reticleAlpha_ = Math::Lerp(reticleAlpha_, 1.0f, 15.0f * deltaTime);

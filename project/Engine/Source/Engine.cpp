@@ -67,7 +67,7 @@ void Engine::Finalize()
 
 	ModelManager::GetInstance().Clear();
 	FontManager::GetInstance().Clear();
-	EnvironmentManager::GetInstance()->Finalize();
+	EnvironmentManager::GetInstance().Finalize();
 	ImGuiManager::Finalize();
 	Input::GetInstance().Finalize();
 	AudioDevice::GetInstance().Finalize();
@@ -89,7 +89,7 @@ void Engine::Initialize(const ProjectConfig& config)
 	InitializeDevelopmentTools();
 
 	// 時間帯と天気
-	EnvironmentManager::GetInstance()->Initialize(this);
+	EnvironmentManager::GetInstance().Initialize(this);
 }
 
 void Engine::SetSceneCamera(Camera* sceneCamera)
@@ -156,7 +156,7 @@ void Engine::BeginFrame()
 	ImGuiManager::BeginFrame();
 
 #ifdef ENABLE_IMGUI
-	GlobalVariables::GetInstance()->Update();
+	GlobalVariables::GetInstance().Update();
 #endif
 
 	// ライトのカウントをリセット
@@ -166,7 +166,7 @@ void Engine::BeginFrame()
 	debugCamera_->Update();
 
 	// 時間の更新
-	TimeManager::GetInstance()->Update();
+	TimeManager::GetInstance().Update();
 
 	// 全3D音源の音量と左右バランスを自動計算
 	AudioPlayer::GetInstance().Update();
@@ -203,8 +203,8 @@ void Engine::EndFrame()
 void Engine::InitializePlatform(const ProjectConfig& config)
 {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
-	Logger::Instance().Initialize();
-	GlobalVariables::GetInstance()->LoadFiles();
+	Logger::GetInstance().Initialize();
+	GlobalVariables::GetInstance().LoadFiles();
 
 	// DPI を自分で扱う。Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -214,10 +214,10 @@ void Engine::InitializePlatform(const ProjectConfig& config)
 	window_->Create(config.windowTitle, config.isFullscreen);
 
 	Input::GetInstance().Initialize(window_->GetHInstance(), window_->GetHwnd());
-	TimeManager::GetInstance()->Initialize();
+	TimeManager::GetInstance().Initialize();
 
 	frameLimiter_ = std::make_unique<FrameLimiter>(config.targetFPS);
-	frameLimiter_->Initialize();
+	frameLimiter_->Initialize(window_->GetHwnd());
 }
 
 void Engine::DecideClientSize(const ProjectConfig& config)
@@ -243,7 +243,7 @@ void Engine::InitializeGraphics()
 {
 	// デバッグレイヤーの初期化（デバッグビルド時のみ有効）
 #ifdef _DEBUG
-	DebugLayerManager::Instance().Initialize();
+	DebugLayerManager::GetInstance().Initialize();
 #endif
 
 	// GPUアダプタの選択とD3D12デバイスの作成
@@ -259,6 +259,7 @@ void Engine::InitializeGraphics()
 	// スワップチェーンは実際のウィンドウの大きさ (フルスクリーンならモニターの解像度) で作る
 	swapChain_->Initialize(window_->GetHwnd(), commandManager_->GetCommandQueue(),
 		window_->GetClientWidth(), window_->GetClientHeight(), graphicsDevice_->GetDXGIFactory());
+	swapChain_->SetSyncInterval(frameLimiter_->GetSyncInterval());
 
 	// ディスクリプタヒープマネージャの作成
 	descriptorManager_ = std::make_unique<DescriptorHeapManager>();
@@ -350,7 +351,7 @@ void Engine::InitializeResources()
 	// 共通ハンドル初期化
 	TextureManager::GetInstance().LoadAllTextures(this);
 	ModelManager::GetInstance().LoadAllModels(this);
-	AnimationManager::GetInstance()->LoadAllAnimations();
+	AnimationManager::GetInstance().LoadAllAnimations();
 
 	FontManager::GetInstance().LoadFromCSV(this);
 

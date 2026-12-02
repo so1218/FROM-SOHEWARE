@@ -41,7 +41,7 @@ LOG_ERROR("ファイルを開けない: {}", path);
 ```
 
 書式は `std::format` と同じです。ログは Visual Studio の「出力」ウィンドウと、`logs/` のファイルに出ます。
-`LOG_INFO` と `LOG_WARN` は開発用の構成 (Debug・Development) でだけ出ます。`LOG_DEBUG` は既定では出ません。
+`LOG_INFO` と `LOG_WARN` は開発用の構成 (Debug・Development) でだけ出ます。
 
 ## 画面に線や形を出す
 

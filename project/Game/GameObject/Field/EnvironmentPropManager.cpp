@@ -17,7 +17,7 @@ void EnvironmentPropManager::Initialize()
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, managerGroupName_);
     binder_->Bind("PropCount", &propCount_, 0);
 
-    auto* gv = FS::GlobalVariables::GetInstance();
+    auto* gv = &FS::GlobalVariables::GetInstance();
 
     // 保存してあるプロップを作り直す
     for (int i = 0; i < propCount_; ++i)
@@ -56,7 +56,7 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     newGroup.prefabName = prefabName;
 
     const std::string masterGroupName = "Master_" + prefabName;
-    auto* gv = FS::GlobalVariables::GetInstance();
+    auto* gv = &FS::GlobalVariables::GetInstance();
 
     // このグループで使うモデル名を読む
     std::string loadedModel = gv->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
@@ -138,14 +138,14 @@ void EnvironmentPropManager::AddPropToGroup(const std::string& prefabName)
     newProp->Initialize();
 
     // 保存データにも足しておく
-    FS::GlobalVariables::GetInstance()->SetValue(
+    FS::GlobalVariables::GetInstance().SetValue(
         { managerGroupName_, "Prop_" + std::to_string(newIndex) }, "PrefabName", prefabName
     );
 
     groups_[prefabName].instances.push_back(std::move(newProp));
 
     propCount_++;
-    FS::GlobalVariables::GetInstance()->SetValue({ managerGroupName_ }, "PropCount", propCount_);
+    FS::GlobalVariables::GetInstance().SetValue({ managerGroupName_ }, "PropCount", propCount_);
 }
 
 void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
@@ -153,7 +153,7 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
     // 番号を詰めると最後の番号が空くので、その保存データを消す
     const int lastIndex = propCount_ - 1;
     const std::string lastGroupName = "Prop_" + std::to_string(lastIndex);
-    FS::GlobalVariables::GetInstance()->ClearGroup({ managerGroupName_, lastGroupName });
+    FS::GlobalVariables::GetInstance().ClearGroup({ managerGroupName_, lastGroupName });
 
     // 指定した番号のプロップを消す
     for (auto& [prefabName, group] : groups_)
@@ -181,7 +181,7 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
             {
                 prop->ReassignID(prop->GetID() - 1);
 
-                FS::GlobalVariables::GetInstance()->SetValue(
+                FS::GlobalVariables::GetInstance().SetValue(
                     { managerGroupName_, "Prop_" + std::to_string(prop->GetID()) },
                     "PrefabName",
                     prefabName
@@ -191,7 +191,7 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
     }
 
     propCount_--;
-    FS::GlobalVariables::GetInstance()->SetValue({ managerGroupName_ }, "PropCount", propCount_);
+    FS::GlobalVariables::GetInstance().SetValue({ managerGroupName_ }, "PropCount", propCount_);
 
     // 選んでいたプロップを消したら、選択を外す
     if (selectedProp_ != nullptr && selectedProp_->GetID() == targetId)
@@ -347,7 +347,7 @@ void EnvironmentPropManager::DebugGui()
             std::abs(FS::Quaternion::Dot(oldRotation, targetTransform.rotation_)) < 0.99999f ||
             oldScale != targetTransform.scale_)
         {
-            auto* gv = FS::GlobalVariables::GetInstance();
+            auto* gv = &FS::GlobalVariables::GetInstance();
             const std::vector<std::string> groupPath = { managerGroupName_, "Prop_" + std::to_string(selectedProp_->GetID()) };
 
             gv->SetValue(groupPath, "Position", targetTransform.translation_);
@@ -362,7 +362,7 @@ void EnvironmentPropManager::DebugGui()
 
 void EnvironmentProp::SyncMaterialsToJSON()
 {
-    auto* gv = FS::GlobalVariables::GetInstance();
+    auto* gv = &FS::GlobalVariables::GetInstance();
     const std::vector<std::string>& groupPath = binder_->GetGroupPath();
     const std::string prefix = "Model_";
 

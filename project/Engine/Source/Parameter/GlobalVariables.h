@@ -28,7 +28,7 @@ public:
 
 
 	// シングルトンのインスタンスを取得
-	static GlobalVariables* GetInstance();
+	static GlobalVariables& GetInstance();
 
 	// グループの作成
 	void CreateGroup(const std::vector<std::string>& groupPath);

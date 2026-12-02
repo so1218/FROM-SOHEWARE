@@ -285,7 +285,7 @@ void PostEffectManager::ComposeScreenEffects()
     // シーンの設定を土台にする
     const ScreenEffectSettings& settings = screenEffectSettings_;
     PostEffectData data = {};
-    data.totalTime = static_cast<float>(TimeManager::GetInstance()->GetTotalTime());
+    data.totalTime = static_cast<float>(TimeManager::GetInstance().GetTotalTime());
     data.screenResolution = screenResolution_;
     data.vignetteAmount = settings.vignetteAmount;
     data.vignetteRadius = settings.vignetteRadius;
@@ -331,7 +331,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
 {
     // 重ねている画面演出の時間を進め、消えきったものを外す
     {
-        TimeManager* timeManager = TimeManager::GetInstance();
+        TimeManager* timeManager = &TimeManager::GetInstance();
         const float deltaTime = timeManager->GetDeltaTime();
         const float unscaledDeltaTime = timeManager->GetUnscaledDeltaTime();
         for (ActiveScreenEffect& effect : activeScreenEffects_)
@@ -798,7 +798,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                     volumes.push_back(VolumetricFogPass::FogVolumeData());
                     int newCount = static_cast<int>(volumes.size());
 
-                    GlobalVariables::GetInstance()->SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
+                    GlobalVariables::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                     BindFogVolumes(binder);
                 }
                 ImGui::PopStyleColor(2);
@@ -819,7 +819,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                         volumes.erase(volumes.begin() + i);
                         int newCount = static_cast<int>(volumes.size());
 
-                        GlobalVariables::GetInstance()->SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
+                        GlobalVariables::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                         isErased = true;
                         ImGui::PopStyleColor(2);
                         if (nodeOpen) ImGui::TreePop();

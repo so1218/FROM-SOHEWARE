@@ -54,7 +54,7 @@ void GrassFireEffects::Initialize()
 
 void GrassFireEffects::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
 
     RendererManager* rendererManager = engine_->GetRendererManager();

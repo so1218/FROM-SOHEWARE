@@ -4,10 +4,10 @@
 namespace FS
 {
 
-TimeManager* TimeManager::GetInstance()
+TimeManager& TimeManager::GetInstance()
 {
     static TimeManager instance;
-    return &instance;
+    return instance;
 }
 
 void TimeManager::Initialize()
@@ -54,12 +54,14 @@ void TimeManager::Update()
     std::chrono::duration<float> frameDuration = currentTime - prevTime_;
     std::chrono::duration<float> totalDuration = currentTime - startTime_ - pausedDuration_;
 
-    deltaTime_ = frameDuration.count();
+    // FPS の表示は、上限を付ける前の実際の時間で数える
+    const float realDeltaTime = frameDuration.count();
+    deltaTime_ = std::min(realDeltaTime, kMaxDeltaTime);
     totalTime_ = totalDuration.count();
 
-    if (deltaTime_ > 0.0001f) 
+    if (realDeltaTime > 0.0001f) 
     {
-        fps_ = 1.0f / deltaTime_;
+        fps_ = 1.0f / realDeltaTime;
     }
     else
     {
@@ -69,7 +71,7 @@ void TimeManager::Update()
     // 平均FPSの計算
 
     // 1フレーム分の時間とカウントを加算
-    timeElapsedForFps_ += deltaTime_;
+    timeElapsedForFps_ += realDeltaTime;
     frameCount_++;
 
     // 経過時間が1秒を超えたら平均FPSを計算
@@ -84,22 +86,6 @@ void TimeManager::Update()
     }
 
     prevTime_ = currentTime;
-}
-
-void TimeManager::Reset()
-{
-    auto currentTime = Clock::now();
-    startTime_ = currentTime;
-    prevTime_ = currentTime;
-    pausedDuration_ = Clock::duration::zero();
-    pauseStartTime_ = Clock::time_point{};
-    deltaTime_ = 0.0f;
-    totalTime_ = 0.0f;
-    fps_ = 0.0f;
-    isPaused_ = false;
-    averageFps_ = 0.0f;
-    frameCount_ = 0;
-    timeElapsedForFps_ = 0.0f;
 }
 
 }

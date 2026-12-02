@@ -43,7 +43,7 @@ void DebugGuiManager::Update(Camera* targetCamera)
     // メインのデバッグウィンドウ
     ImGui::Begin(EditorWindowName::kGlobalDebug);
 
-    auto* time = TimeManager::GetInstance();
+    auto* time = &TimeManager::GetInstance();
 
     ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.2f, 1.0f), "FPS: %.1f (%.2f ms)",
         time->GetAverageFPS(), time->GetDeltaTime() * 1000.0f);
@@ -112,7 +112,7 @@ void DebugGuiManager::Update(Camera* targetCamera)
 
 void DebugGuiManager::DrawTimeSettings()
 {
-    TimeManager* time = TimeManager::GetInstance();
+    TimeManager* time = &TimeManager::GetInstance();
 
     ImGui::SeparatorText("時間制御");
 

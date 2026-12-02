@@ -38,15 +38,15 @@ void Skydome::Initialize()
 
 void Skydome::Update()
 {
-    atmosphereSkyData_.sunDirection = EnvironmentManager::GetInstance()->GetSunDirection();
+    atmosphereSkyData_.sunDirection = EnvironmentManager::GetInstance().GetSunDirection();
 
-    const TimeOfDayProfile& profile = EnvironmentManager::GetInstance()->GetCurrentProfile();
+    const TimeOfDayProfile& profile = EnvironmentManager::GetInstance().GetCurrentProfile();
 
     atmosphereSkyData_.zenithColor = profile.zenithColor;
     atmosphereSkyData_.horizonColor = profile.horizonColor;
     atmosphereSkyData_.sunAtmosphereGlow = profile.sunAtmosphereGlow;
 
-    const WeatherProfile& weather = EnvironmentManager::GetInstance()->GetCurrentWeatherProfile();
+    const WeatherProfile& weather = EnvironmentManager::GetInstance().GetCurrentWeatherProfile();
     atmosphereSkyData_.cloudThreshold = weather.cloudThreshold;
     atmosphereSkyData_.cloudShadowBrightness = weather.cloudShadowBrightness;
 }

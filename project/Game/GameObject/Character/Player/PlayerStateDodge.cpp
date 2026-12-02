@@ -28,7 +28,7 @@ void PlayerStateDodge::Enter(Player* player)
 void PlayerStateDodge::Update(Player* player)
 {
     const float duration = std::max(player->config.dodgeDuration, 0.01f);
-    elapsedTime_ += TimeManager::GetInstance()->GetDeltaTime();
+    elapsedTime_ += TimeManager::GetInstance().GetDeltaTime();
     const float progress = std::min(elapsedTime_ / duration, 1.0f);
 
     // 出だしが一番速く、最後に止まる

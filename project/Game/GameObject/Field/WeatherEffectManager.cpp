@@ -60,8 +60,8 @@ void WeatherEffectManager::PrepareThunderStrikeEmitters(int count)
 
 void WeatherEffectManager::Update()
 {
-    auto env = EnvironmentManager::GetInstance();
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    auto env = &EnvironmentManager::GetInstance();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     WeatherState current = env->GetCurrentWeather();
     WeatherState target = env->GetTargetWeather();

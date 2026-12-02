@@ -71,7 +71,7 @@ public:
         // カメラの行列更新
         if (camera_)
         {
-            camera_->UpdateViewMatrix();
+            camera_->UpdateViewProjectionMatrix();
         }
     }
 

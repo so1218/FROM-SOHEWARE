@@ -170,7 +170,7 @@ void ObjectiveBanner::Update()
         return;
     }
 
-    const float deltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     phaseTimer_ += deltaTime;
     subtitle_.Update(deltaTime);
 

@@ -57,7 +57,6 @@
 #include <dxgi1_6.h>
 #include <dxgidebug.h>
 #include <dxcapi.h>
-#include <d3dcompiler.h> 
 #include <DirectXMath.h>
 
 // PIX設定
@@ -84,7 +83,6 @@
 #include <mftransform.h> 
 #include <mfobjects.h>   
 #include <mferror.h>
-#include <mfplay.h>
 
 // 外部ライブラリ
 #include <json.hpp>

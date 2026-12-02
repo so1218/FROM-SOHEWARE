@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "AudioDevice.h"
 #include "AudioPlayer.h"
+#include "Logger.h"
 
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfreadwrite.lib")
@@ -13,15 +14,29 @@ namespace FS
 // AudioDeviceの初期化
 void AudioDevice::Initialize()
 {
-    // MediaFoundationの初期化
-    HRESULT hr = MFStartup(MF_VERSION);
-    assert(SUCCEEDED(hr));
+    // 音を出す機器が無い PC でも、音を鳴らさないだけでゲームは動かす
+    isMediaFoundationStarted_ = SUCCEEDED(MFStartup(MF_VERSION));
+    if (!isMediaFoundationStarted_)
+    {
+        LOG_ERROR("Media Foundation を始められなかったので、音を鳴らさない");
+        return;
+    }
 
-    // XAudio2 初期化
-    hr = XAudio2Create(&xAudio2_, 0, XAUDIO2_DEFAULT_PROCESSOR);
-    assert(SUCCEEDED(hr));
+    HRESULT hr = XAudio2Create(&xAudio2_, 0, XAUDIO2_DEFAULT_PROCESSOR);
+    if (FAILED(hr))
+    {
+        LOG_ERROR("XAudio2 を作れなかったので、音を鳴らさない");
+        xAudio2_.Reset();
+        return;
+    }
     hr = xAudio2_->CreateMasteringVoice(&masterVoice_);
-    assert(SUCCEEDED(hr));
+    if (FAILED(hr))
+    {
+        LOG_ERROR("音を出す機器が見つからないので、音を鳴らさない");
+        masterVoice_ = nullptr;
+        xAudio2_.Reset();
+        return;
+    }
 
     // X3DAudio の初期化
     XAUDIO2_VOICE_DETAILS details;
@@ -52,14 +67,25 @@ void AudioDevice::Initialize()
 
 void AudioDevice::Finalize()
 {
-    // 音声データ開放。通り道は、そこへ送っている音を全部消してから消す
+    // 鳴っている音、世界の音の通り道、最後の出力の順に消す。送り先を先に消すとエラーになる
     AudioPlayer::GetInstance().StopAll();
     if (worldSubmix_)
     {
         worldSubmix_->DestroyVoice();
         worldSubmix_ = nullptr;
     }
-    MFShutdown();
+    if (masterVoice_)
+    {
+        masterVoice_->DestroyVoice();
+        masterVoice_ = nullptr;
+    }
+    xAudio2_.Reset();
+
+    if (isMediaFoundationStarted_)
+    {
+        MFShutdown();
+        isMediaFoundationStarted_ = false;
+    }
 }
 
 }

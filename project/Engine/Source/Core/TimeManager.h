@@ -6,7 +6,7 @@ namespace FS
 class TimeManager
 {
 public:
-    static TimeManager* GetInstance();
+    static TimeManager& GetInstance();
 
     void Initialize();
     void Update();
@@ -21,9 +21,7 @@ public:
     void Pause() { isPaused_ = true; }
     void Resume() { isPaused_ = false; }
     bool IsPaused() const { return isPaused_; }
-    void SetTimeScale(float scale) { timeScale_ = std::clamp(scale, 0.0f, 10.0f); };
-
-    void Reset();
+    void SetTimeScale(float scale) { timeScale_ = std::clamp(scale, 0.0f, 10.0f); }
 
 private:
     TimeManager() = default;
@@ -31,6 +29,9 @@ private:
 
     TimeManager(const TimeManager&) = delete;
     TimeManager& operator=(const TimeManager&) = delete;
+
+    // ブレークポイントや読み込みで止まったあとに、1 フレームで大きく進まないようにする上限
+    static constexpr float kMaxDeltaTime = 0.1f;
 
     using Clock = std::chrono::steady_clock;
     Clock::time_point startTime_;

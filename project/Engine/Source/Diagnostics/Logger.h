@@ -6,7 +6,6 @@ namespace FS
 // ログレベル
 enum class LogLevel 
 {
-    Debug,   
     Info,    
     Warning, 
     Error
@@ -15,7 +14,7 @@ enum class LogLevel
 class Logger
 {
 public:
-    static Logger& Instance()
+    static Logger& GetInstance()
     {
         static Logger instance;
         return instance;
@@ -29,10 +28,6 @@ public:
 
     // クラッシュ時に呼び出すダンプ出力
     static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
-
-    // ログレベルを設定する関数
-    void SetLogLevel(LogLevel level) { minLevel_ = level; }
-
 
 private:
     Logger() = default;
@@ -48,26 +43,14 @@ private:
 
     // ログレベルを文字列に変換
     std::string LevelToString(LogLevel level);
-    // コンソールの文字色を変更
-    void SetConsoleColor(LogLevel level);
 
     std::ofstream logStream_;
-
-    // 出力する最低レベル
-    LogLevel minLevel_ = LogLevel::Info;
-
-    // ANSIエスケープコードを返すヘルパー
-    std::string GetAnsiColorCode(LogLevel level);
-    // 色をリセットするコード
-    const std::string ANSI_RESET = "\x1B[0m";
 };
 
 // Log関数
 template<typename... Args>
 void Logger::Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args)
 {
-    if (level < minLevel_) return;
-
     // ユーザーメッセージ部分をフォーマット
     const std::string userMessage = std::format(format, std::forward<Args>(args)...);
 
@@ -96,9 +79,6 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 
     // デバッグ出力
     OutputDebugStringA((logMessage + "\n").c_str());
-
-    // コンソール出力 
-    SetConsoleColor(level);
 }
 
 }
@@ -106,17 +86,15 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 // 便利な呼び出しマクロ
 #ifdef ENABLE_DEV_TOOLS
 
-#define LOG_DEBUG(...)   FS::Logger::Instance().Log(FS::LogLevel::Debug,   std::source_location::current(), __VA_ARGS__)
-#define LOG_INFO(...)    FS::Logger::Instance().Log(FS::LogLevel::Info,    std::source_location::current(), __VA_ARGS__)
-#define LOG_WARN(...)    FS::Logger::Instance().Log(FS::LogLevel::Warning, std::source_location::current(), __VA_ARGS__)
-#define LOG_ERROR(...)   FS::Logger::Instance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)
+#define LOG_INFO(...)    FS::Logger::GetInstance().Log(FS::LogLevel::Info,    std::source_location::current(), __VA_ARGS__)
+#define LOG_WARN(...)    FS::Logger::GetInstance().Log(FS::LogLevel::Warning, std::source_location::current(), __VA_ARGS__)
+#define LOG_ERROR(...)   FS::Logger::GetInstance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)
 
 #else 
 
     // マクロを何もしない式に置き換える
-#define LOG_DEBUG(...)   ((void)0)
 #define LOG_INFO(...)    ((void)0)
 #define LOG_WARN(...)    ((void)0)
-#define LOG_ERROR(...)   FS::Logger::Instance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)
+#define LOG_ERROR(...)   FS::Logger::GetInstance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)
 
 #endif

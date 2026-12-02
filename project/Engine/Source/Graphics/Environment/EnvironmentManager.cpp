@@ -240,7 +240,7 @@ float EnvironmentManager::CalculateVisualTime(float time) const
 
 void EnvironmentManager::Update(LightManager* lightManager)
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // 時間の進行と太陽・月のベクトル計算、基本時間帯プロファイルのブレンド
     if (isTimeFlowEnabled_)

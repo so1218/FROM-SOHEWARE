@@ -157,7 +157,7 @@ void PlayScene::OnUpdate()
         if (tutorial_->IsCompleted())
         {
             // 長押しで飛ばしたときは、待たずにすぐ暗転する
-            tutorialEndTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+            tutorialEndTimer_ += TimeManager::GetInstance().GetDeltaTime();
             if (tutorialEndTimer_ >= tutorialEndDelay_ || tutorial_->IsSkipped())
             {
                 BeginObjective(true);
@@ -237,7 +237,7 @@ void PlayScene::ResetGameClock()
     // リザルトで消していた間に鳴った雷などを、戻ったときに聞かせない
     AudioPlayer::GetInstance().StopWorldOneShotSounds();
 
-    EnvironmentManager* environment = EnvironmentManager::GetInstance();
+    EnvironmentManager* environment = &EnvironmentManager::GetInstance();
     environment->SetTimeFlowEnabled(false);
     environment->SetTimeOfDay(startHour_);
     environment->SetWeatherImmediately(WeatherState::Sunny);
@@ -266,9 +266,9 @@ void PlayScene::BeginPlayingOrObjective()
 void PlayScene::UpdateGameClock()
 {
     // ポーズ中は時間の速さが 0 なので、時計も止まる
-    playTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+    playTimer_ += TimeManager::GetInstance().GetDeltaTime();
 
-    EnvironmentManager* environment = EnvironmentManager::GetInstance();
+    EnvironmentManager* environment = &EnvironmentManager::GetInstance();
     environment->SetTimeOfDay(CalculateHour(playTimer_));
 
     if (!isStormRequested_ && playTimer_ >= calmDuration_ - stormLeadTime_)
@@ -381,7 +381,7 @@ void PlayScene::UpdatePauseMenu()
     }
     isPaused_ = isMenuOpen;
 
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     if (isPaused_)
     {
         timeScaleBeforePause_ = timeManager->GetTimeScale();
@@ -587,7 +587,7 @@ void PlayScene::OnFinalize()
     // ポーズ中にシーンを切り替えても時間が止まったままにならないように
     if (isPaused_)
     {
-        TimeManager::GetInstance()->SetTimeScale(timeScaleBeforePause_);
+        TimeManager::GetInstance().SetTimeScale(timeScaleBeforePause_);
         isPaused_ = false;
     }
 
@@ -595,7 +595,7 @@ void PlayScene::OnFinalize()
     gameOverScreen_->Cancel();
 
     // 時刻の自動の進みを止めたままにしない
-    EnvironmentManager::GetInstance()->SetTimeFlowEnabled(true);
+    EnvironmentManager::GetInstance().SetTimeFlowEnabled(true);
 
     // 隠れているときのビネットと周りの音は毎フレーム渡す値なので、次のシーンに残さない
     engine_->GetPostEffectManager()->SetOverlayVignette(0.0f, { 0.0f, 0.0f, 0.0f });

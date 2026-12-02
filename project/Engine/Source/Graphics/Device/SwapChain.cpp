@@ -39,7 +39,7 @@ void SwapChain::Initialize(
 
 void SwapChain::Present()
 {
-    dxgiSwapChain_->Present(1, 0);
+    dxgiSwapChain_->Present(syncInterval_, 0);
 }
 
 }

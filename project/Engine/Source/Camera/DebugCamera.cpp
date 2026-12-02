@@ -7,6 +7,14 @@
 namespace FS
 {
 
+namespace
+{
+
+// 真上と真下を越えて、カメラがひっくり返らないようにする
+constexpr float kMaxPitch = 1.57f;
+
+}
+
 void DebugCamera::Initialize()
 {
     // ワールド変換の初期化
@@ -15,7 +23,6 @@ void DebugCamera::Initialize()
     // カメラの初期設定
     target_ = { 0.0f, 0.0f, 0.0f }; // 注視点
     distance_ = 50.0f;             // 注視点からの距離
-    upVector_ = { 0.0f, 1.0f, 0.0f }; // MakeLookAt用の上方向ベクトル
 
     // クォータニオンのための初期角度
     currentPitch_ = 0.4f;
@@ -85,7 +92,7 @@ void DebugCamera::Update()
             {
                 // 回転
                 currentYaw_ += deltaX * rotateSpeed_;
-                currentPitch_ += deltaY * rotateSpeed_;
+                currentPitch_ = std::clamp(currentPitch_ + deltaY * rotateSpeed_, -kMaxPitch, kMaxPitch);
             }
         }
     }
@@ -105,7 +112,7 @@ void DebugCamera::BindProperties(PropertyBinder& binder)
 {
     binder.Bind("DebugCamera/Target", &target_, target_, 0.1f);
     binder.Bind("DebugCamera/Distance", &distance_, distance_, 0.1f, 1.0f, 500.0f);
-    binder.Bind("DebugCamera/Pitch", &currentPitch_, currentPitch_, 0.01f, -1.57f, 1.57f);
+    binder.Bind("DebugCamera/Pitch", &currentPitch_, currentPitch_, 0.01f, -kMaxPitch, kMaxPitch);
     binder.Bind("DebugCamera/Yaw", &currentYaw_, currentYaw_, 0.01f, -3.14f, 3.14f);
 
     binder.Bind("DebugCamera/DragSpeed", &dragSpeed_, dragSpeed_, 0.001f, 0.001f, 1.0f);
@@ -129,7 +136,7 @@ void DebugCamera::DebugGui(PropertyBinder& binder)
     
 }
 
-Matrix4x4 DebugCamera::GetViewMatrix()
+Matrix4x4 DebugCamera::GetViewMatrix() const
 {
     // カメラのワールド行列を作る
     Matrix4x4 cameraMatrix = Matrix4x4::MakeAffine(

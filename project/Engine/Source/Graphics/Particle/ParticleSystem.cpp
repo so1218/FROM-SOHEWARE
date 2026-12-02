@@ -170,13 +170,13 @@ void ParticleSystem::Update()
         ++it;
     }
 
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
-    float totalTime = TimeManager::GetInstance()->GetTotalTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    float totalTime = TimeManager::GetInstance().GetTotalTime();
 
     // ---------------------------------------------------------
     // 風・ノイズパラメータの事前計算
     // ---------------------------------------------------------
-    auto envManager = EnvironmentManager::GetInstance();
+    auto envManager = &EnvironmentManager::GetInstance();
     Vector2 globalWindDir = envManager->GetWindDirection();
     float globalWindSpeed = envManager->GetWindSpeed();
     Vector3 baseWindVelocity = { globalWindDir.x * globalWindSpeed, 0.0f, globalWindDir.y * globalWindSpeed };

@@ -51,4 +51,18 @@ std::string StringUtils::Trim(const std::string& str)
     return s.substr(first, (last - first + 1));
 }
 
+std::string StringUtils::ToLower(std::string_view text)
+{
+    // std::tolower は日本語の文字 (負の値の char) を渡すと未定義動作になるので、英字だけを自分で変える
+    std::string result(text);
+    for (char& character : result)
+    {
+        if (character >= 'A' && character <= 'Z')
+        {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    return result;
+}
+
 }

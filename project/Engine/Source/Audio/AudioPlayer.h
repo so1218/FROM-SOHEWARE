@@ -5,18 +5,16 @@
 namespace FS
 {
 
-class MediaAudioDecoder;
-
 // 再生中のインスタンス情報
 struct AudioInstance
 {
     IXAudio2SourceVoice* voice = nullptr;
     std::string name;
 
-    uint32_t channels; // モノラル(1)かステレオ(2)か
-    bool is3D;         // 3D音響として鳴らすか
-    Vector3 position;  // 音源の3D座標
-    float maxDistance; // 音が聞こえる最大距離
+    uint32_t channels = 0;       // モノラル(1)かステレオ(2)か
+    bool is3D = false;           // 3D音響として鳴らすか
+    Vector3 position = {};       // 音源の3D座標
+    float maxDistance = 100.0f;  // 音が聞こえる最大距離
     bool isLoop = false;
     bool isWorldSound = true;
 };
@@ -84,7 +82,7 @@ public:
 
     // リスナーの情報をセット
     void SetListener(const Vector3& pos, const Vector3& front, const Vector3& up);
-    // シーンを切り替えたときに呼ぶ。新しいカメラの位置が届くまで 3D の音を鳴らさない
+    // シーンを切り替えたときに呼ぶ
     void InvalidateListener() { hasListener_ = false; }
 
     // position から聞こえるように鳴らす。聞く位置はカメラ
@@ -108,8 +106,6 @@ private:
     // リスナーとの位置関係から、左右の振り分けと距離による減衰を掛ける
     void Apply3D(AudioInstance& instance);
 
-    IXAudio2* xAudio2_ = nullptr; 
-
     // ロード済みデータ（名前検索用）
     std::unordered_map<std::string, AudioData> audioDataMap_;
 
@@ -130,23 +126,6 @@ private:
     X3DAUDIO_LISTENER listener_ = {};
     // まだカメラから位置を受け取っていないとき、前のシーンの位置や向きのない状態で計算しないように
     bool hasListener_ = false;
-};
-
-// コールバック
-class VoiceCallback : public IXAudio2VoiceCallback
-{
-public:
-    std::function<void()> onBufferEnd_;
-    VoiceCallback(std::function<void()> onBufferEnd = nullptr) : onBufferEnd_(onBufferEnd) {}
-    void STDMETHODCALLTYPE OnBufferEnd(void* pBufferContext) override {
-        if (onBufferEnd_) onBufferEnd_();
-    }
-    void STDMETHODCALLTYPE OnVoiceProcessingPassStart(uint32_t) override {}
-    void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override {}
-    void STDMETHODCALLTYPE OnStreamEnd() override {}
-    void STDMETHODCALLTYPE OnBufferStart(void*) override {}
-    void STDMETHODCALLTYPE OnLoopEnd(void*) override {}
-    void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override {}
 };
 
 }

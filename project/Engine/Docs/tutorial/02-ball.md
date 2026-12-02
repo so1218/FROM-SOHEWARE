@@ -54,7 +54,7 @@ void Ball::Initialize()
 
 void Ball::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // 移動の入力。x が右、y が奥で、長さは 0 ~ 1
     const Vector2 move = GameInput::GetMoveAxis();

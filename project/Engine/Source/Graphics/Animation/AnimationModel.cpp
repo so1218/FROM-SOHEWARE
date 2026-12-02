@@ -16,7 +16,7 @@ AnimationModel::AnimationModel(Engine* engine, const std::string& modelName, con
     std::source_location location)
     : AnimationModel(engine,
         ModelManager::GetInstance().Get(modelName, location),
-        AnimationManager::GetInstance()->Get(animationName))
+        AnimationManager::GetInstance().Get(animationName))
 {
 }
 
@@ -90,7 +90,7 @@ void AnimationModel::Update()
     if (isPlaying_ && !isFinished_)
     {
         // 実際の時間と、アニメーション用の時間を分ける
-        float realDeltaTime = TimeManager::GetInstance()->GetDeltaTime();
+        float realDeltaTime = TimeManager::GetInstance().GetDeltaTime();
         float animDeltaTime = realDeltaTime * speedScale_;
 
         // 新しいアニメーションの時間を進める
@@ -182,7 +182,7 @@ void AnimationModel::Draw()
 
 void AnimationModel::Play(const std::string& animationName, bool isLoop, float speedScale, float blendTime)
 {
-    const Animation* anim = AnimationManager::GetInstance()->Get(animationName);
+    const Animation* anim = AnimationManager::GetInstance().Get(animationName);
     if (anim)
     {
         Play(anim, isLoop, speedScale, blendTime);
@@ -227,7 +227,7 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
 void AnimationModel::SetAnimation(const std::string& animationName)
 {
     // Managerから検索
-    const Animation* anim = AnimationManager::GetInstance()->Get(animationName);
+    const Animation* anim = AnimationManager::GetInstance().Get(animationName);
 
     // 見つかればセット
     if (anim)

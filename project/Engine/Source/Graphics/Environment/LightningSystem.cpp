@@ -54,7 +54,7 @@ void LightningSystem::Initialize()
 
 void LightningSystem::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     auto* rendererManager = engine_->GetRendererManager();
     auto* lightManager = engine_->GetLightManager();
 
@@ -90,7 +90,7 @@ float LightningSystem::CalculateFlicker(float flickerPhase) const
     }
 
     // 1秒に flickerSpeed 回、明るさを変える
-    const float step = std::floor(TimeManager::GetInstance()->GetTotalTime() * config_.flickerSpeed + flickerPhase);
+    const float step = std::floor(TimeManager::GetInstance().GetTotalTime() * config_.flickerSpeed + flickerPhase);
     const float noise = std::sin(step * 12.9898f) * 43758.5453f;
     return std::lerp(config_.flickerMin, config_.flickerMax, noise - std::floor(noise));
 }

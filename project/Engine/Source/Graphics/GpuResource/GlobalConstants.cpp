@@ -2,6 +2,7 @@
 #include "GlobalConstants.h"
 #include "BufferManager.h" 
 #include "Camera.h"        
+#include "Frustum.h"
 #include "TimeManager.h"
 #include "Engine.h"
 
@@ -90,8 +91,8 @@ void GlobalConstants::Update(
 
     // カメラ以外のデータも更新
     frameData_->prevTime = frameData_->time;
-    frameData_->time = TimeManager::GetInstance()->GetTotalTime();
-    frameData_->deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    frameData_->time = TimeManager::GetInstance().GetTotalTime();
+    frameData_->deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     frameData_->iResolution = Vector2(1, 1);
     frameData_->screenResolution = Vector2(static_cast<float>(Engine::GetClientWidth()), static_cast<float>(Engine::GetClientHeight()));

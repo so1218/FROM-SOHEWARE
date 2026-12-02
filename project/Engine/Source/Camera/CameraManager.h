@@ -28,9 +28,6 @@ private:
     Camera* mainCamera_ = nullptr;
     ICameraController* currentController_ = nullptr;
 
-    // 普段のカメラを記憶しておくポインタ
-    ICameraController* defaultController_ = nullptr;
-
     ShakeEffect shake_;
 };
 

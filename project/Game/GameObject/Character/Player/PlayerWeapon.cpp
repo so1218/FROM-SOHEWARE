@@ -108,7 +108,7 @@ void PlayerWeapon::Refill()
 
 void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     fireCooldown_ = std::max(fireCooldown_ - deltaTime, 0.0f);
 
     if (IsReloading())
@@ -186,7 +186,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
     // フラッシュライトのタイマー処理
     if (muzzleFlashTimer_ > 0.0f)
     {
-        muzzleFlashTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
+        muzzleFlashTimer_ -= TimeManager::GetInstance().GetDeltaTime();
 
         float alpha = std::clamp(muzzleFlashTimer_ / config_.muzzleFlashDuration, 0.0f, 1.0f);
         float currentIntensity = config_.muzzleFlashIntensity * alpha;

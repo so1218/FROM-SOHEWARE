@@ -8,7 +8,7 @@ class AnimationManager
 {
 public:
     // シングルトン取得
-    static AnimationManager* GetInstance();
+    static AnimationManager& GetInstance();
 
     // コピー禁止
     AnimationManager(const AnimationManager&) = delete;

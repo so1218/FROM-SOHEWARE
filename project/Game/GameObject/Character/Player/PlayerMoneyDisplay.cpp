@@ -78,7 +78,7 @@ void PlayerMoneyDisplay::Draw(int money)
     // アイコンは数字の左に、数字の高さの真ん中にそろえて置く
     const Vector2 textSize = moneyText_->MeasureSize();
     // 拾った瞬間にすばやく膨らみ、ゆっくり元の大きさに戻る
-    popTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+    popTimer_ += TimeManager::GetInstance().GetDeltaTime();
     const float popRatio = std::clamp(popTimer_ / std::max(iconPopTime_, 0.001f), 0.0f, 1.0f);
     constexpr float kGrowRatio = 0.2f;
     const float growRatio = std::min(popRatio / kGrowRatio, 1.0f);

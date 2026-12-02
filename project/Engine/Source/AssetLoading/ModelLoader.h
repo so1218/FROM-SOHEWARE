@@ -12,12 +12,10 @@ public:
 
 private:
     // Assimpのメッシュを処理し、ModelDataに変換するヘルパー関数
-    void ProcessMesh(aiMesh* mesh, const aiScene* scene, MeshData& outMeshData, bool isGLTF);
+    void ProcessMesh(aiMesh* mesh, MeshData& outMeshData);
 
     // マテリアルを読み込むヘルパー関数
     void LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshData& outMeshData, const std::string& directoryPath);
-
-    bool IsGLTFFile(const std::string& path);
 
     Node ReadNode(aiNode* node);
 

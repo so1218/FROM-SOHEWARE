@@ -61,7 +61,7 @@ void EnvironmentProp::SetupProperties()
 
     binder_->Clear();
 
-    auto* gv = FS::GlobalVariables::GetInstance();
+    auto* gv = &FS::GlobalVariables::GetInstance();
     const auto& groupPath = binder_->GetGroupPath();
 
     // 名前を付けていれば読み込む
@@ -257,7 +257,7 @@ void EnvironmentProp::DebugGui()
         if (ImGui::Combo("挙動タイプ", &currentBehavior, behaviorNames, IM_ARRAYSIZE(behaviorNames)))
         {
             propBehavior_ = currentBehavior;
-            FS::GlobalVariables::GetInstance()->SetValue(binder_->GetGroupPath(), "Behavior", propBehavior_);
+            FS::GlobalVariables::GetInstance().SetValue(binder_->GetGroupPath(), "Behavior", propBehavior_);
         }
         ImGui::TreePop();
     }
@@ -279,7 +279,7 @@ void EnvironmentProp::DebugGui()
             ImGui::Indent();
             if (ImGui::Combo("形状タイプ", &colliderType_, "Sphere\0Box\0"))
             {
-                FS::GlobalVariables::GetInstance()->SetValue(binder_->GetGroupPath(), "ColliderType", colliderType_);
+                FS::GlobalVariables::GetInstance().SetValue(binder_->GetGroupPath(), "ColliderType", colliderType_);
                 ApplySettings();
             }
 
@@ -377,7 +377,7 @@ void EnvironmentProp::DebugGui()
                             {
                                 // 選び直したら作り直す
                                 partName = preset;
-                                FS::GlobalVariables::GetInstance()->SetValue(binder_->GetGroupPath(), jsonKey, partName);
+                                FS::GlobalVariables::GetInstance().SetValue(binder_->GetGroupPath(), jsonKey, partName);
 
                                 // 古いエミッターを消して、新しいものを作る
                                 if (activeEmit)
@@ -472,5 +472,5 @@ void EnvironmentProp::ReassignID(int newID)
     SetupProperties();
 
     // 新しい保存先にすぐ書いておく
-    FS::GlobalVariables::GetInstance()->SaveFile(binder_->GetGroupPath());
+    FS::GlobalVariables::GetInstance().SaveFile(binder_->GetGroupPath());
 }

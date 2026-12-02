@@ -34,7 +34,7 @@ void PlayerStateHurt::Enter(Player* player)
     const float angleY = std::atan2(-direction_.x, -direction_.z);
     player->GetTransform().rotation_ = Quaternion::QuaternionFromEuler({ 0.0f, angleY, 0.0f });
 
-    if (AnimationManager::GetInstance()->Get(kHitAnimation))
+    if (AnimationManager::GetInstance().Get(kHitAnimation))
     {
         player->PlayAnimation(kHitAnimation, false, 1.0f, kBlendTime);
     }
@@ -46,7 +46,7 @@ void PlayerStateHurt::Enter(Player* player)
 
 void PlayerStateHurt::Update(Player* player)
 {
-    elapsedTime_ += TimeManager::GetInstance()->GetDeltaTime();
+    elapsedTime_ += TimeManager::GetInstance().GetDeltaTime();
 
     // 出だしが一番速く、すぐ止まる
     const float knockbackTime = std::max(player->config.hitKnockbackTime, 0.01f);

@@ -12,6 +12,7 @@ struct ProjectConfig
     int32_t height = 720;
     // true なら枠なしのフルスクリーンで、モニターの解像度
     bool isFullscreen = false;
+    // 0 以下なら目標なし (VSync だけ)
     int32_t targetFPS = 60;
 };
 

@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "ParticleConfigManager.h" 
 #include "ParticleSystem.h" 
+#include "Logger.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -16,7 +18,7 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
 
     // ディレクトリが存在しない場合は何もしない
     if (!std::filesystem::exists(directoryPath)) {
-        std::cerr << "Particle config directory not found: " << directoryPath << std::endl;
+        LOG_WARN("パーティクルの設定のフォルダが無い: {}", directoryPath);
         return;
     }
 
@@ -425,7 +427,7 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
     std::ofstream ofs(filename);
     if (!ofs)
     {
-        std::cerr << "Failed to open file for writing: " << filename << std::endl;
+        DevError::Report(std::format("パーティクルの設定を保存できなかった: {}\nファイルが読み取り専用になっていないか確認する", filename));
         return;
     }
 

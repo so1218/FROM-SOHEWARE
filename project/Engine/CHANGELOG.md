@@ -34,8 +34,25 @@
 - `Math/Matrix`・`Math/Vector`・`Math/Utility` を `Math` にまとめた
 - エンジンのコードを `Source/` にまとめた。`Engine/` の直下は `Source`・`Shaders`・`Assets`・`Docs`・`Template`・`externals` になる
 - 中身のない `Utility` と、存在しない `externals/json` をインクルードのパスから消した
+- 1 フレームの時間 (`GetDeltaTime`) に 0.1 秒の上限を付けた。ブレークポイントや読み込みで止まったあとに、1 フレームで大きく進まない
+- `FrameLimiter` を直した。モニターのリフレッシュレートが目標の FPS の整数倍なら VSync を待つ回数で合わせ、自分では待たない (前は VSync と二重に待ってカクつくことがあった)。割り切れないときは前の目標の時刻から数えて待つので、誤差が積み重ならない。`targetFPS` が 0 以下なら VSync だけ
+- コンソールの無いウィンドウのアプリなのに `std::cerr` や `printf` に出していて見えなかったメッセージを、`DevError` かログに出すようにした (アセットの名前の重なりなど)
+- 音のファイルが壊れていても起動が止まらないようにした。読めなかった音は開発用のエラーで知らせる。音を出す機器が無い PC では、音を鳴らさずに動く
+- ポーズで時間が止まっているあいだは、カメラの揺れも止まるようにした
+- モデルに法線や UV が無いとき、Debug で止まらずに初期値を使うようにした。読めなかったモデルは開発用のエラーで知らせ、登録しない
+- `Collider::CalculatePushBackVector` で、球の中心が箱の中に入ったときと、2 つの球の中心が重なったときに、押し戻す量が 0 になっていたのを直した
+- `Camera` の位置や視野角をエディターで変えたときに、ビュー射影行列が古いまま残っていたのを直した
+- `DebugCamera` をマウスで回したときに、真上や真下を越えてひっくり返らないようにした
+- アセットのファイル名とフォルダ名は英数字と記号だけにした。日本語などの名前のファイルは読まずに、開発用のエラーを出す
+- 使っていないコードを消した (`Logger` のコンソールの色、`AudioPlayer` の `VoiceCallback`、`DebugCamera` と `Camera` の使っていない関数など)
 
 ### 対応が必要
+- シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする
+- `Logger::Instance()` と `DebugLayerManager::Instance()` は `GetInstance()` にした
+- `LOG_DEBUG` を消した (既定で何も出ていなかった)。`LOG_INFO` を使う
+- `Camera` の `SetViewMatrix`・`SetProjectionMatrix`・`SetViewProjectionMatrix`・`SetWorldRotationEuler`・`GetForward`・`GetFrustumPlanes`・`UpdateViewMatrix`・`UpdateProjectionMatrix` を消した。行列は `UpdateViewProjectionMatrix` でまとめて作り直す
+- `TimeManager::Reset` と `ShakeEffect::IsJustFinished` を消した
+- アセットのファイル名やフォルダ名に日本語などを使っていたら、英数字に変える
 - ゲームのプロジェクトのインクルードのパスに、エンジンのフォルダ (`Engine\Core` など) を自分で足している場合は、`Engine\Source\Core` のように直す。`Engine.vcxitems` のパスだけを使っている場合は何もしなくてよい
 
 ## v1.3.0 (2026-11-30)

@@ -82,7 +82,7 @@ void PlayerBurn::DrawProperties(PropertyBinder& binder)
 
 int PlayerBurn::Update(const Vector3& footPosition, const AnimationModel* bodyModel, bool canTakeDamage)
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
 
     int damage = 0;

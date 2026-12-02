@@ -6,7 +6,7 @@ namespace FS
 class DebugLayerManager
 {
 public:
-    static DebugLayerManager& Instance()
+    static DebugLayerManager& GetInstance()
     {
         static DebugLayerManager instance;
         return instance;

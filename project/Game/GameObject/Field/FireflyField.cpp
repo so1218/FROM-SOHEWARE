@@ -110,7 +110,7 @@ void FireflyField::Initialize()
 
 void FireflyField::Update()
 {
-    elapsedTime_ += TimeManager::GetInstance()->GetDeltaTime();
+    elapsedTime_ += TimeManager::GetInstance().GetDeltaTime();
     submittedCount_ = 0;
     submittedLightCount_ = 0;
 
@@ -128,7 +128,7 @@ void FireflyField::Update()
 
 float FireflyField::CalculateActivity() const
 {
-    EnvironmentManager* environment = EnvironmentManager::GetInstance();
+    EnvironmentManager* environment = &EnvironmentManager::GetInstance();
 
     // 光の向きは太陽から向かう向きなので、太陽の高さは符号を逆にする
     const float sunHeight = -environment->GetSunDirection().y;

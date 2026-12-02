@@ -23,7 +23,7 @@ public:
         : engine_(engine),
         groupPath_{ std::string(std::forward<Args>(args))... }
     {
-        GlobalVariables::GetInstance()->CreateGroup(groupPath_);
+        GlobalVariables::GetInstance().CreateGroup(groupPath_);
         // まとめて元に戻すときに探せるよう、作られている PropertyBinder を覚えておく
         GetInstances().push_back(this);
     }
@@ -95,7 +95,7 @@ private:
     template<typename T, typename GetFunc>
     void RegisterAndLoad(const std::string& key, const T& defaultValue, T* ptr, GetFunc&& getFunc) {
         RegisterItem(key, defaultValue, ptr);
-        *ptr = getFunc(GlobalVariables::GetInstance(), groupPath_, key);
+        *ptr = getFunc(&GlobalVariables::GetInstance(), groupPath_, key);
     }
 
     template<typename T>

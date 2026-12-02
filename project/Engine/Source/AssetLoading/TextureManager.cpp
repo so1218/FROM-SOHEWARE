@@ -3,6 +3,7 @@
 #include "DevError.h"
 #include "Engine.h"
 #include "AssetFiles.h"
+#include "StringUtils.h"
 
 namespace FS
 {
@@ -19,12 +20,9 @@ void TextureManager::LoadAllTextures(Engine* engine)
 
     for (const auto& filePath : allFiles)
     {
-        std::string extLower = filePath.extension().string();
-        std::transform(extLower.begin(), extLower.end(), extLower.begin(), ::tolower);
-
-        std::string stem = filePath.stem().string();
-        std::string stemLower = stem;
-        std::transform(stemLower.begin(), stemLower.end(), stemLower.begin(), ::tolower);
+        const std::string extLower = StringUtils::ToLower(filePath.extension().string());
+        const std::string stem = filePath.stem().string();
+        const std::string stemLower = StringUtils::ToLower(stem);
 
         // 自動生成された .dds と元の .png の二重読み込みを防止
         if (extLower == ".dds")
@@ -39,7 +37,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
 
         if (nameToIndex_.count(stemLower) > 0)
         {
-            std::cerr << "[Warning] Duplicate texture name (case-insensitive): " << stem << std::endl;
+            DevError::Report(std::format("テクスチャの名前 \"{}\" が重なっている (大文字と小文字は区別しない) ので、{} は読まなかった\nファイルの名前を変える", stem, filePath.generic_string()));
             continue;
         }
 
@@ -68,10 +66,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
 uint32_t TextureManager::Get(const std::string& name, std::source_location location)
 {
     // 検索時も入力されたキーを小文字化して探す
-    std::string nameLower = name;
-    std::transform(nameLower.begin(), nameLower.end(), nameLower.begin(), ::tolower);
-
-    auto it = nameToIndex_.find(nameLower);
+    auto it = nameToIndex_.find(StringUtils::ToLower(name));
     if (it != nameToIndex_.end())
     {
         return textures_[it->second].handle;
@@ -84,10 +79,7 @@ uint32_t TextureManager::Get(const std::string& name, std::source_location locat
 const TextureHandleData* TextureManager::GetMetaData(const std::string& name)
 {
     // メタデータ取得も小文字化検索
-    std::string nameLower = name;
-    std::transform(nameLower.begin(), nameLower.end(), nameLower.begin(), ::tolower);
-
-    auto it = nameToIndex_.find(nameLower);
+    auto it = nameToIndex_.find(StringUtils::ToLower(name));
     if (it != nameToIndex_.end())
     {
         return &textures_[it->second];
@@ -97,8 +89,7 @@ const TextureHandleData* TextureManager::GetMetaData(const std::string& name)
 
 TextureType TextureManager::DetectTypeFromPath(const std::filesystem::path& path)
 {
-    std::string pathStr = path.generic_string();
-    std::transform(pathStr.begin(), pathStr.end(), pathStr.begin(), ::tolower);
+    const std::string pathStr = StringUtils::ToLower(path.generic_string());
 
     if (pathStr.find("/albedo/") != std::string::npos ||
         pathStr.find("/utility/") != std::string::npos)      return TextureType::Albedo;
@@ -110,25 +101,11 @@ TextureType TextureManager::DetectTypeFromPath(const std::filesystem::path& path
     if (pathStr.find("/ramps/") != std::string::npos)     return TextureType::Toon;
     if (pathStr.find("/noise/") != std::string::npos)     return TextureType::Noise;
 
-    std::string filename = path.stem().string();
-    std::transform(filename.begin(), filename.end(), filename.begin(), ::tolower);
+    const std::string filename = StringUtils::ToLower(path.stem().string());
 
     if (filename.ends_with("_n") || filename.ends_with("_normal")) return TextureType::Normal;
 
     return TextureType::Albedo;
-}
-
-std::vector<std::string> TextureManager::GetTextureNamesByType(TextureType type) const
-{
-    std::vector<std::string> names;
-    for (const auto& tex : textures_)
-    {
-        if (tex.type == type)
-        {
-            names.push_back(tex.name); // オリジナルの名前をリスト化
-        }
-    }
-    return names;
 }
 
 }

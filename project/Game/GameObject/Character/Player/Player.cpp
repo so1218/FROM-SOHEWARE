@@ -133,7 +133,7 @@ void Player::Initialize()
 // 更新処理
 void Player::Update()
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     UpdateHitStop();
     invulnerableTimer_ = std::max(invulnerableTimer_ - deltaTime, 0.0f);
@@ -283,7 +283,7 @@ Vector3 Player::ReadMoveInput() const
 
 void Player::UpdateRotation(const Vector3& moveDir)
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     if (moveDir.Length() > 0.0f) 
     {
         lastMoveDirection_ = moveDir;
@@ -302,12 +302,12 @@ void Player::UpdateRotation(const Vector3& moveDir)
 
 void Player::ApplyHorizontalMovement(const Vector3& moveDir, float speed)
 {
-    GetTransform().translation_ += moveDir * speed * TimeManager::GetInstance()->GetDeltaTime();
+    GetTransform().translation_ += moveDir * speed * TimeManager::GetInstance().GetDeltaTime();
 }
 
 void Player::ApplyGravity()
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     velocityY_ -= config.gravity * deltaTime;
     GetTransform().translation_.y += velocityY_ * deltaTime;
 }
@@ -350,7 +350,7 @@ bool Player::IsGrounded() const
 
 void Player::UpdateAimRotation()
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // カメラの前方ベクトル
     Vector3 cameraForward = camera_->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
@@ -492,7 +492,7 @@ void Player::TakeHit(int damage, const Vector3& knockbackDirection)
 
 void Player::StartHitStop()
 {
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     // ポーズ中や、もう止めているときは重ねない
     if (isHitStopActive_ || config.hitStopTime <= 0.0f || timeManager->GetTimeScale() <= 0.0f)
     {
@@ -507,7 +507,7 @@ void Player::StartHitStop()
 
 void Player::UpdateHitStop()
 {
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     // ポーズで止まっている間は数えない
     if (!isHitStopActive_ || timeManager->GetTimeScale() <= 0.0f)
     {
@@ -527,7 +527,7 @@ void Player::EndHitStop()
     {
         return;
     }
-    TimeManager::GetInstance()->SetTimeScale(timeScaleBeforeHitStop_);
+    TimeManager::GetInstance().SetTimeScale(timeScaleBeforeHitStop_);
     isHitStopActive_ = false;
 }
 
@@ -885,7 +885,7 @@ void Player::DebugGui()
             spawnRotationY_ = std::atan2(forward.x, forward.z) * 180.0f / Math::PI;
 
             // ボタンで変えた値は保存対象に書き込まないと残らない
-            GlobalVariables* globalVariables = GlobalVariables::GetInstance();
+            GlobalVariables* globalVariables = &GlobalVariables::GetInstance();
             globalVariables->SetValue(binder_->GetGroupPath(), "SpawnPosition", spawnPosition_);
             globalVariables->SetValue(binder_->GetGroupPath(), "SpawnRotationY", spawnRotationY_);
         }
