@@ -352,25 +352,25 @@ namespace
     {
         Vector3* euler = &rotationEulers_[key];
         // 保存された値がなければ、今の回転をそのまま使う
-        BindVector3Internal(key, euler, Quaternion::QuaternionToEuler(*rotation), speed, 0.0f, 0.0f,
+        BindVector3Internal(key, euler, Quaternion::ToEuler(*rotation), speed, 0.0f, 0.0f,
             [euler, rotation, onChange]()
             {
-                *rotation = Quaternion::QuaternionFromEuler(*euler);
+                *rotation = Quaternion::FromEuler(*euler);
                 if (onChange) onChange();
             }
         );
         // 保存されていたオイラー角から回転を作る
-        *rotation = Quaternion::QuaternionFromEuler(*euler);
+        *rotation = Quaternion::FromEuler(*euler);
 
 #ifdef ENABLE_IMGUI
         auto drawEuler = items_[key];
         items_[key] = [drawEuler, euler, rotation](const std::string& nameOverride)
             {
-                const Quaternion eulerRotation = Quaternion::QuaternionFromEuler(*euler);
+                const Quaternion eulerRotation = Quaternion::FromEuler(*euler);
                 const bool isSameRotation = std::abs(Quaternion::Dot(eulerRotation, *rotation)) > 0.9999f;
                 if (!isSameRotation)
                 {
-                    *euler = Quaternion::QuaternionToEuler(*rotation);
+                    *euler = Quaternion::ToEuler(*rotation);
                 }
                 return drawEuler(nameOverride);
             };

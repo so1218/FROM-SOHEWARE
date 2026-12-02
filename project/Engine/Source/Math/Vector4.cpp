@@ -72,7 +72,7 @@ float Vector4::Length() const
     return std::sqrtf(x * x + y * y + z * z + w * w);
 }
 
-Vector4 Vector4::Normalized() const
+Vector4 Vector4::Normalize() const
 {
     float len = Length();
     return len != 0 ? Vector4(x / len, y / len, z / len, w / len) : Vector4(0, 0, 0, 0);

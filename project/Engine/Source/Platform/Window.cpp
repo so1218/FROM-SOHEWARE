@@ -33,32 +33,16 @@ LRESULT CALLBACK Window::WindowProc(HWND hwnd, uint32_t msg, WPARAM wParam, LPAR
     return DefWindowProc(hwnd, msg, wParam, lParam);
 }
 
-void Window::RegisterWindowClass()
-{
-    // ウィンドウクラスを登録
-    WNDCLASS wc = {};
-    // ウィンドウプロシージャ
-    wc.lpfnWndProc = Window::WindowProc;
-    // ウィンドウクラス名
-    wc.lpszClassName = L"CG2WindowClass";
-    // インスタンスハンドル
-    wc.hInstance = GetModuleHandle(nullptr);
-    // カーソル
-    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-
-    // ウィンドウクラスを登録する
-    RegisterClass(&wc);
-}
-
-void Window::Create(std::wstring windowTitle_, bool isFullscreen)
+void Window::Create(const std::wstring& windowTitle, bool isFullscreen)
 {
     WNDCLASS wc = {};
     // ウィンドウプロシージャ
     wc.lpfnWndProc = Window::WindowProc;
     // ウィンドウクラス名
-    wc.lpszClassName = L"CG2WindowClass";
+    wc.lpszClassName = L"FromSoheWareWindow";
     // インスタンスハンドル
     hInstance_ = GetModuleHandle(nullptr);
+    wc.hInstance = hInstance_;
     // カーソル
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     // 初期化中に背景を黒にする
@@ -87,7 +71,7 @@ void Window::Create(std::wstring windowTitle_, bool isFullscreen)
     // ウィンドウの生成
     hwnd_ = CreateWindow(
         wc.lpszClassName,       // 利用するクラス名
-        windowTitle_.c_str(),   // タイトルバーの文字
+        windowTitle.c_str(),    // タイトルバーの文字
         style,                  // ウィンドウスタイル
         isFullscreen ? windowRect.left : CW_USEDEFAULT,
         isFullscreen ? windowRect.top : CW_USEDEFAULT,

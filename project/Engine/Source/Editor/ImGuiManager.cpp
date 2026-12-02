@@ -359,27 +359,40 @@ void ImGuiManager::Finalize()
 #endif
 }
 
-void ImGuiManager::DrawGizmo(WorldTransform& transform)
+void ImGuiManager::UpdateGizmoOperation()
 {
 #ifdef ENABLE_IMGUI
-    // 操作モードの切り替え
     if (ImGui::IsKeyPressed(ImGuiKey_1)) gizmoOperation_ = ImGuizmo::TRANSLATE;
     if (ImGui::IsKeyPressed(ImGuiKey_2)) gizmoOperation_ = ImGuizmo::ROTATE;
     if (ImGui::IsKeyPressed(ImGuiKey_3)) gizmoOperation_ = ImGuizmo::SCALE;
+#endif
+}
 
+void ImGuiManager::MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection)
+{
     // 左手系を右手系にするため、View行列のZ列を反転
-    Matrix4x4 rhViewMatrix = gizmoViewMatrix_;
-    rhViewMatrix.m[0][2] = -rhViewMatrix.m[0][2];
-    rhViewMatrix.m[1][2] = -rhViewMatrix.m[1][2];
-    rhViewMatrix.m[2][2] = -rhViewMatrix.m[2][2];
-    rhViewMatrix.m[3][2] = -rhViewMatrix.m[3][2];
+    outView = gizmoViewMatrix_;
+    outView.m[0][2] = -outView.m[0][2];
+    outView.m[1][2] = -outView.m[1][2];
+    outView.m[2][2] = -outView.m[2][2];
+    outView.m[3][2] = -outView.m[3][2];
 
     // 左手系を右手系にするため、Proj行列のZ列を反転
-    Matrix4x4 rhProjMatrix = gizmoProjMatrix_;
-    rhProjMatrix.m[2][0] = -rhProjMatrix.m[2][0];
-    rhProjMatrix.m[2][1] = -rhProjMatrix.m[2][1];
-    rhProjMatrix.m[2][2] = -rhProjMatrix.m[2][2];
-    rhProjMatrix.m[2][3] = -rhProjMatrix.m[2][3];
+    outProjection = gizmoProjMatrix_;
+    outProjection.m[2][0] = -outProjection.m[2][0];
+    outProjection.m[2][1] = -outProjection.m[2][1];
+    outProjection.m[2][2] = -outProjection.m[2][2];
+    outProjection.m[2][3] = -outProjection.m[2][3];
+}
+
+void ImGuiManager::DrawGizmo(WorldTransform& transform)
+{
+#ifdef ENABLE_IMGUI
+    UpdateGizmoOperation();
+
+    Matrix4x4 rhViewMatrix;
+    Matrix4x4 rhProjMatrix;
+    MakeRightHandedCamera(rhViewMatrix, rhProjMatrix);
 
     // Transform -> Matrix
     Matrix4x4 worldMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, transform.translation_);
@@ -425,24 +438,11 @@ void ImGuiManager::DrawGizmo(WorldTransform& transform)
 bool ImGuiManager::DrawGizmoMatrix(Matrix4x4& worldMatrix)
 {
 #ifdef ENABLE_IMGUI
-    // 操作モードの切り替え
-    if (ImGui::IsKeyPressed(ImGuiKey_1)) gizmoOperation_ = ImGuizmo::TRANSLATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_2)) gizmoOperation_ = ImGuizmo::ROTATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_3)) gizmoOperation_ = ImGuizmo::SCALE;
+    UpdateGizmoOperation();
 
-    // 左手系を右手系にするため、View行列のZ列を反転
-    Matrix4x4 rhViewMatrix = gizmoViewMatrix_;
-    rhViewMatrix.m[0][2] = -rhViewMatrix.m[0][2];
-    rhViewMatrix.m[1][2] = -rhViewMatrix.m[1][2];
-    rhViewMatrix.m[2][2] = -rhViewMatrix.m[2][2];
-    rhViewMatrix.m[3][2] = -rhViewMatrix.m[3][2];
-
-    // 左手系を右手系にするため、Proj行列のZ列を反転
-    Matrix4x4 rhProjMatrix = gizmoProjMatrix_;
-    rhProjMatrix.m[2][0] = -rhProjMatrix.m[2][0];
-    rhProjMatrix.m[2][1] = -rhProjMatrix.m[2][1];
-    rhProjMatrix.m[2][2] = -rhProjMatrix.m[2][2];
-    rhProjMatrix.m[2][3] = -rhProjMatrix.m[2][3];
+    Matrix4x4 rhViewMatrix;
+    Matrix4x4 rhProjMatrix;
+    MakeRightHandedCamera(rhViewMatrix, rhProjMatrix);
 
     bool isEdited = false;
     ImGuizmo::Manipulate(

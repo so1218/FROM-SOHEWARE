@@ -134,7 +134,7 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
 }
 
 // クォータニオンからオイラー角
-Vector3 Quaternion::QuaternionToEuler(const Quaternion& q)
+Vector3 Quaternion::ToEuler(const Quaternion& q)
 {
     // 計算精度向上のため、処理前に正規化したコピーを使う
     Quaternion nq = q.Normalize();
@@ -269,7 +269,7 @@ float Quaternion::Dot(const Quaternion& q1, const Quaternion& q2)
     return q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w;
 }
 
-Quaternion Quaternion::QuaternionFromEuler(const Vector3& euler)
+Quaternion Quaternion::FromEuler(const Vector3& euler)
 {
     // FromAxisAngleが安全になったので、そのまま使用可能
     Quaternion qx = Quaternion::FromAxisAngle({ 1,0,0 }, euler.x);

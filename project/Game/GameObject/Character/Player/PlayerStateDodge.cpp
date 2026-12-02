@@ -17,7 +17,7 @@ void PlayerStateDodge::Enter(Player* player)
 
     // 回避の向きへ体を向ける
     const float angleY = std::atan2(direction_.x, direction_.z);
-    player->GetTransform().rotation_ = Quaternion::QuaternionFromEuler({ 0.0f, angleY, 0.0f });
+    player->GetTransform().rotation_ = Quaternion::FromEuler({ 0.0f, angleY, 0.0f });
 
     // 回避用のアニメーション
     player->PlayAnimation("humanRoll", true, player->config.dodgeAnimSpeed, 0.05f);

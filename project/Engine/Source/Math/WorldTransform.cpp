@@ -27,7 +27,7 @@ WorldTransform::WorldTransform()
 
 // コンストラクタ(オイラー角を使用)
 WorldTransform::WorldTransform(const Vector3& scale, const Vector3& rotation, const Vector3& translation)
-    : scale_(scale), translation_(translation), rotation_(Quaternion::QuaternionFromEuler(rotation))
+    : scale_(scale), translation_(translation), rotation_(Quaternion::FromEuler(rotation))
 {
     ComputeWorldMatrix();
 }
@@ -72,7 +72,7 @@ void WorldTransform::Initialize(
     const Vector3& rotation,
     const Vector3& translation)
 {
-    Initialize(scale, Quaternion::QuaternionFromEuler(rotation), translation);
+    Initialize(scale, Quaternion::FromEuler(rotation), translation);
 }
 
 // 初期化関数(クォータニオンを使用)

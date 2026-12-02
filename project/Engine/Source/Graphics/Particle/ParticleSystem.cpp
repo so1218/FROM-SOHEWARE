@@ -310,7 +310,7 @@ void ParticleSystem::Update()
                     particleState.rotation += velocityRadians * deltaTime;
 
                     // クォータニオン変換
-                    particleState.transform.rotation_ = Quaternion::QuaternionFromEuler(particleState.rotation);
+                    particleState.transform.rotation_ = Quaternion::FromEuler(particleState.rotation);
                 }
             }
 

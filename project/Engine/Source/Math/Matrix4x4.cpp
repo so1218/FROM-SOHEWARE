@@ -397,23 +397,6 @@ Matrix4x4 Matrix4x4::MakeWVPMatrix2D(const WorldTransform& worldTransform, float
     return worldMatrix * (viewMatrix * projectionMatrix);
 }
 
-// ベクトルの変換 (メンバ関数)
-Vector3 Matrix4x4::Transform(const Vector3& vec) const 
-{
-    Vector3 result;
-    result.x = vec.x * m[0][0] + vec.y * m[1][0] + vec.z * m[2][0] + 1.0f * m[3][0];
-    result.y = vec.x * m[0][1] + vec.y * m[1][1] + vec.z * m[2][1] + 1.0f * m[3][1];
-    result.z = vec.x * m[0][2] + vec.y * m[1][2] + vec.z * m[2][2] + 1.0f * m[3][2];
-    float w = vec.x * m[0][3] + vec.y * m[1][3] + vec.z * m[2][3] + 1.0f * m[3][3];
-    // 透視変換の場合、wで除算
-    if (w != 0.0f) {
-        result.x /= w;
-        result.y /= w;
-        result.z /= w;
-    }
-    return result;
-}
-
 Vector4 Matrix4x4::Transform(const Vector4& vec) const
 {
     Vector4 result;
@@ -424,16 +407,6 @@ Vector4 Matrix4x4::Transform(const Vector4& vec) const
     result.w = vec.x * m[0][3] + vec.y * m[1][3] + vec.z * m[2][3] + vec.w * m[3][3];
 
     return result;
-}
-
-// 法線ベクトルの変換
-Vector3 Matrix4x4::TransformNormal(const Vector3& v) const
-{
-    Vector3 result;
-    result.x = v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0];
-    result.y = v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1];
-    result.z = v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2];
-    return result.Normalize(); // 変換後に正規化
 }
 
 Vector3 Matrix4x4::TransformPoint(const Vector3& point) const

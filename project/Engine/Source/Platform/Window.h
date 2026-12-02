@@ -12,9 +12,8 @@ public:
 	// ウィンドウプロシージャ
 	static LRESULT CALLBACK WindowProc(HWND hwnd, uint32_t msg, WPARAM wParam, LPARAM lParam);
 
-	void RegisterWindowClass();
     // isFullscreen なら、メインモニター全体を覆う枠なしのウィンドウにする
-    void Create(std::wstring windowTitle_, bool isFullscreen);
+    void Create(const std::wstring& windowTitle, bool isFullscreen);
 
     // ゲッター
     HINSTANCE GetHInstance() const { return hInstance_; }
@@ -24,12 +23,11 @@ public:
     int GetClientHeight() const { return clientHeight_; }
 
 private:
-    std::wstring title_;
-    HWND hwnd_;
-    HINSTANCE hInstance_;
+    HWND hwnd_ = nullptr;
+    HINSTANCE hInstance_ = nullptr;
 
-    int clientWidth_;
-    int clientHeight_;
+    int clientWidth_ = 0;
+    int clientHeight_ = 0;
 };
 
 }

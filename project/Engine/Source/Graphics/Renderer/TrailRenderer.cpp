@@ -90,17 +90,17 @@ void TrailRenderer::Submit(const std::vector<TrailPoint>& points, const TrailMod
         if (config.alignment == TrailAlignment::View)
         {
             Vector3 toCamera = (cameraPosition - pos).Normalize();
-            right = Math::CrossProduct(toCamera, forward).Normalize();
+            right = toCamera.Cross(forward).Normalize();
         }
         else
         {
             Vector3 up = points[i].rotation.RotateVector({ 0.0f, 1.0f, 0.0f });
-            right = Math::CrossProduct(up, forward).Normalize();
+            right = up.Cross(forward).Normalize();
         }
 
         if (right.LengthSq() < 0.001f)
         {
-            right = Math::CrossProduct({ 0.0f, 1.0f, 0.0f }, forward).Normalize();
+            right = Vector3(0.0f, 1.0f, 0.0f).Cross(forward).Normalize();
         }
 
         const float t = static_cast<float>(i) * invLastIndex;

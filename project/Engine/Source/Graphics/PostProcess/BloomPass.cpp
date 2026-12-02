@@ -20,8 +20,8 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
     settings_.radius = 1.0f;
     mipChain_.resize(kMaxMipLevels);
 
-    uint32_t curW = Math::MyMax(1u, w / 2); // 半分のサイズからスタート
-    uint32_t curH = Math::MyMax(1u, h / 2);
+    uint32_t curW = std::max(1u, w / 2); // 半分のサイズからスタート
+    uint32_t curH = std::max(1u, h / 2);
 
     auto* offscreenRTV = engine_->GetOffscreenRTVManager();
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
@@ -51,8 +51,8 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
         mip.cbData->radius = 1.0f;
 
         // 次の階層へ縮小
-        curW = Math::MyMax(1u, curW / 2);
-        curH = Math::MyMax(1u, curH / 2);
+        curW = std::max(1u, curW / 2);
+        curH = std::max(1u, curH / 2);
     }
 }
 

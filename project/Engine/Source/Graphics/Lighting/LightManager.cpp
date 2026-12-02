@@ -276,8 +276,8 @@ void LightManager::DrawDebugLights()
         // 座標軸の作成
         Vector3 up = { 0.0f, 1.0f, 0.0f };
         if (fabsf(dir.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
-        Vector3 right = Math::CrossProduct(up, dir);
-        up = Math::CrossProduct(dir, right).Normalize();
+        Vector3 right = up.Cross(dir);
+        up = dir.Cross(right).Normalize();
 
         // 描画パラメータ
         float sunRadius = 0.5f;   // 中心の球の大きさ
@@ -354,8 +354,8 @@ void LightManager::DrawDebugLights()
         // 底面の円を描くための軸作成
         Vector3 up = { 0, 1, 0 };
         if (fabsf(dir.y) > 0.99f) up = { 1, 0, 0 }; 
-        Vector3 right = Math::CrossProduct(up, dir); 
-        up = Math::CrossProduct(dir, right).Normalize();
+        Vector3 right = up.Cross(dir); 
+        up = dir.Cross(right).Normalize();
 
         // 円を描画
         const int segments = 16;

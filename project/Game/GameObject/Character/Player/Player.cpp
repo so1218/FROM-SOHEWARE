@@ -207,8 +207,8 @@ void Player::Update()
 
     if (isAiming && std::abs(cameraPitch) > 0.001f)
     {
-        Quaternion pitchOffset = Quaternion::QuaternionFromEuler({ -cameraPitch * 0.5f, 0.0f, 0.0f });
-        Quaternion neckOffset = Quaternion::QuaternionFromEuler({ -cameraPitch * 0.3f, 0.0f, 0.0f });
+        Quaternion pitchOffset = Quaternion::FromEuler({ -cameraPitch * 0.5f, 0.0f, 0.0f });
+        Quaternion neckOffset = Quaternion::FromEuler({ -cameraPitch * 0.3f, 0.0f, 0.0f });
 
         animationModel_->AddJointRotationOffset("mixamorig1:Spine1", pitchOffset);
         animationModel_->AddJointRotationOffset("mixamorig1:Spine2", pitchOffset);
@@ -292,10 +292,10 @@ void Player::UpdateRotation(const Vector3& moveDir)
     if (lastMoveDirection_.Length() > 0.001f)
     {
         float targetAngleY = std::atan2(lastMoveDirection_.x, lastMoveDirection_.z);
-        Quaternion targetRotation = Quaternion::QuaternionFromEuler({ 0.0f, targetAngleY, 0.0f });
+        Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
         Quaternion currentRotation = GetTransform().rotation_;
-        float slerpFactor = Math::Clamp(config.rotationSpeed * deltaTime, 0.0f, 1.0f);
+        float slerpFactor = std::clamp(config.rotationSpeed * deltaTime, 0.0f, 1.0f);
         GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, slerpFactor);
     }
 }
@@ -360,7 +360,7 @@ void Player::UpdateAimRotation()
     {
         cameraForward = cameraForward.Normalize();
         float targetAngleY = std::atan2(cameraForward.x, cameraForward.z);
-        Quaternion targetRotation = Quaternion::QuaternionFromEuler({ 0.0f, targetAngleY, 0.0f });
+        Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
         // カメラの向きに補間
         Quaternion currentRotation = GetTransform().rotation_;
@@ -602,8 +602,8 @@ void Player::PlaceAtSpawn()
     const float yaw = spawnRotationY_ * Math::PI / 180.0f;
 
     GetTransform().translation_ = spawnPosition_;
-    GetTransform().SetRotation(Quaternion::QuaternionFromEuler({ 0.0f, yaw, 0.0f }));
-    // 止まっている間も最後に動いた方向へ向き直るので、そちらも合わせる
+    GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, yaw, 0.0f }));
+    // 止まっている間も最後に動いた方向へ向き直るので、合わせる
     lastMoveDirection_ = { std::sin(yaw), 0.0f, std::cos(yaw) };
     prevPosition_ = spawnPosition_;
 }

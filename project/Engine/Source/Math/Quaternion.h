@@ -22,11 +22,11 @@ public:
     static Quaternion FromAxisAngle(const Vector3& axis, float angle);
     static Quaternion Slerp(const Quaternion& q0, const Quaternion& q1, float t);
     static float Dot(const Quaternion& q1, const Quaternion& q2);
-    static Quaternion QuaternionFromEuler(const Vector3& euler);
+    static Quaternion FromEuler(const Vector3& euler);
     static Quaternion LookRotation(const Vector3& forward, const Vector3& up);
     static Quaternion MakeFromTwoVectors(const Vector3& from, const Vector3& to);
     static Quaternion FromMatrix(const Matrix4x4& m);
-    static Vector3 QuaternionToEuler(const Quaternion& q);
+    static Vector3 ToEuler(const Quaternion& q);
 
     // メンバ関数の宣言
     float Norm() const;

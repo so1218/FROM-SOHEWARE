@@ -15,7 +15,7 @@ struct UVTransform
 
     Matrix4x4 MakeMatrix() const
     {
-        return Matrix4x4::MakeAffine(scale, Quaternion::QuaternionFromEuler(rotation), translation);
+        return Matrix4x4::MakeAffine(scale, Quaternion::FromEuler(rotation), translation);
     }
 };
 

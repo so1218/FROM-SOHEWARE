@@ -80,7 +80,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     const float groundHeight = GetGroundHeight(spawnPosition_.x, spawnPosition_.z);
     WorldTransform& transform = owner->GetTransform();
     transform.translation_ = { spawnPosition_.x, groundHeight - buriedDepth_, spawnPosition_.z };
-    transform.SetRotation(Quaternion::QuaternionFromEuler({ 0.0f, spawnYaw_, 0.0f }));
+    transform.SetRotation(Quaternion::FromEuler({ 0.0f, spawnYaw_, 0.0f }));
     owner->SyncTransform();
 
     // 這い出ている間、足元から土煙を上げる
@@ -464,7 +464,7 @@ void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float
     // モデルは +Z が正面
     WorldTransform& transform = owner->GetTransform();
     const float targetYaw = std::atan2(direction.x, direction.z);
-    const Quaternion targetRotation = Quaternion::QuaternionFromEuler({ 0.0f, targetYaw, 0.0f });
+    const Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetYaw, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
 }
 

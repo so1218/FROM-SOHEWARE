@@ -32,7 +32,7 @@ public:
 
     // その他のメンバ関数
     float Length() const;
-    Vector4 Normalized() const;
+    Vector4 Normalize() const;
     float Dot(const Vector4& other) const;
 };
 

@@ -162,10 +162,10 @@ void FollowCamera::UpdateCamera(Camera* camera)
     // ワールド座標計算
     // ---------------------------------------------------------
     Vector3 actualPlayerPos = target_->translation_;
-    float posEffectiveSpeed = Math::MyMin<float>(1.0f, positionLerpSpeed_ * dt);
+    float posEffectiveSpeed = std::min(1.0f, positionLerpSpeed_ * dt);
     smoothedTargetPos_ = Vector3::Lerp(smoothedTargetPos_, actualPlayerPos, posEffectiveSpeed);
 
-    Quaternion yawRotation = Quaternion::QuaternionFromEuler({ 0.0f, finalYaw, 0.0f });
+    Quaternion yawRotation = Quaternion::FromEuler({ 0.0f, finalYaw, 0.0f });
     Vector3 rotatedShoulderOffset = yawRotation.RotateVector(currentShoulderOffset_);
 
     float horizontalDistance = std::cos(finalPitch) * distance_;

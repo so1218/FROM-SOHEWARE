@@ -32,7 +32,7 @@ void PlayerStateHurt::Enter(Player* player)
 
     // 殴ってきた方を向いたまま後ろへ押される
     const float angleY = std::atan2(-direction_.x, -direction_.z);
-    player->GetTransform().rotation_ = Quaternion::QuaternionFromEuler({ 0.0f, angleY, 0.0f });
+    player->GetTransform().rotation_ = Quaternion::FromEuler({ 0.0f, angleY, 0.0f });
 
     if (AnimationManager::GetInstance().Get(kHitAnimation))
     {

@@ -52,8 +52,8 @@ struct VelocityModule
             if (abs(d_norm.y) > 0.999f) {
                 up = { 1.0f, 0.0f, 0.0f };
             }
-            Vector3 u = Math::CrossProduct(d_norm, up).Normalize();
-            Vector3 v = Math::CrossProduct(d_norm, u);
+            Vector3 u = d_norm.Cross(up).Normalize();
+            Vector3 v = d_norm.Cross(u);
 
             // 円錐状に広がるためのランダムな角度を2つ生成
             float phi = Math::RandomFloat(0.0f, 2.0f * Math::PI);

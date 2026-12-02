@@ -51,10 +51,14 @@ public:
     static Vector2 GetSceneViewportMin() { return sceneRectMin_; }
     static Vector2 GetSceneViewportSize() { return sceneRectSize_; }
 
+private:
+    // 1・2・3 キーで、Gizmo の移動・回転・拡大を切り替える
+    static void UpdateGizmoOperation();
+    // ImGuizmo は右手系なので、Z を反転したビュー行列とプロジェクション行列を作る
+    static void MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection);
+
     static bool dockInitialized_;
     static bool resetSceneSize_;
-
-private:
     static bool showGui_; // GUI表示フラグ
 
     // 操作モードを保持する変数

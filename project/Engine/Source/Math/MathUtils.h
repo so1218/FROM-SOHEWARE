@@ -10,8 +10,7 @@ class WorldTransform;
 namespace Math
 {
 
-// 定数
-constexpr float PI = 3.14159265358979323846f;
+inline constexpr float PI = std::numbers::pi_v<float>;
 
 // ワールド座標をビューポート座標へ変換
 Vector3 Project(const Vector3 worldPosition,
@@ -30,32 +29,8 @@ int RandomInt(int min, int max);
 // 度数法から弧度法への変換
 float ToRadians(float degrees);
 
-// 外積
-Vector3 CrossProduct(const Vector3& v1, const Vector3& v2);
-
 // ワールド座標をスクリーン座標へ変換
 Vector2 WorldToScreen(const Vector3& worldPos, const Matrix4x4& viewProjection, float screenWidth, float screenHeight);
-
-// 最小値を返す
-template<typename T>
-T MyMin(const T& a, const T& b)
-{
-    return (a < b) ? a : b;
-}
-
-// 最大値を返す
-template<typename T>
-T MyMax(const T& a, const T& b)
-{
-    return (a > b) ? a : b;
-}
-
-// 値を範囲内に制限
-template<typename T>
-T Clamp(const T& value, const T& minVal, const T& maxVal)
-{
-    return MyMax(minVal, MyMin(value, maxVal));
-}
 
 // 線形補間
 template <typename T>

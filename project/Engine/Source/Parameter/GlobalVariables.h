@@ -45,15 +45,13 @@ public:
 	// グループ階層をたどる関数
 	const Group* FindGroup(const std::vector<std::string>& groupPath) const;
 
-	// 型を問わずに値を読み書きする。値を元に戻す機能で使う。見つからなければ空の std::any を返す
+	// 型を問わずに値を読み書き
 	std::any GetAnyValue(const std::vector<std::string>& groupPath, const std::string& key) const;
 	void SetAnyValue(const std::vector<std::string>& groupPath, const std::string& key, const std::any& value);
-	// ファイルに保存されている値を読む。メモリ上の値は変えない。保存されていなければ std::nullopt
+	// ファイルに保存されている値を読む
 	std::optional<std::any> LoadSavedValue(const std::vector<std::string>& groupPath, const std::string& key) const;
-	// そのグループに保存されている値を全部読む (下の階層のグループは含まない)。メモリ上の値は変えない
+	// そのグループに保存されている値を全部読む
 	std::unordered_map<std::string, std::any> LoadSavedGroup(const std::vector<std::string>& groupPath) const;
-	// JSON の 1 つの値を、読み込みと同じ型の std::any にする。対応していない形なら std::nullopt
-	static std::optional<std::any> JsonToAny(const json& value);
 
 	// 値のセット
 	template <typename T>
@@ -63,31 +61,16 @@ public:
 	template <typename T>
 	void AddItem(const std::vector<std::string>& groupPath, const std::string& key, const T& value);
 
-	// ネスとしたグループに対して値をセットさせる関数
-	Group& FindOrCreateGroup(const std::vector<std::string>& groupPath);
-
 	// 毎フレーム処理
 	void Update();
-
-	// 再帰描画関数
-	void DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group);
 
 	// ファイルに書き出し
 	// 階層パスを受け取り、JSONファイルの一部だけを更新する
 	void SaveFile(const std::vector<std::string>& groupPath);
 	void SaveAllFiles();
 
-	// GroupをJSON に変換する再帰関数を作る
-	json GroupToJson(const Group& group);
-
 	// ディレクトリの全ファイル読み込み
 	void LoadFiles();
-
-	// ファイルから読み込む
-	void LoadFile(const std::string& groupName);
-
-	// 再帰的にグループを読み込む関数
-	void LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup);
 
 	void RemoveGroup(const std::string& groupName);
 
@@ -95,6 +78,24 @@ public:
 	void ClearGroup(const std::vector<std::string>& groupPath);
 
 private:
+	// ネスとしたグループに対して値をセットさせる関数
+	Group& FindOrCreateGroup(const std::vector<std::string>& groupPath);
+
+	// 再帰描画関数
+	void DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group);
+
+	// GroupをJSON に変換する再帰関数を作る
+	json GroupToJson(const Group& group);
+
+	// ファイルから読み込む
+	void LoadFile(const std::string& groupName);
+
+	// 再帰的にグループを読み込む関数
+	void LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup);
+
+	// JSON の 1 つの値を、読み込みと同じ型の std::any にする。対応していない形なら std::nullopt
+	static std::optional<std::any> JsonToAny(const json& value);
+
 	// コンストラクタをprivateにし、外部からの直接生成を禁止
 	GlobalVariables() = default;
 	// デストラクタをprivateにし、外部からの直接削除を禁止

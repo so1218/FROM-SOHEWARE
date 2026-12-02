@@ -318,7 +318,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     float randPitch = GameRandom::Range(-currentSpread, currentSpread);
     float randYaw = GameRandom::Range(-currentSpread, currentSpread);
 
-    Quaternion spreadRot = Quaternion::QuaternionFromEuler({ randPitch, randYaw, 0.0f });
+    Quaternion spreadRot = Quaternion::FromEuler({ randPitch, randYaw, 0.0f });
     Vector3 finalRayDir = spreadRot.RotateVector(baseForward).Normalize();
 
     float damageMult = 1.0f + (maxDamageMultiplier - 1.0f) * focusRatio;
@@ -340,7 +340,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
         hasColliderHit = true;
     }
 
-    // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視する
+    // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視
     const float muzzleDistance = (GetMuzzleWorldPosition() - rayStart).Dot(finalRayDir);
     TreeRaycastHit treeHit;
     const bool hasTreeHit = treeField && treeField->Raycast(rayStart, finalRayDir, config_.maxDistance, &treeHit)

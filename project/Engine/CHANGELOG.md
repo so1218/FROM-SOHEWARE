@@ -52,6 +52,11 @@
 - `GlobalVariables::Get*Value` で、項目が無いときや型が違うときに Release で落ちていたのを直した。開発用のエラーを出して既定の値を返す。float の項目に整数が書かれていたら float にして読む
 - `GlobalVariables` の画面で 256 バイト以上の文字列を表示すると落ちていたのを直した
 - `PropertyBinder::Clear` で、スプライトと文字の登録が残っていたのを直した
+- 行列とベクトルを掛ける順番を `Docs/concepts/conventions.md` の「座標と行列」と `Matrix4x4.h` に書いた。位置を変える関数は `TransformPoint`、方向を変える関数は `TransformVector` の 2 つにした
+- `Math::PI` を `std::numbers::pi_v<float>` から作るようにした
+- `GlobalVariables` の、中だけで使う関数 (`DrawGroupRecursive`・`GroupToJson`・`LoadFile`・`LoadGroupRecursive`・`JsonToAny`・`FindOrCreateGroup`) を private にした
+- `ImGuiManager` の Gizmo の、操作の切り替えと右手系への変換の重複をまとめた。`dockInitialized_` と `resetSceneSize_` を private にした
+- ウィンドウのクラス名を `FromSoheWareWindow` にした。使っていない `Window::RegisterWindowClass` を消した
 - 使っていないコードを消した (`Logger` のコンソールの色、`AudioPlayer` の `VoiceCallback`、`DebugCamera` と `Camera` の使っていない関数など)
 
 ### 対応が必要
@@ -61,6 +66,12 @@
 - `Camera` の `SetViewMatrix`・`SetProjectionMatrix`・`SetViewProjectionMatrix`・`SetWorldRotationEuler`・`GetForward`・`GetFrustumPlanes`・`UpdateViewMatrix`・`UpdateProjectionMatrix` を消した。行列は `UpdateViewProjectionMatrix` でまとめて作り直す
 - `TimeManager::Reset` と `ShakeEffect::IsJustFinished` を消した
 - アセットのファイル名やフォルダ名に日本語などを使っていたら、英数字に変える
+- 名前を変えた・消した関数を直す
+  - `Quaternion::QuaternionFromEuler` → `Quaternion::FromEuler`、`Quaternion::QuaternionToEuler` → `Quaternion::ToEuler`
+  - `Math::MyMin`・`Math::MyMax`・`Math::Clamp` → `std::min`・`std::max`・`std::clamp`
+  - `Math::CrossProduct(a, b)` → `a.Cross(b)`
+  - `Matrix4x4::Transform(Vector3)` → `TransformPoint`。`TransformNormal` は消した (方向は `TransformVector` を使い、必要なら `Normalize` する)
+  - `Vector4::Normalized` → `Vector4::Normalize`
 - パーティクルの発生する形や、`Decompose` で取った回転の向きを、今までの逆向きに合わせて調整していたら調整し直す。`Quaternion::FromMatrix` に自分で作った行列を渡しているときは、上の 3 行に軸を入れる形にする
 - ゲームのプロジェクトのインクルードのパスに、エンジンのフォルダ (`Engine\Core` など) を自分で足している場合は、`Engine\Source\Core` のように直す。`Engine.vcxitems` のパスだけを使っている場合は何もしなくてよい
 

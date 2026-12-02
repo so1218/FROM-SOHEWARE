@@ -55,8 +55,8 @@ public:
     void SetRotation(const Quaternion& rotation) { rotation_ = rotation; }
 
     // オイラー角。クォータニオンに変換して持つ
-    void SetRotationEuler(const Vector3& euler) { SetRotation(Quaternion::QuaternionFromEuler(euler)); }
-    Vector3 GetRotationEuler() const { return Quaternion::QuaternionToEuler(rotation_); }
+    void SetRotationEuler(const Vector3& euler) { SetRotation(Quaternion::FromEuler(euler)); }
+    Vector3 GetRotationEuler() const { return Quaternion::ToEuler(rotation_); }
 
 private:
     // 前に計算したときから自分か親が変わっていたら、ワールド行列を計算し直す

@@ -57,7 +57,7 @@ void TitleCamera::UpdateTitlePose(Camera* camera)
     const Vector3 swayRotation = { sway.y * 0.5f * kDegToRad, sway.x * 0.5f * kDegToRad, 0.0f };
 
     camera->SetTranslation(position_ + sway);
-    camera->SetRotation(Quaternion::QuaternionFromEuler(rotationDegrees_ * kDegToRad + swayRotation));
+    camera->SetRotation(Quaternion::FromEuler(rotationDegrees_ * kDegToRad + swayRotation));
     camera->SetFov(fov_);
 }
 

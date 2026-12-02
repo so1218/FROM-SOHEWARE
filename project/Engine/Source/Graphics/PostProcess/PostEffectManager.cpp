@@ -45,8 +45,8 @@ void PostEffectManager::Initialize(
     bloomPass_->Initialize(engine, width, height, psoManager);
 
     // DOF(Bokeh)の初期化
-    uint32_t halfW = Math::MyMax(1u, width / 2);
-    uint32_t halfH = Math::MyMax(1u, height / 2);
+    uint32_t halfW = std::max(1u, width / 2);
+    uint32_t halfH = std::max(1u, height / 2);
 
     dofPass_ = std::make_unique<DoFPass>();
     dofPass_->Initialize(engine, halfW, halfH, psoManager);
@@ -70,8 +70,8 @@ void PostEffectManager::Initialize(
     verticalBilateralPass_->GetSettings()->direction = { 0.0f, 1.0f };
 
     // VolumetricFog初期化
-    uint32_t volFogW = Math::MyMax(1u, width / 2);
-    uint32_t volFogH = Math::MyMax(1u, height / 2);
+    uint32_t volFogW = std::max(1u, width / 2);
+    uint32_t volFogH = std::max(1u, height / 2);
     volumetricFogPass_ = std::make_unique<VolumetricFogPass>();
     volumetricFogPass_->Initialize(engine, volFogW, volFogH, psoManager);
 
