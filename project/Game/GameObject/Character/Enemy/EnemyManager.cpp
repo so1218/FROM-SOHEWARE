@@ -488,7 +488,9 @@ void EnemyManager::DebugGui()
     {
         ImGui::Text("出ている数: %d / 次が来るまで: %.0f 秒", CountAliveFloating(),
             std::max(floatingConfig_.spawnInterval - floatingSpawnTimer_, 0.0f));
+        ImGui::PushID("Floating");
         floatingConfig_.Draw(*floatingBinder_);
+        ImGui::PopID();
     }
 
     if (ImGui::CollapsingHeader("ゾンビ共通"))
@@ -498,9 +500,10 @@ void EnemyManager::DebugGui()
             ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s と %s が無いので出しません", ZombieBehavior::kMeshName, ZombieBehavior::kWalkAnimation);
         }
         ImGui::Text("出ている数: %d", CountAliveZombies());
+        ImGui::PushID("Zombie");
         zombieConfig_.Draw(*zombieBinder_);
+        ImGui::PopID();
 
-        // 位置・回転・スケールは使わない。大きさは「本体」のスケールで変える
         if (zombieMaterialSource_)
         {
             zombieBinder_->DrawAnimationModel("ZombieModel", "ゾンビのマテリアル (全員で共有)");

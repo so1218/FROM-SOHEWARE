@@ -7,7 +7,7 @@
             0.0,
             0.0
         ],
-        "lifetime": 0.5,
+        "lifetime": 0.800000011920929,
         "looping": true,
         "playOnAwake": false,
         "position": [
@@ -15,7 +15,7 @@
             19.299999237060547,
             0.0
         ],
-        "spawnInterval": 0.25
+        "spawnInterval": 0.07000000029802322
     },
     "ParticleConfig": {
         "attractionModule": {
@@ -35,13 +35,13 @@
         "blendMode": 2,
         "colorOverLifetimeModule": {
             "enabled": true,
-            "endColor": 1511325695,
+            "endColor": 3120627456,
             "endColor2": 4294967040,
             "mode": 0,
-            "startColor": 1461387008,
+            "startColor": 1930625023,
             "startColor2": 4294967295
         },
-        "intensity": 1.399999976158142,
+        "intensity": 0.5,
         "noiseModule": {
             "enabled": false,
             "frequency": 1.2100000381469727,
@@ -119,7 +119,7 @@
         },
         "textureSheetModule": {
             "enabled": true,
-            "textureName": "circle_01"
+            "textureName": "light_03"
         },
         "trailModule": {
             "alignment": 0,
@@ -158,7 +158,7 @@
             ],
             "enabled": true,
             "randomDirection": true,
-            "speed": 6.820000171661377
+            "speed": 5.090000152587891
         }
     }
 }
