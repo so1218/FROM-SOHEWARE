@@ -58,6 +58,7 @@ void TreeField::Initialize()
     binder_->Bind("TreeRadius", &treeRadius_, 5.0f, 0.1f, 0.1f, 20.0f);
 
     binder_->Bind("BoundaryForestEnable", &isBoundaryForestEnabled_, true);
+    binder_->Bind("LeafEnable", &isLeafVisible_, true);
     binder_->Bind("BoundaryInnerTreeCount", &boundaryInnerTreeCount_, 500, 1.0f, 0, 3500);
     binder_->Bind("BoundaryOuterTreeCount", &boundaryOuterTreeCount_, 1000, 1.0f, 0, 3500);
     binder_->Bind("BoundaryInnerWidth", &boundaryInnerWidth_, 20.0f, 0.5f, 0.0f, 200.0f);
@@ -153,6 +154,8 @@ void TreeField::GenerateTrees()
         treeMaterialHandle_ = treeSystem_->CreateTreeMaterial(
             leafMaterial_, trunkMaterial_, leafTextureHandle_, trunkTextureHandle_, trunkNormalHandle_);
     }
+    // 木ごとにマテリアルの写しを持つので、置く前に決める
+    treeMaterialHandle_.isLeafVisible = isLeafVisible_;
 
     std::mt19937 random(kPlacementSeed);
     std::uniform_real_distribution<float> offsetX(-areaWidth_ * 0.5f, areaWidth_ * 0.5f);
@@ -377,6 +380,7 @@ void TreeField::DebugGui()
 
     if (ImGui::CollapsingHeader("葉"))
     {
+        isPlacementChanged |= binder_->Draw("LeafEnable", "葉を描く");
         binder_->Draw("LeafTexture", "アルベド");
         isMaterialChanged |= binder_->Draw("LeafColorTint", "色味");
 

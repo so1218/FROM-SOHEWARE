@@ -11,6 +11,7 @@ const std::vector<StageDefinition> kStages =
 {
     { "Stage1", "STAGE 1" },
     { "Stage2", "STAGE 2" },
+    { "Stage3", "STAGE 3" },
 };
 
 int selectedIndex = 0;

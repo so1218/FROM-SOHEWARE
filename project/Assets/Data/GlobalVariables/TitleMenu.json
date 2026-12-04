@@ -125,6 +125,12 @@
             0.14596271514892578,
             1.0
         ],
+        "StageColor_Stage3": [
+            1.0,
+            0.9081825613975525,
+            0.1304348111152649,
+            1.0
+        ],
         "StageLabelOpacity": 1.0,
         "StageLabelText_Align": 1,
         "StageLabelText_CharSpacing": 6.0,
@@ -175,6 +181,7 @@
         "StageLabelText_WrapLength": 0.0,
         "StageName_Stage1": "カマター森林",
         "StageName_Stage2": "ネリマ紅葉樹林",
+        "StageName_Stage3": "リム・フクイ",
         "StageText_Align": 1,
         "StageText_CharSpacing": 4.0,
         "StageText_Color": [

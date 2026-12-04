@@ -107,6 +107,9 @@ struct TreeMaterialHandle
     uint32_t trunkTextureHandle = 0;       
     uint32_t trunkNormalMapHandle = 0;    
     uint32_t leafTextureHandle = 0;       
+
+    // false のときは葉を描かない 
+    bool isLeafVisible = true;
 };
 
 struct VertexWeightData

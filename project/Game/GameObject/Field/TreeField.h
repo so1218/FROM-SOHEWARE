@@ -65,6 +65,8 @@ private:
 
     // 境界の森 (変えると木を作り直す)
     bool isBoundaryForestEnabled_ = true;
+    // false なら葉を描かない 
+    bool isLeafVisible_ = true;
     int boundaryInnerTreeCount_ = 500;  
     int boundaryOuterTreeCount_ = 1000; 
     float boundaryInnerWidth_ = 20.0f;  

@@ -1,0 +1,19 @@
+{
+    "Stages/Stage3/Skydome": {
+        "CloudAbsorption": 0.3799999952316284,
+        "CloudBumpScale": 0.14499999582767487,
+        "CloudEdgeSoftness": 0.30000001192092896,
+        "CloudScale": 0.07999999821186066,
+        "SkyGradientExp": 0.6000000238418579,
+        "StarBrightness": 25.299999237060547,
+        "StarDensity": 0.009999999776482582,
+        "StarGridSize": 250.0,
+        "StarSize": 0.09000000357627869,
+        "StarTwinkleAmount": 0.4000000059604645,
+        "StarTwinkleSpeed": 1.5,
+        "WindVelocity": [
+            0.004999999888241291,
+            0.0010000000474974513
+        ]
+    }
+}

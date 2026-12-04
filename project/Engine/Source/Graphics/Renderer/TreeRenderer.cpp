@@ -121,6 +121,10 @@ void TreeRenderer::Submit(
 
                 // メッシュIndex 0 を幹、1以降を葉
                 sub.isLeaf = (meshIndex >= 1);
+                if (sub.isLeaf && !treeMaterial.isLeafVisible)
+                {
+                    continue;
+                }
 
                 submissions_.push_back(sub);
             }
@@ -140,7 +144,6 @@ void TreeRenderer::PrepareBatches()
     if (submissions_.empty()) return;
 
     // ステート切り替えコストを最小化するためのソート
-    // 優先度: PSO(幹/葉) -> モデル -> メッシュ -> マテリアル
     std::sort(submissions_.begin(), submissions_.end(),
         [](const TreeSubmission& a, const TreeSubmission& b) {
             if (a.isLeaf != b.isLeaf) return a.isLeaf < b.isLeaf;
