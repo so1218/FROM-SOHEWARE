@@ -25,7 +25,6 @@ void PlayerStateAiming::Update(Player* player)
     if (player->TryStartDodge())
         return;
 
-    // 移動は体の向きに対して前後左右のどれかで歩き方を変える
     player->UpdateAimRotation();
 
     if (player->IsMoving())
@@ -33,20 +32,8 @@ void PlayerStateAiming::Update(Player* player)
         const Vector3& moveDirection = player->GetMoveDirection();
         player->ApplyHorizontalMovement(moveDirection, player->config.aimMoveSpeed);
 
-        const Quaternion& rotation = player->GetTransform().rotation_;
-        const float forwardAmount = moveDirection.Dot(rotation.RotateVector({ 0.0f, 0.0f, 1.0f }));
-        const float rightAmount = moveDirection.Dot(rotation.RotateVector({ 1.0f, 0.0f, 0.0f }));
-
-        const char* animationName = nullptr;
-        if (std::abs(forwardAmount) >= std::abs(rightAmount))
-        {
-            animationName = forwardAmount > 0.0f ? "humanPistolWalkForward" : "humanPistolWalkBackward";
-        }
-        else
-        {
-            animationName = rightAmount > 0.0f ? "humanPistolWalkRight" : "humanPistolWalkLeft";
-        }
-        player->PlayAnimation(animationName, true, player->config.aimWalkAnimSpeed, player->config.aimBlendTime);
+        // どの向きに歩いても同じ歩き方にする
+        player->PlayAnimation("humanPistolWalk", true, player->config.aimWalkAnimSpeed, player->config.aimBlendTime);
     }
     else
     {

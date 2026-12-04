@@ -614,7 +614,8 @@ void FloatingBehavior::FireShot(Enemy* owner)
         {
             shotEnd = closestPoint;
             hasHitPlayer = true;
-            player_->TakeDamage(config_.damagePerShot);
+            // のけぞって弾の向きへ押される
+            player_->TakeHit(config_.damagePerShot, shotDirection);
         }
     }
 

@@ -59,7 +59,7 @@ public:
         float dodgeDistance = 12.0f;
         float dodgeDuration = 0.4f;
         float dodgeStaminaCost = 30.0f;
-        float dodgeAnimSpeed = 1.6f;
+        float dodgeAnimSpeed = 1.0f;
 
         // 殴られたとき
         float hitKnockbackDistance = 3.0f;  
@@ -231,6 +231,12 @@ private:
     float maxVerticalDist_ = 2.0f;
 
     bool isGroundedOnObject_ = false; 
+
+    // 姿勢や銃の位置に使う骨の名前
+    std::string spine1JointName_;
+    std::string spine2JointName_;
+    std::string neckJointName_;
+    std::string rightHandJointName_;
 
     float prevAnimNormalizedTime_ = 0.0f;
 

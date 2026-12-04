@@ -36,6 +36,13 @@ engine_(engine), camera_(camera), terrain_(terrain), treeField_(treeField)
 
     animationModel_ = std::make_unique<AnimationModel>(engine_, "humanMesh", "humanRun");
 
+    spine1JointName_ = animationModel_->FindJointName("Spine1");
+    spine2JointName_ = animationModel_->FindJointName("Spine2");
+    neckJointName_ = animationModel_->FindJointName("Neck");
+    rightHandJointName_ = animationModel_->FindJointName("RightHand");
+
+    animationModel_->SetInPlaceJoint(animationModel_->FindJointName("Hips"));
+
     weapon_ = std::make_unique<PlayerWeapon>(engine_);
     ammoDisplay_ = std::make_unique<PlayerAmmoDisplay>(engine_);
     moneyDisplay_ = std::make_unique<PlayerMoneyDisplay>(engine_);
@@ -98,7 +105,7 @@ void Player::Initialize()
     binder_->Bind("DodgeDistance", &config.dodgeDistance, 12.0f, 0.1f, 0.0f, 100.0f);
     binder_->Bind("DodgeDuration", &config.dodgeDuration, 0.4f, 0.01f, 0.05f, 3.0f);
     binder_->Bind("DodgeStaminaCost", &config.dodgeStaminaCost, 30.0f, 0.5f, 0.0f, 500.0f);
-    binder_->Bind("DodgeAnimSpeed", &config.dodgeAnimSpeed, 1.6f, 0.01f, 0.1f, 5.0f);
+    binder_->Bind("DodgeAnimSpeed", &config.dodgeAnimSpeed, 1.0f, 0.01f, 0.1f, 5.0f);
 
     binder_->Bind("HitKnockbackDistance", &config.hitKnockbackDistance, 3.0f, 0.1f, 0.0f, 50.0f);
     binder_->Bind("HitKnockbackTime", &config.hitKnockbackTime, 0.25f, 0.01f, 0.01f, 2.0f);
@@ -210,15 +217,15 @@ void Player::Update()
         Quaternion pitchOffset = Quaternion::FromEuler({ -cameraPitch * 0.5f, 0.0f, 0.0f });
         Quaternion neckOffset = Quaternion::FromEuler({ -cameraPitch * 0.3f, 0.0f, 0.0f });
 
-        animationModel_->AddJointRotationOffset("mixamorig1:Spine1", pitchOffset);
-        animationModel_->AddJointRotationOffset("mixamorig1:Spine2", pitchOffset);
-        animationModel_->AddJointRotationOffset("mixamorig1:Neck", neckOffset);
+        animationModel_->AddJointRotationOffset(spine1JointName_, pitchOffset);
+        animationModel_->AddJointRotationOffset(spine2JointName_, pitchOffset);
+        animationModel_->AddJointRotationOffset(neckJointName_, neckOffset);
 
         animationModel_->PostUpdateSkeleton();
     }
 
     // 武器の更新
-    Matrix4x4 rightHandMatrix = animationModel_->GetJointWorldMatrix("mixamorig1:RightHand");
+    Matrix4x4 rightHandMatrix = animationModel_->GetJointWorldMatrix(rightHandJointName_);
     if (weapon_)
     {
         weapon_->Update(rightHandMatrix, camera_);
@@ -859,7 +866,7 @@ void Player::DebugGui()
         binder_->Draw("DodgeDistance", "移動距離");
         binder_->Draw("DodgeDuration", "かかる時間 (秒)");
         binder_->Draw("DodgeStaminaCost", "スタミナ消費");
-        binder_->Draw("DodgeAnimSpeed", "アニメ速度");
+        binder_->Draw("DodgeAnimSpeed", "アニメ速度 (1 で回避の時間に転がり切る)");
     }
 
     if (ImGui::CollapsingHeader("殴られたとき"))

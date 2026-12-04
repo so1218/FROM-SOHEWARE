@@ -93,13 +93,13 @@ class ZombieBehavior : public IEnemyBehavior
 {
 public:
     // アニメーションと見た目のモデルの名前
-    static constexpr const char* kMeshName = "humanMesh";
+    static constexpr const char* kMeshName = "zombieMesh";
     static constexpr const char* kEmergeAnimation = "zombieEmerge";
-    static constexpr const char* kIdleAnimation = "humanIdle";
+    static constexpr const char* kIdleAnimation = "zombieIdle";
     static constexpr const char* kWalkAnimation = "zombieWalk";
     static constexpr const char* kAttackAnimation = "zombieAttack";
     static constexpr const char* kDeathAnimation = "zombieDeath";
-    static constexpr const char* kFlinchAnimation = "humanHit";
+    static constexpr const char* kFlinchAnimation = "zombieFlinch";
 
     // materialSource は全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);

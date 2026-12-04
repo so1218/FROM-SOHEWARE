@@ -6,6 +6,7 @@
 #include "PlayerStamina.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
+#include "AnimationManager.h"
 
 using namespace FS;
 
@@ -20,7 +21,13 @@ void PlayerStateDodge::Enter(Player* player)
     player->GetTransform().rotation_ = Quaternion::FromEuler({ 0.0f, angleY, 0.0f });
 
     // 回避用のアニメーション
-    player->PlayAnimation("humanRoll", true, player->config.dodgeAnimSpeed, 0.05f);
+    constexpr const char* kRollAnimation = "humanRoll";
+    const float dodgeDuration = std::max(player->config.dodgeDuration, 0.01f);
+    const Animation* rollAnimation = AnimationManager::GetInstance().Get(kRollAnimation);
+    const float rollSpeed = (rollAnimation && rollAnimation->duration > 0.0f)
+        ? rollAnimation->duration / dodgeDuration * player->config.dodgeAnimSpeed
+        : player->config.dodgeAnimSpeed;
+    player->PlayAnimation(kRollAnimation, false, rollSpeed, 0.05f);
 
     AudioPlayer::GetInstance().Play("playerDodge", 0.3f);
 }

@@ -91,6 +91,9 @@
 - `PropertyBinder::BindModel` で、結び付ける前に `MakeMaterialUnique` を呼ぶようにした。作ったばかりの Model は同じモデルを使う全ての Model とマテリアルを共有しているので、編集や保存した値がほかの Model にも移っていた
 - `Sprite` の UV 行列を `UVTransform::MakeMatrix` で作るようにした
 - `ParticleSystem::HasPreset` を足した。プリセットがあるかを、エミッターを作らずに確かめられる
+- `AnimationModel::FindJointName` を足した。`"mixamorig:Spine1"` のような骨の名前を、`:` より後ろの名前 (`"Spine1"`) から探せる。Mixamo はダウンロードによって頭が `mixamorig1:` などに変わるため
+- `AnimationModel::SetInPlaceJoint` を足した。指定した骨 (腰など) をアニメーションで水平に動かさず、その場で動くアニメーションにする。上下の動きは残る
+- ループしないアニメーションから切り替えるとき、ブレンドの間に前のアニメーションが最初に巻き戻って、最初の姿勢が一瞬混ざっていたのを直した。前のアニメーションは前の速さで流し、最後の姿勢で止める
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする

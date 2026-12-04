@@ -8,6 +8,7 @@
 #include "GraphicsDevice.h"
 #include "Material.h"
 #include "SRVManager.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -110,10 +111,13 @@ void AnimationModel::Update()
         if (isBlending_ && prevAnimation_)
         {
             blendTimer_ += deltaTime;
-            prevAnimationTime_ += animationDeltaTime;
+            prevAnimationTime_ += deltaTime * prevSpeedScale_;
             if (prevAnimation_->duration > 0.0f)
             {
-                prevAnimationTime_ = std::fmod(prevAnimationTime_, prevAnimation_->duration);
+                // ループしないアニメーションは最後の姿勢で止める
+                prevAnimationTime_ = prevIsLoop_
+                    ? std::fmod(prevAnimationTime_, prevAnimation_->duration)
+                    : (std::min)(prevAnimationTime_, prevAnimation_->duration);
             }
             if (blendTimer_ >= blendDuration_)
             {
@@ -152,6 +156,8 @@ void AnimationModel::Update()
             ApplyAnimation(skeleton_, *animation, playbackTime);
         }
     }
+
+    ApplyInPlace();
 
     // 行列更新とスキニング更新
     UpdateSkeleton(skeleton_);
@@ -207,6 +213,9 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
     {
         prevAnimation_ = animeModelData_.currentAnimation;
         prevAnimationTime_ = animationTime_; // 遷移開始時点の時間を保持
+        // 前のアニメーションは、前の再生のしかたのまま流す
+        prevIsLoop_ = isLoop_;
+        prevSpeedScale_ = speedScale_;
         blendDuration_ = blendTime;
         blendTimer_ = 0.0f;
         isBlending_ = true;
@@ -269,6 +278,57 @@ void AnimationModel::PostUpdateSkeleton()
     // 追加したボーン回転を子ボーン（腕や手首）へ伝搬計算
     UpdateSkeleton(skeleton_);
     UpdateSkinCluster(skinCluster_, skeleton_);
+}
+
+void AnimationModel::SetInPlaceJoint(const std::string& jointName)
+{
+    auto it = skeleton_.jointMap.find(jointName);
+    if (it == skeleton_.jointMap.end())
+    {
+        DevError::Report(std::format("その場で動かす骨 \"{}\" がモデルに無い", jointName));
+        inPlaceJointIndex_.reset();
+        return;
+    }
+    inPlaceJointIndex_ = it->second;
+
+    // 親までの初期姿勢をかけ合わせ、親の座標からモデルの座標への向きを求める
+    inPlaceParentMatrix_ = Matrix4x4::MakeIdentity();
+    for (std::optional<int32_t> parent = skeleton_.joints[it->second].parent; parent; parent = skeleton_.joints[*parent].parent)
+    {
+        const WorldTransform& initial = skeleton_.joints[*parent].initialTransform;
+        inPlaceParentMatrix_ = inPlaceParentMatrix_ * Matrix4x4::MakeAffine(initial.scale_, initial.rotation_, initial.translation_);
+    }
+    inPlaceParentInverse_ = Matrix4x4::Inverse(inPlaceParentMatrix_);
+}
+
+void AnimationModel::ApplyInPlace()
+{
+    if (!inPlaceJointIndex_)
+    {
+        return;
+    }
+
+    // 初期姿勢からの動きをモデルの座標に直し、水平の成分だけ消して親の座標に戻す
+    Joint& joint = skeleton_.joints[*inPlaceJointIndex_];
+    const Vector3 localMove = joint.transform.translation_ - joint.initialTransform.translation_;
+    Vector3 modelMove = inPlaceParentMatrix_.TransformVector(localMove);
+    modelMove.x = 0.0f;
+    modelMove.z = 0.0f;
+    joint.transform.translation_ = joint.initialTransform.translation_ + inPlaceParentInverse_.TransformVector(modelMove);
+}
+
+std::string AnimationModel::FindJointName(std::string_view boneName) const
+{
+    for (const auto& [name, index] : skeleton_.jointMap)
+    {
+        const size_t separator = name.rfind(':');
+        const std::string_view shortName = (separator == std::string::npos) ? std::string_view(name) : std::string_view(name).substr(separator + 1);
+        if (shortName == boneName)
+        {
+            return name;
+        }
+    }
+    return {};
 }
 
 // ========================================================================
