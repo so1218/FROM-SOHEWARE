@@ -51,7 +51,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
     // マテリアルは全機で共有する
     for (std::unique_ptr<Model>& model : thrusterModels_)
     {
-        model = std::make_unique<Model>(engine_, "enemyThruster");
+        model = std::make_unique<Model>(engine_, "floatingThruster");
         model->ShareMaterialsFrom(thrusterSourceModel_);
     }
     RepairThrusters();

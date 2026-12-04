@@ -38,14 +38,14 @@ void EnemyManager::Initialize()
 
     if (!thrusterModel_)
     {
-        thrusterModel_ = std::make_unique<FS::Model>(engine_, "enemyThruster");
+        thrusterModel_ = std::make_unique<FS::Model>(engine_, "floatingThruster");
         thrusterModel_->MakeMaterialUnique();
     }
     binder_->BindModel("ThrusterModel", thrusterModel_.get());
 
     if (!floatingMaterialSource_)
     {
-        floatingMaterialSource_ = std::make_unique<FS::Model>(engine_, "Enemy");
+        floatingMaterialSource_ = std::make_unique<FS::Model>(engine_, "floatingBody");
         floatingMaterialSource_->MakeMaterialUnique();
     }
     binder_->BindModel("sharedEnemyModel", floatingMaterialSource_.get());

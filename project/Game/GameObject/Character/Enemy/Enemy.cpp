@@ -17,7 +17,7 @@ Enemy::Enemy(Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehav
     switch (type_)
     {
     case EnemyType::Floating:
-        modelName = "Enemy";
+        modelName = "floatingBody";
         break;
     case EnemyType::Zombie:
         modelName = ZombieBehavior::kMeshName;

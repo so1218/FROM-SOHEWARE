@@ -24,7 +24,7 @@ namespace
 PlayerWeapon::PlayerWeapon(FS::Engine* engine)
     : engine_(engine)
 {
-    model_ = std::make_unique<FS::Model>(engine_, "P365");
+    model_ = std::make_unique<FS::Model>(engine_, "pistolP365");
     magazineModel_ = std::make_unique<FS::Model>(engine_, "cube");
     casingModel_ = std::make_unique<FS::Model>(engine_, "bullet");
 
