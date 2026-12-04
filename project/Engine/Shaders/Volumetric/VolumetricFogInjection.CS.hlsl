@@ -7,6 +7,8 @@ Texture2DArray<float> gShadowMap : register(t1);
 Texture3D<float4> gNoiseVolume : register(t2);
 // 地形の高さの地図
 Texture2D<float> gTerrainHeightMap : register(t3);
+// プレイヤーなどの通った跡の地図。a が跡の強さ
+Texture2D<float4> gTrailMap : register(t4);
 SamplerState gSampler : register(s0);
 SamplerComparisonState gShadowSampler : register(s1);
 SamplerState gClampSampler : register(s2);
@@ -29,6 +31,7 @@ cbuffer SpotLights : register(b4)
 ConstantBuffer<FogVolumeBuffer> gFogVolumeBuffer : register(b5);
 ConstantBuffer<ShadowData> gShadowData : register(b6);
 ConstantBuffer<GlobalEnvironmentData> gEnvironmentData : register(b7);
+ConstantBuffer<FogInteractionData> gFogInteraction : register(b8);
 
 // カメラのすぐ前の霧は消す
 static const float kCameraNearFadeStart = 0.5f;
@@ -127,6 +130,74 @@ float CalculateFogReferenceHeight(float3 position)
     return lerp(referenceHeight, groundHeight + gFogSettings.terrainFogOffset, saturate(gFogSettings.terrainFollow) * insideRatio);
 }
 
+// 霧の押しのけ。流体は解かず、濃さを削って模様をずらし、時間で戻す
+struct FogInteraction
+{
+    float groundScale;  // 地面近くの霧に掛ける
+    float3 warp;        // 模様を読む位置のずれ
+};
+
+float2 Rotate2D(float2 value, float angle)
+{
+    float s = sin(angle);
+    float c = cos(angle);
+    return float2(value.x * c - value.y * s, value.x * s + value.y * c);
+}
+
+// 跡の強さを、体の近くだけに絞った 0 ~ 1 にする
+float SampleTrail(float2 uv)
+{
+    float trail = gTrailMap.SampleLevel(gClampSampler, uv, 0).a;
+    return saturate((trail - gFogInteraction.trailThreshold) / max(1.0f - gFogInteraction.trailThreshold, 1e-3f));
+}
+
+// isDetailed が false (自分の影を調べるとき) は、模様のずれを省いて安くする
+FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
+{
+    FogInteraction result;
+    result.groundScale = 1.0f;
+    result.warp = float3(0.0f, 0.0f, 0.0f);
+
+    // 通った跡。地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
+    if (gFogInteraction.hasTrailMap != 0 && gFogInteraction.trailCarve > 0.0f)
+    {
+        float2 uv = (position.xz - gFogInteraction.trailCenter) / gFogInteraction.trailWorldSize + 0.5f;
+        float heightAboveGround = position.y - CalculateFogReferenceHeight(position);
+        float heightMask = 1.0f - smoothstep(gFogInteraction.trailHeight * 0.5f, gFogInteraction.trailHeight, heightAboveGround);
+
+        if (all(uv > 0.0f) && all(uv < 1.0f) && heightMask > 0.0f)
+        {
+            float trail = SampleTrail(uv);
+            if (trail > 0.0f)
+            {
+                // 跡の強さの傾きは跡の中心を向く。その向きに読む位置をずらすと、模様は外へ押しやられて見える
+                if (isDetailed)
+                {
+                    uint mapWidth, mapHeight;
+                    gTrailMap.GetDimensions(mapWidth, mapHeight);
+                    float2 texel = 1.0f / float2(mapWidth, mapHeight);
+                    float2 gradient = float2(
+                        SampleTrail(uv + float2(texel.x, 0.0f)) - SampleTrail(uv - float2(texel.x, 0.0f)),
+                        SampleTrail(uv + float2(0.0f, texel.y)) - SampleTrail(uv - float2(0.0f, texel.y)));
+                    float gradientLength = length(gradient);
+                    if (gradientLength > 1e-4f)
+                    {
+                        // 跡が薄れるほど向きを回し、押しのけた霧が巻きながら戻るように見せる
+                        float2 direction = Rotate2D(gradient / gradientLength, gFogInteraction.trailSwirl * (1.0f - trail));
+                        result.warp.xz += direction * trail * gFogInteraction.trailWarp * heightMask;
+                    }
+                }
+
+                // 中心は削り、縁は押しやられた分だけ少し濃くする
+                float rim = 4.0f * trail * (1.0f - trail) * gFogInteraction.rimBoost;
+                result.groundScale = lerp(1.0f, saturate(1.0f - trail * gFogInteraction.trailCarve) + rim, heightMask);
+            }
+        }
+    }
+
+    return result;
+}
+
 // detailRatio が 0 に近いほど細かい模様を省く
 FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
 {
@@ -140,12 +211,13 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
     {
         heightFactor = exp(-max(position.y - CalculateFogReferenceHeight(position), 0.0f) * gFogSettings.heightFalloff);
     }
-    float globalDensity = gFogSettings.extinction + gFogSettings.heightDensity * heightFactor;
+    FogInteraction interaction = EvaluateFogInteraction(position, isDetailed);
+    float globalDensity = gFogSettings.extinction + gFogSettings.heightDensity * heightFactor * interaction.groundScale;
 
     if (gFogSettings.noiseIntensity > 0.0f)
     {
         float3 windOffset = float3(gEnvironmentData.windOffset.x, 0.0f, gEnvironmentData.windOffset.y) * gFogSettings.windSpeedMultiplier;
-        float3 noisePosition = position;
+        float3 noisePosition = position + interaction.warp;
         if (isDetailed)
         {
             float3 warp = gNoiseVolume.SampleLevel(gSampler, position * (gFogSettings.noiseScale * 0.43f) - windOffset * 0.35f, 0).rgb;
@@ -175,7 +247,7 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
             volume.windDirection.y * gEnvironmentData.windTime,
             gEnvironmentData.windOffset.y + volume.windDirection.z * gEnvironmentData.windTime) * volume.windSpeed;
 
-        float3 noisePosition = position * volume.noiseScale - volumeWind;
+        float3 noisePosition = (position + interaction.warp) * volume.noiseScale - volumeWind;
         if (isDetailed)
         {
             float3 warp = gNoiseVolume.SampleLevel(gSampler, position * volume.noiseScale * 0.4f - volumeWind * 0.5f, 0).rgb;

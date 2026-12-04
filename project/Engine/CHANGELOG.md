@@ -98,6 +98,10 @@
 - `AnimationModel::CopyMaterialsFrom` を足した。`ShareMaterialsFrom` と違い定数バッファは自分の物のままなので、同じ見た目を写したうえで、その AnimationModel だけディゾルブなどの値を変えられる
 - パーティクルでビルボードを切ったとき、回転モジュールの X と Y の角度が描画に使われず、板がいつも Z 方向を向いていたのを直した。初期角度と角速度の X・Y・Z がすべて向きに反映される。X を 90 度にすると地面に寝た板になる
 - 球・箱の重なりの判定 (`IsSphereOverlap`・`IsBoxOverlap`・`IsBoxSphereOverlap`) を `CollisionMath.h` に出した。コライダーを使わない攻撃の範囲などでも使える
+- ボリュームフォグを、プレイヤーなどの体で押しのけられるようにした。流体は解かず、霧の注入の中で濃さを削り、ノイズを読む位置をずらして (ドメインワーピング)、時間で戻す。追加のパスは無い
+  - 草を倒すために作っている通った跡の地図 (`WorldInteraction`) をそのまま読む。地面近くの霧だけを削り、跡の中心から外へ模様を押しやる。跡が薄れるほど押しやる向きを回し、巻きながら戻るように見せる
+  - 霧を前のフレームと混ぜるときは、跡のある地面近くだけ今のフレームの重みを上げる。全体は滑らかなまま、押しのけの動きだけがにじまない
+  - ポストエフェクトのボリュームフォグの「霧の押しのけ」で切り替えと調整ができ、既定で有効
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする

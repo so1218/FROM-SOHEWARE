@@ -3,10 +3,12 @@
 
 Texture3D<float4> gVoxelInjectFiltered : register(t0);
 Texture3D<float4> gVoxelHistory : register(t1);
+Texture2D<float4> gTrailMap : register(t2);
 RWTexture3D<float4> gVoxelTemporalOut : register(u0);
 
 ConstantBuffer<FrameData> gFrameData : register(b0);
 ConstantBuffer<VolumetricFogSettings> gFogSettings : register(b2);
+ConstantBuffer<FogInteractionData> gFogInteraction : register(b8);
 
 SamplerState gLinearClampSampler : register(s0);
 
@@ -16,6 +18,31 @@ static const float kMaxCurrentWeight = 0.4f;
 static const float kColorDifferenceForMaxWeight = 2.0f;
 // 履歴を周りのばらつきの何倍まで許すか。毎フレームのずらしによるゆれは残す
 static const float kClipStandardDeviationScale = 2.2f;
+
+// 霧が押しのけられている所ほど 1
+float CalculateInteractionActivity(float3 worldPosition)
+{
+    if (gFogInteraction.hasTrailMap == 0)
+    {
+        return 0.0f;
+    }
+
+    float2 uv = (worldPosition.xz - gFogInteraction.trailCenter) / gFogInteraction.trailWorldSize + 0.5f;
+    if (any(uv <= 0.0f) || any(uv >= 1.0f))
+    {
+        return 0.0f;
+    }
+
+    // 薄れていく間も重みを上げたままにし、塞がっていく所も追いつかせる
+    float trail = gTrailMap.SampleLevel(gLinearClampSampler, uv, 0).a;
+    float threshold = gFogInteraction.trailThreshold;
+    float activity = saturate((trail - threshold) / max(1.0f - threshold, 1e-3f));
+
+    // 地面近くだけ
+    float heightAboveGround = abs(worldPosition.y - gFogInteraction.trailBaseHeight);
+    activity *= 1.0f - smoothstep(gFogInteraction.trailHeight, gFogInteraction.trailHeight * 2.0f, heightAboveGround);
+    return saturate(activity * 2.0f);
+}
 
 // 前のフレームの結果を、今の位置に合わせて読んで混ぜる
 [numthreads(8, 8, 4)]
@@ -74,6 +101,10 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 光が急に変わったときは、今のフレームを多めに混ぜて残像を減らす
     float colorDifference = length(current.rgb - history.rgb);
     float currentWeight = lerp(gFogSettings.temporalWeight, kMaxCurrentWeight, saturate(colorDifference / kColorDifferenceForMaxWeight));
+
+    // 押しのけている所は、動きがにじまないよう今のフレームを多く混ぜる
+    float interactionWeight = lerp(gFogSettings.temporalWeight, gFogInteraction.trailResponseWeight, CalculateInteractionActivity(worldPosition));
+    currentWeight = max(currentWeight, interactionWeight);
 
     gVoxelTemporalOut[dispatchThreadId] = lerp(history, current, currentWeight);
 }

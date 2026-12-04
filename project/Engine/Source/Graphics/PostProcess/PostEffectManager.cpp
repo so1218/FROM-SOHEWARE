@@ -600,6 +600,21 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
             binder.Bind(p + "VolumetricFog/BilateralDepthSigma", &fogBilateralSettings->depthSigma, 0.001f, 0.0001f, 0.00001f, 0.1f);
         }
 
+        if (volumetricFogPass_)
+        {
+            VolumetricFogPass::InteractionSettings& interaction = volumetricFogPass_->GetInteractionSettings();
+            const VolumetricFogPass::InteractionSettings defaults;
+            const std::string key = p + "VolumetricFog/Interaction/";
+            binder.Bind(key + "Enable", &interaction.isEnabled, defaults.isEnabled);
+            binder.Bind(key + "TrailThreshold", &interaction.trailThreshold, defaults.trailThreshold, 0.01f, 0.0f, 0.99f);
+            binder.Bind(key + "TrailCarve", &interaction.trailCarve, defaults.trailCarve, 0.01f, 0.0f, 1.0f);
+            binder.Bind(key + "TrailWarp", &interaction.trailWarp, defaults.trailWarp, 0.05f, 0.0f, 10.0f);
+            binder.Bind(key + "TrailSwirl", &interaction.trailSwirl, defaults.trailSwirl, 0.05f, 0.0f, 6.3f);
+            binder.Bind(key + "TrailHeight", &interaction.trailHeight, defaults.trailHeight, 0.05f, 0.1f, 20.0f);
+            binder.Bind(key + "RimBoost", &interaction.rimBoost, defaults.rimBoost, 0.01f, 0.0f, 2.0f);
+            binder.Bind(key + "TrailResponse", &interaction.trailResponseWeight, defaults.trailResponseWeight, 0.01f, 0.0f, 1.0f);
+        }
+
         BindFogVolumes(binder);
     }
 }
@@ -784,6 +799,16 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
             binder.Draw(p + "VolumetricFog/BilateralBlurRadius", "ノイズ除去 半径");
             binder.Draw(p + "VolumetricFog/BilateralSpatialSigma", "ノイズ除去 Spatial Sigma");
             binder.Draw(p + "VolumetricFog/BilateralDepthSigma", "ノイズ除去 Depth Sigma");
+
+            ImGui::SeparatorText("霧の押しのけ");
+            binder.Draw(p + "VolumetricFog/Interaction/Enable", "体で霧を押しのける");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailThreshold", "通った跡のうち削る所 (大きいほど体の近くだけ)");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailCarve", "通った跡で地面の霧を削る割合");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailWarp", "通った跡から霧の模様を押しやる距離 (m)");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailSwirl", "跡が薄れるときに霧が巻く角度 (ラジアン)");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailHeight", "通った跡が効く高さ (m)");
+            binder.Draw(p + "VolumetricFog/Interaction/RimBoost", "押しのけた縁で霧を濃くする割合");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailResponse", "押しのけている所の反応の速さ (TAA蓄積ウェイトをこの値まで上げる)");
 
             if (volumetricFogPass_)
             {

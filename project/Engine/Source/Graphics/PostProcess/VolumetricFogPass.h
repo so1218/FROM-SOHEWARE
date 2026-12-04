@@ -20,6 +20,22 @@ public:
 
     VolumetricFogSettings* GetSettings() { return settings_; }
 
+    // 霧の押しのけの設定
+    struct InteractionSettings
+    {
+        bool isEnabled = true;
+        // プレイヤーなどの通った跡 
+        float trailThreshold = 0.85f;
+        float trailCarve = 0.9f;
+        float trailWarp = 1.5f;
+        float trailSwirl = 2.0f;
+        float trailHeight = 2.5f;
+        float rimBoost = 0.3f;
+        // 跡のある所だけ、前のフレームと混ぜるときの今のフレームの重みを上げる
+        float trailResponseWeight = 0.35f;
+    };
+    InteractionSettings& GetInteractionSettings() { return interactionSettings_; }
+
     // エディタで編集する、置いた霧の設定
     struct FogVolumeData
     {
@@ -96,6 +112,13 @@ private:
 
     // SubmitGroundTerrain で渡された地形の高さの地図
     uint32_t terrainHeightMapSrvIndex_ = 0;
+
+    // 霧の押しのけの値を GPU に渡す
+    void UpdateInteractionData();
+
+    InteractionSettings interactionSettings_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> interactionConstantBuffer_;
+    FogInteractionData* interactionData_ = nullptr;
 };
 
 }

@@ -761,6 +761,24 @@ struct FogVolume
     float pad;
 };
 
+// 霧の押しのけ
+struct FogInteractionData
+{
+    float2 trailCenter;         
+    float trailWorldSize;       
+    uint hasTrailMap;
+
+    float trailThreshold;       
+    float trailCarve;           
+    float trailWarp;            
+    float trailSwirl;           
+
+    float trailHeight;          
+    float rimBoost;             
+    float trailResponseWeight;  
+    float trailBaseHeight;      
+};
+
 // 形と範囲を決めた霧の一覧 
 struct FogVolumeBuffer
 {

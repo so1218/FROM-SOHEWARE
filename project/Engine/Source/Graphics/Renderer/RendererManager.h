@@ -161,6 +161,8 @@ public:
     // パス参照用ゲッター
     const InteractionConstants& GetWorldInteractionConstants() const { return interactionConstants_; }
     uint32_t GetWorldInteractionSRVIndex() const { return interactionData_.srvIndex; }
+    // 通った跡の地図の範囲
+    const WorldInteractionData& GetWorldInteractionData() const { return interactionData_; }
     // ゲーム側から追従対象の座標を受け取る関数
     void SetWorldInteractionCenter(const Vector2& center) { interactionCenter_ = center; }
     Vector2 GetWorldInteractionCenter() const { return interactionCenter_; }

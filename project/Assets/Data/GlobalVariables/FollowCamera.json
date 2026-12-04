@@ -38,15 +38,15 @@
         "Mouse Invert Y": false,
         "Mouse Sensitivity": 0.0024999999441206455,
         "Normal Deadzone": 0.18299999833106995,
-        "Normal Distance": 10.800000190734863,
+        "Normal Distance": 11.899999618530273,
         "Normal FOV": 1.0099999904632568,
         "Normal LookAt Offset": [
             0.0,
-            8.390000343322754,
+            6.53000020980835,
             0.0
         ],
         "Normal Shoulder Offset": [
-            -2.0,
+            -2.0399999618530273,
             0.0,
             0.0
         ],
