@@ -5,6 +5,7 @@
 #include "Common/LightingUtils.hlsli"
 #include "Common/NormalUtils.hlsli"
 #include "Common/PBRUtils.hlsli"
+#include "Common/DissolveUtils.hlsli"
 
 ConstantBuffer<FrameData> gFrameData : register(b0);
 cbuffer DirectionalLights : register(b1)
@@ -61,6 +62,8 @@ PixelShaderOutput main(PixelShaderInput input)
     if (gMaterial.enableDissolve != 0)
     {
         float noiseValue = gDissolveTexture.Sample(gSampler, finalUV).r;
+        noiseValue = CalculateDissolveValue(noiseValue, input.worldPosition.y, gMaterial.dissolveMode,
+            gMaterial.dissolveHeightMin, gMaterial.dissolveHeightMax);
         if (noiseValue <= gMaterial.dissolveThreshold)
             discard;
 

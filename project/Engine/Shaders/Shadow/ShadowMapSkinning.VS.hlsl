@@ -22,6 +22,7 @@ struct ShadowVSOutput
 {
     float4 position : SV_POSITION;
     float2 texcoord : TEXCOORD0;
+    float worldY : TEXCOORD1;
 };
 
 // 位置のみをスキニング
@@ -52,6 +53,7 @@ ShadowVSOutput main(SkinningVertexShaderInput input)
     
     // UVをパス
     output.texcoord = input.texcoord;
+    output.worldY = worldPos.y;
 
     return output;
 }

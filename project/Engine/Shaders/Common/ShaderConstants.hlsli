@@ -161,7 +161,11 @@ struct MaterialData
     float outlineWidth;
     int enableOutline;
     float shadowNormalBias;
-    float padding;
+    int dissolveMode;          
+
+    float dissolveHeightMin;    
+    float dissolveHeightMax;
+    float2 dissolvePadding0;
 };
 
 // スプライトや文字 1 枚分 
@@ -321,6 +325,8 @@ struct ParticleInstanceData
     uint textureAndFlags; 
 
     float4 color;
+
+    float4 rotation;    // ビルボードでないときの向き (クォータニオン)
 };
 
 // 画面演出

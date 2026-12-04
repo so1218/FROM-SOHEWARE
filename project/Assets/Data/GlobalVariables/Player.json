@@ -229,7 +229,7 @@
         ],
         "PlayerModel_IsLoop": true,
         "PlayerModel_Mat0_AddShadow": 1,
-        "PlayerModel_Mat0_AlbedoMap": "Ch15_1001_Diffuse",
+        "PlayerModel_Mat0_AlbedoMap": "white1x1",
         "PlayerModel_Mat0_AlphaThres": 0.009999999776482582,
         "PlayerModel_Mat0_Color": [
             0.13975155353546143,
@@ -325,7 +325,7 @@
         "PlayerModel_Mat0_UseTriplanar": 0,
         "PlayerModel_Mat0_WetDarkness": 0.5,
         "PlayerModel_Mat1_AddShadow": 1,
-        "PlayerModel_Mat1_AlbedoMap": "Ch15_1002_Diffuse",
+        "PlayerModel_Mat1_AlbedoMap": "white1x1",
         "PlayerModel_Mat1_AlphaThres": 0.009999999776482582,
         "PlayerModel_Mat1_Color": [
             1.0,
@@ -351,10 +351,10 @@
         "PlayerModel_Mat1_LightMode": 3,
         "PlayerModel_Mat1_Lighting": 1,
         "PlayerModel_Mat1_Metalness": 1.0,
-        "PlayerModel_Mat1_NormEnable": 1,
+        "PlayerModel_Mat1_NormEnable": 0,
         "PlayerModel_Mat1_NormInten": 1.0,
         "PlayerModel_Mat1_NormTile": 1.0,
-        "PlayerModel_Mat1_NormalMapTex": "Ch15_1002_Normal",
+        "PlayerModel_Mat1_NormalMapTex": "normal_00",
         "PlayerModel_Mat1_OutlineColor": [
             0.0,
             0.0,

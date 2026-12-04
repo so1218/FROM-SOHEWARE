@@ -459,6 +459,33 @@ void AnimationModel::ShareMaterialsFrom(const AnimationModel* sourceModel)
     materials_ = sourceModel->materials_;
 }
 
+void AnimationModel::CopyMaterialsFrom(const AnimationModel* sourceModel)
+{
+    if (!sourceModel || sourceModel == this || sourceModel->materials_.size() != materials_.size()) return;
+
+    for (size_t i = 0; i < materials_.size(); ++i)
+    {
+        const MaterialHandle& source = sourceModel->materials_[i];
+        if (!source.materialData) continue;
+
+        MaterialHandle& material = materials_[i];
+        // ShareMaterialsFrom で共有していたら、書き換えると相手も変わるので作り直す
+        if (!material.materialData || material.resource == source.resource)
+        {
+            MaterialHandle created = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+            material.resource = created.resource;
+            material.materialData = created.materialData;
+        }
+
+        Microsoft::WRL::ComPtr<ID3D12Resource> resource = material.resource;
+        MaterialData* materialData = material.materialData;
+        material = source;
+        material.resource = resource;
+        material.materialData = materialData;
+        *materialData = *source.materialData;
+    }
+}
+
 void AnimationModel::SetMaterialColor(size_t index, const Vector4& color)
 {
     if (IsValidMaterialIndex(index) && materials_[index].materialData) {

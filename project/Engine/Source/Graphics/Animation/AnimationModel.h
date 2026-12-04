@@ -141,8 +141,10 @@ public:
     MaterialHandle* GetMaterialHandle(size_t index = 0);
     Vector4* GetMaterialColorPtr(size_t index); // ImGui等での編集用
     size_t GetMaterialCount() const { return materials_.size(); }
-    // 同じモデルのほかの AnimationModel と、マテリアルの定数バッファを共有する。テクスチャの指定は呼んだときの値を写す
+    // 同じモデルのほかの AnimationModel と、マテリアルの定数バッファを共有する
     void ShareMaterialsFrom(const AnimationModel* sourceModel);
+    // 定数バッファは自分の物のまま、中身とテクスチャの指定を写す
+    void CopyMaterialsFrom(const AnimationModel* sourceModel);
 
     const Vector4& GetBaseColor() const { return baseColor_; }
 

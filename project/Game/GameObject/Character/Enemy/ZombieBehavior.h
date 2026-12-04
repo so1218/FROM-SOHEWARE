@@ -27,8 +27,6 @@ struct ZombieConfig
     float spawnMaxDistance = 35.0f; 
     float despawnDistance = 90.0f;  
     float emergeTime = 2.5f;        
-    float emergeDepth = 1.8f;       
-    float emergeBuryMargin = 0.3f;   
 
     // 発見
     float sightRange = 40.0f;       
@@ -52,7 +50,6 @@ struct ZombieConfig
     float attackTrackEndTime = 0.3f;    
 
     // アニメーション速度
-    float emergeAnimSpeed = 1.0f;
     float walkAnimSpeed = 1.0f;
     float attackAnimSpeed = 1.0f;
     float animBlendTime = 0.25f;
@@ -76,8 +73,14 @@ struct ZombieConfig
     float burnSparkVolume = 0.35f;
     float burnSparkHearingDistance = 30.0f; 
 
-    // 這い出るときの音
-    float emergeSoundVolume = 0.7f;
+    // 転送されて現れるときのディゾルブ
+    FS::Vector3 dissolveEdgeColor = { 0.2f, 0.8f, 1.0f };
+    float dissolveEdgeIntensity = 8.0f;
+    float dissolveEdgeWidth = 0.06f;
+
+    // 転送されて現れるときの音
+    float emergeSoundVolume = 0.25f;
+    float emergeEndSoundVolume = 0.4f;
     float emergeSoundMaxDistance = 60.0f;
     // 吠える
     float roarVolume = 0.6f;
@@ -94,12 +97,15 @@ class ZombieBehavior : public IEnemyBehavior
 public:
     // アニメーションと見た目のモデルの名前
     static constexpr const char* kMeshName = "zombieMesh";
-    static constexpr const char* kEmergeAnimation = "zombieEmerge";
     static constexpr const char* kIdleAnimation = "zombieIdle";
     static constexpr const char* kWalkAnimation = "zombieWalk";
     static constexpr const char* kAttackAnimation = "zombieAttack";
     static constexpr const char* kDeathAnimation = "zombieDeath";
     static constexpr const char* kFlinchAnimation = "zombieFlinch";
+    // 現れるときの音と光の粒
+    static constexpr const char* kEmergeSound = "zombieTeleport";
+    static constexpr const char* kEmergeEndSound = "zombieTeleportEnd";
+    static constexpr const char* kEmergeParticle = "zombieTeleport";
 
     // materialSource は全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);
@@ -156,6 +162,10 @@ private:
     // 足元の炎で燃え、継続ダメージを受ける
     void UpdateBurning(Enemy* owner, float deltaTime);
     void UpdateBurnEffects(Enemy* owner);
+    // 現れている間だけ、自分のマテリアルにディゾルブをかける
+    void ApplyDissolve(Enemy* owner);
+    // 現れている間のディゾルブのしきい値
+    float GetEmergeThreshold() const;
     // 生きて動いている間、ときどき吠える
     void UpdateRoar(Enemy* owner, float deltaTime);
     // 本体と同じ大きさで立たせたときの、足元から頭までの高さ
@@ -171,7 +181,7 @@ private:
     // ModifyDamage で頭に当たったかを覚え、OnTakeDamage で使う
     bool wasHeadHit_ = false;
     FS::ParticleEmitter* auraEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* dustEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* teleportEmitterPtr_ = nullptr;
     FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
     FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
     FS::ParticleEmitter* headshotZapEmitterPtr_ = nullptr;
@@ -181,8 +191,8 @@ private:
     float burnSparkTimer_ = 0.0f;
     // 次に吠えるまでの時間
     float roarTimer_ = 0.0f;
-    // 這い出る前に埋まっている深さ
-    float buriedDepth_ = 0.0f;
+    // 足元から頭のてっぺんまでの高さ。下から組み上がるディゾルブの範囲
+    float bodyHeight_ = 0.0f;
 
     State state_ = State::Emerge;
     float stateTimer_ = 0.0f;

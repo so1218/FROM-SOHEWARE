@@ -51,6 +51,8 @@ void ParticleRenderer::Submit(const WorldTransform& worldTransform, uint32_t col
 
     req.data.color = Math::Uint32ToColorVector(color);
     req.data.rotationZ = rotationZ;
+    const Quaternion& rotation = worldTransform.rotation_;
+    req.data.rotation = { rotation.x, rotation.y, rotation.z, rotation.w };
     req.data.intensity = intensity;
 
     // ビットパッキング処理 

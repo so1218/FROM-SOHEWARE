@@ -1,5 +1,6 @@
 #include "Common/Object3D.hlsli"
 #include "Common/ShaderConstants.hlsli"
+#include "Common/DissolveUtils.hlsli"
 
 ConstantBuffer<MaterialData> gMaterial : register(b5);
 Texture2D<float4> gDissolveTexture : register(t4); 
@@ -9,6 +10,7 @@ struct ShadowVSOutput
 {
     float4 position : SV_POSITION;
     float2 texcoord : TEXCOORD0;
+    float worldY : TEXCOORD1;
 };
 
 // ディザリング用の閾値マトリクス
@@ -34,6 +36,8 @@ void main(ShadowVSOutput input)
     if (gMaterial.enableDissolve != 0)
     {
         float noise = gDissolveTexture.Sample(gSampler, input.texcoord).r;
+        noise = CalculateDissolveValue(noise, input.worldY, gMaterial.dissolveMode,
+            gMaterial.dissolveHeightMin, gMaterial.dissolveHeightMax);
         if (noise <= gMaterial.dissolveThreshold)
         {
             discard;

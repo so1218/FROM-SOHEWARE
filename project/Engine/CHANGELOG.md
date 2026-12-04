@@ -94,6 +94,9 @@
 - `AnimationModel::FindJointName` を足した。`"mixamorig:Spine1"` のような骨の名前を、`:` より後ろの名前 (`"Spine1"`) から探せる。Mixamo はダウンロードによって頭が `mixamorig1:` などに変わるため
 - `AnimationModel::SetInPlaceJoint` を足した。指定した骨 (腰など) をアニメーションで水平に動かさず、その場で動くアニメーションにする。上下の動きは残る
 - ループしないアニメーションから切り替えるとき、ブレンドの間に前のアニメーションが最初に巻き戻って、最初の姿勢が一瞬混ざっていたのを直した。前のアニメーションは前の速さで流し、最後の姿勢で止める
+- マテリアルのディゾルブに、下から高さ順に現れる形 (`dissolveMode = 1`) を足した。`dissolveHeightMin`・`dissolveHeightMax` のワールドの高さの範囲で、しきい値を 1 から 0 へ下げると足元から組み上がる。影も同じ形で消える
+- `AnimationModel::CopyMaterialsFrom` を足した。`ShareMaterialsFrom` と違い定数バッファは自分の物のままなので、同じ見た目を写したうえで、その AnimationModel だけディゾルブなどの値を変えられる
+- パーティクルでビルボードを切ったとき、回転モジュールの X と Y の角度が描画に使われず、板がいつも Z 方向を向いていたのを直した。初期角度と角速度の X・Y・Z がすべて向きに反映される。X を 90 度にすると地面に寝た板になる
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする

@@ -337,6 +337,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\CameraUtils.hlsli" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Common\DissolveUtils.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\FullScreenQuad.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\GridUtils.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\LightingUtils.hlsli" />

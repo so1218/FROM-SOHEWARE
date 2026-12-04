@@ -111,6 +111,8 @@ void ParticleSystem::SpawnParticle(
         }
         else
         {
+            // 最初のフレームから初期角度の向きで描く
+            particle.transform.rotation_ = Quaternion::FromEuler(particle.rotation);
             particle.currentAngularVelocity = {
                 Math::RandomFloat(rotConfig.minAngularVelocity3D.x, rotConfig.maxAngularVelocity3D.x),
                 Math::RandomFloat(rotConfig.minAngularVelocity3D.y, rotConfig.maxAngularVelocity3D.y),

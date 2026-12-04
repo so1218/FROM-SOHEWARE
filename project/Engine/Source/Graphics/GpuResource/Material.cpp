@@ -44,6 +44,9 @@ MaterialHandle CreateMaterial(ID3D12Device* device)
     handle.materialData->dissolveThreshold = 0.5f;
     handle.materialData->edgeWidth = 0.05f;
     handle.materialData->edgeIntensity = 2.0f;
+    handle.materialData->dissolveMode = 0;
+    handle.materialData->dissolveHeightMin = 0.0f;
+    handle.materialData->dissolveHeightMax = 1.0f;
     handle.materialData->enableNormalMap = false;
     handle.materialData->normalTiling = 1.0f;
     handle.materialData->normalIntensity = 1.0f;

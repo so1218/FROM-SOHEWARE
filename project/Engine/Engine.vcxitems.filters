@@ -951,6 +951,9 @@
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\FullScreenQuad.hlsli">
       <Filter>Shaders\Common</Filter>
     </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Common\DissolveUtils.hlsli">
+      <Filter>Shaders\Common</Filter>
+    </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\GridUtils.hlsli">
       <Filter>Shaders\Common</Filter>
     </None>

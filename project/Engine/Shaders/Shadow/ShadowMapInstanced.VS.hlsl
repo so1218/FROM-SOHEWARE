@@ -12,6 +12,7 @@ struct ShadowVSOutput
 {
     float4 position : SV_POSITION;
     float2 texcoord : TEXCOORD0;
+    float worldY : TEXCOORD1;
 };
 
 ShadowVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
@@ -27,6 +28,7 @@ ShadowVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
     // ライトビュープロジェクションを適用
     output.position = mul(worldPos, gShadowData.cascadeLightViewProj[gCascadeConstant.cascadeIndex]);
     output.texcoord = input.texcoord;
+    output.worldY = worldPos.y;
 
     return output;
 }
