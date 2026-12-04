@@ -12,6 +12,9 @@
 #include "AudioPlayer.h"
 #include "RendererManager.h"
 #include "CollisionConfig.h"
+#include "FollowCamera.h"
+#include "CollisionMath.h"
+#include "DebugDraw.h"
 
 using namespace FS;
 
@@ -93,6 +96,10 @@ void ZombieBehavior::Initialize(Enemy* owner)
     explosionEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("floatingEnemyExplosion");
     deathSparkEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("enemyDeathSpark");
     headshotZapEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieHeadshotZap");
+    jumpWarningEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpWarningParticle);
+    jumpImpactEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpImpactParticle);
+    jumpExplosionEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpExplosionParticle);
+    jumpSparkEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpSparkParticle);
 
     PlayAnimation(kIdleAnimation, true, 1.0f);
     ChangeState(State::Emerge);
@@ -182,6 +189,7 @@ void ZombieBehavior::Update(Enemy* owner)
     UpdateHeadCollider(owner);
 
     UpdateRoar(owner, deltaTime);
+    impactDebugTimer_ = std::max(impactDebugTimer_ - deltaTime, 0.0f);
 }
 
 void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
@@ -248,6 +256,8 @@ void ZombieBehavior::UpdateChase(Enemy* owner, float deltaTime)
 
     if (canSee && HorizontalDistance(position, player_->GetTransform().translation_) <= config_.attackRange)
     {
+        // 前の飛びかかりが終わったままだと、最後の時間から始まってすぐ着地してしまう
+        RestartAnimation(kAttackAnimation, false, config_.attackAnimSpeed);
         ChangeState(State::Attack);
         return;
     }
@@ -258,41 +268,121 @@ void ZombieBehavior::UpdateChase(Enemy* owner, float deltaTime)
 
 void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
 {
-    PlayAnimation(kAttackAnimation, false, config_.attackAnimSpeed);
+    // 着地したあとの起き上がりだけ、別の速さで流す
+    PlayAnimation(kAttackAnimation, false, hasLanded_ ? config_.attackRecoverAnimSpeed : config_.attackAnimSpeed);
 
-    const Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetTransform().translation_;
     const Vector3 playerPosition = player_->GetTransform().translation_;
     const bool hasAttackAnimation = HasAnimation(kAttackAnimation);
     const float attackProgress = hasAttackAnimation ? animationModel_->GetNormalizedTime() : stateTimer_ / kAnimationFallbackTime;
 
-    // 振りかぶる間だけプレイヤーへ向き直る
-    if (attackProgress < config_.attackTrackEndTime)
+    // 溜めている間はプレイヤーへ向き直る
+    if (!hasTakenOff_)
     {
+        position.y = GetGroundHeight(position.x, position.z);
         FaceDirection(owner, playerPosition - position, deltaTime);
-    }
 
-    // 振り下ろした瞬間に、正面の届く所にいれば当たる
-    if (!hasHitThisAttack_ && attackProgress >= config_.attackHitTime)
-    {
-        hasHitThisAttack_ = true;
-        if (HorizontalDistance(position, playerPosition) <= config_.attackRange + config_.attackReachMargin &&
-            IsInAttackAngle(owner, playerPosition))
+        if (attackProgress < config_.jumpTakeoffTime)
         {
-            // ゾンビから離れる向きへ押し飛ばす
-            Vector3 knockbackDirection = { playerPosition.x - position.x, 0.0f, playerPosition.z - position.z };
-            if (knockbackDirection.LengthSq() < 0.0001f)
-            {
-                knockbackDirection = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
-            }
-            player_->TakeHit(config_.attackDamage, knockbackDirection);
+            return;
+        }
+
+        // 跳ぶ瞬間のプレイヤーの手前を着地点にする。空中では変えないので、走り抜ければ避けられる
+        hasTakenOff_ = true;
+        jumpStartPosition_ = position;
+        Vector3 toPlayer = { playerPosition.x - position.x, 0.0f, playerPosition.z - position.z };
+        const float distance = toPlayer.Length();
+        const float jumpDistance = std::clamp(distance - config_.jumpLandingGap, 0.0f, config_.jumpMaxDistance);
+        const Vector3 direction = (distance > 0.001f) ? toPlayer * (1.0f / distance) : owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
+        jumpLandingPosition_ = { position.x + direction.x * jumpDistance, 0.0f, position.z + direction.z * jumpDistance };
+        jumpLandingPosition_.y = GetGroundHeight(jumpLandingPosition_.x, jumpLandingPosition_.z);
+        owner->GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, std::atan2(direction.x, direction.z), 0.0f }));
+
+        // 着地点の地面に予告の輪を出す
+        if (jumpWarningEmitterPtr_)
+        {
+            jumpWarningEmitterPtr_->SetPosition({ jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z });
+            jumpWarningEmitterPtr_->Play();
         }
     }
 
+    // 空中は着地点へ放物線を描いて進む
+    if (!hasLanded_)
+    {
+        const float airTime = std::max(config_.jumpLandTime - config_.jumpTakeoffTime, 0.01f);
+        const float t = std::clamp((attackProgress - config_.jumpTakeoffTime) / airTime, 0.0f, 1.0f);
+        position.x = jumpStartPosition_.x + (jumpLandingPosition_.x - jumpStartPosition_.x) * t;
+        position.z = jumpStartPosition_.z + (jumpLandingPosition_.z - jumpStartPosition_.z) * t;
+        const float baseHeight = jumpStartPosition_.y + (jumpLandingPosition_.y - jumpStartPosition_.y) * t;
+        position.y = baseHeight + config_.jumpHeight * 4.0f * t * (1.0f - t);
+
+        if (attackProgress < config_.jumpLandTime)
+        {
+            return;
+        }
+
+        hasLanded_ = true;
+        position = jumpLandingPosition_;
+        LandJumpAttack(owner);
+    }
+
+    position.y = GetGroundHeight(position.x, position.z);
+
+    // 起き上がるまでの間が、撃ち返すチャンス
     const bool isFinished = hasAttackAnimation ? animationModel_->IsFinished() : stateTimer_ >= kAnimationFallbackTime;
-    if (isFinished || stateTimer_ >= kAnimationFallbackTime)
+    if (isFinished)
     {
         ChangeState(State::Chase);
     }
+}
+
+void ZombieBehavior::LandJumpAttack(Enemy* owner)
+{
+    if (jumpWarningEmitterPtr_)
+    {
+        jumpWarningEmitterPtr_->Stop();
+    }
+    // 地面を走る輪と、倒されたときと同じ形の爆発と火花を着地点で出す
+    const Vector3 effectPosition = { jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z };
+    for (FS::ParticleEmitter* emitter : { jumpImpactEmitterPtr_, jumpExplosionEmitterPtr_, jumpSparkEmitterPtr_ })
+    {
+        if (emitter)
+        {
+            emitter->SetPosition(effectPosition);
+            emitter->Play();
+        }
+    }
+    impactDebugTimer_ = 0.5f;
+
+    // 着地の音
+    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+    const char* impactSound = audioPlayer.HasSound(kJumpImpactSound) ? kJumpImpactSound : "floatingEnemyExplosion";
+    audioPlayer.Play3D(impactSound, jumpLandingPosition_, { .volume = config_.impactSoundVolume, .maxDistance = config_.emergeSoundMaxDistance });
+
+    const Vector3 playerPosition = player_->GetTransform().translation_;
+    const float distance = HorizontalDistance(jumpLandingPosition_, playerPosition);
+
+    // 近いほどカメラを大きく揺らす
+    FollowCamera* followCamera = player_->GetFollowCamera();
+    if (followCamera && config_.impactShakeDistance > 0.0f && distance < config_.impactShakeDistance)
+    {
+        const float shake = config_.impactCameraShake * (1.0f - distance / config_.impactShakeDistance);
+        followCamera->AddRecoil(GameRandom::Range(-shake, shake), GameRandom::Range(-shake, shake));
+    }
+
+    // 着地点を中心にした球と、プレイヤーの当たり判定の箱が重なれば当たる
+    if (!IsBoxSphereOverlap(player_->GetColliderCenter(), player_->GetColliderHalfSize(), jumpLandingPosition_, config_.impactRadius))
+    {
+        return;
+    }
+
+    // 着地点から外へ押し飛ばす
+    Vector3 knockbackDirection = { playerPosition.x - jumpLandingPosition_.x, 0.0f, playerPosition.z - jumpLandingPosition_.z };
+    if (knockbackDirection.LengthSq() < 0.0001f)
+    {
+        knockbackDirection = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
+    }
+    player_->TakeHit(config_.attackDamage, knockbackDirection);
 }
 
 void ZombieBehavior::UpdateSearch(Enemy* owner, float deltaTime)
@@ -349,6 +439,9 @@ void ZombieBehavior::UpdateWander(Enemy* owner, float deltaTime)
 
 void ZombieBehavior::UpdateDying(Enemy* owner, float deltaTime)
 {
+    // 飛びかかりの空中で倒されても、地面で倒れる
+    Vector3& position = owner->GetTransform().translation_;
+    position.y = GetGroundHeight(position.x, position.z);
     PlayAnimation(kDeathAnimation, false, 1.0f);
 
     const bool isFinished = HasAnimation(kDeathAnimation) ? animationModel_->IsFinished() : true;
@@ -437,10 +530,17 @@ void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
 
 void ZombieBehavior::ChangeState(State state)
 {
+    // 飛びかかりの途中でやめたら、予告の輪を消す
+    if (state_ == State::Attack && jumpWarningEmitterPtr_)
+    {
+        jumpWarningEmitterPtr_->Stop();
+    }
+
     state_ = state;
     stateTimer_ = 0.0f;
     lostTimer_ = 0.0f;
-    hasHitThisAttack_ = false;
+    hasTakenOff_ = false;
+    hasLanded_ = false;
 }
 
 bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
@@ -487,30 +587,6 @@ bool ZombieBehavior::MoveToward(Enemy* owner, const Vector3& target, float speed
     return distance <= kArriveDistance;
 }
 
-bool ZombieBehavior::IsInAttackAngle(Enemy* owner, const Vector3& targetPosition) const
-{
-    const Vector3& position = owner->GetTransform().translation_;
-    const float toTargetX = targetPosition.x - position.x;
-    const float toTargetZ = targetPosition.z - position.z;
-    const float distance = std::sqrt(toTargetX * toTargetX + toTargetZ * toTargetZ);
-    // 重なるほど近いときは向きが決まらないので当てる
-    if (distance < 0.001f)
-    {
-        return true;
-    }
-
-    // モデルは +Z が正面
-    const Vector3 forward = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
-    const float forwardLength = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-    if (forwardLength < 0.001f)
-    {
-        return true;
-    }
-
-    const float cosAngle = (forward.x * toTargetX + forward.z * toTargetZ) / (forwardLength * distance);
-    return cosAngle >= std::cos(config_.attackHalfAngle * Math::PI / 180.0f);
-}
-
 void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float deltaTime)
 {
     if (direction.x * direction.x + direction.z * direction.z < 0.0001f)
@@ -535,6 +611,13 @@ void ZombieBehavior::PlayAnimation(const char* name, bool isLoop, float speed)
     // 用意していないアニメーションは、歩きで代わりにする
     const char* animation = HasAnimation(name) ? name : kWalkAnimation;
     animationModel_->Play(animation, isLoop, speed, config_.animBlendTime);
+}
+
+void ZombieBehavior::RestartAnimation(const char* name, bool isLoop, float speed)
+{
+    // Play は同じアニメーションだと時間を戻さないので、ここで戻す
+    PlayAnimation(name, isLoop, speed);
+    animationModel_->ResetAnimation();
 }
 
 void ZombieBehavior::UpdateRoar(Enemy* owner, float deltaTime)
@@ -576,7 +659,7 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     }
 
     // 敵はこのあと消えるので、出し終わったら消えるようにして手放す
-    for (FS::ParticleEmitter** emitter : { &explosionEmitterPtr_, &deathSparkEmitterPtr_, &headshotZapEmitterPtr_ })
+    for (FS::ParticleEmitter** emitter : { &explosionEmitterPtr_, &deathSparkEmitterPtr_, &headshotZapEmitterPtr_, &jumpImpactEmitterPtr_, &jumpExplosionEmitterPtr_, &jumpSparkEmitterPtr_ })
     {
         if (*emitter)
         {
@@ -614,6 +697,15 @@ void ZombieBehavior::OnDespawn(Enemy* owner)
     {
         headshotZapEmitterPtr_->Destroy();
         headshotZapEmitterPtr_ = nullptr;
+    }
+
+    for (FS::ParticleEmitter** emitter : { &jumpImpactEmitterPtr_, &jumpExplosionEmitterPtr_, &jumpSparkEmitterPtr_ })
+    {
+        if (*emitter)
+        {
+            (*emitter)->Destroy();
+            *emitter = nullptr;
+        }
     }
 }
 
@@ -693,7 +785,7 @@ void ZombieBehavior::UpdateBurnEffects(Enemy* owner)
 void ZombieBehavior::ReleaseEffects()
 {
     isBurnEffectPlaying_ = false;
-    for (FS::ParticleEmitter** emitter : { &auraEmitterPtr_, &teleportEmitterPtr_, &burnEmbersEmitterPtr_ })
+    for (FS::ParticleEmitter** emitter : { &auraEmitterPtr_, &teleportEmitterPtr_, &burnEmbersEmitterPtr_, &jumpWarningEmitterPtr_ })
     {
         if (*emitter)
         {
@@ -781,9 +873,11 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
         headshotZapEmitterPtr_->Play();
     }
 
-    // 現れている途中はひるませない
-    if (state_ != State::Emerge)
+    // 現れている途中と、飛びかかって空中にいる間はひるませない
+    const bool isJumping = state_ == State::Attack && hasTakenOff_ && !hasLanded_;
+    if (state_ != State::Emerge && !isJumping)
     {
+        RestartAnimation(HasAnimation(kFlinchAnimation) ? kFlinchAnimation : kIdleAnimation, false, config_.flinchAnimSpeed);
         ChangeState(State::Flinch);
     }
 }
@@ -791,6 +885,12 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
 void ZombieBehavior::Draw(Enemy* owner)
 {
     animationModel_->Draw();
+
+    // 着地の衝撃はコライダーを使わない判定なので、コライダーの表示には出ない
+    if (impactDebugTimer_ > 0.0f)
+    {
+        DebugDraw::DrawSphere(jumpLandingPosition_, config_.impactRadius, { 1.0f, 0.3f, 0.1f, 1.0f });
+    }
 }
 
 void ZombieBehavior::DebugGui(Enemy* owner)
@@ -826,15 +926,21 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("WanderRadius", &wanderRadius, 8.0f, 0.1f, 0.0f, 100.0f);
     binder.Bind("SeparationRadius", &separationRadius, 1.2f, 0.05f, 0.0f, 10.0f);
 
-    binder.Bind("AttackRange", &attackRange, 1.6f, 0.05f, 0.1f, 30.0f);
-    binder.Bind("AttackReachMargin", &attackReachMargin, 0.5f, 0.05f, 0.0f, 30.0f);
+    binder.Bind("AttackRange", &attackRange, 6.0f, 0.05f, 0.1f, 30.0f);
     binder.Bind("AttackDamage", &attackDamage, 10, 1.0f, 0, 1000);
-    binder.Bind("AttackHitTime", &attackHitTime, 0.45f, 0.01f, 0.0f, 1.0f);
-    binder.Bind("AttackHalfAngle", &attackHalfAngle, 60.0f, 1.0f, 0.0f, 180.0f);
-    binder.Bind("AttackTrackEndTime", &attackTrackEndTime, 0.3f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("JumpTakeoffTime", &jumpTakeoffTime, 0.15f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("JumpLandTime", &jumpLandTime, 0.43f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("JumpMaxDistance", &jumpMaxDistance, 7.0f, 0.1f, 0.0f, 30.0f);
+    binder.Bind("JumpHeight", &jumpHeight, 0.8f, 0.05f, 0.0f, 10.0f);
+    binder.Bind("JumpLandingGap", &jumpLandingGap, 0.8f, 0.05f, 0.0f, 5.0f);
+    binder.Bind("ImpactRadius", &impactRadius, 2.5f, 0.05f, 0.1f, 20.0f);
+    binder.Bind("ImpactCameraShake", &impactCameraShake, 0.03f, 0.001f, 0.0f, 0.3f);
+    binder.Bind("ImpactShakeDistance", &impactShakeDistance, 10.0f, 0.5f, 0.0f, 100.0f);
+    binder.Bind("ImpactSoundVolume", &impactSoundVolume, 0.8f, 0.01f, 0.0f, 2.0f);
 
     binder.Bind("WalkAnimSpeed", &walkAnimSpeed, 1.0f, 0.01f, 0.1f, 5.0f);
     binder.Bind("AttackAnimSpeed", &attackAnimSpeed, 1.0f, 0.01f, 0.1f, 5.0f);
+    binder.Bind("AttackRecoverAnimSpeed", &attackRecoverAnimSpeed, 1.5f, 0.01f, 0.1f, 5.0f);
     binder.Bind("AnimBlendTime", &animBlendTime, 0.25f, 0.01f, 0.0f, 2.0f);
 
     binder.Bind("DamagedSoundVolume", &damagedSoundVolume, 0.6f, 0.01f, 0.0f, 2.0f);
@@ -915,19 +1021,25 @@ void ZombieConfig::Draw(PropertyBinder& binder)
 
     if (ImGui::TreeNode("攻撃"))
     {
-        binder.Draw("AttackRange", "攻撃を始める距離");
-        binder.Draw("AttackReachMargin", "当たる瞬間に、始める距離より遠くまで届く分");
+        binder.Draw("AttackRange", "飛びかかりを始める距離");
         binder.Draw("AttackDamage", "ダメージ");
-        binder.Draw("AttackHitTime", "当たる瞬間 (アニメーションの 0 ~ 1)");
-        binder.Draw("AttackHalfAngle", "当たる範囲 (正面から左右の角度、度)");
-        binder.Draw("AttackTrackEndTime", "向きを合わせ続ける所 (アニメーションの 0 ~ 1)");
+        binder.Draw("JumpTakeoffTime", "跳ぶ瞬間 (アニメーションの 0 ~ 1)。ここで着地点が決まる");
+        binder.Draw("JumpLandTime", "着地の瞬間 (アニメーションの 0 ~ 1)");
+        binder.Draw("JumpMaxDistance", "一番遠くまで跳ぶ距離");
+        binder.Draw("JumpHeight", "跳ぶ高さ");
+        binder.Draw("JumpLandingGap", "プレイヤーの手前で降りる距離");
+        binder.Draw("ImpactRadius", "着地の衝撃の球の半径 (中心は着地点の地面)");
+        binder.Draw("ImpactCameraShake", "着地でカメラが揺れる大きさ");
+        binder.Draw("ImpactShakeDistance", "カメラが揺れる距離");
+        binder.Draw("ImpactSoundVolume", "着地の音 (zombieImpact) の大きさ");
         ImGui::TreePop();
     }
 
     if (ImGui::TreeNode("アニメーション"))
     {
         binder.Draw("WalkAnimSpeed", "歩く速さ");
-        binder.Draw("AttackAnimSpeed", "殴る速さ");
+        binder.Draw("AttackAnimSpeed", "飛びかかりの溜めと空中の速さ");
+        binder.Draw("AttackRecoverAnimSpeed", "着地から起き上がる速さ");
         binder.Draw("AnimBlendTime", "切り替えの補間時間 (秒)");
         ImGui::TreePop();
     }

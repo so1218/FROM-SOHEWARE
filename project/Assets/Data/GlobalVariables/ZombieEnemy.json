@@ -1,12 +1,13 @@
 {
     "ZombieEnemy": {
         "AnimBlendTime": 0.25,
-        "AttackAnimSpeed": 3.0,
+        "AttackAnimSpeed": 1.2000000476837158,
         "AttackDamage": 10,
         "AttackHalfAngle": 60.0,
         "AttackHitTime": 0.44999998807907104,
-        "AttackRange": 6.0,
+        "AttackRange": 25.049999237060547,
         "AttackReachMargin": 6.5,
+        "AttackRecoverAnimSpeed": 1.5,
         "AttackTrackEndTime": 0.30000001192092896,
         "BurnAfterburnTime": 13.0,
         "BurnDamagePerSecond": 3.0,
@@ -23,9 +24,9 @@
             0.0
         ],
         "ColliderSize": [
-            2.0,
+            2.200000047683716,
             12.319999694824219,
-            2.0
+            2.200000047683716
         ],
         "DamagedSoundVolume": 0.28999999165534973,
         "DeathDissolveTime": 0.20000000298023224,
@@ -55,9 +56,19 @@
             0.5099999904632568,
             -0.18000000715255737
         ],
-        "HeadRadius": 0.6399999856948853,
+        "HeadRadius": 0.7900000214576721,
         "HeadshotSoundVolume": 0.6200000047683716,
         "HearingRange": 60.0,
+        "ImpactCameraShake": 0.15000000596046448,
+        "ImpactMaxHeight": 1.5,
+        "ImpactRadius": 16.0,
+        "ImpactShakeDistance": 10.0,
+        "ImpactSoundVolume": 0.800000011920929,
+        "JumpHeight": 4.0,
+        "JumpLandTime": 0.4300000071525574,
+        "JumpLandingGap": 1.0,
+        "JumpMaxDistance": 25.200000762939453,
+        "JumpTakeoffTime": 0.15000000596046448,
         "LoseTime": 1.0,
         "MaxAliveCount": 5,
         "RoarMaxDistance": 60.0,

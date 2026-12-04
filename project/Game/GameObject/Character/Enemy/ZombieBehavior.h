@@ -42,16 +42,22 @@ struct ZombieConfig
     float separationRadius = 1.2f;  
 
     // 攻撃
-    float attackRange = 1.6f;
+    float attackRange = 6.0f;           
     int attackDamage = 10;
-    float attackHitTime = 0.45f;    
-    float attackReachMargin = 0.5f;     
-    float attackHalfAngle = 60.0f;      
-    float attackTrackEndTime = 0.3f;    
+    float jumpTakeoffTime = 0.15f;      
+    float jumpLandTime = 0.43f;         
+    float jumpMaxDistance = 7.0f;
+    float jumpHeight = 0.8f;
+    float jumpLandingGap = 0.8f;        
+    float impactRadius = 2.5f;
+    float impactCameraShake = 0.03f;
+    float impactShakeDistance = 10.0f;
+    float impactSoundVolume = 0.8f;
 
     // アニメーション速度
     float walkAnimSpeed = 1.0f;
     float attackAnimSpeed = 1.0f;
+    float attackRecoverAnimSpeed = 1.5f;
     float animBlendTime = 0.25f;
 
     // 撃たれたときの音
@@ -105,6 +111,12 @@ public:
     // 現れるときの音と光の粒
     static constexpr const char* kEmergeSound = "zombieTeleport";
     static constexpr const char* kEmergeEndSound = "zombieTeleportEnd";
+    // 飛びかかりの着地点の予告と、着地の衝撃
+    static constexpr const char* kJumpWarningParticle = "zombieJumpWarning";
+    static constexpr const char* kJumpImpactParticle = "zombieJumpImpact";
+    static constexpr const char* kJumpExplosionParticle = "zombieImpactExplosion";
+    static constexpr const char* kJumpSparkParticle = "zombieImpactSpark";
+    static constexpr const char* kJumpImpactSound = "zombieImpact";
     static constexpr const char* kEmergeParticle = "zombieTeleport";
 
     // materialSource は全員で共有するマテリアルを持つモデル
@@ -153,11 +165,13 @@ private:
     bool TryNoticePlayer(const FS::Vector3& position);
     // 地面に沿って歩き、進む向きを向く
     bool MoveToward(Enemy* owner, const FS::Vector3& target, float speed, float deltaTime);
-    // 正面から左右 attackHalfAngle の中にいるか
-    bool IsInAttackAngle(Enemy* owner, const FS::Vector3& targetPosition) const;
+    // 着地の瞬間に、着地点の周りにいるプレイヤーへ当てる
+    void LandJumpAttack(Enemy* owner);
     void FaceDirection(Enemy* owner, const FS::Vector3& direction, float deltaTime);
     float GetGroundHeight(float x, float z) const;
     void PlayAnimation(const char* name, bool isLoop, float speed);
+    // 同じアニメーションが流れ終わったあとでも、最初から流しなおす
+    void RestartAnimation(const char* name, bool isLoop, float speed);
     void ReleaseEffects();
     // 足元の炎で燃え、継続ダメージを受ける
     void UpdateBurning(Enemy* owner, float deltaTime);
@@ -185,6 +199,12 @@ private:
     FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
     FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
     FS::ParticleEmitter* headshotZapEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* jumpWarningEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* jumpImpactEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* jumpExplosionEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* jumpSparkEmitterPtr_ = nullptr;
+    // 着地の衝撃の球を、デバッグ表示で少しの間だけ見せる
+    float impactDebugTimer_ = 0.0f;
     FS::ParticleEmitter* burnEmbersEmitterPtr_ = nullptr;
     bool isBurnEffectPlaying_ = false;
     BurnStatus burn_;
@@ -197,7 +217,11 @@ private:
     State state_ = State::Emerge;
     float stateTimer_ = 0.0f;
     float lostTimer_ = 0.0f;
-    bool hasHitThisAttack_ = false;
+    // 飛びかかりの途中経過
+    bool hasTakenOff_ = false;
+    bool hasLanded_ = false;
+    FS::Vector3 jumpStartPosition_ = { 0.0f, 0.0f, 0.0f };
+    FS::Vector3 jumpLandingPosition_ = { 0.0f, 0.0f, 0.0f };
     int lastPlayerShotCount_ = 0;
 
     FS::Vector3 spawnPosition_;

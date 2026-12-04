@@ -533,6 +533,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Collision\CollisionManager.h">
       <Filter>Collision</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Collision\CollisionMath.h">
+      <Filter>Collision</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Math\Frustum.h">
       <Filter>Math</Filter>
     </ClInclude>

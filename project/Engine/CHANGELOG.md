@@ -97,6 +97,7 @@
 - マテリアルのディゾルブに、下から高さ順に現れる形 (`dissolveMode = 1`) を足した。`dissolveHeightMin`・`dissolveHeightMax` のワールドの高さの範囲で、しきい値を 1 から 0 へ下げると足元から組み上がる。影も同じ形で消える
 - `AnimationModel::CopyMaterialsFrom` を足した。`ShareMaterialsFrom` と違い定数バッファは自分の物のままなので、同じ見た目を写したうえで、その AnimationModel だけディゾルブなどの値を変えられる
 - パーティクルでビルボードを切ったとき、回転モジュールの X と Y の角度が描画に使われず、板がいつも Z 方向を向いていたのを直した。初期角度と角速度の X・Y・Z がすべて向きに反映される。X を 90 度にすると地面に寝た板になる
+- 球・箱の重なりの判定 (`IsSphereOverlap`・`IsBoxOverlap`・`IsBoxSphereOverlap`) を `CollisionMath.h` に出した。コライダーを使わない攻撃の範囲などでも使える
 
 ### 対応が必要
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする

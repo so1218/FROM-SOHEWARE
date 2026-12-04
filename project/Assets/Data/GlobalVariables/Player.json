@@ -4,7 +4,7 @@
         "AimIdleAnimSpeed": 0.5,
         "AimMoveSpeed": 8.0,
         "AimWalkAnimSpeed": 0.800000011920929,
-        "AirControlRate": 0.7300000190734863,
+        "AirControlRate": 0.7799999713897705,
         "Ammo_EmptyRoundColor": [
             1.0,
             1.0,
@@ -1197,7 +1197,7 @@
         "RollSpeed": 3.4700000286102295,
         "RotationSpeed": 3.3399999141693115,
         "RunAnimSpeed": 1.0,
-        "RunSpeed": 20.170000076293945,
+        "RunSpeed": 18.010000228881836,
         "RunToIdleBlendTime": 0.25,
         "SilenceFadeTime": 1.0,
         "SpawnPosition": [
@@ -1207,7 +1207,7 @@
         ],
         "SpawnRotationY": -114.5,
         "SprintAnimSpeed": 1.2999999523162842,
-        "SprintSpeedRate": 1.5,
+        "SprintSpeedRate": 1.7000000476837158,
         "SprintStaminaPerSecond": 20.0,
         "Stamina": 4.550000190734863,
         "StaminaRecovery": 0.5,
