@@ -115,7 +115,6 @@ public:
     uint32_t GetMaxTrailCount() const;
 
     TreeRenderer* GetTreeRenderer() const { return treeRenderer_.get(); }
-    const Frustum& GetCameraFrustum() const { return cameraFrustum_; }
 
     void InitializeGrass();
     void SetGrassRenderingParams(uint32_t windMapHandle, const GrassMaterialData& materialData, const GrassCullingData& cullingData);
@@ -153,7 +152,6 @@ public:
     }
     // エンティティリストのゲッター (Scene等から集約したリストを返す)
     const std::vector<InteractionEntity>& GetInteractionEntities() const { return interactionEntities_; }
-    void SetInteractionEntities(const std::vector<InteractionEntity>& entities) { interactionEntities_ = entities; }
     // ワールドインタラクションパラメータの送信
     void SubmitWorldInteractionParams(const InteractionConstants& constants) {
         interactionConstants_ = constants;
@@ -204,16 +202,9 @@ public:
     // その場所の草の燃え進み具合
     float SampleGrassBurnt(float worldX, float worldZ) const;
 
-    void SetOffscreenColorResource(ID3D12Resource* colorResource) {
-        offscreenColorResource_ = colorResource;
-    }
-
 private:
     void DrawPostEffectsProcess(uint32_t inputSrvIndex);
     float SampleGrassReadback(const std::vector<float>& readback, float worldX, float worldZ) const;
-
-    void TransitionColorToShaderResource();
-    void TransitionColorToRenderTarget();
 
     // Engineから受け取るポインタ
     GraphicsDevice* device_ = nullptr;
@@ -242,8 +233,6 @@ private:
 
     FoliageCullingData foliageCullingData_ = {};
 
-    ID3D12Resource* offscreenColorResource_ = nullptr;
-
     // カリング用のキャッシュ
     Frustum cameraFrustum_;
     std::vector<Frustum> shadowFrustums_;
@@ -252,7 +241,7 @@ private:
     uint32_t terrainHeightMapSrvIndex_ = 0;
     std::vector<InteractionEntity> interactionEntities_;
     InteractionConstants interactionConstants_{};
-    Vector2 interactionCenter_{ 0.0f, 0.0f }; // デフォルト値
+    Vector2 interactionCenter_{ 0.0f, 0.0f };
 
     // 草の延焼
     GrassFireConstants grassFireSettings_{};
@@ -265,7 +254,7 @@ private:
     std::vector<float> grassBurntReadback_;
     uint32_t grassFireReadbackResolution_ = 0;
 
-    // 描画インデックスと描画情報（各プリミティブ）
+    // 描画インデックスと描画情報
     RenderEnvironment env_; // 各種マネージャーのポインタをまとめた構造体
     std::unique_ptr<ModelRenderer> modelRenderer_;
     std::unique_ptr<SpriteRenderer> spriteRenderer_;

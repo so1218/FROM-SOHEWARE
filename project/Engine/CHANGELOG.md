@@ -101,6 +101,9 @@
 - ポストエフェクトで、合成で使わない SSAO・被写界深度・ボリュームフォグを計算しないようにした。前はオフにしても毎フレーム計算していた
 - SSAO のノイズ除去を 2 回かけていたのを 1 回にした。`BilateralBlurPass` は 1 つで横と縦の両方をぼかすのに、横用と縦用の 2 つを続けて実行していた
 - ブルームの結果を全解像度の描画先へ描き写すのをやめた。合成は半解像度の結果をそのまま読む
+- 天候の切り替えの途中で別の天候を頼むと、見た目が元の天候へ一瞬で戻っていたのを直した。その時点の見た目から次の天候へ移る。向かっている天候と同じものを頼んだときは、切り替えをやり直さない
+- 使っていない `EnvironmentManager::GetVisualTimeOfDay`・`IsTimeFlowEnabled`、`WorldInteractionSystem::GetConstants`、`TreeSystem::AddInstance(const TreeInstance&)`、`FoliageSystem::GetGenerationData`、`Skydome::SetCloudNoiseTexture` を消した
+- `RendererManager` の使っていない `TransitionColorToShaderResource`・`TransitionColorToRenderTarget`・`SetOffscreenColorResource`・`GetCameraFrustum`・`SetInteractionEntities` を消した。`RenderPipeline` から毎フレーム渡していたオフスクリーンのカラーリソースも渡さなくなった
 - `PostEffectManager` の使っていない `GetBloomCombineSRVHandle`・`GetFinalPassRTV`・`GetFinalPassResource`・`GetVolumetricFogSRVIndex` を消した
 - `TreeMaterialHandle::isLeafVisible` を足した。false にすると葉を描かず、葉の影も落とさない。幹だけの枯れ木にできる
 - ボリュームフォグを、プレイヤーなどの体で押しのけられるようにした。流体は解かず、霧の注入の中で濃さを削り、ノイズを読む位置をずらして (ドメインワーピング)、時間で戻す。追加のパスは無い

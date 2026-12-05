@@ -141,9 +141,6 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
 
     shadowMap_->TransitionToRead(cmdList); // ループの後に1回だけバリア
 
-    // RendererManager に深度リソースのポインタを渡す
-    rendererManager->SetOffscreenColorResource(renderCoordinator_->GetOffscreenColorResource());
-
     // オフスクリーンパス
     renderCoordinator_->BeginOffscreenRender();
 

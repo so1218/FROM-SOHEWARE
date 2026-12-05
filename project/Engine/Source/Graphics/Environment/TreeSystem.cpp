@@ -24,11 +24,6 @@ void TreeSystem::Clear()
     instances_.clear();
 }
 
-void TreeSystem::AddInstance(const TreeInstance& instance)
-{
-    instances_.push_back(instance);
-}
-
 void TreeSystem::AddInstance(
     const WorldTransform& transform,
     const ModelData& modelData,

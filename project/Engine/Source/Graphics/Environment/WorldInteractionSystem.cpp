@@ -18,10 +18,6 @@ WorldInteractionSystem::~WorldInteractionSystem() = default;
 
 void WorldInteractionSystem::Initialize()
 {
-    // 初期値の設定
-    constants_.worldSize = 50.0f;
-    constants_.trailDuration = 0.5f;
-
     binder_->Bind("TrailDuration", &constants_.trailDuration, 0.5f, 0.05f, 0.01f, 5.0f);
     binder_->Bind("WorldSize", &constants_.worldSize, 50.0f, 1.0f, 10.0f, 200.0f);
 }

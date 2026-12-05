@@ -38,7 +38,6 @@ public:
 
     [[nodiscard]] FoliageCullingData* GetCullingData() { return &cullingData_; }
     [[nodiscard]] FoliageMaterialData* GetMaterialData(size_t index);
-    [[nodiscard]] FoliageGenerationData* GetGenerationData(size_t index);
 
 private:
     Engine* engine_ = nullptr;

@@ -18,8 +18,6 @@ public:
     DoFSettings* GetSettings() const { return cbData_; }
 
 private:
-    Engine* engine_ = nullptr;
-
     // DoF設定用CB
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     DoFSettings* cbData_ = nullptr;

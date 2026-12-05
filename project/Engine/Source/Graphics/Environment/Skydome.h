@@ -19,8 +19,6 @@ public:
     void Draw();
     void DebugGui();  
 
-    void SetCloudNoiseTexture(const std::string& textureName);
-
 private:
     Engine* engine_ = nullptr;
     std::unique_ptr<PropertyBinder> binder_;

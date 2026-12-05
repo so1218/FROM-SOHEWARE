@@ -643,34 +643,4 @@ uint32_t RendererManager::GetMaxTrailCount() const
 	return trailRenderer_ ? trailRenderer_->GetMaxCount() : 0;
 }
 
-void RendererManager::TransitionColorToShaderResource()
-{
-	if (!offscreenColorResource_) return;
-
-	auto* cmdList = commandManager_->GetCommandList();
-
-	D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-		offscreenColorResource_,
-		D3D12_RESOURCE_STATE_RENDER_TARGET,
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
-	);
-
-	cmdList->ResourceBarrier(1, &barrier);
-}
-
-void RendererManager::TransitionColorToRenderTarget()
-{
-	if (!offscreenColorResource_) return;
-
-	auto* cmdList = commandManager_->GetCommandList();
-
-	D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-		offscreenColorResource_,
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-		D3D12_RESOURCE_STATE_RENDER_TARGET
-	);
-
-	cmdList->ResourceBarrier(1, &barrier);
-}
-
 }

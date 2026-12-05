@@ -25,7 +25,6 @@ public:
     void SetWindMapTexture(const std::string& textureName);
 
     void Clear();
-    void AddInstance(const TreeInstance& instance);
     void AddInstance(
         const WorldTransform& transform,
         const ModelData& modelData,

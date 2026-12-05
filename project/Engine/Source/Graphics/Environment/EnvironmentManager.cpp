@@ -296,11 +296,12 @@ void EnvironmentManager::Update(LightManager* lightManager)
         {
             weatherTransitionT_ = 1.0f;
             currentWeather_ = targetWeather_;
+            hasTransitionFrom_ = false;
         }
     }
 
-    WeatherProfile currentW = GetWeatherProfile(currentWeather_);
-    WeatherProfile targetW = GetWeatherProfile(targetWeather_);
+    const WeatherProfile& currentW = hasTransitionFrom_ ? transitionFrom_ : GetWeatherProfile(currentWeather_);
+    const WeatherProfile& targetW = GetWeatherProfile(targetWeather_);
 
     // 天候パラメータのLerp
     currentWeatherProfile_.cloudThreshold = FS::Math::Lerp(currentW.cloudThreshold, targetW.cloudThreshold, weatherTransitionT_);
@@ -323,7 +324,9 @@ void EnvironmentManager::Update(LightManager* lightManager)
         {
             return (state == WeatherState::Sunny) ? timeOfDayFog : profile.visual.fog;
         };
-    currentVisualParams_.fog = LerpFogProfile(GetWeatherFog(currentWeather_, currentW), GetWeatherFog(targetWeather_, targetW), weatherTransitionT_);
+    // 途中から切り替えたときは、その時点の霧から混ぜる
+    const FogProfile& fromFog = hasTransitionFrom_ ? transitionFrom_.visual.fog : GetWeatherFog(currentWeather_, currentW);
+    currentVisualParams_.fog = LerpFogProfile(fromFog, GetWeatherFog(targetWeather_, targetW), weatherTransitionT_);
 
     // 現在の風向きと目標の風向きを角度(ラジアン)に変換
     float currentAngle = std::atan2(currentW.windDirection.y, currentW.windDirection.x);
@@ -571,6 +574,20 @@ void EnvironmentManager::Finalize()
 
 void EnvironmentManager::RequestWeatherChange(WeatherState nextWeather)
 {
+    // 向かっている天候と同じなら、切り替えをやり直さない
+    if (nextWeather == targetWeather_)
+    {
+        return;
+    }
+
+    // 切り替えの途中なら、今の見た目を元にして、元の天候へ一瞬で戻らないようにする
+    if (weatherTransitionT_ < 1.0f)
+    {
+        transitionFrom_ = currentWeatherProfile_;
+        transitionFrom_.visual = currentVisualParams_;
+        hasTransitionFrom_ = true;
+    }
+
     targetWeather_ = nextWeather;
     weatherTransitionT_ = 0.0f; // 遷移開始
 }
@@ -580,9 +597,10 @@ void EnvironmentManager::SetWeatherImmediately(WeatherState weather)
     currentWeather_ = weather;
     targetWeather_ = weather;
     weatherTransitionT_ = 1.0f;
+    hasTransitionFrom_ = false;
 }
 
-WeatherProfile EnvironmentManager::GetWeatherProfile(WeatherState state) const
+const WeatherProfile& EnvironmentManager::GetWeatherProfile(WeatherState state) const
 {
     switch (state) {
     case WeatherState::Sunny:        return profileSunny_;
@@ -595,10 +613,8 @@ WeatherProfile EnvironmentManager::GetWeatherProfile(WeatherState state) const
 float EnvironmentManager::GetCurrentTransitionSpeed() const
 {
     // 遷移先の天候プロファイルを取得
-    WeatherProfile targetW = GetWeatherProfile(targetWeather_);
-
     // 遷移先の天候のスピードを返す
-    return targetW.transitionSpeed;
+    return GetWeatherProfile(targetWeather_).transitionSpeed;
 }
 
 }

@@ -51,11 +51,6 @@ void Skydome::Update()
     atmosphereSkyData_.cloudShadowBrightness = weather.cloudShadowBrightness;
 }
 
-void Skydome::SetCloudNoiseTexture(const std::string& textureName)
-{
-    cloudNoiseHandle_ = TextureManager::GetInstance().Get(textureName);
-}
-
 void Skydome::Draw()
 {
     engine_->GetRendererManager()->SubmitSkydome(cloudNoiseHandle_, atmosphereSkyData_);

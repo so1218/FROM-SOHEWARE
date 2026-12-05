@@ -114,12 +114,9 @@ public:
     void Finalize();
 
     float GetTimeOfDay() const { return timeOfDay_; }
-    // 空や光の見た目に使う時刻
-    float GetVisualTimeOfDay() const { return CalculateVisualTime(timeOfDay_); }
     void SetTimeOfDay(float time) { timeOfDay_ = time; }
     // false の間は時刻を自動で進めない
     void SetTimeFlowEnabled(bool isEnabled) { isTimeFlowEnabled_ = isEnabled; }
-    bool IsTimeFlowEnabled() const { return isTimeFlowEnabled_; }
     Vector3 GetSunDirection() const { return sunDirection_; }
 
     const TimeOfDayProfile& GetCurrentProfile() const { return currentProfile_; }
@@ -156,7 +153,7 @@ private:
     EnvironmentManager& operator=(const EnvironmentManager&) = delete;
 
     // 天候のEnumから対応するプロファイルを返すヘルパー関数
-    WeatherProfile GetWeatherProfile(WeatherState state) const;
+    const WeatherProfile& GetWeatherProfile(WeatherState state) const;
     // 霧の設定を ImGui に並べる
     void DrawFogSettings(const std::string& prefix);
 
@@ -197,7 +194,11 @@ private:
     WeatherProfile profileSunny_, profileRain_, profileThunder_;
     WeatherProfile currentWeatherProfile_;
 
-    WeatherState editingWeather_ = WeatherState::Sunny; // ImGui で設定を編集している天候
+    // 切り替えの途中で次の天候を頼まれたときの、その時点の見た目
+    WeatherProfile transitionFrom_;
+    bool hasTransitionFrom_ = false;
+
+    WeatherState editingWeather_ = WeatherState::Sunny; 
 
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     GlobalEnvironmentData* cbData_ = nullptr;

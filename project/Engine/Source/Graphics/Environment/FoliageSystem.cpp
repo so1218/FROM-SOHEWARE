@@ -112,10 +112,4 @@ FoliageMaterialData* FoliageSystem::GetMaterialData(size_t index)
     return nullptr;
 }
 
-FoliageGenerationData* FoliageSystem::GetGenerationData(size_t index)
-{
-    if (index < foliageTypes_.size()) return &foliageTypes_[index].genData;
-    return nullptr;
-}
-
 }
