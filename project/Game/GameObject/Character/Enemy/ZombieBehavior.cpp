@@ -293,8 +293,24 @@ void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
             return;
         }
 
-        // 踏ん張っている間は、着地点をプレイヤーの手前へ合わせ続ける
-        Vector3 toPlayer = { playerPosition.x - position.x, 0.0f, playerPosition.z - position.z };
+        // 踏ん張っている間にプレイヤーの速さを測る
+        if (jumpHoldTimer_ <= 0.0f)
+        {
+            trackedPlayerPosition_ = playerPosition;
+            playerVelocity_ = { 0.0f, 0.0f, 0.0f };
+        }
+        else if (deltaTime > 0.0f)
+        {
+            Vector3 frameVelocity = (playerPosition - trackedPlayerPosition_) * (1.0f / deltaTime);
+            frameVelocity.y = 0.0f;
+            const float smoothRate = 1.0f - std::exp(-10.0f * deltaTime);
+            playerVelocity_ = playerVelocity_ + (frameVelocity - playerVelocity_) * smoothRate;
+            trackedPlayerPosition_ = playerPosition;
+        }
+
+        // 着地するころにプレイヤーがいる所を先読みし、その手前へ着地点を合わせ続ける
+        const Vector3 aimPosition = playerPosition + playerVelocity_ * (GetJumpAirTime() * config_.jumpLeadRate);
+        Vector3 toPlayer = { aimPosition.x - position.x, 0.0f, aimPosition.z - position.z };
         const float distance = toPlayer.Length();
         const float jumpDistance = std::clamp(distance - config_.jumpLandingGap, 0.0f, config_.jumpMaxDistance);
         const Vector3 direction = (distance > 0.001f) ? toPlayer * (1.0f / distance) : owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
@@ -620,6 +636,17 @@ void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float
     const float targetYaw = std::atan2(direction.x, direction.z);
     const Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetYaw, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
+}
+
+float ZombieBehavior::GetJumpAirTime() const
+{
+    const float airRatio = std::max(config_.jumpLandTime - config_.jumpTakeoffTime, 0.0f);
+    const Animation* attack = AnimationManager::GetInstance().Get(kAttackAnimation);
+    if (!attack)
+    {
+        return airRatio * kAnimationFallbackTime;
+    }
+    return airRatio * attack->duration / std::max(config_.attackAnimSpeed, 0.01f);
 }
 
 float ZombieBehavior::GetGroundHeight(float x, float z) const
@@ -951,6 +978,7 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("AttackDamage", &attackDamage, 10, 1.0f, 0, 1000);
     binder.Bind("JumpTakeoffTime", &jumpTakeoffTime, 0.15f, 0.01f, 0.0f, 1.0f);
     binder.Bind("JumpHoldTime", &jumpHoldTime, 1.0f, 0.05f, 0.0f, 5.0f);
+    binder.Bind("JumpLeadRate", &jumpLeadRate, 1.0f, 0.05f, 0.0f, 2.0f);
     binder.Bind("JumpLandTime", &jumpLandTime, 0.43f, 0.01f, 0.0f, 1.0f);
     binder.Bind("JumpMaxDistance", &jumpMaxDistance, 7.0f, 0.1f, 0.0f, 30.0f);
     binder.Bind("JumpHeight", &jumpHeight, 0.8f, 0.05f, 0.0f, 10.0f);
@@ -1047,6 +1075,7 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("AttackDamage", "ダメージ");
         binder.Draw("JumpTakeoffTime", "跳ぶ瞬間 (アニメーションの 0 ~ 1)。ここで止まって踏ん張る");
         binder.Draw("JumpHoldTime", "跳ぶ前に踏ん張る秒数。この間は着地点がプレイヤーを追う");
+        binder.Draw("JumpLeadRate", "着地点の先読みの強さ (0 で先読みしない、1 で歩く速さの通り)");
         binder.Draw("JumpLandTime", "着地の瞬間 (アニメーションの 0 ~ 1)");
         binder.Draw("JumpMaxDistance", "一番遠くまで跳ぶ距離");
         binder.Draw("JumpHeight", "跳ぶ高さ");

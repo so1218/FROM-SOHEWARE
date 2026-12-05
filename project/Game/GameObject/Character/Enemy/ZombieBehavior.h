@@ -46,6 +46,8 @@ struct ZombieConfig
     int attackDamage = 10;
     float jumpTakeoffTime = 0.15f;      
     float jumpHoldTime = 1.0f;
+    // 着地点をプレイヤーの動きに合わせてどれだけ先読みするか
+    float jumpLeadRate = 1.0f;
     float jumpLandTime = 0.43f;         
     float jumpMaxDistance = 7.0f;
     float jumpHeight = 0.8f;
@@ -171,6 +173,8 @@ private:
     void LandJumpAttack(Enemy* owner);
     void FaceDirection(Enemy* owner, const FS::Vector3& direction, float deltaTime);
     float GetGroundHeight(float x, float z) const;
+    // 跳んでから着地するまでの秒数
+    float GetJumpAirTime() const;
     void PlayAnimation(const char* name, bool isLoop, float speed);
     // 同じアニメーションが流れ終わったあとでも、最初から流しなおす
     void RestartAnimation(const char* name, bool isLoop, float speed);
@@ -224,6 +228,9 @@ private:
     bool hasLanded_ = false;
     // 跳ぶ前に踏ん張っている時間
     float jumpHoldTimer_ = 0.0f;
+    // 踏ん張っている間に測るプレイヤーの速さ
+    FS::Vector3 trackedPlayerPosition_ = { 0.0f, 0.0f, 0.0f };
+    FS::Vector3 playerVelocity_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 jumpStartPosition_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 jumpLandingPosition_ = { 0.0f, 0.0f, 0.0f };
     int lastPlayerShotCount_ = 0;

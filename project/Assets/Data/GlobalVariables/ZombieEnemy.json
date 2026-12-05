@@ -68,6 +68,7 @@
         "JumpHoldTime": 1.0,
         "JumpLandTime": 0.4300000071525574,
         "JumpLandingGap": 1.0,
+        "JumpLeadRate": 1.0,
         "JumpMaxDistance": 25.0,
         "JumpTakeoffTime": 0.10000000149011612,
         "LoseTime": 1.0,

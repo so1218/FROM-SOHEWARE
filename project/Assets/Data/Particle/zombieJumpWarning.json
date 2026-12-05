@@ -7,7 +7,7 @@
             0.0,
             0.0
         ],
-        "lifetime": 0.5,
+        "lifetime": 0.6800000071525574,
         "looping": true,
         "playOnAwake": false,
         "position": [
@@ -15,7 +15,7 @@
             19.299999237060547,
             0.0
         ],
-        "spawnInterval": 0.05000000074505806
+        "spawnInterval": 0.3400000035762787
     },
     "ParticleConfig": {
         "attractionModule": {
@@ -41,7 +41,7 @@
             "startColor": 1930625023,
             "startColor2": 4294967295
         },
-        "intensity": 0.4000000059604645,
+        "intensity": 2.0,
         "noiseModule": {
             "enabled": false,
             "frequency": 1.2100000381469727,
@@ -158,7 +158,7 @@
             ],
             "enabled": true,
             "randomDirection": true,
-            "speed": 7.170000076293945
+            "speed": 6.5
         }
     }
 }
