@@ -59,15 +59,9 @@ void PostEffectManager::Initialize(
     ssaoPass_ = std::make_unique<SSAOPass>();
     ssaoPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // BilateralBlur初期化 (横)
-    horizontalBilateralPass_ = std::make_unique<BilateralBlurPass>();
-    horizontalBilateralPass_->Initialize(engine, halfW, halfH, psoManager);
-    horizontalBilateralPass_->GetSettings()->direction = { 1.0f, 0.0f };
-
-    // BilateralBlur初期化 (縦)
-    verticalBilateralPass_ = std::make_unique<BilateralBlurPass>();
-    verticalBilateralPass_->Initialize(engine, halfW, halfH, psoManager);
-    verticalBilateralPass_->GetSettings()->direction = { 0.0f, 1.0f };
+    // SSAO のノイズ除去
+    ssaoBlurPass_ = std::make_unique<BilateralBlurPass>();
+    ssaoBlurPass_->Initialize(engine, halfW, halfH, psoManager);
 
     // VolumetricFog初期化
     uint32_t volFogW = std::max(1u, width / 2);
@@ -372,16 +366,6 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
             volumetricFogPass_->SubmitFogVolume(volume);
         }
     }
-
-    // バイラテラルブラーのパラメータ同期
-    if (horizontalBilateralPass_ && verticalBilateralPass_)
-    {
-        auto* hSettings = horizontalBilateralPass_->GetSettings();
-        auto* vSettings = verticalBilateralPass_->GetSettings();
-
-        vSettings->depthTolerance = hSettings->depthTolerance;
-        vSettings->normalTolerance = hSettings->normalTolerance;
-    }
 }
 
 void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
@@ -402,14 +386,13 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     cmdList->SetDescriptorHeaps(1, heaps);
 
     // エフェクト実行
+    const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
 
-    // SSAO & Bilateral Blur
+    // SSAO とノイズ除去
+    if (compositeSettings->enableSSAO != 0)
     {
         ssaoPass_->Execute(cmdList, context_);
-
-        // 横ブラー → 縦ブラー の順で適用
-        horizontalBilateralPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
-        verticalBilateralPass_->Execute(cmdList, context_, horizontalBilateralPass_->GetSRVHandleGPU());
+        ssaoBlurPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
     }
 
     // Bloom
@@ -419,11 +402,13 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     }
 
     // Depth of Field
+    if (compositeSettings->enableDoF != 0)
     {
         dofPass_->Execute(cmdList, context_);
     }
 
     // Volumetric Fog
+    if (compositeSettings->enableVolumetricFog != 0)
     {
         // 生のフォグを生成
         volumetricFogPass_->Execute(cmdList, context_);
@@ -448,7 +433,7 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
             GetCPUHandle(dofPass_->GetSRVIndex()),
             GetCPUHandle(sceneDepthIndex_),
             GetCPUHandle(volumetricFogBilateralPass_->GetSRVIndex()),
-            GetCPUHandle(verticalBilateralPass_->GetSRVIndex())
+            GetCPUHandle(ssaoBlurPass_->GetSRVIndex())
         );
 
         compositePass_->Execute(cmdList, context_);

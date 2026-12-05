@@ -113,6 +113,6 @@
         "SpawnDuration": 1.0,
         "SpreadSpeed": 3.200000047683716,
         "ValuePerCoin": 3,
-        "ZombieCoinCount": 5
+        "ZombieCoinCount": 15
     }
 }

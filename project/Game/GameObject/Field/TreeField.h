@@ -56,6 +56,8 @@ private:
 
     // 配置 (変えると木を作り直す)
     int treeCount_ = 500;
+    // 配置の乱数の種。同じ種なら毎回同じ配置になり、ステージごとに変えられる
+    int placementSeed_ = 1337;
     float areaWidth_ = 400.0f;
     float areaDepth_ = 400.0f;
     FS::Vector2 areaCenter_ = { 0.0f, 0.0f };

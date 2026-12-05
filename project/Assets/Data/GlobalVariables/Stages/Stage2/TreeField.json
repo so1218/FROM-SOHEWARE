@@ -37,6 +37,7 @@
         "MinScale": 35.5,
         "NearFadeMaxDist": 15.0,
         "NearFadeMinDist": 6.0,
+        "PlacementSeed": 1340,
         "RoughnessScale": 1.0,
         "SSSColor": [
             1.0,

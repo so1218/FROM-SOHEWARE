@@ -34,10 +34,10 @@ public:
     // 合成設定取得
     FinalCompositeSettings* GetSettings() const { return cbData_; }
 
+private:
     // このパス専用のディスクリプタヒープ
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> passHeap_;
 
-private:
     // 合成用定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     FinalCompositeSettings* cbData_ = nullptr;
@@ -45,10 +45,6 @@ private:
     // 依存オブジェクト
     PSOManager* psoManager_ = nullptr;
     SRVManager* srvManager_ = nullptr;
-
-    // 入力テクスチャ用SRVヒープ
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;
-    uint32_t descriptorSize_ = 0;
 };
 
 }

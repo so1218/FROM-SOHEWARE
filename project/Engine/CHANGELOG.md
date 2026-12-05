@@ -98,6 +98,10 @@
 - `AnimationModel::CopyMaterialsFrom` を足した。`ShareMaterialsFrom` と違い定数バッファは自分の物のままなので、同じ見た目を写したうえで、その AnimationModel だけディゾルブなどの値を変えられる
 - パーティクルでビルボードを切ったとき、回転モジュールの X と Y の角度が描画に使われず、板がいつも Z 方向を向いていたのを直した。初期角度と角速度の X・Y・Z がすべて向きに反映される。X を 90 度にすると地面に寝た板になる
 - 球・箱の重なりの判定 (`IsSphereOverlap`・`IsBoxOverlap`・`IsBoxSphereOverlap`) を `CollisionMath.h` に出した。コライダーを使わない攻撃の範囲などでも使える
+- ポストエフェクトで、合成で使わない SSAO・被写界深度・ボリュームフォグを計算しないようにした。前はオフにしても毎フレーム計算していた
+- SSAO のノイズ除去を 2 回かけていたのを 1 回にした。`BilateralBlurPass` は 1 つで横と縦の両方をぼかすのに、横用と縦用の 2 つを続けて実行していた
+- ブルームの結果を全解像度の描画先へ描き写すのをやめた。合成は半解像度の結果をそのまま読む
+- `PostEffectManager` の使っていない `GetBloomCombineSRVHandle`・`GetFinalPassRTV`・`GetFinalPassResource`・`GetVolumetricFogSRVIndex` を消した
 - `TreeMaterialHandle::isLeafVisible` を足した。false にすると葉を描かず、葉の影も落とさない。幹だけの枯れ木にできる
 - ボリュームフォグを、プレイヤーなどの体で押しのけられるようにした。流体は解かず、霧の注入の中で濃さを削り、ノイズを読む位置をずらして (ドメインワーピング)、時間で戻す。追加のパスは無い
   - 草を倒すために作っている通った跡の地図 (`WorldInteraction`) をそのまま読む。地面近くの霧だけを削り、跡の中心から外へ模様を押しやる。跡が薄れるほど押しやる向きを回し、巻きながら戻るように見せる

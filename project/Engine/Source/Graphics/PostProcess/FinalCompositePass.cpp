@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "FinalCompositePass.h"
 #include "BufferManager.h"
-#include "TimeManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "GlobalConstants.h"
@@ -48,11 +47,6 @@ void FinalCompositePass::Initialize(
     );
 
     passHeap_->SetName(L"FinalCompositePass_Heap");
-
-    descriptorSize_ =
-        device->GetDescriptorHandleIncrementSize(
-            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-        );
 }
 
 void FinalCompositePass::SetupInputViews(
@@ -98,7 +92,7 @@ void FinalCompositePass::SetupInputViews(
     );
     destHandle.ptr += descriptorSize;
 
-    // GodRay
+    // ボリュームフォグ
     device->CopyDescriptorsSimple(1, destHandle, volumetricFogSRV, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     destHandle.ptr += descriptorSize;
 

@@ -113,22 +113,18 @@ public:
     FinalCompositeSettings* GetCompositeSettings() const { return compositePass_->GetSettings(); }
     DoFSettings* GetDoFSettings() const { return dofPass_->GetSettings(); }
     SSAOSettings* GetSSAOSettings() const { return ssaoPass_->GetSettings(); }
-    BilateralBlurSettings* GetBilateralBlurSettings() const { return horizontalBilateralPass_->GetSettings(); }
+    BilateralBlurSettings* GetBilateralBlurSettings() const { return ssaoBlurPass_->GetSettings(); }
     VolumetricFogSettings* GetVolumetricFogSettings() const { return volumetricFogPass_->GetSettings(); }
     FogBilateralSettings* GetFogBilateralSettings() const { return volumetricFogBilateralPass_->GetSettings(); }
 
     VolumetricFogPass* GetVolumetricFogPass() const { return volumetricFogPass_.get(); }
 
-    // 出力リソース取得
-    D3D12_GPU_DESCRIPTOR_HANDLE GetBloomCombineSRVHandle() const { return compositePass_->GetSRVHandleGPU(); }
     // シーンに保存する画面演出の設定
     ScreenEffectSettings& GetScreenEffectSettings() { return screenEffectSettings_; }
     D3D12_GPU_VIRTUAL_ADDRESS GetPostEffectDataAddress() const { return constantBuffer_->GetGPUVirtualAddress(); }
 
     uint32_t GetFinalCompositeSRVIndex() const { return compositePass_ ? compositePass_->GetSRVIndex() : 0; }
     uint32_t GetFinalPassSRVIndex() const { return finalPassSRVIndex_; }
-    D3D12_CPU_DESCRIPTOR_HANDLE GetFinalPassRTV() const { return finalPassRTVHandle_; }
-    ID3D12Resource* GetFinalPassResource() const { return finalPassResource_.Get(); }
 
     void SetOverlayVignette(float amount, const Vector3& color, float start = 0.25f, float end = 0.85f);
 
@@ -142,8 +138,6 @@ public:
     // 重ねている演出を全部すぐに消す
     void ClearScreenEffects();
     bool IsScreenEffectPlaying(ScreenEffectHandle handle) const;
-
-    uint32_t GetVolumetricFogSRVIndex() const { return volumetricFogPass_->GetSRVIndex(); }
 
     void BeginFinalComposite(ID3D12GraphicsCommandList* cmdList);
     void EndFinalComposite(ID3D12GraphicsCommandList* cmdList);
@@ -174,8 +168,7 @@ private:
 
     std::unique_ptr<SSAOPass> ssaoPass_;
 
-    std::unique_ptr<BilateralBlurPass> horizontalBilateralPass_;
-    std::unique_ptr<BilateralBlurPass> verticalBilateralPass_;
+    std::unique_ptr<BilateralBlurPass> ssaoBlurPass_;
 
     std::unique_ptr<VolumetricFogPass> volumetricFogPass_;
     std::unique_ptr<VolumetricFogBilateralPass> volumetricFogBilateralPass_;
@@ -192,9 +185,6 @@ private:
     uint32_t finalPassSRVIndex_ = 0;
     D3D12_CPU_DESCRIPTOR_HANDLE finalPassRTVHandle_;
     Microsoft::WRL::ComPtr<ID3D12Resource> finalPassResource_;
-
-    // 光源のワールド座標を保存する変数
-    Vector3 lightPosition_ = { 0, 100, 100 };
 
     PostEffectContext context_;
 

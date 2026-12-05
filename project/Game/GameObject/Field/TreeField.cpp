@@ -9,8 +9,8 @@ using namespace FS;
 
 namespace
 {
-    // 毎回同じ配置になるように固定
-    constexpr uint32_t kPlacementSeed = 1337;
+    // 配置の乱数の種の初期値。保存した値が無いステージは、今までと同じ配置になる
+    constexpr int kDefaultPlacementSeed = 1337;
     // 弾が当たる高さ
     constexpr float kHitHeightRate = 1.5f;
 }
@@ -47,6 +47,7 @@ void TreeField::Initialize()
     }
 
     binder_->Bind("TreeCount", &treeCount_, 500, 1, 10, 5000);
+    binder_->Bind("PlacementSeed", &placementSeed_, kDefaultPlacementSeed, 1.0f, 0, 999999);
     binder_->Bind("AreaWidth", &areaWidth_, 400.0f, 1.0f, 10.0f, 2000.0f);
     binder_->Bind("AreaDepth", &areaDepth_, 400.0f, 1.0f, 10.0f, 2000.0f);
     binder_->Bind("AreaCenterX", &areaCenter_.x, 0.0f, 1.0f, -2000.0f, 2000.0f);
@@ -157,7 +158,7 @@ void TreeField::GenerateTrees()
     // 木ごとにマテリアルの写しを持つので、置く前に決める
     treeMaterialHandle_.isLeafVisible = isLeafVisible_;
 
-    std::mt19937 random(kPlacementSeed);
+    std::mt19937 random(static_cast<uint32_t>(placementSeed_));
     std::uniform_real_distribution<float> offsetX(-areaWidth_ * 0.5f, areaWidth_ * 0.5f);
     std::uniform_real_distribution<float> offsetZ(-areaDepth_ * 0.5f, areaDepth_ * 0.5f);
     std::uniform_real_distribution<float> scaleRange(minScale_, maxScale_);
@@ -205,7 +206,7 @@ void TreeField::AddBoundaryTrees(const ModelData& modelData)
     const float outerWidth = distantMountains_ ? boundaryOuterWidth_ : 0.0f;
 
     // 端の木の並びが変わらないよう、ほかの木とは別の乱数を使う
-    std::mt19937 random(kPlacementSeed + 1);
+    std::mt19937 random(static_cast<uint32_t>(placementSeed_) + 1);
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
     std::uniform_real_distribution<float> scaleRange(minScale_, maxScale_);
     std::uniform_real_distribution<float> rotationRange(0.0f, 360.0f);
@@ -355,6 +356,7 @@ void TreeField::DebugGui()
     if (ImGui::CollapsingHeader("配置 (変えると作り直す)", ImGuiTreeNodeFlags_DefaultOpen))
     {
         isPlacementChanged |= binder_->Draw("TreeCount", "木の本数");
+        isPlacementChanged |= binder_->Draw("PlacementSeed", "配置の乱数の種 (変えると並びが変わる)");
         isPlacementChanged |= binder_->Draw("AreaWidth", "配置範囲 (幅 X)");
         isPlacementChanged |= binder_->Draw("AreaDepth", "配置範囲 (奥行 Z)");
         isPlacementChanged |= binder_->Draw("AreaCenterX", "配置の中心 X");
