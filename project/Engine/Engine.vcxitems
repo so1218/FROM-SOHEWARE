@@ -373,6 +373,7 @@
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Terrain.PS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Terrain.VS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TerrainCommon.hlsli" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TreeWind.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Tree.VS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TreeCulling.CS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TreeFoliage.PS.hlsl" />
@@ -398,6 +399,7 @@
     <None Include="$(MSBuildThisFileDirectory)Shaders\PostProcess\SSAO.PS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\PostProcess\Upsample.PS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMap.PS.hlsl" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowCommon.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMapInstanced.VS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMapSkinning.VS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMapTerrain.VS.hlsl" />

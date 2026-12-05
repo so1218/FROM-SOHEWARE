@@ -125,9 +125,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 Vector3 worldMax = { worldCenter.x + worldExtents.x, worldCenter.y + worldExtents.y, worldCenter.z + worldExtents.z };
 
                 // カメラ・影フラスタムとの判定
-                // 最大の広がりを計算（小物カリング用）
-                float maxExtent = std::max({ worldExtents.x, worldExtents.y, worldExtents.z });
-
                 uint8_t viewMask = 0;
 
                 // カメラフラスタム判定
@@ -141,11 +138,7 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 {
                     if (shadowFrustums[i].IntersectsAABB(worldMin, worldMax))
                     {
-                        // 遠くのカスケードでは小物を影から除外する
-                        if (i == 1 && maxExtent < 1.0f) continue; 
-                        if (i == 2 && maxExtent < 5.0f) continue; 
-
-                        viewMask |= (1 << (i + 1)); 
+                        viewMask |= (1 << (i + 1));
                     }
                 }
 
@@ -292,8 +285,6 @@ void ModelRenderer::SubmitAnimation(
         Vector3 worldMin = { worldCenter.x - worldExtents.x, worldCenter.y - worldExtents.y, worldCenter.z - worldExtents.z };
         Vector3 worldMax = { worldCenter.x + worldExtents.x, worldCenter.y + worldExtents.y, worldCenter.z + worldExtents.z };
 
-        float maxExtent = std::max({ worldExtents.x, worldExtents.y, worldExtents.z });
-
         uint8_t viewMask = 0;
 
         // メインカメラ判定 (Bit 0)
@@ -307,9 +298,6 @@ void ModelRenderer::SubmitAnimation(
         {
             if (shadowFrustums[s].IntersectsAABB(worldMin, worldMax))
             {
-                if (s == 1 && maxExtent < 1.0f) continue;
-                if (s == 2 && maxExtent < 5.0f) continue;
-
                 viewMask |= (1 << (s + 1));
             }
         }

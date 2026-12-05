@@ -49,10 +49,7 @@ public:
         float intensity = 1.0f,
         float volumetricScatteringIntensity = 5.0f);
 
-    void UpdateDirectionalLightShadowMatrix(int index, const Matrix4x4& viewProjection);
-
     // シャドウ行列計算
-    void UpdateShadowMatrix(int lightIndex, const Vector3& shadowTarget);
     void UpdateCascadedShadows(
         const Vector3& lightDir,
         const Matrix4x4& cameraView,

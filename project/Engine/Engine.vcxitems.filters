@@ -1056,6 +1056,9 @@
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TerrainCommon.hlsli">
       <Filter>Shaders\Environment</Filter>
     </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TreeWind.hlsli">
+      <Filter>Shaders\Environment</Filter>
+    </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Tree.VS.hlsl">
       <Filter>Shaders\Environment</Filter>
     </None>
@@ -1129,6 +1132,9 @@
       <Filter>Shaders\PostProcess</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMap.PS.hlsl">
+      <Filter>Shaders\Shadow</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowCommon.hlsli">
       <Filter>Shaders\Shadow</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMapInstanced.VS.hlsl">

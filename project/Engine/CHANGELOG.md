@@ -103,6 +103,10 @@
 - ブルームの結果を全解像度の描画先へ描き写すのをやめた。合成は半解像度の結果をそのまま読む
 - 天候の切り替えの途中で別の天候を頼むと、見た目が元の天候へ一瞬で戻っていたのを直した。その時点の見た目から次の天候へ移る。向かっている天候と同じものを頼んだときは、切り替えをやり直さない
 - 使っていない `EnvironmentManager::GetVisualTimeOfDay`・`IsTimeFlowEnabled`、`WorldInteractionSystem::GetConstants`、`TreeSystem::AddInstance(const TreeInstance&)`、`FoliageSystem::GetGenerationData`、`Skydome::SetCloudNoiseTexture` を消した
+- 使っていない `LightManager::UpdateShadowMatrix`・`UpdateDirectionalLightShadowMatrix` を消した。カスケードを入れる前の影 1 枚の処理
+- モデルの影が一番遠いカスケードに描かれていなかったのを直した。影用の視錐台を段の数だけ作るようにした。あわせて、遠いカスケードで小さいモデルを影から外す処理をなくした
+- 木の風の揺れを `Shaders/Environment/TreeWind.hlsli` にまとめ、木の見た目 (`Tree.VS`) と影 (`ShadowMapTree.VS`) で同じものを使うようにした。影の頂点シェーダーの出力は `Shaders/Shadow/ShadowCommon.hlsli` の `ShadowVSOutput` にそろえた
+- 影とデバッグ線のシェーダーから使っていない宣言を消し、ルートシグネチャ `Line` の使っていない b1 を外した
 - `Terrain::Raycast` を足した。レイが最初に地面の下へ入る所を返す。0.5 ずつ進めて、地面の下に入ったら二分探索で詰める
 - `CollisionManager::SphereCast` を足した。球を飛ばして最初に当たったコライダーを返す。相手を球の半径だけ太らせてレイで調べ、始めから重なっている相手は無視する。カメラが壁に埋まらないようにするのに使える
 - `RendererManager` の使っていない `TransitionColorToShaderResource`・`TransitionColorToRenderTarget`・`SetOffscreenColorResource`・`GetCameraFrustum`・`SetInteractionEntities` を消した。`RenderPipeline` から毎フレーム渡していたオフスクリーンのカラーリソースも渡さなくなった

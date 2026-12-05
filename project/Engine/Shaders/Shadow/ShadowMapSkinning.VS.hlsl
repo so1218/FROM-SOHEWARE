@@ -1,8 +1,7 @@
 #include "Common/Object3D.hlsli"
 #include "Common/ShaderConstants.hlsli"
+#include "Shadow/ShadowCommon.hlsli"
 
-// ライトのビュー射影行列
-ConstantBuffer<DirectionalLight> gLight : register(b1);
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b6);
 ConstantBuffer<ShadowData> gShadowData : register(b8);
 ConstantBuffer<CascadeConstant> gCascadeConstant : register(b9);
@@ -16,13 +15,6 @@ struct SkinningVertexShaderInput
     float3 normal : NORMAL0;
     float4 weight : WEIGHT0;
     int4 index : INDEX0;
-};
-
-struct ShadowVSOutput
-{
-    float4 position : SV_POSITION;
-    float2 texcoord : TEXCOORD0;
-    float worldY : TEXCOORD1;
 };
 
 // 位置のみをスキニング

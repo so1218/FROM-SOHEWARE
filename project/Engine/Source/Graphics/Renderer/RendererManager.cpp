@@ -151,12 +151,12 @@ void RendererManager::UpdateCullingFrustums()
 	// カメラのフラスタムを更新
 	cameraFrustum_.ExtractFromMatrix(viewProjectionMatrix_);
 
-	// 影用のフラスタム（カスケード4段分）を更新
-	shadowFrustums_.resize(MAX_CASCADE_COUNT - 1);
+	// 影用のフラスタム (カスケードの段の数だけ) を更新
+	shadowFrustums_.resize(MAX_CASCADE_COUNT);
 	if (lightManager_)
 	{
 		const ShadowData* shadowData = lightManager_->GetShadowData();
-		for (int i = 0; i < MAX_CASCADE_COUNT - 1; ++i)
+		for (int i = 0; i < MAX_CASCADE_COUNT; ++i)
 		{
 			shadowFrustums_[i].ExtractFromMatrix(shadowData->cascadeLightViewProj[i]);
 		}

@@ -1,17 +1,10 @@
-#include "Common/Object3D.hlsli"
 #include "Common/ShaderConstants.hlsli"
 #include "Common/DissolveUtils.hlsli"
+#include "Shadow/ShadowCommon.hlsli"
 
 ConstantBuffer<MaterialData> gMaterial : register(b5);
 Texture2D<float4> gDissolveTexture : register(t4); 
 SamplerState gSampler : register(s0);
-
-struct ShadowVSOutput
-{
-    float4 position : SV_POSITION;
-    float2 texcoord : TEXCOORD0;
-    float worldY : TEXCOORD1;
-};
 
 // ディザリング用の閾値マトリクス
 float DitherThreshold4x4(float2 pixelPos)
@@ -25,9 +18,8 @@ float DitherThreshold4x4(float2 pixelPos)
     };
     
     // ピクセル座標を4で割った余りを使ってマトリクスを参照
-    int x = int(fmod(pixelPos.x, 4.0));
-    int y = int(fmod(pixelPos.y, 4.0));
-    return thresholdMatrix[x][y];
+    uint2 cell = uint2(pixelPos) & 3;
+    return thresholdMatrix[cell.x][cell.y];
 }
 
 void main(ShadowVSOutput input)
