@@ -78,6 +78,8 @@ public:
     void SetCursorLockArea(const Vector2& min, const Vector2& size) { cursorLockAreaMin_ = min; cursorLockAreaSize_ = size; }
     // カーソルを隠して閉じ込めているか
     bool IsCursorLocked() const { return isCursorLocked_ && wasCursorLocked_; }
+    // このキーを押している間は閉じ込めをやめ、カーソルを見せる
+    void SetCursorReleaseKey(BYTE key) { cursorReleaseKey_ = key; }
 
     // パッド
     bool IsPadConnected(int padIndex = 0) const;
@@ -131,6 +133,7 @@ private:
     bool wasCursorLocked_ = false;
     Vector2 cursorLockAreaMin_ = { 0.0f, 0.0f };
     Vector2 cursorLockAreaSize_ = { 0.0f, 0.0f };
+    BYTE cursorReleaseKey_ = DIK_LMENU;
 };
 
 }

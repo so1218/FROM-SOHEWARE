@@ -103,6 +103,8 @@
 - ブルームの結果を全解像度の描画先へ描き写すのをやめた。合成は半解像度の結果をそのまま読む
 - 天候の切り替えの途中で別の天候を頼むと、見た目が元の天候へ一瞬で戻っていたのを直した。その時点の見た目から次の天候へ移る。向かっている天候と同じものを頼んだときは、切り替えをやり直さない
 - 使っていない `EnvironmentManager::GetVisualTimeOfDay`・`IsTimeFlowEnabled`、`WorldInteractionSystem::GetConstants`、`TreeSystem::AddInstance(const TreeInstance&)`、`FoliageSystem::GetGenerationData`、`Skydome::SetCloudNoiseTexture` を消した
+- カーソルを閉じ込めている間も、左 Alt を押している間はカーソルを放して見せるようにした。スクリーンショットのツールなどを使うため。キーは `Input::SetCursorReleaseKey` で変えられ、0 で無効
+- Alt だけを押して離したときにウィンドウのメニュー操作に入り、ゲームが止まっていたのを防いだ
 - 使っていない `LightManager::UpdateShadowMatrix`・`UpdateDirectionalLightShadowMatrix` を消した。カスケードを入れる前の影 1 枚の処理
 - モデルの影が一番遠いカスケードに描かれていなかったのを直した。影用の視錐台を段の数だけ作るようにした。あわせて、遠いカスケードで小さいモデルを影から外す処理をなくした
 - 木の風の揺れを `Shaders/Environment/TreeWind.hlsli` にまとめ、木の見た目 (`Tree.VS`) と影 (`ShadowMapTree.VS`) で同じものを使うようにした。影の頂点シェーダーの出力は `Shaders/Shadow/ShadowCommon.hlsli` の `ShadowVSOutput` にそろえた

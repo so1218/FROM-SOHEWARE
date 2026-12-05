@@ -167,8 +167,9 @@ void Input::UpdateCursorLock()
 {
     wasCursorLocked_ = isCursorLocked_;
 
-    // 別のウィンドウに切り替えたら、カーソルを返す
-    const bool shouldLock = isCursorLockRequested_ && GetForegroundWindow() == hwnd_;
+    // 別のウィンドウに切り替えたときと、カーソルを放すキーを押している間は、カーソルを返す
+    const bool isReleaseKeyHeld = cursorReleaseKey_ != 0 && IsKeyPressed(cursorReleaseKey_);
+    const bool shouldLock = isCursorLockRequested_ && !isReleaseKeyHeld && GetForegroundWindow() == hwnd_;
     if (shouldLock != isCursorLocked_)
     {
         ApplyCursorLock(shouldLock);

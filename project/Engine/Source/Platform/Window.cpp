@@ -27,6 +27,14 @@ LRESULT CALLBACK Window::WindowProc(HWND hwnd, uint32_t msg, WPARAM wParam, LPAR
         // OSに対して、アプリの終了を伝える
         PostQuitMessage(0);
         return 0;
+
+    case WM_SYSCOMMAND:
+        // Alt だけを押して離すとメニューの操作に入り、ゲームが止まるので無視する
+        if ((wParam & 0xFFF0) == SC_KEYMENU)
+        {
+            return 0;
+        }
+        break;
     }
 
     // 標準のメッセージ処理を行う

@@ -4,9 +4,9 @@
         "ThrusterModel_AlbedoMap": "white1x1",
         "ThrusterModel_AlphaThres": 0.009999999776482582,
         "ThrusterModel_Color": [
-            0.7329192161560059,
-            0.7329192161560059,
-            0.7329192161560059,
+            1.0,
+            0.12111800909042358,
+            0.12111800909042358,
             1.0
         ],
         "ThrusterModel_DiffuseRef": 4.0,
@@ -20,12 +20,12 @@
         ],
         "ThrusterModel_EdgeInten": 0.0,
         "ThrusterModel_EdgeWidth": 0.0010000000474974513,
-        "ThrusterModel_Emissive": 20.899999618530273,
+        "ThrusterModel_Emissive": 1.2999999523162842,
         "ThrusterModel_EnvMapInt": 0.10000000149011612,
         "ThrusterModel_EnvMapTex": "pureSky",
         "ThrusterModel_LightMode": 3,
-        "ThrusterModel_Lighting": 1,
-        "ThrusterModel_Metalness": 0.9200000166893005,
+        "ThrusterModel_Lighting": 0,
+        "ThrusterModel_Metalness": 0.3199999928474426,
         "ThrusterModel_NormEnable": 1,
         "ThrusterModel_NormInten": 0.8199999928474426,
         "ThrusterModel_NormTile": 11.300000190734863,
@@ -52,7 +52,7 @@
             0.0,
             0.0
         ],
-        "ThrusterModel_Roughness": 0.25999999046325684,
+        "ThrusterModel_Roughness": 0.5099999904632568,
         "ThrusterModel_Scale": [
             1.0,
             1.0,
