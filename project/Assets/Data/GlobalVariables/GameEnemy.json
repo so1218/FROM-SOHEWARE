@@ -1,8 +1,5 @@
 {
     "GameEnemy": {
-        "Enemy_0": null,
-        "Enemy_1": null,
-        "Enemy_2": null,
         "ThrusterModel_AddShadow": 1,
         "ThrusterModel_AlbedoMap": "white1x1",
         "ThrusterModel_AlphaThres": 0.009999999776482582,

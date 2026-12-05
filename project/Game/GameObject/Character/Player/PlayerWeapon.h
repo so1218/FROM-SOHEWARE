@@ -19,7 +19,7 @@ public:
     enum class AmmoType
     {
         Normal,
-        Incendiary,  // 当たった所の草に火をつける
+        Incendiary,  
     };
 
     // 銃から飛び出す物の出方
@@ -33,7 +33,6 @@ public:
         float spinSpeed = 7.0f;    
         float gravity = 30.0f;
         float lifeTime = 1.0f;     
-        float shrinkTime = 0.2f;  
     };
 
     struct Config
@@ -84,7 +83,6 @@ public:
     };
 
     PlayerWeapon(FS::Engine* engine);
-    ~PlayerWeapon();
 
     void Initialize();
     void Update(const FS::Matrix4x4& handWorldMatrix, FS::Camera* camera);
@@ -134,8 +132,6 @@ private:
     };
 
     float CalculateReloadTilt() const;
-    // 地面に当たる所を探す。当たらなければ false
-    static bool RaycastTerrain(const FS::Terrain* terrain, const FS::Vector3& start, const FS::Vector3& direction, float maxDistance, FS::Vector3& outPoint);
     // 焼夷弾が当たった所の真下の草に火をつける
     void IgniteAt(const FS::Terrain* terrain, const FS::Vector3& hitPoint);
     void DropMagazine();
@@ -165,7 +161,6 @@ private:
     std::vector<EjectedObject> ejectedObjects_;
 
     Config config_;
-    FS::Matrix4x4 currentHandMatrix_;
     float muzzleFlashTimer_ = 0.0f;
 
     int ammoInMagazine_ = 10;

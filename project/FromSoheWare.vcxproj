@@ -204,6 +204,7 @@
     <ClInclude Include="Game\GameObject\Character\Enemy\FloatingBehavior.h" />
     <ClInclude Include="Game\GameObject\Character\Enemy\ZombieBehavior.h" />
     <ClInclude Include="Game\GameObject\Character\Enemy\IEnemyBehavior.h" />
+    <ClInclude Include="Game\GameObject\Character\Enemy\FieldPoint.h" />
     <ClInclude Include="Game\GameObject\Character\Player\PlayerReticle.h" />
     <ClInclude Include="Game\GameObject\Character\Player\PlayerStateAiming.h" />
     <ClInclude Include="Game\GameObject\Character\Player\PlayerStateJump.h" />

@@ -2,6 +2,7 @@
 #include "PlayerStateAiming.h"
 #include "PlayerStateNormal.h"
 #include "PlayerReticle.h"
+#include "FollowCamera.h"
 
 using namespace FS;
 

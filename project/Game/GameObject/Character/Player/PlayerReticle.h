@@ -26,7 +26,6 @@ public:
     };
 
     PlayerReticle(FS::Engine* engine);
-    ~PlayerReticle() = default;
 
     void Initialize();
     void Update(bool isMoving, bool isAiming);

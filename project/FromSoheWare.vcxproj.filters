@@ -219,6 +219,9 @@
     <ClInclude Include="Game\GameObject\Character\Enemy\IEnemyBehavior.h">
       <Filter>Game\GameObject\Character\Enemy</Filter>
     </ClInclude>
+    <ClInclude Include="Game\GameObject\Character\Enemy\FieldPoint.h">
+      <Filter>Game\GameObject\Character\Enemy</Filter>
+    </ClInclude>
     <ClInclude Include="Game\GameObject\Character\Player\Player.h">
       <Filter>Game\GameObject\Character\Player</Filter>
     </ClInclude>

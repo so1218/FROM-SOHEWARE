@@ -127,6 +127,7 @@ public:
     void DebugGui(Enemy* owner) override;
     void Draw(Enemy* owner) override;
 
+    const char* GetMeshName() const override { return kMeshName; }
     const EnemyBodyConfig& GetBodyConfig() const override { return config_.body; }
     std::string GetDamageParticleName() const override { return "zombieHitBullet"; }
     bool IsBurning() const override { return burn_.IsBurning(); }

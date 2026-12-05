@@ -31,11 +31,6 @@ PlayerWeapon::PlayerWeapon(FS::Engine* engine)
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "P365");
 }
 
-PlayerWeapon::~PlayerWeapon()
-{
-
-}
-
 void PlayerWeapon::Initialize()
 {
     model_->MakeMaterialUnique();
@@ -204,11 +199,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 
 Vector3 PlayerWeapon::GetMuzzleWorldPosition() const
 {
-    if (model_)
-    {
-        return model_->GetTransform().GetWorldMatrix().TransformPoint(config_.muzzleOffset);
-    }
-    return currentHandMatrix_.TransformPoint(config_.muzzleOffset);
+    return model_->GetTransform().GetWorldMatrix().TransformPoint(config_.muzzleOffset);
 }
 
 void PlayerWeapon::ToggleAmmoType()
@@ -222,48 +213,6 @@ void PlayerWeapon::ToggleAmmoType()
     {
         audioPlayer.Play("ammoSwitch", config_.ammoSwitchVolume);
     }
-}
-
-bool PlayerWeapon::RaycastTerrain(const Terrain* terrain, const Vector3& start, const Vector3& direction, float maxDistance, Vector3& outPoint)
-{
-    if (!terrain) return false;
-
-    // 少しずつ進めて地面の下に入った所を見つけ、その前との間を二分探索で詰める
-    constexpr float kStepLength = 0.5f;
-    constexpr int kRefineCount = 8;
-    auto IsUnderground = [terrain](const Vector3& point)
-        {
-            float groundHeight = 0.0f;
-            return terrain->GetHeightAt(point.x, point.z, groundHeight) && point.y <= groundHeight;
-        };
-
-    float previousDistance = 0.0f;
-    for (float distance = kStepLength; distance <= maxDistance; distance += kStepLength)
-    {
-        if (!IsUnderground(start + direction * distance))
-        {
-            previousDistance = distance;
-            continue;
-        }
-
-        float aboveDistance = previousDistance;
-        float belowDistance = distance;
-        for (int refine = 0; refine < kRefineCount; ++refine)
-        {
-            const float middle = (aboveDistance + belowDistance) * 0.5f;
-            if (IsUnderground(start + direction * middle))
-            {
-                belowDistance = middle;
-            }
-            else
-            {
-                aboveDistance = middle;
-            }
-        }
-        outPoint = start + direction * belowDistance;
-        return true;
-    }
-    return false;
 }
 
 void PlayerWeapon::IgniteAt(const Terrain* terrain, const Vector3& hitPoint)
@@ -348,7 +297,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
 
     // 地面に当たれば弾はそこで止まる
     Vector3 terrainHitPoint;
-    const bool hasTerrainHit = RaycastTerrain(terrain, rayStart, finalRayDir, config_.maxDistance, terrainHitPoint)
+    const bool hasTerrainHit = terrain && terrain->Raycast(rayStart, finalRayDir, config_.maxDistance, terrainHitPoint)
         && (terrainHitPoint - rayStart).Dot(finalRayDir) > muzzleDistance;
     const float terrainDistance = hasTerrainHit ? (terrainHitPoint - rayStart).Length() : config_.maxDistance;
 

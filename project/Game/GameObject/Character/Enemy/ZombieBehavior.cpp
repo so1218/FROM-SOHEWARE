@@ -15,6 +15,7 @@
 #include "FollowCamera.h"
 #include "CollisionMath.h"
 #include "DebugDraw.h"
+#include "FieldPoint.h"
 
 using namespace FS;
 
@@ -27,6 +28,9 @@ constexpr float kArriveDistance = 0.3f;
 constexpr float kWanderPauseTime = 3.0f;
 // 攻撃や倒れるアニメーションが無いときに次へ進むまで
 constexpr float kAnimationFallbackTime = 3.0f;
+// うろつく先は、地形の端からこれより内側で選ぶ
+constexpr float kWanderEdgeMargin = 10.0f;
+constexpr int kWanderAttemptCount = 8;
 
 bool HasAnimation(const char* name)
 {
@@ -430,9 +434,11 @@ void ZombieBehavior::UpdateWander(Enemy* owner, float deltaTime)
     PlayAnimation(kIdleAnimation, true, 1.0f);
     if (stateTimer_ >= kWanderPauseTime)
     {
-        const float angle = GameRandom::Range(0.0f, Math::PI * 2.0f);
-        const float distance = GameRandom::Range(config_.wanderRadius * 0.3f, config_.wanderRadius);
-        wanderTarget_ = { position.x + std::cos(angle) * distance, position.y, position.z + std::sin(angle) * distance };
+        // 地形の外へは歩いていかない
+        if (!FieldPoint::PickAround(terrain_, position, config_.wanderRadius * 0.3f, config_.wanderRadius, kWanderEdgeMargin, kWanderAttemptCount, wanderTarget_))
+        {
+            wanderTarget_ = position;
+        }
         stateTimer_ = 0.0f;
     }
 }

@@ -3,28 +3,13 @@
 #include "GameDefine.h"
 #include "TimeManager.h"
 #include "CollisionConfig.h"
-#include "ZombieBehavior.h"
 
 using namespace FS;
 
-Enemy::Enemy(Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior, const std::string& parentGroupName)
+Enemy::Enemy(Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior)
     : engine_(engine), id_(id), type_(type), behavior_(std::move(behavior))
 {
-    std::string childGroupName = "Enemy_" + std::to_string(id_);
-    binder_ = std::make_unique<FS::PropertyBinder>(engine_, parentGroupName, childGroupName);
-
-    std::string modelName;
-    switch (type_)
-    {
-    case EnemyType::Floating:
-        modelName = "floatingBody";
-        break;
-    case EnemyType::Zombie:
-        modelName = ZombieBehavior::kMeshName;
-        break;
-    }
-
-    model_ = std::make_unique<FS::Model>(engine_, modelName);
+    model_ = std::make_unique<FS::Model>(engine_, behavior_->GetMeshName());
     collider_ = AddBoxCollider(behavior_->GetBodyConfig().colliderSize);
     collider_->SetRotateCenterOffset(false);
     collider_->SetCollisionLayer(CollisionLayer::Enemy);

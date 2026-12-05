@@ -1,14 +1,18 @@
 #pragma once
 #include "Collider.h"
 #include "AnimationModel.h"
-#include "FollowCamera.h"
 #include "PropertyBinder.h"
 #include "GameObject.h"
 #include "StateMachine.h"
 #include "ParticleEmitter.h"
-#include "Terrain.h"
-#include "TreeField.h"
 
+namespace FS
+{
+class Camera;
+class Terrain;
+}
+class FollowCamera;
+class TreeField;
 class PlayerWeapon;
 class PlayerReticle;
 class PlayerStamina;
@@ -91,10 +95,8 @@ public:
     void Update() override;
     void Draw() override;
     void DebugGui() override;
-    void OnCollisionEnter(FS::Collider* mine, FS::Collider* other) override;
 
     void FireWeapon();
-    void TakeDamage(int damage); 
     void TakeHit(int damage, const FS::Vector3& knockbackDirection);
     // 燃えている草の上で受ける継続ダメージ
     void TakeBurnDamage(int damage);
@@ -142,8 +144,6 @@ public:
     void SetFollowCamera(FollowCamera* followCamera) { followCamera_ = followCamera; }
     // オブジェクト上の接地フラグ設定
     void SetGroundedOnObject(bool grounded) { isGroundedOnObject_ = grounded; }
-
-    std::unique_ptr<FS::AnimationModel> animationModel_;
 
     // 移動中に毎フレーム呼び出す足音更新関数
     void UpdateFootstepEvents();
@@ -199,12 +199,13 @@ private:
     // 殴られたり撃たれたりしたときの音
     void PlayDamagedSound();
 
-    FS::Engine* engine_;
+    FS::Engine* engine_ = nullptr;
     FS::Camera* camera_ = nullptr;
     FS::Terrain* terrain_ = nullptr;
     TreeField* treeField_ = nullptr;
     FollowCamera* followCamera_ = nullptr;
 
+    std::unique_ptr<FS::AnimationModel> animationModel_;
     std::unique_ptr<PlayerWeapon> weapon_;
     std::unique_ptr<PlayerAmmoDisplay> ammoDisplay_;
     std::unique_ptr<PlayerMoneyDisplay> moneyDisplay_;

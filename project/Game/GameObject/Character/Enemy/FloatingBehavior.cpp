@@ -12,6 +12,7 @@
 #include "CollisionConfig.h"
 #include "RendererManager.h"
 #include "TreeField.h"
+#include "FieldPoint.h"
 
 using namespace FS;
 
@@ -267,34 +268,19 @@ void FloatingBehavior::ChooseWanderTarget(const Vector3& position)
         return;
     }
 
-    const Vector2 center = terrain_->GetCenterXZ();
-    const Vector2 halfSize = terrain_->GetSizeXZ() * 0.5f - Vector2(kFieldEdgeMargin, kFieldEdgeMargin);
-    const float minStep = std::min(config_.wanderMinStep, config_.wanderMaxStep);
-    const float maxStep = std::max(config_.wanderMinStep, config_.wanderMaxStep);
-    for (int attempt = 0; attempt < kAttemptCount; ++attempt)
+    if (FieldPoint::PickAround(terrain_, origin, config_.wanderMinStep, config_.wanderMaxStep, kFieldEdgeMargin, kAttemptCount, wanderTarget_))
     {
-        const float angle = GameRandom::Range(0.0f, Math::PI * 2.0f);
-        const float step = GameRandom::Range(minStep, maxStep);
-        const Vector3 candidate = { origin.x + std::cos(angle) * step, 0.0f, origin.z + std::sin(angle) * step };
-        if (std::abs(candidate.x - center.x) <= halfSize.x && std::abs(candidate.z - center.y) <= halfSize.y)
-        {
-            wanderTarget_ = candidate;
-            return;
-        }
+        return;
     }
 
     // 端に追い詰められて見つからなければ、フィールドの中央へ向かう
+    const Vector2 center = terrain_->GetCenterXZ();
     wanderTarget_ = { center.x, 0.0f, center.y };
 }
 
 float FloatingBehavior::GetGroundHeight(float x, float z) const
 {
-    float groundHeight = 0.0f;
-    if (terrain_ && terrain_->GetHeightAt(x, z, groundHeight))
-    {
-        return groundHeight;
-    }
-    return 0.0f;
+    return terrain_ ? terrain_->GetHeight(x, z) : 0.0f;
 }
 
 void FloatingBehavior::UpdateChase(Enemy* owner, float deltaTime)
@@ -394,33 +380,6 @@ void FloatingBehavior::StartLockOn(Enemy* owner)
         chargeEmitterPtr_->SetEmissionRateMultiplier(config_.chargeRateStart);
         chargeEmitterPtr_->Play();
     }
-}
-
-bool FloatingBehavior::FindGroundHit(const Vector3& start, const Vector3& direction, float maxDistance, Vector3& outPoint) const
-{
-    if (!terrain_)
-    {
-        return false;
-    }
-
-    // 1m ずつ進めて地面の下に入った所を探し、前の点との間を割合で詰める
-    constexpr float kStep = 1.0f;
-    float previousDistance = 0.0f;
-    float previousHeightAbove = start.y - GetGroundHeight(start.x, start.z);
-    for (float distance = kStep; distance <= maxDistance; distance += kStep)
-    {
-        const Vector3 point = start + direction * distance;
-        const float heightAbove = point.y - GetGroundHeight(point.x, point.z);
-        if (heightAbove <= 0.0f)
-        {
-            const float ratio = previousHeightAbove / std::max(previousHeightAbove - heightAbove, 0.0001f);
-            outPoint = start + direction * (previousDistance + (distance - previousDistance) * ratio);
-            return true;
-        }
-        previousDistance = distance;
-        previousHeightAbove = heightAbove;
-    }
-    return false;
 }
 
 void FloatingBehavior::PlayIfLoaded3D(const std::string& name, const Vector3& position, float volume) const
@@ -621,7 +580,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
 
     // 外れた弾は地面で止める
     Vector3 groundHit;
-    if (!hasHitPlayer && FindGroundHit(muzzle, shotDirection, shotDistance, groundHit))
+    if (!hasHitPlayer && terrain_ && terrain_->Raycast(muzzle, shotDirection, shotDistance, groundHit))
     {
         shotEnd = groundHit;
     }

@@ -127,6 +127,7 @@ public:
     void DebugGui(Enemy* owner) override;
     void Draw(Enemy* owner) override;
 
+    const char* GetMeshName() const override { return "floatingBody"; }
     const EnemyBodyConfig& GetBodyConfig() const override { return config_.body; }
     std::string GetDamageParticleName() const override { return "floatingDamage"; }
 
@@ -171,8 +172,6 @@ private:
 
     // 射撃
     void FireShot(Enemy* owner);
-    // 弾が地面に当たる所を探す
-    bool FindGroundHit(const FS::Vector3& start, const FS::Vector3& direction, float maxDistance, FS::Vector3& outPoint) const;
     void PlayIfLoaded3D(const std::string& name, const FS::Vector3& position, float volume) const;
     FS::Vector3 GetMuzzlePosition(Enemy* owner) const;
 

@@ -103,6 +103,7 @@
 - ブルームの結果を全解像度の描画先へ描き写すのをやめた。合成は半解像度の結果をそのまま読む
 - 天候の切り替えの途中で別の天候を頼むと、見た目が元の天候へ一瞬で戻っていたのを直した。その時点の見た目から次の天候へ移る。向かっている天候と同じものを頼んだときは、切り替えをやり直さない
 - 使っていない `EnvironmentManager::GetVisualTimeOfDay`・`IsTimeFlowEnabled`、`WorldInteractionSystem::GetConstants`、`TreeSystem::AddInstance(const TreeInstance&)`、`FoliageSystem::GetGenerationData`、`Skydome::SetCloudNoiseTexture` を消した
+- `Terrain::Raycast` を足した。レイが最初に地面の下へ入る所を返す。0.5 ずつ進めて、地面の下に入ったら二分探索で詰める
 - `CollisionManager::SphereCast` を足した。球を飛ばして最初に当たったコライダーを返す。相手を球の半径だけ太らせてレイで調べ、始めから重なっている相手は無視する。カメラが壁に埋まらないようにするのに使える
 - `RendererManager` の使っていない `TransitionColorToShaderResource`・`TransitionColorToRenderTarget`・`SetOffscreenColorResource`・`GetCameraFrustum`・`SetInteractionEntities` を消した。`RenderPipeline` から毎フレーム渡していたオフスクリーンのカラーリソースも渡さなくなった
 - `PostEffectManager` の使っていない `GetBloomCombineSRVHandle`・`GetFinalPassRTV`・`GetFinalPassResource`・`GetVolumetricFogSRVIndex` を消した

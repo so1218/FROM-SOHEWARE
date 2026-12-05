@@ -2,7 +2,6 @@
 #include "GameObject.h"
 #include "Model.h"
 #include "Collider.h"
-#include "PropertyBinder.h"
 #include "ParticleEmitter.h"
 #include "IEnemyBehavior.h"
 
@@ -15,8 +14,7 @@ enum class EnemyType
 class Enemy : public FS::GameObject
 {
 public:
-    Enemy(FS::Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior, const std::string& parentGroupName);
-    ~Enemy() override = default;
+    Enemy(FS::Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior);
 
     void Initialize() override;
     void Update() override;
@@ -48,13 +46,12 @@ public:
     void SyncTransform() { SetTransform(model_->GetTransform()); }
 
 private:
-    FS::Engine* engine_;
+    FS::Engine* engine_ = nullptr;
     int id_;
     EnemyType type_;
 
     std::unique_ptr<FS::Model> model_;
     FS::Collider* collider_ = nullptr; 
-    std::unique_ptr<FS::PropertyBinder> binder_;
     FS::ParticleEmitter* damageParticlePtr_ = nullptr;
 
     // 振る舞いを保持するポインタ

@@ -26,6 +26,10 @@
 #include "PlayerBurn.h"
 #include "Enemy.h"
 #include "GlobalVariables.h"
+#include "Camera.h"
+#include "FollowCamera.h"
+#include "TreeField.h"
+#include "Terrain.h"
 
 using namespace FS;
 
@@ -369,9 +373,9 @@ void Player::UpdateAimRotation()
         float targetAngleY = std::atan2(cameraForward.x, cameraForward.z);
         Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
-        // カメラの向きに補間
+        // カメラの向きに補間。フレームレートによらず同じ速さで向き、重いフレームでも行き過ぎない
         Quaternion currentRotation = GetTransform().rotation_;
-        GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, 15.0f * deltaTime);
+        GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, 1.0f - std::exp(-15.0f * deltaTime));
     }
 }
 
@@ -408,24 +412,6 @@ void Player::FireWeapon()
         GameInput::StartVibration(0.6f, 0.6f, 0.25f);
         ++shotCount_;
     }
-}
-
-void Player::TakeDamage(int damage)
-{
-    if (!isDamageEnabled_ || IsDead() || stateMachine_->IsCurrentState<PlayerStateDodge>())
-    {
-        return;
-    }
-
-    health_->TakeDamage(damage);
-    GameInput::StartVibration(0.5f, 0.5f, 0.15f);
-
-    if (health_->IsDead())
-    {
-        StartDeath();
-        return;
-    }
-    PlayDamagedSound();
 }
 
 void Player::PlayDamagedSound()
@@ -787,15 +773,8 @@ bool Player::IsShootInputTriggered() const
     return isControllable_ && GameInput::IsTriggered(GameAction::Shoot);
 }
 
-void Player::OnCollisionEnter(Collider* mine, Collider* other)
-{
-
-}
-
 void Player::Draw()
 {
-    animationModel_->GetTransform().translation_ = GetTransform().translation_;
-
     animationModel_->Draw();
 
     weapon_->Draw();

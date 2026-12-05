@@ -398,4 +398,44 @@ float Terrain::GetHeight(float worldX, float worldZ) const
     return GetHeightAt(worldX, worldZ, height) ? height : 0.0f;
 }
 
+bool Terrain::Raycast(const Vector3& origin, const Vector3& direction, float maxDistance, Vector3& outPoint) const
+{
+    // 少しずつ進めて地面の下に入った所を見つけ、その前との間を二分探索で詰める
+    constexpr float kStepLength = 0.5f;
+    constexpr int kRefineCount = 8;
+    auto isUnderground = [this](const Vector3& point)
+        {
+            float groundHeight = 0.0f;
+            return GetHeightAt(point.x, point.z, groundHeight) && point.y <= groundHeight;
+        };
+
+    float previousDistance = 0.0f;
+    for (float distance = kStepLength; distance <= maxDistance; distance += kStepLength)
+    {
+        if (!isUnderground(origin + direction * distance))
+        {
+            previousDistance = distance;
+            continue;
+        }
+
+        float aboveDistance = previousDistance;
+        float belowDistance = distance;
+        for (int refine = 0; refine < kRefineCount; ++refine)
+        {
+            const float middle = (aboveDistance + belowDistance) * 0.5f;
+            if (isUnderground(origin + direction * middle))
+            {
+                belowDistance = middle;
+            }
+            else
+            {
+                aboveDistance = middle;
+            }
+        }
+        outPoint = origin + direction * belowDistance;
+        return true;
+    }
+    return false;
+}
+
 }

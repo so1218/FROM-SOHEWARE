@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "EnemyManager.h"
-#include "GameRandom.h"
 #include "CoinManager.h"
 #include "Player.h"
 #include "GameDefine.h"
@@ -11,13 +10,14 @@
 #include "TimeManager.h"
 #include "MathUtils.h"
 #include "Camera.h"
+#include "FieldPoint.h"
 
 namespace
 {
 
 constexpr int kZombieIdOffset = 1000;
-constexpr const char* kZombieGroupName = "GameZombie";
-constexpr float kZombieSpawnEdgeMargin = 10.0f;
+// 出す場所は、地形の端からこれより内側で選ぶ
+constexpr float kSpawnEdgeMargin = 10.0f;
 constexpr int kZombieSpawnAttemptCount = 8;
 constexpr int kFloatingSpawnAttemptCount = 16;
 constexpr float kFloatingSpawnHiddenAngle = 70.0f;
@@ -110,40 +110,9 @@ int EnemyManager::CountAliveFloating() const
         [](const std::unique_ptr<Enemy>& enemy) { return enemy->IsActive() && enemy->GetType() == EnemyType::Floating; }));
 }
 
-float EnemyManager::GetGroundHeight(float x, float z) const
-{
-    float groundHeight = 0.0f;
-    if (terrain_ && terrain_->GetHeightAt(x, z, groundHeight))
-    {
-        return groundHeight;
-    }
-    return 0.0f;
-}
-
 bool EnemyManager::FindFieldPointAround(const Vector3& origin, float minDistance, float maxDistance, Vector3& outPoint)
 {
-    if (!terrain_)
-    {
-        return false;
-    }
-
-    const Vector2 center = terrain_->GetCenterXZ();
-    const Vector2 halfSize = terrain_->GetSizeXZ() * 0.5f - Vector2(kZombieSpawnEdgeMargin, kZombieSpawnEdgeMargin);
-    std::uniform_real_distribution<float> angleRange(0.0f, Math::PI * 2.0f);
-    std::uniform_real_distribution<float> distanceRange(std::min(minDistance, maxDistance), std::max(minDistance, maxDistance));
-
-    for (int attempt = 0; attempt < kFloatingSpawnAttemptCount; ++attempt)
-    {
-        const float angle = angleRange(GameRandom::GetEngine());
-        const float distance = distanceRange(GameRandom::GetEngine());
-        const Vector3 candidate = { origin.x + std::cos(angle) * distance, 0.0f, origin.z + std::sin(angle) * distance };
-        if (std::abs(candidate.x - center.x) <= halfSize.x && std::abs(candidate.z - center.y) <= halfSize.y)
-        {
-            outPoint = candidate;
-            return true;
-        }
-    }
-    return false;
+    return FieldPoint::PickAround(terrain_, origin, minDistance, maxDistance, kSpawnEdgeMargin, kFloatingSpawnAttemptCount, outPoint);
 }
 
 void EnemyManager::SpawnInitialFloating(const Vector3& playerPosition)
@@ -163,7 +132,7 @@ void EnemyManager::SpawnInitialFloating(const Vector3& playerPosition)
         {
             continue;
         }
-        position.y = GetGroundHeight(position.x, position.z) + floatingConfig_.wanderHeight;
+        position.y = terrain_->GetHeight(position.x, position.z) + floatingConfig_.wanderHeight;
 
         Vector3 firstTarget;
         if (!FindFieldPointAround(position, floatingConfig_.wanderMinStep, floatingConfig_.wanderMaxStep, firstTarget))
@@ -210,7 +179,7 @@ bool EnemyManager::SpawnArrivingFloating(Player* player)
         }
 
         // 高い所に出して、プレイヤーのいる辺りへ降りながら入ってくる
-        position.y = GetGroundHeight(position.x, position.z) + floatingConfig_.spawnHeight;
+        position.y = terrain_->GetHeight(position.x, position.z) + floatingConfig_.spawnHeight;
         Vector3 firstTarget;
         if (!FindFieldPointAround(playerPosition, kArrivalTargetMinDistance, kArrivalTargetMaxDistance, firstTarget))
         {
@@ -224,7 +193,7 @@ bool EnemyManager::SpawnArrivingFloating(Player* player)
 
 void EnemyManager::SpawnFloating(const Vector3& position, const Vector3& firstWanderTarget)
 {
-    // 生きている機体と重ならない番号を使い回し、保存グループが増え続けないようにする
+    // 生きている機体と重ならない番号を使い回し、ImGui の番号が重ならないようにする
     int slot = 0;
     while (std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
         { return enemy->IsActive() && enemy->GetType() == EnemyType::Floating && enemy->GetId() == slot; }))
@@ -233,7 +202,7 @@ void EnemyManager::SpawnFloating(const Vector3& position, const Vector3& firstWa
     }
 
     auto behavior = std::make_unique<FloatingBehavior>(floatingConfig_, terrain_, treeField_, thrusterModel_.get(), position, firstWanderTarget);
-    auto enemy = std::make_unique<Enemy>(engine_, slot, EnemyType::Floating, std::move(behavior), managerGroupName_);
+    auto enemy = std::make_unique<Enemy>(engine_, slot, EnemyType::Floating, std::move(behavior));
     enemy->AttachAsChild(*this);
     enemy->Initialize();
     enemy->GetModel()->ShareMaterialsFrom(floatingMaterialSource_.get());
@@ -348,26 +317,11 @@ void EnemyManager::UpdateZombieSpawning()
 
 bool EnemyManager::FindZombieSpawnPosition(const Vector3& playerPosition, Vector3& outPosition)
 {
-    if (!terrain_)
-    {
-        return false;
-    }
-
-    const Vector2 center = terrain_->GetCenterXZ();
-    const Vector2 halfSize = terrain_->GetSizeXZ() * 0.5f - Vector2(kZombieSpawnEdgeMargin, kZombieSpawnEdgeMargin);
-    const float minDistance = std::min(zombieConfig_.spawnMinDistance, zombieConfig_.spawnMaxDistance);
-    const float maxDistance = std::max(zombieConfig_.spawnMinDistance, zombieConfig_.spawnMaxDistance);
-    std::uniform_real_distribution<float> angleRange(0.0f, Math::PI * 2.0f);
-    std::uniform_real_distribution<float> distanceRange(minDistance, maxDistance);
-
     for (int attempt = 0; attempt < kZombieSpawnAttemptCount; ++attempt)
     {
-        const float angle = angleRange(GameRandom::GetEngine());
-        const float distance = distanceRange(GameRandom::GetEngine());
-        const Vector3 candidate = { playerPosition.x + std::cos(angle) * distance, 0.0f, playerPosition.z + std::sin(angle) * distance };
-
         // 歩ける地形の外には出さない
-        if (std::abs(candidate.x - center.x) > halfSize.x || std::abs(candidate.z - center.y) > halfSize.y)
+        Vector3 candidate;
+        if (!FieldPoint::PickAround(terrain_, playerPosition, zombieConfig_.spawnMinDistance, zombieConfig_.spawnMaxDistance, kSpawnEdgeMargin, 1, candidate))
         {
             continue;
         }
@@ -391,7 +345,7 @@ bool EnemyManager::FindZombieSpawnPosition(const Vector3& playerPosition, Vector
 
 void EnemyManager::SpawnZombie(const Vector3& position, const Vector3& playerPosition)
 {
-    // 生きているゾンビと重ならない番号を使い回し、保存グループが増え続けないようにする
+    // 生きているゾンビと重ならない番号を使い回し、ImGui の番号が重ならないようにする
     int slot = 0;
     while (std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
         { return enemy->IsActive() && enemy->GetType() == EnemyType::Zombie && enemy->GetId() == kZombieIdOffset + slot; }))
@@ -403,7 +357,7 @@ void EnemyManager::SpawnZombie(const Vector3& position, const Vector3& playerPos
     const float yaw = std::atan2(playerPosition.x - position.x, playerPosition.z - position.z);
 
     auto behavior = std::make_unique<ZombieBehavior>(zombieConfig_, terrain_, zombieMaterialSource_.get(), position, yaw);
-    auto enemy = std::make_unique<Enemy>(engine_, kZombieIdOffset + slot, EnemyType::Zombie, std::move(behavior), kZombieGroupName);
+    auto enemy = std::make_unique<Enemy>(engine_, kZombieIdOffset + slot, EnemyType::Zombie, std::move(behavior));
     enemy->AttachAsChild(*this);
     enemy->Initialize();
     enemies_.push_back(std::move(enemy));

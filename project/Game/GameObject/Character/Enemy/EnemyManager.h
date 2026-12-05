@@ -39,7 +39,6 @@ private:
     // プレイヤーの周りで、歩ける地形の内側の点を探す
     bool FindFieldPointAround(const FS::Vector3& origin, float minDistance, float maxDistance, FS::Vector3& outPoint);
     int CountAliveFloating() const;
-    float GetGroundHeight(float x, float z) const;
 
     // ゾンビ
     void UpdateZombieSpawning();

@@ -31,6 +31,7 @@ public:
     virtual void OnCollisionEnter(Enemy* owner, FS::GameObject* hitObject) {}
 
     // 敵固有のパラメータ・演出
+    virtual const char* GetMeshName() const = 0;
     virtual const EnemyBodyConfig& GetBodyConfig() const = 0;
     virtual std::string GetDamageParticleName() const { return "EnemyDamageParticle"; }
 

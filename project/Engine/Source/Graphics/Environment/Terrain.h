@@ -45,6 +45,8 @@ public:
     bool GetHeightAt(float worldX, float worldZ, float& outHeight) const;
     // 地形の外なら 0
     float GetHeight(float worldX, float worldZ) const;
+    // origin から direction へ maxDistance まで進め、最初に地面の下へ入る所を返す
+    bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance, Vector3& outPoint) const;
 
     Parameters& GetParams() { return params_; }
     const Parameters& GetParams() const { return params_; }
