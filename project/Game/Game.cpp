@@ -2,7 +2,6 @@
 #include "Game.h"
 #include "GameDefine.h"
 #include "PlayScene.h"
-#include "TestScene.h"
 #include "ProjectConfig.h"
 
 using namespace FS;
@@ -33,7 +32,6 @@ Game::Game()
 {
     // シーンの登録
     GetSceneManager().RegisterScene<PlayScene>(SceneName::Play);
-    GetSceneManager().RegisterScene<TestScene>(SceneName::Test);
 
     // 初期シーンを設定
     GetSceneManager().SetInitialScene(SceneName::Play);

@@ -20,7 +20,6 @@
 #include "Environment.h"
 #include "TreeField.h"
 #include "Player.h"
-#include "PlayerWeapon.h"
 #include "Tutorial.h"
 #include "TitleMenu.h"
 #include "PauseMenuHint.h"
@@ -491,13 +490,19 @@ void PlayScene::EnterTitle()
     ChangePhase(Phase::Title);
 }
 
-void PlayScene::RestartFromSpawn()
+void PlayScene::ResetWorld()
 {
     player_->ResetToSpawn();
     enemyManager_->ResetEnemies();
     coinManager_->Clear();
     environmentPropManager_->ResetProps();
+    // 次に遊ぶときは、燃える前の草原から始める
     engine_->GetRendererManager()->ResetGrassFire();
+}
+
+void PlayScene::RestartFromSpawn()
+{
+    ResetWorld();
     // 倒れた場所からカメラが追いかけてこないよう、すぐ後ろに置き直す
     followCamera_->SetDeathFocus(false);
     followCamera_->PlaceBehindTarget();
@@ -512,18 +517,9 @@ void PlayScene::ReturnToTitle()
     resultScreen_->Cancel();
     objectiveBanner_->Cancel();
     followCamera_->SetDeathFocus(false);
-    player_->ResetToSpawn();
-    enemyManager_->ResetEnemies();
-    coinManager_->Clear();
-    environmentPropManager_->ResetProps();
-    // 次に遊ぶときは、燃える前の草原から始める
-    engine_->GetRendererManager()->ResetGrassFire();
+    ResetWorld();
     tutorial_->Stop();
     EnterTitle();
-}
-
-void PlayScene::OnDraw()
-{
 }
 
 void PlayScene::OnDebugGui()

@@ -24,7 +24,6 @@ public:
 protected:
     void OnInitialize() override;
     void OnUpdate() override;
-    void OnDraw() override;
     void OnDebugGui() override;
     void OnFinalize() override;
 
@@ -51,6 +50,8 @@ private:
     void ApplyPhaseSettings();
     // 状態に戻してタイトルへ
     void ReturnToTitle();
+    // プレイヤー・敵・お金・置き物・燃えた草を最初の状態に戻す
+    void ResetWorld();
     // 倒れたあと、初期位置から遊び直す
     void RestartFromSpawn();
     // ポーズメニューの開け閉めに合わせてゲームを止める・動かす

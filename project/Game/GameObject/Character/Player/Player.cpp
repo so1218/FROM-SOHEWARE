@@ -545,6 +545,7 @@ bool Player::IsDead() const
 
 void Player::StartDeath()
 {
+    EndHitStop();
     if (followCamera_)
     {
         followCamera_->SetAiming(false);
