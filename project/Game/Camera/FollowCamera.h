@@ -4,7 +4,7 @@
 #include "PropertyBinder.h"
 #include "Terrain.h"
 
-class Player;
+namespace FS { class CollisionManager; }
 
 class FollowCamera : public FS::ICameraController
 {
@@ -25,20 +25,24 @@ public:
     void SetDeathFocus(bool isDeathFocus);
     // false の間は、視点の入力でカメラを回せない
     void SetLookInputEnabled(bool isEnabled) { isLookInputEnabled_ = isEnabled; }
+    // 岩や建物に当たったときに、カメラをプレイヤー側へ寄せるのに使う
+    void SetCollisionManager(FS::CollisionManager* collisionManager) { collisionManager_ = collisionManager; }
 
 private:
     float SmoothDamp(float current, float target, float& currentVelocity,
         float smoothTime, float deltaTime, float maxSpeed = 1000.0f);
     float ApproachRotationRate(float currentRate, float targetRate, float maxRate, float deltaTime) const;
+    // origin から offset の向きへ球を飛ばし、物に当たらずに進める長さを返す
+    float CastPropDistance(const FS::Vector3& origin, const FS::Vector3& offset) const;
+    // 寄せるときはすぐ、戻すときはゆっくり
+    void UpdateCollisionPull(float& pull, float& velocity, float targetPull, float deltaTime);
 
 private:
-    FS::Engine* engine_;
+    FS::Engine* engine_ = nullptr;
     const FS::WorldTransform* target_ = nullptr;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     bool isAiming_ = false;
-
-    // スティック最大値
 
     // 通常カメラ設定
     float normalDistance_ = 45.0f;
@@ -78,9 +82,6 @@ private:
     float dofStrength_ = 1.0f;
     float dofStrengthVelocity_ = 0.0f;
 
-    // 回転・距離・補間変数
-    float targetDistance_ = 45.0f;
-
     float currentYaw_ = 0.0f;
     // 遊び始めとリスタートで使う、見下ろす角度
     static constexpr float kDefaultPitch = 0.3f;
@@ -97,9 +98,6 @@ private:
     float positionLerpSpeed_ = 8.0f;
 
     FS::Vector3 smoothedTargetPos_;
-    FS::Vector3 posVelocity_;
-
-    FS::Quaternion currentCameraRot_;
 
     float minPitch_ = -0.8f;
     float maxPitch_ = 1.4f;
@@ -117,6 +115,18 @@ private:
     FS::Terrain* terrain_ = nullptr;
     float minGroundOffset_ = 0.8f;
     float groundCheckRadius_ = 0.4f;
+
+    // Prop のコライダーとの当たり
+    FS::CollisionManager* collisionManager_ = nullptr;
+    bool isPropCollisionEnabled_ = true;
+    float propCollisionRadius_ = 0.5f;
+    float propCollisionMinDistance_ = 2.0f;
+    float propCollisionReturnTime_ = 0.35f;
+    // 物に当たって縮めている長さ
+    float shoulderPull_ = 0.0f;
+    float shoulderPullVelocity_ = 0.0f;
+    float distancePull_ = 0.0f;
+    float distancePullVelocity_ = 0.0f;
 
     // リコイル用オフセット
     float recoilPitch_ = 0.0f;

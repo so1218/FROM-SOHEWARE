@@ -58,6 +58,7 @@ PlayScene::PlayScene(Engine* engine)
     player->SetGrassField(grassField);
     objectManager_.Create<FireflyField>(engine_, terrain, &player->GetTransform(), stage.GetGroupName("FireflyField"));
     followCamera_ = std::make_unique<FollowCamera>(engine_, &player->GetTransform(), terrain);
+    followCamera_->SetCollisionManager(objectManager_.GetCollisionManager());
     player->SetFollowCamera(followCamera_.get());
     titleCamera_ = std::make_unique<TitleCamera>(engine_, followCamera_.get(), stage.GetGroupName("TitleCamera"));
 

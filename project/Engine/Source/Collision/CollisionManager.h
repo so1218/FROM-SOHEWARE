@@ -19,12 +19,11 @@ struct RaycastHit
 class CollisionManager
 {
 public:
-    // GameObject がコライダーを作ったとき・消したときに呼ぶ。ゲーム側から呼ぶ必要はない
+    // GameObject がコライダーを作ったとき・消したときに呼ぶ
     void AddCollider(Collider* collider);
     void RemoveCollider(Collider* collider);
 
-    // 前フレームまでの衝突の記録を消す。シーンを抜けるときに呼ぶ。
-    // コライダーの登録は持ち主の GameObject と同じだけ続くので、ここでは消さない
+    // 前フレームまでの衝突の記録を消す
     void ResetCollisionHistory();
 
     // 全コライダーの衝突判定を実行
@@ -42,6 +41,16 @@ public:
         uint32_t layerMask = 0xFFFFFFFF
     );
 
+    // 球を飛ばして、最初に当たったコライダーを返す
+    bool SphereCast(
+        const Vector3& origin,
+        const Vector3& direction,
+        float radius,
+        float maxDistance,
+        RaycastHit* outHit,
+        uint32_t layerMask = 0xFFFFFFFF
+    ) const;
+
 private:
     // 登録コライダーのリスト
     std::vector<Collider*> colliders_;
@@ -54,16 +63,16 @@ private:
     void NotifyStay(Collider* mine, Collider* other);
     void NotifyExit(Collider* mine, Collider* other);
 
-    // コライダーのペアを型定義（ポインタの大小で保存順を固定）
+    // コライダーのペアを型定義
     using CollisionPair = std::pair<Collider*, Collider*>;
 
     // 前フレームで衝突していたペアのリスト
     std::set<CollisionPair> previousCollisionPairs_;
 
-    // Ray vs Sphere（球）判定
-    bool RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal);
+    // Ray vs Sphere 判定
+    static bool RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal);
     // Ray vs Box 判定
-    bool RaycastBox(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal);
+    static bool RaycastBox(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal);
 };
 
 }

@@ -314,4 +314,62 @@ bool CollisionManager::Raycast(
     return hasHit;
 }
 
+// 相手を球の半径だけ太らせて、中心のレイで調べる
+bool CollisionManager::SphereCast(
+    const Vector3& origin,
+    const Vector3& direction,
+    float radius,
+    float maxDistance,
+    RaycastHit* outHit,
+    uint32_t layerMask) const
+{
+    if (direction.LengthSq() <= 0.0f) return false;
+
+    bool hasHit = false;
+    float closestT = maxDistance;
+    const Vector3 normalizedDir = direction.Normalize();
+
+    for (Collider* collider : colliders_)
+    {
+        if (!collider || !collider->IsEnable()) continue;
+        if (!IsOwnerAlive(collider)) continue;
+        if ((collider->GetCollisionLayer() & layerMask) == 0) continue;
+
+        float t = 0.0f;
+        Vector3 normal = { 0.0f, 0.0f, 0.0f };
+        bool isHit = false;
+        const Vector3 center = collider->GetWorldPosition();
+
+        if (collider->GetType() == CollisionShapeType::Sphere)
+        {
+            const float expandedRadius = collider->GetRadius() + radius;
+            if ((origin - center).LengthSq() < expandedRadius * expandedRadius) continue;
+            isHit = RaycastSphere(origin, normalizedDir, center, expandedRadius, t, normal);
+        }
+        else if (collider->GetType() == CollisionShapeType::Box)
+        {
+            const Vector3 halfSize = collider->GetHalfSize() + Vector3(radius, radius, radius);
+            if (IsBoxOverlap(center, halfSize, origin, Vector3(0.0f, 0.0f, 0.0f))) continue;
+            isHit = RaycastBox(origin, normalizedDir, center - halfSize, center + halfSize, t, normal);
+        }
+
+        if (isHit && t >= 0.0f && t < closestT)
+        {
+            closestT = t;
+            hasHit = true;
+
+            if (outHit)
+            {
+                outHit->hitCollider = collider;
+                outHit->hitObject = collider->GetOwner();
+                outHit->point = origin + normalizedDir * t;
+                outHit->normal = normal;
+                outHit->distance = t;
+            }
+        }
+    }
+
+    return hasHit;
+}
+
 }
