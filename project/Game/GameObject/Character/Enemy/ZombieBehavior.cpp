@@ -272,13 +272,15 @@ void ZombieBehavior::UpdateChase(Enemy* owner, float deltaTime)
 
 void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
 {
-    // 着地したあとの起き上がりだけ、別の速さで流す
-    PlayAnimation(kAttackAnimation, false, hasLanded_ ? config_.attackRecoverAnimSpeed : config_.attackAnimSpeed);
-
     Vector3& position = owner->GetTransform().translation_;
     const Vector3 playerPosition = player_->GetTransform().translation_;
     const bool hasAttackAnimation = HasAnimation(kAttackAnimation);
-    const float attackProgress = hasAttackAnimation ? animationModel_->GetNormalizedTime() : stateTimer_ / kAnimationFallbackTime;
+    const float attackProgress = hasAttackAnimation ? animationModel_->GetNormalizedTime() : (stateTimer_ - jumpHoldTimer_) / kAnimationFallbackTime;
+
+    // 跳ぶ直前で踏ん張っている間は、アニメーションを止める
+    const bool isHolding = !hasTakenOff_ && attackProgress >= config_.jumpTakeoffTime;
+    const float animationSpeed = isHolding ? 0.0f : (hasLanded_ ? config_.attackRecoverAnimSpeed : config_.attackAnimSpeed);
+    PlayAnimation(kAttackAnimation, false, animationSpeed);
 
     // 溜めている間はプレイヤーへ向き直る
     if (!hasTakenOff_)
@@ -286,28 +288,40 @@ void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
         position.y = GetGroundHeight(position.x, position.z);
         FaceDirection(owner, playerPosition - position, deltaTime);
 
-        if (attackProgress < config_.jumpTakeoffTime)
+        if (!isHolding)
         {
             return;
         }
 
-        // 跳ぶ瞬間のプレイヤーの手前を着地点にする。空中では変えないので、走り抜ければ避けられる
-        hasTakenOff_ = true;
-        jumpStartPosition_ = position;
+        // 踏ん張っている間は、着地点をプレイヤーの手前へ合わせ続ける
         Vector3 toPlayer = { playerPosition.x - position.x, 0.0f, playerPosition.z - position.z };
         const float distance = toPlayer.Length();
         const float jumpDistance = std::clamp(distance - config_.jumpLandingGap, 0.0f, config_.jumpMaxDistance);
         const Vector3 direction = (distance > 0.001f) ? toPlayer * (1.0f / distance) : owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
         jumpLandingPosition_ = { position.x + direction.x * jumpDistance, 0.0f, position.z + direction.z * jumpDistance };
         jumpLandingPosition_.y = GetGroundHeight(jumpLandingPosition_.x, jumpLandingPosition_.z);
-        owner->GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, std::atan2(direction.x, direction.z), 0.0f }));
 
-        // 着地点の地面に予告の輪を出す
+        // 着地点の地面に予告の輪を出し、着地点についていかせる
         if (jumpWarningEmitterPtr_)
         {
             jumpWarningEmitterPtr_->SetPosition({ jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z });
-            jumpWarningEmitterPtr_->Play();
+            if (jumpHoldTimer_ <= 0.0f)
+            {
+                jumpWarningEmitterPtr_->Play();
+            }
         }
+
+        if (jumpHoldTimer_ < config_.jumpHoldTime)
+        {
+            jumpHoldTimer_ += deltaTime;
+            return;
+        }
+
+        // 跳ぶ瞬間に着地点が決まる
+        hasTakenOff_ = true;
+        jumpStartPosition_ = position;
+        owner->GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, std::atan2(direction.x, direction.z), 0.0f }));
+        PlayAnimation(kAttackAnimation, false, config_.attackAnimSpeed);
     }
 
     // 空中は着地点へ放物線を描いて進む
@@ -333,7 +347,7 @@ void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
     position.y = GetGroundHeight(position.x, position.z);
 
     // 起き上がるまでの間が、撃ち返すチャンス
-    const bool isFinished = hasAttackAnimation ? animationModel_->IsFinished() : stateTimer_ >= kAnimationFallbackTime;
+    const bool isFinished = hasAttackAnimation ? animationModel_->IsFinished() : attackProgress >= 1.0f;
     if (isFinished)
     {
         ChangeState(State::Chase);
@@ -547,6 +561,7 @@ void ZombieBehavior::ChangeState(State state)
     lostTimer_ = 0.0f;
     hasTakenOff_ = false;
     hasLanded_ = false;
+    jumpHoldTimer_ = 0.0f;
 }
 
 bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
@@ -935,6 +950,7 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("AttackRange", &attackRange, 6.0f, 0.05f, 0.1f, 30.0f);
     binder.Bind("AttackDamage", &attackDamage, 10, 1.0f, 0, 1000);
     binder.Bind("JumpTakeoffTime", &jumpTakeoffTime, 0.15f, 0.01f, 0.0f, 1.0f);
+    binder.Bind("JumpHoldTime", &jumpHoldTime, 1.0f, 0.05f, 0.0f, 5.0f);
     binder.Bind("JumpLandTime", &jumpLandTime, 0.43f, 0.01f, 0.0f, 1.0f);
     binder.Bind("JumpMaxDistance", &jumpMaxDistance, 7.0f, 0.1f, 0.0f, 30.0f);
     binder.Bind("JumpHeight", &jumpHeight, 0.8f, 0.05f, 0.0f, 10.0f);
@@ -1029,7 +1045,8 @@ void ZombieConfig::Draw(PropertyBinder& binder)
     {
         binder.Draw("AttackRange", "飛びかかりを始める距離");
         binder.Draw("AttackDamage", "ダメージ");
-        binder.Draw("JumpTakeoffTime", "跳ぶ瞬間 (アニメーションの 0 ~ 1)。ここで着地点が決まる");
+        binder.Draw("JumpTakeoffTime", "跳ぶ瞬間 (アニメーションの 0 ~ 1)。ここで止まって踏ん張る");
+        binder.Draw("JumpHoldTime", "跳ぶ前に踏ん張る秒数。この間は着地点がプレイヤーを追う");
         binder.Draw("JumpLandTime", "着地の瞬間 (アニメーションの 0 ~ 1)");
         binder.Draw("JumpMaxDistance", "一番遠くまで跳ぶ距離");
         binder.Draw("JumpHeight", "跳ぶ高さ");

@@ -45,6 +45,7 @@ struct ZombieConfig
     float attackRange = 6.0f;           
     int attackDamage = 10;
     float jumpTakeoffTime = 0.15f;      
+    float jumpHoldTime = 1.0f;
     float jumpLandTime = 0.43f;         
     float jumpMaxDistance = 7.0f;
     float jumpHeight = 0.8f;
@@ -221,6 +222,8 @@ private:
     // 飛びかかりの途中経過
     bool hasTakenOff_ = false;
     bool hasLanded_ = false;
+    // 跳ぶ前に踏ん張っている時間
+    float jumpHoldTimer_ = 0.0f;
     FS::Vector3 jumpStartPosition_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 jumpLandingPosition_ = { 0.0f, 0.0f, 0.0f };
     int lastPlayerShotCount_ = 0;
