@@ -160,7 +160,7 @@ void PlayScene::OnUpdate()
             tutorialEndTimer_ += TimeManager::GetInstance().GetDeltaTime();
             if (tutorialEndTimer_ >= tutorialEndDelay_ || tutorial_->IsSkipped())
             {
-                BeginObjective(true);
+                BeginObjective(true, 0.0f);
             }
         }
         break;
@@ -186,7 +186,7 @@ void PlayScene::OnUpdate()
         if (gameOverScreen_->TakeRestartRequest())
         {
             RestartFromSpawn();
-            BeginPlayingOrObjective();
+            BeginPlayingOrObjective(gameOverScreen_->GetFadeRemainingTime());
         }
         break;
 
@@ -209,7 +209,7 @@ void PlayScene::OnUpdate()
             if (*choice == ResultScreen::Choice::Retry)
             {
                 RestartFromSpawn();
-                BeginPlayingOrObjective();
+                BeginPlayingOrObjective(resultScreen_->GetFadeRemainingTime());
             }
             else
             {
@@ -243,19 +243,18 @@ void PlayScene::ResetGameClock()
     environment->SetWeatherImmediately(WeatherState::Sunny);
 }
 
-void PlayScene::BeginObjective(bool withFade)
+void PlayScene::BeginObjective(bool withFade, float startDelay)
 {
-    objectiveBanner_->Begin(withFade, !hasShownObjective_, static_cast<int>(endHour_), GetTotalPlayTime());
+    objectiveBanner_->Begin(withFade, static_cast<int>(endHour_), GetTotalPlayTime(), startDelay);
     gameUI_->SetObjective(static_cast<int>(startHour_), static_cast<int>(stormHour_), static_cast<int>(endHour_));
-    hasShownObjective_ = true;
     ChangePhase(Phase::Intro);
 }
 
-void PlayScene::BeginPlayingOrObjective()
+void PlayScene::BeginPlayingOrObjective(float objectiveDelay)
 {
     if (tutorial_->IsCompleted())
     {
-        BeginObjective(false);
+        BeginObjective(false, objectiveDelay);
     }
     else
     {
@@ -478,7 +477,7 @@ void PlayScene::ApplyPhaseSettings()
 void PlayScene::StartPlaying()
 {
     tutorial_->Begin();
-    BeginPlayingOrObjective();
+    BeginPlayingOrObjective(0.0f);
 }
 
 void PlayScene::EnterTitle()

@@ -173,6 +173,7 @@
     <ClCompile Include="Game\GameObject\UI\PauseMenuHint.cpp" />
     <ClCompile Include="Game\GameObject\UI\PauseMenu.cpp" />
     <ClCompile Include="Game\GameObject\UI\UISound.cpp" />
+    <ClCompile Include="Game\GameObject\UI\ScreenFader.cpp" />
     <ClCompile Include="Game\GameObject\UI\RadioSubtitle.cpp" />
     <ClCompile Include="Game\GameObject\UI\GameOverScreen.cpp" />
     <ClCompile Include="Game\GameObject\UI\ResultScreen.cpp" />
@@ -229,8 +230,10 @@
     <ClInclude Include="Game\GameObject\UI\PauseMenuHint.h" />
     <ClInclude Include="Game\GameObject\UI\PauseMenu.h" />
     <ClInclude Include="Game\GameObject\UI\UISound.h" />
+    <ClInclude Include="Game\GameObject\UI\ScreenFader.h" />
     <ClInclude Include="Game\GameObject\UI\RadioSubtitle.h" />
     <ClInclude Include="Game\GameObject\UI\UITextStyle.h" />
+    <ClInclude Include="Game\GameObject\UI\UIEase.h" />
     <ClInclude Include="Game\GameObject\UI\GameOverScreen.h" />
     <ClInclude Include="Game\GameObject\UI\ResultScreen.h" />
     <ClInclude Include="Game\GameObject\UI\ObjectiveBanner.h" />

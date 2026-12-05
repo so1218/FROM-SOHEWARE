@@ -153,6 +153,9 @@
     <ClCompile Include="Game\GameObject\UI\UISound.cpp">
       <Filter>Game\GameObject\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Game\GameObject\UI\ScreenFader.cpp">
+      <Filter>Game\GameObject\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Game\GameObject\UI\RadioSubtitle.cpp">
       <Filter>Game\GameObject\UI</Filter>
     </ClCompile>
@@ -306,10 +309,16 @@
     <ClInclude Include="Game\GameObject\UI\UISound.h">
       <Filter>Game\GameObject\UI</Filter>
     </ClInclude>
+    <ClInclude Include="Game\GameObject\UI\ScreenFader.h">
+      <Filter>Game\GameObject\UI</Filter>
+    </ClInclude>
     <ClInclude Include="Game\GameObject\UI\RadioSubtitle.h">
       <Filter>Game\GameObject\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObject\UI\UITextStyle.h">
+      <Filter>Game\GameObject\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\GameObject\UI\UIEase.h">
       <Filter>Game\GameObject\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObject\UI\PauseMenu.h">

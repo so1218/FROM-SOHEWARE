@@ -15,4 +15,7 @@ void PlayCursor();
 void PlayPauseOpen();
 void PlayPauseClose();
 
+// 画面の演出の音
+void PlayIfLoaded(const std::string& name, float volume);
+
 }

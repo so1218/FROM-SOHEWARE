@@ -11,7 +11,6 @@ class CoinManager : public FS::GameObject
 {
 public:
     CoinManager(FS::Engine* engine, Player* player, const FS::Terrain* terrain);
-    ~CoinManager() override;
 
     void Initialize() override;
     void Update() override;

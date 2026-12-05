@@ -3,6 +3,7 @@
 #include "PropertyBinder.h"
 #include "Sprite.h"
 #include "Text.h"
+#include "ScreenFader.h"
 
 class GameOverScreen : public FS::GameObject
 {
@@ -21,18 +22,16 @@ public:
 
     // 画面が真っ暗になった瞬間に一度だけ true を返す
     bool TakeRestartRequest();
-    // 倒れてから画面が明けきるまで
-    bool IsActive() const { return phase_ != Phase::Hidden; }
+    // 暗転が明けきるまでの残り時間
+    float GetFadeRemainingTime() const { return fader_.GetRemainingTime(); }
 
 private:
     enum class Phase
     {
         Hidden,
-        Dying,      
-        Revealed,   
-        FadeOut,    
-        Hold,       
-        FadeIn,     
+        Dying,
+        Revealed,
+        Restarting,
     };
 
     void ChangePhase(Phase phase);
@@ -40,19 +39,18 @@ private:
     void ApplyVignette();
     void DrawDeathText(float opacity);
     void DrawPrompt(float opacity);
-    void PlayIfLoaded(const std::string& name, float volume);
 
     FS::Engine* engine_ = nullptr;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     std::unique_ptr<FS::Sprite> dimOverlay_;
-    std::unique_ptr<FS::Sprite> blackout_;
     std::unique_ptr<FS::Text> deathText_;
     std::unique_ptr<FS::Text> echoText_;
     std::unique_ptr<FS::Sprite> keyIcon_;
     std::unique_ptr<FS::Sprite> buttonIcon_;
     std::unique_ptr<FS::Text> separatorText_;
     std::unique_ptr<FS::Text> promptText_;
+    ScreenFader fader_;
 
     Phase phase_ = Phase::Hidden;
     float phaseTimer_ = 0.0f;
@@ -95,9 +93,4 @@ private:
     float promptIconSize_ = 34.0f;
     float promptSpacing_ = 8.0f;
     FS::Vector4 promptColor_ = { 1.0f, 1.0f, 1.0f, 0.85f };
-
-    // リスタート
-    float fadeOutTime_ = 0.9f;
-    float holdTime_ = 0.5f;
-    float fadeInTime_ = 1.0f;
 };

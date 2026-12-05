@@ -4,8 +4,9 @@
 #include "Sprite.h"
 #include "Text.h"
 #include "RadioSubtitle.h"
+#include "ScreenFader.h"
 
-// 無線の声を字幕で出して目的を伝える
+// 無線を字幕で出して目的を伝える
 class ObjectiveBanner : public FS::GameObject
 {
 public:
@@ -16,23 +17,20 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // playSeconds は本番の長さ
-    void Begin(bool withFade, bool isFirstTime, int endHour, float playSeconds);
+    // playSeconds は本番の長さ。暗転しないときは startDelay 秒待ってから無線を入れる
+    void Begin(bool withFade, int endHour, float playSeconds, float startDelay);
     void Cancel();
 
     // 画面が真っ暗になった瞬間に一度だけ true を返す
     bool TakeResetRequest();
     // 目的を出し終えた瞬間に一度だけ true を返す
     bool TakeFinished();
-    bool IsActive() const { return phase_ != Phase::Hidden; }
 
 private:
     enum class Phase
     {
         Hidden,
-        FadeOut,
-        Hold,
-        FadeIn,
+        Fading,
         Show,
         Leave,
     };
@@ -45,7 +43,7 @@ private:
     FS::Engine* engine_ = nullptr;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
-    std::unique_ptr<FS::Sprite> blackout_;
+    ScreenFader fader_;
     RadioSubtitle subtitle_;
     std::unique_ptr<FS::Sprite> replyIcon_;
     std::unique_ptr<FS::Text> replyText_;
@@ -58,11 +56,6 @@ private:
     // Begin で決まる中身
     int endHour_ = 20;
     float playSeconds_ = 0.0f;
-
-    // 暗転
-    float fadeOutTime_ = 0.8f;
-    float holdTime_ = 0.5f;
-    float fadeInTime_ = 0.8f;
 
     // 文章
     std::string speakerName_ = "無線";

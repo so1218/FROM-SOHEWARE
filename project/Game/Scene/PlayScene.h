@@ -60,10 +60,11 @@ private:
     void UpdateCursorLock();
     // 時計を最初の時刻・晴れに戻して止める
     void ResetGameClock();
-    // 目的を見せてから本番を始める
-    void BeginObjective(bool withFade);
-    // チュートリアルを終えていれば目的を見せ、まだならそのまま遊ばせる
-    void BeginPlayingOrObjective();
+    // 目的を見せてから本番を始める。暗転しないときは startDelay 秒待ってから無線を入れる
+    void BeginObjective(bool withFade, float startDelay);
+    // チュートリアルを終えていれば目的を見せ、まだならそのまま遊ばせる。
+    // objectiveDelay はほかの画面の暗転が明けきるまでの時間
+    void BeginPlayingOrObjective(float objectiveDelay);
     // 倒れたらゲームオーバーにする
     void EnterGameOver();
     // 敵に襲わせないフェーズか
@@ -104,7 +105,6 @@ private:
     bool isStormRequested_ = false;
     bool wasIgnoredByEnemies_ = false;
     float tutorialEndTimer_ = 0.0f;
-    bool hasShownObjective_ = false;
 
     // チュートリアルを終えてから暗転し始めるまで
     float tutorialEndDelay_ = 2.0f;

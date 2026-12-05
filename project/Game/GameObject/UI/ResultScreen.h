@@ -5,6 +5,7 @@
 #include "Sprite.h"
 #include "Text.h"
 #include "RadioSubtitle.h"
+#include "ScreenFader.h"
 
 class ResultScreen : public FS::GameObject
 {
@@ -30,7 +31,8 @@ public:
 
     // 画面が真っ暗になった瞬間に一度だけ、選ばれたものを返す
     std::optional<Choice> TakeRequest();
-    bool IsActive() const { return phase_ != Phase::Hidden; }
+    // 暗転が明けきるまでの残り時間
+    float GetFadeRemainingTime() const { return fader_.GetRemainingTime(); }
 
 private:
     enum class Phase
@@ -38,16 +40,13 @@ private:
         Hidden,
         Reveal,
         Select,
-        FadeOut,
-        Hold,
-        FadeIn,
+        Leaving,
     };
 
     void ChangePhase(Phase phase);
     void UpdateSelection();
     void DrawContent(float opacity);
     void DrawChoices(float opacity);
-    void PlayIfLoaded(const std::string& name, float volume);
     // 金額から段階を決める
     int GetRank() const;
     // 金額から、隊長の一言を選ぶ
@@ -63,12 +62,12 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     std::unique_ptr<FS::Sprite> dimOverlay_;
-    std::unique_ptr<FS::Sprite> blackout_;
     std::unique_ptr<FS::Text> titleText_;
     std::unique_ptr<FS::Text> moneyLabelText_;
     std::unique_ptr<FS::Text> moneyText_;
     std::unique_ptr<FS::Text> retryText_;
     std::unique_ptr<FS::Text> titleChoiceText_;
+    ScreenFader fader_;
 
     Phase phase_ = Phase::Hidden;
     float phaseTimer_ = 0.0f;
@@ -159,9 +158,4 @@ private:
     float choiceSpacing_ = 260.0f;
     FS::Vector4 choiceSelectedColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     FS::Vector4 choiceUnselectedColor_ = { 1.0f, 1.0f, 1.0f, 0.35f };
-
-    // 画面の切り替え
-    float fadeOutTime_ = 0.9f;
-    float holdTime_ = 0.4f;
-    float fadeInTime_ = 1.0f;
 };

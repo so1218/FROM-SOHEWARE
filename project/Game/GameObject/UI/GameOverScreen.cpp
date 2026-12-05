@@ -3,47 +3,22 @@
 #include "UITextStyle.h"
 #include "GameInput.h"
 #include "TimeManager.h"
-#include "AudioPlayer.h"
 #include "PostEffectManager.h"
 #include "UISound.h"
+#include "UIEase.h"
 
 using namespace FS;
 
-namespace
-{
-float EaseOutCubic(float t)
-{
-    const float inverse = 1.0f - std::clamp(t, 0.0f, 1.0f);
-    return 1.0f - inverse * inverse * inverse;
-}
-
-float SmoothStep01(float t)
-{
-    t = std::clamp(t, 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
-
-float Ratio(float time, float duration)
-{
-    return std::clamp(time / std::max(duration, 0.001f), 0.0f, 1.0f);
-}
-}
-
 GameOverScreen::GameOverScreen(Engine* engine)
-    : engine_(engine)
+    : engine_(engine), fader_(engine)
 {
     binder_ = std::make_unique<PropertyBinder>(engine_, "GameOverScreen");
 
     // 画面全体を覆う
     dimOverlay_ = std::make_unique<Sprite>(engine_);
-    blackout_ = std::make_unique<Sprite>(engine_);
-    for (Sprite* sprite : { dimOverlay_.get(), blackout_.get() })
-    {
-        sprite->SetScreenAnchor({ 0.0f, 0.0f });
-        sprite->SetAnchorPoint({ 0.0f, 0.0f });
-    }
+    dimOverlay_->SetScreenAnchor({ 0.0f, 0.0f });
+    dimOverlay_->SetAnchorPoint({ 0.0f, 0.0f });
     dimOverlay_->SetLayerOrder(44);
-    blackout_->SetLayerOrder(49);
 
     deathText_ = std::make_unique<Text>(engine_, "Title");
     echoText_ = std::make_unique<Text>(engine_, "Title");
@@ -120,9 +95,7 @@ void GameOverScreen::Initialize()
     binder_->Bind("PromptSpacing", &promptSpacing_, 8.0f, 0.5f, 0.0f, 100.0f);
     binder_->BindColor("PromptColor", &promptColor_, { 1.0f, 1.0f, 1.0f, 0.85f });
 
-    binder_->Bind("FadeOutTime", &fadeOutTime_, 0.9f, 0.01f, 0.01f, 5.0f);
-    binder_->Bind("HoldTime", &holdTime_, 0.5f, 0.01f, 0.0f, 5.0f);
-    binder_->Bind("FadeInTime", &fadeInTime_, 1.0f, 0.01f, 0.01f, 5.0f);
+    fader_.BindProperties(*binder_, 0.9f, 0.5f, 1.0f);
 
     phase_ = Phase::Hidden;
     isRestartRequested_ = false;
@@ -155,6 +128,7 @@ void GameOverScreen::Cancel()
         isSlowMotionActive_ = false;
     }
     isRestartRequested_ = false;
+    fader_.Cancel();
     ChangePhase(Phase::Hidden);
 }
 
@@ -189,7 +163,7 @@ void GameOverScreen::Update()
         if (phaseTimer_ >= deathTextDelay_)
         {
             revealTimer_ = 0.0f;
-            PlayIfLoaded("gameOver", deathTextSoundVolume_);
+            UISound::PlayIfLoaded("gameOver", deathTextSoundVolume_);
             ChangePhase(Phase::Revealed);
         }
         break;
@@ -200,29 +174,20 @@ void GameOverScreen::Update()
         if (phaseTimer_ >= promptDelay_ && GameInput::IsTriggered(GameAction::Confirm))
         {
             UISound::PlayConfirm();
-            ChangePhase(Phase::FadeOut);
+            fader_.Start();
+            ChangePhase(Phase::Restarting);
         }
         break;
 
-    case Phase::FadeOut:
+    case Phase::Restarting:
         revealTimer_ += deltaTime;
-        if (phaseTimer_ >= fadeOutTime_)
+        fader_.Update(deltaTime);
+        // 真っ暗になったので、ここで世界を戻してもらう
+        if (fader_.TakeBlackedOut())
         {
-            // 真っ暗になったので、ここで世界を戻してもらう
             isRestartRequested_ = true;
-            ChangePhase(Phase::Hold);
         }
-        break;
-
-    case Phase::Hold:
-        if (phaseTimer_ >= holdTime_)
-        {
-            ChangePhase(Phase::FadeIn);
-        }
-        break;
-
-    case Phase::FadeIn:
-        if (phaseTimer_ >= fadeInTime_)
+        if (!fader_.IsRunning())
         {
             ChangePhase(Phase::Hidden);
         }
@@ -243,7 +208,7 @@ void GameOverScreen::UpdateTimeScale()
     }
 
     // 倒れた瞬間を一番遅くし、だんだん普通の速さに戻す
-    const float ratio = Ratio(deathTimer_, slowMotionTime_);
+    const float ratio = UIEase::Ratio(deathTimer_, slowMotionTime_);
     const float scale = slowMotionScale_ + (1.0f - slowMotionScale_) * ratio * ratio;
     TimeManager::GetInstance().SetTimeScale(timeScaleBeforeDeath_ * scale);
     if (ratio >= 1.0f)
@@ -255,7 +220,8 @@ void GameOverScreen::UpdateTimeScale()
 void GameOverScreen::ApplyVignette()
 {
     // 暗転してからはプレイヤー側の画面の縁に任せる
-    if (phase_ != Phase::Dying && phase_ != Phase::Revealed && phase_ != Phase::FadeOut)
+    const bool isFadingOut = phase_ == Phase::Restarting && fader_.IsFadingOut();
+    if (phase_ != Phase::Dying && phase_ != Phase::Revealed && !isFadingOut)
     {
         return;
     }
@@ -263,7 +229,7 @@ void GameOverScreen::ApplyVignette()
     PostEffectManager* postEffectManager = engine_->GetPostEffectManager();
     if (postEffectManager)
     {
-        postEffectManager->SetOverlayVignette(vignetteAmount_ * SmoothStep01(deathTimer_ / std::max(dimTime_, 0.001f)), vignetteColor_, 0.2f, 0.9f);
+        postEffectManager->SetOverlayVignette(vignetteAmount_ * UIEase::SmoothStep01(deathTimer_ / std::max(dimTime_, 0.001f)), vignetteColor_, 0.2f, 0.9f);
     }
 }
 
@@ -277,26 +243,16 @@ void GameOverScreen::Draw()
     const Vector2 screenSize = { Engine::GetUIWidth(), Engine::GetUIHeight() };
 
     // 倒れてからだんだん暗くする
-    float dimRatio = SmoothStep01(deathTimer_ / std::max(dimTime_, 0.001f));
-    float blackoutRatio = 0.0f;
+    float dimRatio = UIEase::SmoothStep01(deathTimer_ / std::max(dimTime_, 0.001f));
     float contentOpacity = 1.0f;
-    switch (phase_)
+    if (phase_ == Phase::Restarting)
     {
-    case Phase::FadeOut:
-        blackoutRatio = SmoothStep01(Ratio(phaseTimer_, fadeOutTime_));
-        contentOpacity = 1.0f - blackoutRatio;
-        break;
-    case Phase::Hold:
-        blackoutRatio = 1.0f;
-        contentOpacity = 0.0f;
-        break;
-    case Phase::FadeIn:
-        blackoutRatio = 1.0f - SmoothStep01(Ratio(phaseTimer_, fadeInTime_));
-        contentOpacity = 0.0f;
-        dimRatio = 0.0f;
-        break;
-    default:
-        break;
+        // 暗くなるのに合わせて文字を消し、明けるときはもう出さない
+        contentOpacity = fader_.IsFadingOut() ? 1.0f - fader_.GetOpacity() : 0.0f;
+        if (fader_.IsFadingIn())
+        {
+            dimRatio = 0.0f;
+        }
     }
 
     if (dimRatio > 0.0f)
@@ -308,32 +264,27 @@ void GameOverScreen::Draw()
         dimOverlay_->Draw();
     }
 
-    const bool isDeathTextShown = phase_ == Phase::Revealed || phase_ == Phase::FadeOut;
+    const bool isDeathTextShown = phase_ == Phase::Revealed || phase_ == Phase::Restarting;
     if (isDeathTextShown && contentOpacity > 0.0f)
     {
         DrawDeathText(contentOpacity);
 
         const float promptRatio = phase_ == Phase::Revealed
-            ? Ratio(phaseTimer_ - promptDelay_, promptFadeTime_)
+            ? UIEase::Ratio(phaseTimer_ - promptDelay_, promptFadeTime_)
             : 1.0f;
         DrawPrompt(promptRatio * contentOpacity);
     }
 
-    if (blackoutRatio > 0.0f)
-    {
-        blackout_->SetSize(screenSize);
-        blackout_->SetColor({ 0.0f, 0.0f, 0.0f, blackoutRatio });
-        blackout_->Draw();
-    }
+    fader_.Draw();
 }
 
 void GameOverScreen::DrawDeathText(float opacity)
 {
     // 大きく現れて沈み込み、そのあとはゆっくり迫ってくる
-    const float settleRatio = EaseOutCubic(Ratio(revealTimer_, deathTextSettleTime_));
+    const float settleRatio = UIEase::EaseOutCubic(UIEase::Ratio(revealTimer_, deathTextSettleTime_));
     const float settleScale = deathTextStartScale_ + (1.0f - deathTextStartScale_) * settleRatio;
-    const float driftScale = 1.0f + deathTextDrift_ * Ratio(revealTimer_, deathTextDriftTime_);
-    const float deathTextOpacity = opacity * SmoothStep01(Ratio(revealTimer_, deathTextFadeTime_));
+    const float driftScale = 1.0f + deathTextDrift_ * UIEase::Ratio(revealTimer_, deathTextDriftTime_);
+    const float deathTextOpacity = opacity * UIEase::SmoothStep01(UIEase::Ratio(revealTimer_, deathTextFadeTime_));
 
     deathText_->SetFontSize(deathTextFontSize_ * settleScale * driftScale);
     deathText_->SetPosition({ 0.0f, deathTextOffsetY_ });
@@ -343,10 +294,10 @@ void GameOverScreen::DrawDeathText(float opacity)
     deathText_->Draw();
 
     // 出た瞬間に、同じ字が広がりながら消えて衝撃を見せる
-    const float echoRatio = Ratio(revealTimer_, echoTime_);
+    const float echoRatio = UIEase::Ratio(revealTimer_, echoTime_);
     if (echoRatio < 1.0f)
     {
-        echoText_->SetFontSize(deathTextFontSize_ * (1.0f + (echoScale_ - 1.0f) * EaseOutCubic(echoRatio)));
+        echoText_->SetFontSize(deathTextFontSize_ * (1.0f + (echoScale_ - 1.0f) * UIEase::EaseOutCubic(echoRatio)));
         echoText_->SetPosition({ 0.0f, deathTextOffsetY_ });
         echoText_->SetColor(deathTextColor_);
         echoText_->SetOpacity(opacity * echoOpacity_ * (1.0f - echoRatio));
@@ -393,16 +344,6 @@ void GameOverScreen::DrawPrompt(float opacity)
     drawText(*separatorText_, separatorWidth);
     drawIcon(*buttonIcon_);
     drawText(*promptText_, labelWidth);
-}
-
-void GameOverScreen::PlayIfLoaded(const std::string& name, float volume)
-{
-    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound(name))
-    {
-        // 画面の演出の音なので、隠れているときもこもらせない
-        audioPlayer.PlayUI(name, volume);
-    }
 }
 
 void GameOverScreen::DebugGui()
@@ -455,9 +396,7 @@ void GameOverScreen::DebugGui()
 
     if (ImGui::TreeNode("リスタート"))
     {
-        binder_->Draw("FadeOutTime", "暗くなるまで (秒)");
-        binder_->Draw("HoldTime", "真っ暗なまま待つ時間 (秒)");
-        binder_->Draw("FadeInTime", "明けるまで (秒)");
+        fader_.DrawProperties(*binder_);
         ImGui::TreePop();
     }
 

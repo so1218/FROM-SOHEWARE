@@ -16,8 +16,6 @@ CoinManager::CoinManager(Engine* engine, Player* player, const Terrain* terrain)
     sourceModel_->MakeMaterialUnique();
 }
 
-CoinManager::~CoinManager() = default;
-
 void CoinManager::Initialize()
 {
     // シーンに入り直したときは前回の分を消す

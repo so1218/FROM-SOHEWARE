@@ -75,6 +75,8 @@ Tutorial::Tutorial(Engine* engine, Player* player)
         sprite->SetLayerOrder(21);
     }
 
+    // 説明の表は Step と同じ順・同じ数で並べる
+    static_assert(std::size(kDefaultStepContents) == static_cast<size_t>(Step::Finished));
     for (const auto& defaultContent : kDefaultStepContents)
     {
         stepContents_.push_back({ defaultContent[0], defaultContent[1], defaultContent[2], defaultContent[3] });

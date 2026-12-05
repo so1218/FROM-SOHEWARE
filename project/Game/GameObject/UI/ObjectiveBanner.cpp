@@ -4,22 +4,12 @@
 #include "GameInput.h"
 #include "TimeManager.h"
 #include "UISound.h"
+#include "UIEase.h"
 
 using namespace FS;
 
 namespace
 {
-float SmoothStep01(float t)
-{
-    t = std::clamp(t, 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
-
-float Ratio(float time, float duration)
-{
-    return std::clamp(time / std::max(duration, 0.001f), 0.0f, 1.0f);
-}
-
 void ReplaceAll(std::string& text, const std::string& from, const std::string& to)
 {
     for (size_t position = text.find(from); position != std::string::npos; position = text.find(from, position + to.size()))
@@ -30,14 +20,9 @@ void ReplaceAll(std::string& text, const std::string& from, const std::string& t
 }
 
 ObjectiveBanner::ObjectiveBanner(Engine* engine)
-    : engine_(engine), subtitle_(engine)
+    : engine_(engine), fader_(engine), subtitle_(engine)
 {
     binder_ = std::make_unique<PropertyBinder>(engine_, "ObjectiveBanner");
-
-    blackout_ = std::make_unique<Sprite>(engine_);
-    blackout_->SetScreenAnchor({ 0.0f, 0.0f });
-    blackout_->SetAnchorPoint({ 0.0f, 0.0f });
-    blackout_->SetLayerOrder(49);
 
     // 答えるボタンは、絵の右に文字を置いてひとまとまりで中央にそろえる
     replyText_ = std::make_unique<Text>(engine_, "Maru");
@@ -54,9 +39,7 @@ ObjectiveBanner::ObjectiveBanner(Engine* engine)
 
 void ObjectiveBanner::Initialize()
 {
-    binder_->Bind("FadeOutTime", &fadeOutTime_, 0.8f, 0.01f, 0.01f, 5.0f);
-    binder_->Bind("HoldTime", &holdTime_, 0.5f, 0.01f, 0.0f, 5.0f);
-    binder_->Bind("FadeInTime", &fadeInTime_, 0.8f, 0.01f, 0.01f, 5.0f);
+    fader_.BindProperties(*binder_, 0.8f, 0.5f, 0.8f);
 
     binder_->BindString("Speaker", speakerName_, [this](const std::string& text) { speakerName_ = text; });
     binder_->BindString("Line1", lineSources_[0], [this](const std::string& text) { lineSources_[0] = text; });
@@ -104,7 +87,7 @@ std::string ObjectiveBanner::ApplyPlaceholders(const std::string& text) const
     return result;
 }
 
-void ObjectiveBanner::Begin(bool withFade, [[maybe_unused]] bool isFirstTime, int endHour, float playSeconds)
+void ObjectiveBanner::Begin(bool withFade, int endHour, float playSeconds, float startDelay)
 {
     endHour_ = endHour;
     playSeconds_ = playSeconds;
@@ -114,14 +97,18 @@ void ObjectiveBanner::Begin(bool withFade, [[maybe_unused]] bool isFirstTime, in
     isResetRequested_ = false;
     isFinished_ = false;
     subtitle_.Stop();
+    fader_.Cancel();
     if (withFade)
     {
-        ChangePhase(Phase::FadeOut);
+        fader_.Start();
+        ChangePhase(Phase::Fading);
     }
     else
     {
+        // ほかの画面の暗転が明けきってから無線を入れる
         ChangePhase(Phase::Show);
-        StartSubtitle(0.0f);
+        phaseTimer_ = -startDelay;
+        StartSubtitle(startDelay);
     }
 }
 
@@ -140,6 +127,7 @@ void ObjectiveBanner::Cancel()
     isResetRequested_ = false;
     isFinished_ = false;
     subtitle_.Stop();
+    fader_.Cancel();
     ChangePhase(Phase::Hidden);
 }
 
@@ -173,35 +161,29 @@ void ObjectiveBanner::Update()
     const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     phaseTimer_ += deltaTime;
     subtitle_.Update(deltaTime);
+    // Show に移ったあとも、明けきるまで進める
+    fader_.Update(deltaTime);
 
     switch (phase_)
     {
-    case Phase::FadeOut:
-        if (phaseTimer_ >= fadeOutTime_)
+    case Phase::Fading:
+    {
+        // 真っ暗になったので、ここで最初の位置に戻してもらう
+        if (fader_.TakeBlackedOut())
         {
-            // 真っ暗になったので、ここで最初の位置に戻してもらう
             isResetRequested_ = true;
-            ChangePhase(Phase::Hold);
         }
-        break;
-
-    case Phase::Hold:
-        if (phaseTimer_ >= holdTime_)
-        {
-            ChangePhase(Phase::FadeIn);
-        }
-        break;
-
-    case Phase::FadeIn:
         // 明けきる前から字幕を出す準備をし、明けきったところで無線が入る
-        if (phaseTimer_ >= fadeInTime_ * 0.5f)
+        const bool isHalfFadedIn = fader_.IsFadingIn() && fader_.GetFadeInElapsed() >= fader_.GetFadeInTime() * 0.5f;
+        if (isHalfFadedIn || !fader_.IsRunning())
         {
-            const float remainingFade = fadeInTime_ * 0.5f;
+            const float remainingFade = fader_.IsRunning() ? fader_.GetFadeInTime() - fader_.GetFadeInElapsed() : 0.0f;
             ChangePhase(Phase::Show);
             phaseTimer_ = -remainingFade;
             StartSubtitle(remainingFade);
         }
         break;
+    }
 
     case Phase::Show:
         // 答えるボタンは、打っている途中なら全部出し、答えるボタンが出ていたら本番を始める
@@ -244,31 +226,6 @@ void ObjectiveBanner::Draw()
         return;
     }
 
-    const Vector2 screenSize = { Engine::GetUIWidth(), Engine::GetUIHeight() };
-
-    float blackoutRatio = 0.0f;
-    switch (phase_)
-    {
-    case Phase::FadeOut:
-        blackoutRatio = SmoothStep01(Ratio(phaseTimer_, fadeOutTime_));
-        break;
-    case Phase::Hold:
-        blackoutRatio = 1.0f;
-        break;
-    case Phase::FadeIn:
-        blackoutRatio = 1.0f - SmoothStep01(Ratio(phaseTimer_, fadeInTime_));
-        break;
-    case Phase::Show:
-        // FadeIn の後半は Show の中で明ける
-        if (phaseTimer_ < 0.0f)
-        {
-            blackoutRatio = 1.0f - SmoothStep01(Ratio(fadeInTime_ + phaseTimer_, fadeInTime_));
-        }
-        break;
-    default:
-        break;
-    }
-
     float contentOpacity = 0.0f;
     if (phase_ == Phase::Show)
     {
@@ -276,7 +233,7 @@ void ObjectiveBanner::Draw()
     }
     else if (phase_ == Phase::Leave)
     {
-        contentOpacity = 1.0f - SmoothStep01(Ratio(phaseTimer_, leaveTime_));
+        contentOpacity = 1.0f - UIEase::SmoothStep01(UIEase::Ratio(phaseTimer_, leaveTime_));
     }
     if (contentOpacity > 0.0f)
     {
@@ -284,12 +241,7 @@ void ObjectiveBanner::Draw()
         DrawReplyPrompt(contentOpacity);
     }
 
-    if (blackoutRatio > 0.0f)
-    {
-        blackout_->SetSize(screenSize);
-        blackout_->SetColor({ 0.0f, 0.0f, 0.0f, blackoutRatio });
-        blackout_->Draw();
-    }
+    fader_.Draw();
 }
 
 void ObjectiveBanner::DrawReplyPrompt(float opacity)
@@ -301,7 +253,7 @@ void ObjectiveBanner::DrawReplyPrompt(float opacity)
     {
         return;
     }
-    const float appear = SmoothStep01(appearTime / 0.3f);
+    const float appear = UIEase::SmoothStep01(appearTime / 0.3f);
     const float pulse = 0.7f + 0.3f * std::cos(typedTime * replyPulseSpeed_);
     const float promptOpacity = opacity * appear * pulse;
     const float promptY = subtitle_.GetLastLineY(offsetY_) + replyGap_;
@@ -328,14 +280,12 @@ void ObjectiveBanner::DebugGui()
 
     if (ImGui::Button("表示してみる"))
     {
-        Begin(false, true, 20, 180.0f);
+        Begin(false, 20, 180.0f, 0.0f);
     }
 
     if (ImGui::TreeNode("暗転"))
     {
-        binder_->Draw("FadeOutTime", "暗くなるまで (秒)");
-        binder_->Draw("HoldTime", "真っ暗なまま待つ時間 (秒)");
-        binder_->Draw("FadeInTime", "明けるまで (秒)");
+        fader_.DrawProperties(*binder_);
         ImGui::TreePop();
     }
 

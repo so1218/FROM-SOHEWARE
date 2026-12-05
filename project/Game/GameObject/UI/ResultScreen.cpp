@@ -3,46 +3,21 @@
 #include "UITextStyle.h"
 #include "GameInput.h"
 #include "TimeManager.h"
-#include "AudioPlayer.h"
 #include "UISound.h"
+#include "UIEase.h"
 
 using namespace FS;
 
-namespace
-{
-float EaseOutCubic(float t)
-{
-    const float inverse = 1.0f - std::clamp(t, 0.0f, 1.0f);
-    return 1.0f - inverse * inverse * inverse;
-}
-
-float SmoothStep01(float t)
-{
-    t = std::clamp(t, 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
-
-float Ratio(float time, float duration)
-{
-    return std::clamp(time / std::max(duration, 0.001f), 0.0f, 1.0f);
-}
-}
-
 ResultScreen::ResultScreen(Engine* engine)
-    : engine_(engine), comment_(engine)
+    : engine_(engine), fader_(engine), comment_(engine)
 {
     binder_ = std::make_unique<PropertyBinder>(engine_, "ResultScreen");
 
     // 画面全体を覆う
     dimOverlay_ = std::make_unique<Sprite>(engine_);
-    blackout_ = std::make_unique<Sprite>(engine_);
-    for (Sprite* sprite : { dimOverlay_.get(), blackout_.get() })
-    {
-        sprite->SetScreenAnchor({ 0.0f, 0.0f });
-        sprite->SetAnchorPoint({ 0.0f, 0.0f });
-    }
+    dimOverlay_->SetScreenAnchor({ 0.0f, 0.0f });
+    dimOverlay_->SetAnchorPoint({ 0.0f, 0.0f });
     dimOverlay_->SetLayerOrder(44);
-    blackout_->SetLayerOrder(49);
 
     titleText_ = std::make_unique<Text>(engine_, "Title");
     titleText_->SetText("YOU SURVIVED");
@@ -153,9 +128,7 @@ void ResultScreen::Initialize()
     binder_->BindColor("ChoiceSelectedColor", &choiceSelectedColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
     binder_->BindColor("ChoiceUnselectedColor", &choiceUnselectedColor_, { 1.0f, 1.0f, 1.0f, 0.35f });
 
-    binder_->Bind("FadeOutTime", &fadeOutTime_, 0.9f, 0.01f, 0.01f, 5.0f);
-    binder_->Bind("HoldTime", &holdTime_, 0.4f, 0.01f, 0.0f, 5.0f);
-    binder_->Bind("FadeInTime", &fadeInTime_, 1.0f, 0.01f, 0.01f, 5.0f);
+    fader_.BindProperties(*binder_, 0.9f, 0.4f, 1.0f);
 
     phase_ = Phase::Hidden;
     request_.reset();
@@ -184,6 +157,7 @@ void ResultScreen::Cancel()
 {
     request_.reset();
     comment_.Stop();
+    fader_.Cancel();
     ChangePhase(Phase::Hidden);
 }
 
@@ -250,11 +224,11 @@ void ResultScreen::Update()
         revealTimer_ += deltaTime;
         if (previousTimer <= titleDelay_ && revealTimer_ > titleDelay_)
         {
-            PlayIfLoaded(clearSoundName_, clearSoundVolume_);
+            UISound::PlayIfLoaded(clearSoundName_, clearSoundVolume_);
         }
         if (previousTimer < moneyDelay_ && revealTimer_ >= moneyDelay_ && money_ > 0)
         {
-            PlayIfLoaded("coinBurst", moneyCountSoundVolume_);
+            UISound::PlayIfLoaded("coinBurst", moneyCountSoundVolume_);
         }
         // 数え終えて少ししたら、隊長から無線が入る
         if (!hasStartedComment_ && revealTimer_ >= moneyDelay_ + moneyCountTime_ + commentDelay_)
@@ -275,7 +249,7 @@ void ResultScreen::Update()
         if (!hasShownReward_ && !SelectReward().empty() && GetRewardTime() >= 0.0f)
         {
             hasShownReward_ = true;
-            PlayIfLoaded(rewardSoundName_, rewardSoundVolume_);
+            UISound::PlayIfLoaded(rewardSoundName_, rewardSoundVolume_);
         }
         // 報酬を出して少ししたら選べるようにする
         if (IsCommentFinished())
@@ -297,29 +271,20 @@ void ResultScreen::Update()
         if (GameInput::IsTriggered(GameAction::Confirm))
         {
             UISound::PlayConfirm();
-            ChangePhase(Phase::FadeOut);
+            fader_.Start();
+            ChangePhase(Phase::Leaving);
         }
         break;
 
-    case Phase::FadeOut:
+    case Phase::Leaving:
         revealTimer_ += deltaTime;
-        if (phaseTimer_ >= fadeOutTime_)
+        fader_.Update(deltaTime);
+        // 真っ暗になったので、ここで遊び直しかタイトルへ戻してもらう
+        if (fader_.TakeBlackedOut())
         {
-            // 真っ暗になったので、ここで遊び直しかタイトルへ戻してもらう
             request_ = selectedChoice_;
-            ChangePhase(Phase::Hold);
         }
-        break;
-
-    case Phase::Hold:
-        if (phaseTimer_ >= holdTime_)
-        {
-            ChangePhase(Phase::FadeIn);
-        }
-        break;
-
-    case Phase::FadeIn:
-        if (phaseTimer_ >= fadeInTime_)
+        if (!fader_.IsRunning())
         {
             comment_.Stop();
             ChangePhase(Phase::Hidden);
@@ -359,26 +324,16 @@ void ResultScreen::Draw()
 
     const Vector2 screenSize = { Engine::GetUIWidth(), Engine::GetUIHeight() };
 
-    float dimRatio = SmoothStep01(Ratio(revealTimer_, dimTime_));
-    float blackoutRatio = 0.0f;
+    float dimRatio = UIEase::SmoothStep01(UIEase::Ratio(revealTimer_, dimTime_));
     float contentOpacity = 1.0f;
-    switch (phase_)
+    if (phase_ == Phase::Leaving)
     {
-    case Phase::FadeOut:
-        blackoutRatio = SmoothStep01(Ratio(phaseTimer_, fadeOutTime_));
-        contentOpacity = 1.0f - blackoutRatio;
-        break;
-    case Phase::Hold:
-        blackoutRatio = 1.0f;
-        contentOpacity = 0.0f;
-        break;
-    case Phase::FadeIn:
-        blackoutRatio = 1.0f - SmoothStep01(Ratio(phaseTimer_, fadeInTime_));
-        contentOpacity = 0.0f;
-        dimRatio = 0.0f;
-        break;
-    default:
-        break;
+        // 暗くなるのに合わせて中身を消し、明けるときはもう出さない
+        contentOpacity = fader_.IsFadingOut() ? 1.0f - fader_.GetOpacity() : 0.0f;
+        if (fader_.IsFadingIn())
+        {
+            dimRatio = 0.0f;
+        }
     }
 
     if (dimRatio > 0.0f)
@@ -395,28 +350,23 @@ void ResultScreen::Draw()
         DrawContent(contentOpacity);
     }
 
-    if (blackoutRatio > 0.0f)
-    {
-        blackout_->SetSize(screenSize);
-        blackout_->SetColor({ 0.0f, 0.0f, 0.0f, blackoutRatio });
-        blackout_->Draw();
-    }
+    fader_.Draw();
 }
 
 void ResultScreen::DrawContent(float opacity)
 {
     // 見出しはゆっくり浮かび上がり、表示している間もわずかに迫ってくる
     const float titleTime = revealTimer_ - titleDelay_;
-    const float titleRatio = Ratio(titleTime, titleFadeTime_);
+    const float titleRatio = UIEase::Ratio(titleTime, titleFadeTime_);
     if (titleRatio > 0.0f)
     {
-        const float driftScale = 1.0f + titleDrift_ * Ratio(titleTime, 6.0f);
+        const float driftScale = 1.0f + titleDrift_ * UIEase::Ratio(titleTime, 6.0f);
         titleText_->SetFontSize(titleFontSize_ * driftScale);
         titleText_->SetCharacterSpacing(titleCharSpacing_);
-        titleText_->SetPosition({ 0.0f, titleOffsetY_ + 20.0f * (1.0f - EaseOutCubic(titleRatio)) });
+        titleText_->SetPosition({ 0.0f, titleOffsetY_ + 20.0f * (1.0f - UIEase::EaseOutCubic(titleRatio)) });
         titleText_->SetColor(titleColor_);
         titleText_->SetShadow({ 0.0f, 0.0f }, titleGlowColor_, titleGlowSoftness_, 0.0f);
-        titleText_->SetOpacity(opacity * SmoothStep01(titleRatio));
+        titleText_->SetOpacity(opacity * UIEase::SmoothStep01(titleRatio));
         titleText_->Draw();
     }
 
@@ -424,14 +374,14 @@ void ResultScreen::DrawContent(float opacity)
     const float moneyTime = revealTimer_ - moneyDelay_;
     if (moneyTime > 0.0f)
     {
-        const float labelOpacity = opacity * SmoothStep01(Ratio(moneyTime, 0.3f));
+        const float labelOpacity = opacity * UIEase::SmoothStep01(UIEase::Ratio(moneyTime, 0.3f));
         moneyLabelText_->SetFontSize(moneyLabelFontSize_);
         moneyLabelText_->SetPosition({ 0.0f, moneyLabelOffsetY_ });
         moneyLabelText_->SetColor(moneyLabelColor_);
         moneyLabelText_->SetOpacity(labelOpacity);
         moneyLabelText_->Draw();
 
-        const float countRatio = EaseOutCubic(Ratio(moneyTime, moneyCountTime_));
+        const float countRatio = UIEase::EaseOutCubic(UIEase::Ratio(moneyTime, moneyCountTime_));
         const int shownMoney = static_cast<int>(std::round(static_cast<float>(money_) * countRatio));
         moneyText_->SetText(std::to_string(shownMoney));
         moneyText_->SetFontSize(moneyFontSize_);
@@ -444,10 +394,10 @@ void ResultScreen::DrawContent(float opacity)
     comment_.Draw(commentOffsetY_, opacity);
     DrawReward(opacity);
 
-    const float choiceRatio = phase_ == Phase::Reveal ? 0.0f : Ratio(phase_ == Phase::Select ? phaseTimer_ : choiceFadeTime_, choiceFadeTime_);
+    const float choiceRatio = phase_ == Phase::Reveal ? 0.0f : UIEase::Ratio(phase_ == Phase::Select ? phaseTimer_ : choiceFadeTime_, choiceFadeTime_);
     if (choiceRatio > 0.0f)
     {
-        DrawChoices(opacity * SmoothStep01(choiceRatio));
+        DrawChoices(opacity * UIEase::SmoothStep01(choiceRatio));
     }
 }
 
@@ -461,10 +411,10 @@ void ResultScreen::DrawReward(float opacity)
     }
 
     // 大きく現れて、押し付けるように元の大きさへ縮む
-    const float stampRatio = Ratio(rewardTime, rewardStampTime_);
+    const float stampRatio = UIEase::Ratio(rewardTime, rewardStampTime_);
     const float inverse = 1.0f - stampRatio;
     const float scale = 1.0f + (rewardStampScale_ - 1.0f) * inverse * inverse;
-    const float rewardOpacity = opacity * SmoothStep01(stampRatio * 2.0f);
+    const float rewardOpacity = opacity * UIEase::SmoothStep01(stampRatio * 2.0f);
 
     const float rewardY = SelectComment().empty() ? commentOffsetY_ : comment_.GetLastLineY(commentOffsetY_) + rewardGap_;
 
@@ -503,16 +453,6 @@ void ResultScreen::DrawChoices(float opacity)
 
     drawChoice(*retryText_, Choice::Retry, -choiceSpacing_ * 0.5f);
     drawChoice(*titleChoiceText_, Choice::Title, choiceSpacing_ * 0.5f);
-}
-
-void ResultScreen::PlayIfLoaded(const std::string& name, float volume)
-{
-    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound(name))
-    {
-        // 画面の演出の音なので、隠れているときもこもらせない
-        audioPlayer.PlayUI(name, volume);
-    }
 }
 
 void ResultScreen::DebugGui()
@@ -631,9 +571,7 @@ void ResultScreen::DebugGui()
 
     if (ImGui::TreeNode("画面の切り替え"))
     {
-        binder_->Draw("FadeOutTime", "暗くなるまで (秒)");
-        binder_->Draw("HoldTime", "真っ暗なまま待つ時間 (秒)");
-        binder_->Draw("FadeInTime", "明けるまで (秒)");
+        fader_.DrawProperties(*binder_);
         ImGui::TreePop();
     }
 
