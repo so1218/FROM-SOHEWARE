@@ -117,6 +117,7 @@
         ],
         "CasingModel_Mat0_UsePuddle": 0,
         "CasingModel_Mat0_UseTriplanar": 0,
+        "CasingModel_Mat0_Wet": 0,
         "CasingModel_Mat1_AddShadow": 1,
         "CasingModel_Mat1_AlbedoMap": "white1x1",
         "CasingModel_Mat1_AlphaThres": 0.009999999776482582,
@@ -212,6 +213,7 @@
         ],
         "CasingModel_Mat1_UsePuddle": 0,
         "CasingModel_Mat1_UseTriplanar": 0,
+        "CasingModel_Mat1_Wet": 0,
         "CasingModel_Rot": [
             0.0,
             0.0,
@@ -341,6 +343,7 @@
             0.0,
             0.0
         ],
+        "MagazineModel_Wet": 0,
         "MagazineSize": 6,
         "MaxDistance": 500.0,
         "Muzzle Flash Color": [
@@ -453,6 +456,7 @@
         ],
         "P365Model_Mat0_UsePuddle": 0,
         "P365Model_Mat0_UseTriplanar": 0,
+        "P365Model_Mat0_Wet": 0,
         "P365Model_Mat1_AddShadow": 1,
         "P365Model_Mat1_AlbedoMap": "white1x1",
         "P365Model_Mat1_AlphaThres": 0.009999999776482582,
@@ -548,6 +552,7 @@
         ],
         "P365Model_Mat1_UsePuddle": 0,
         "P365Model_Mat1_UseTriplanar": 0,
+        "P365Model_Mat1_Wet": 0,
         "P365Model_Mat2_AddShadow": 1,
         "P365Model_Mat2_AlbedoMap": "white1x1",
         "P365Model_Mat2_AlphaThres": 0.009999999776482582,
@@ -643,6 +648,7 @@
         ],
         "P365Model_Mat2_UsePuddle": 0,
         "P365Model_Mat2_UseTriplanar": 0,
+        "P365Model_Mat2_Wet": 0,
         "P365Model_Mat3_AddShadow": 1,
         "P365Model_Mat3_AlbedoMap": "white1x1",
         "P365Model_Mat3_AlphaThres": 0.009999999776482582,
@@ -738,6 +744,7 @@
         ],
         "P365Model_Mat3_UsePuddle": 0,
         "P365Model_Mat3_UseTriplanar": 0,
+        "P365Model_Mat3_Wet": 0,
         "P365Model_Rot": [
             3.069999933242798,
             6.329999923706055,

@@ -93,6 +93,7 @@
             0.0,
             0.0
         ],
+        "CoinModel_Wet": 0,
         "CollectRadius": 0.800000011920929,
         "EjectSpeed": 30.0,
         "FloatingCoinCount": 30,

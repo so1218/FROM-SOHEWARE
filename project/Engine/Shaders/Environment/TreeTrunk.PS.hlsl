@@ -66,12 +66,12 @@ PixelShaderOutput main(TreeTrunkPSInput input)
     float4 textureColor = gTexture.Sample(gSampler, input.texcoord);
     float3 baseColor = textureColor.rgb * gMaterial.color.rgb;
 
-    float wetness = gEnvironmentData.wetness;
+    float wetness = gEnvironmentData.surfaceWetness;
 
     // 雨で濡れると暗く、つるつるになる
-    baseColor = lerp(baseColor, baseColor * 0.55f, wetness);
+    baseColor *= lerp(1.0f, gEnvironmentData.wetDarkening, wetness);
     float baseRoughness = clamp(gMaterial.roughness, 0.05f, 1.0f);
-    float roughness = lerp(baseRoughness, 0.2f, wetness);
+    float roughness = min(baseRoughness, lerp(baseRoughness, gEnvironmentData.wetRoughness, wetness));
 
     // 法線計算
     float3 worldNormal = normalize(input.normal);

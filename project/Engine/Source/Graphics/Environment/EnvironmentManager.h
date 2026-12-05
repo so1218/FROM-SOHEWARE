@@ -144,6 +144,9 @@ public:
     Vector2 GetWindDirection() const { return currentWeatherProfile_.windDirection; }
     float GetWindSpeed() const { return currentWeatherProfile_.windSpeed; }
 
+    // 天候の濡れ率へ時間をかけて近づけた濡れ具合
+    float GetWetness() const { return wetness_; }
+
 private:
     EnvironmentManager();
     ~EnvironmentManager();
@@ -190,6 +193,15 @@ private:
     float weatherTransitionT_ = 1.0f; 
     float accumulatedWindTime_ = 0.0f;
     Vector2 windOffset_ = { 0.0f, 0.0f };
+
+    // 濡れ具合
+    float wetness_ = 0.0f;
+    float wettingTime_ = 20.0f;
+    float dryingTime_ = 120.0f;
+    // モデルと木の幹は、この濡れ具合で濡れきる
+    float surfaceWetFullLevel_ = 0.5f;
+    float wetRoughness_ = 0.2f;
+    float wetDarkening_ = 0.55f;
 
     WeatherProfile profileSunny_, profileRain_, profileThunder_;
     WeatherProfile currentWeatherProfile_;

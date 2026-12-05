@@ -165,7 +165,8 @@ struct MaterialData
 
     float dissolveHeightMin;    
     float dissolveHeightMax;
-    float2 dissolvePadding0;
+    int enableWetness;
+    float wetnessPadding;
 };
 
 // スプライトや文字 1 枚分 
@@ -224,6 +225,11 @@ struct GlobalEnvironmentData
     float2 windOffset;
     
     float windTime;
+    // モデルや木の幹の濡れ具合 (0 ~ 1)。地面より早く濡れきる
+    float surfaceWetness;
+    // 濡れきったときの粗さと、色の暗さ (掛ける値)
+    float wetRoughness;
+    float wetDarkening;
 };
 
 // 空と雲

@@ -45,6 +45,7 @@
             0.05063295364379883,
             1.0
         ],
+        "DryingTime": 120.0,
         "DuskStartHour": 17.0,
         "NightHour": 18.5,
         "Night_AmbientGround": [
@@ -268,6 +269,7 @@
             0.21229830384254456,
             0.6244726181030273
         ],
+        "SurfaceWetFullLevel": 0.5,
         "Thunder_AtmoDim": 0.17000000178813934,
         "Thunder_CloudMin": 0.14000000059604645,
         "Thunder_CloudShadow": 0.5099999904632568,
@@ -325,6 +327,9 @@
         "Thunder_WindTurbul": 0.20000000298023224,
         "TimeOfDay": 15.800000190734863,
         "TimeSpeedMultiplier": 0.0,
-        "WeatherTransitionSpeed": 0.15000000596046448
+        "WeatherTransitionSpeed": 0.15000000596046448,
+        "WetDarkening": 0.550000011920929,
+        "WetRoughness": 0.20000000298023224,
+        "WettingTime": 20.0
     }
 }

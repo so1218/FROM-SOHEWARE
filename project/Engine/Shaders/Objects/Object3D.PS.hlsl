@@ -20,6 +20,7 @@ cbuffer SpotLights : register(b3)
 {
     SpotLight gSpotLights[MAX_SPOT_LIGHTS];
 };
+ConstantBuffer<GlobalEnvironmentData> gEnvironmentData : register(b4);
 ConstantBuffer<MaterialData> gMaterial : register(b5);
 ConstantBuffer<ShadowData> gShadowData : register(b8);
 
@@ -114,6 +115,11 @@ PixelShaderOutput main(PixelShaderInput input)
     
     float currentRoughness = clamp(gMaterial.roughness, 0.05f, 1.0f);
     float currentMetalness = saturate(gMaterial.metalness);
+
+    // 雨で濡れると暗く、つるつるになる
+    float wetness = (gMaterial.enableWetness != 0) ? gEnvironmentData.surfaceWetness : 0.0f;
+    baseColor *= lerp(1.0f, gEnvironmentData.wetDarkening, wetness);
+    currentRoughness = min(currentRoughness, lerp(currentRoughness, gEnvironmentData.wetRoughness, wetness));
     
     // SurfaceData の構築
     SurfaceData surface;

@@ -645,6 +645,7 @@ void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialH
     BindColor(prefix + "SpecColor", &matData->specularColor, { 1.0f, 1.0f, 1.0f, 1.0f });
     Bind(prefix + "Emissive", &matData->emissiveIntensity, 1.0f, 0.1f, 0.0f, 100.0f);
     Bind(prefix + "AlphaThres", &matData->alphaTestThreshold, 0.01f, 0.01f, 0.0f, 1.0f);
+    BindBool(prefix + "Wet", &matData->enableWetness, false);
 
     BindBool(prefix + "AddShadow", &matData->addShadow, true);
     Bind(prefix + "ShadowBias", &matData->shadowBias, 0.0005f, 0.0001f, 0.0f, 0.1f);
@@ -751,6 +752,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                     isChanged |= Draw(matPrefix + "EnvMapInt", "環境マップ強度");
                     isChanged |= Draw(matPrefix + "Emissive", "自己発光強度");
                     isChanged |= Draw(matPrefix + "AlphaThres", "透過カット閾値(アルファテスト)");
+                    isChanged |= Draw(matPrefix + "Wet", "雨で濡れる");
 
                     ImGui::Spacing();
                     ImGui::TextColored(ImVec4(0.8f, 0.8f, 1.0f, 1.0f), "テクスチャマップ");

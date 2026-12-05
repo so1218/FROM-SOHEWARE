@@ -161,6 +161,14 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     currentWeather_ = static_cast<WeatherState>(weatherIndex);
     targetWeather_ = currentWeather_;
     weatherTransitionT_ = 1.0f;
+
+    // 濡れ具合
+    binder_->Bind("WettingTime", &wettingTime_, 20.0f, 0.5f, 0.1f, 600.0f);
+    binder_->Bind("DryingTime", &dryingTime_, 120.0f, 0.5f, 0.1f, 600.0f);
+    binder_->Bind("SurfaceWetFullLevel", &surfaceWetFullLevel_, 0.5f, 0.01f, 0.01f, 1.0f);
+    binder_->Bind("WetRoughness", &wetRoughness_, 0.2f, 0.01f, 0.05f, 1.0f);
+    binder_->Bind("WetDarkening", &wetDarkening_, 0.55f, 0.01f, 0.0f, 1.0f);
+    wetness_ = GetWeatherProfile(currentWeather_).wetness;
 }
 
 inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float t)
@@ -343,6 +351,14 @@ void EnvironmentManager::Update(LightManager* lightManager)
     // 補間された角度から新しい方向ベクトルを作成（すでに長さは1になります）
     currentWeatherProfile_.windDirection = { std::cos(lerpedAngle), std::sin(lerpedAngle) };
 
+    // 濡れ具合は天候の遷移とは別に、濡れるときは早く、乾くときはゆっくり変える
+    const float targetWetness = currentWeatherProfile_.wetness;
+    const float wetChangeTime = (targetWetness > wetness_) ? wettingTime_ : dryingTime_;
+    const float wetStep = deltaTime / (std::max)(wetChangeTime, 0.1f);
+    wetness_ = (targetWetness > wetness_)
+        ? (std::min)(wetness_ + wetStep, targetWetness)
+        : (std::max)(wetness_ - wetStep, targetWetness);
+
     // 時間帯 × 天候 の最終合成
     float finalLightIntensity = currentProfile_.directionalLightIntensity * currentWeatherProfile_.lightDimmer;
 
@@ -373,7 +389,10 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     if (cbData_)
     {
-       /* cbData_->wetness = currentWeatherProfile_.wetness;*/
+        cbData_->wetness = wetness_;
+        cbData_->surfaceWetness = std::clamp(wetness_ / (std::max)(surfaceWetFullLevel_, 0.01f), 0.0f, 1.0f);
+        cbData_->wetRoughness = wetRoughness_;
+        cbData_->wetDarkening = wetDarkening_;
         cbData_->rainIntensity = currentWeatherProfile_.rainIntensity;
         cbData_->windDirection = currentWeatherProfile_.windDirection;
         cbData_->windSpeed = currentWeatherProfile_.windSpeed;
@@ -489,6 +508,14 @@ void EnvironmentManager::DebugGui()
 
         binder_->Draw("StartWeather", "始まりの天気");
 
+        ImGui::SeparatorText("濡れ具合");
+        ImGui::Text("現在の濡れ具合: %.2f", wetness_);
+        binder_->Draw("WettingTime", "0 から 1 まで濡れる秒数");
+        binder_->Draw("DryingTime", "1 から 0 まで乾く秒数");
+        binder_->Draw("SurfaceWetFullLevel", "モデルと木の幹が濡れきる濡れ具合");
+        binder_->Draw("WetRoughness", "濡れきったときの粗さ");
+        binder_->Draw("WetDarkening", "濡れきったときの色の暗さ (掛ける値)");
+
         ImGui::SeparatorText("天候ごとの設定");
 
         int editingIndex = static_cast<int>(editingWeather_);
@@ -508,7 +535,7 @@ void EnvironmentManager::DebugGui()
             binder_->Draw((p + "_CloudShadow").c_str(), "雲の陰の明るさ");
             binder_->Draw((p + "_LightDim").c_str(), "太陽/月光の遮蔽率");
             binder_->Draw((p + "_AtmoDim").c_str(), "大気散乱の減衰率");
-            binder_->Draw((p + "_Wetness").c_str(), "地面の濡れ率");
+            binder_->Draw((p + "_Wetness").c_str(), "濡れ率 (地面・モデル・木の幹)");
             binder_->Draw((p + "_SkyZenith").c_str(), "天頂の色");
             binder_->Draw((p + "_SkyHorizon").c_str(), "地平線の色");
             binder_->Draw((p + "_SkyBlendWeight").c_str(), "天候カラー強制補間率");
@@ -598,6 +625,7 @@ void EnvironmentManager::SetWeatherImmediately(WeatherState weather)
     targetWeather_ = weather;
     weatherTransitionT_ = 1.0f;
     hasTransitionFrom_ = false;
+    wetness_ = GetWeatherProfile(weather).wetness;
 }
 
 const WeatherProfile& EnvironmentManager::GetWeatherProfile(WeatherState state) const

@@ -66,7 +66,6 @@ void WeatherEffectManager::Update()
     WeatherState current = env->GetCurrentWeather();
     WeatherState target = env->GetTargetWeather();
     float t = env->GetWeatherTransitionProgress();
-    const WeatherProfile& profile = env->GetCurrentWeatherProfile();
 
     // EnvironmentManagerから、今フレームの補間済みビジュアルパラメータを取得
     const FS::WeatherVisualParams& visual = env->GetCurrentVisualParams();
@@ -80,7 +79,7 @@ void WeatherEffectManager::Update()
     terrainMaterial->emissiveIntensity = visual.emissiveIntensity;
     terrainMaterial->normalIntensity = visual.normalIntensity;
     terrainMaterial->rippleSize = visual.rippleSize;
-    terrainMaterial->wetness = profile.wetness;
+    terrainMaterial->wetness = env->GetWetness();
 
     // Volumetric Fogの設定適用
     auto fog = engine_->GetPostEffectManager()->GetVolumetricFogSettings();

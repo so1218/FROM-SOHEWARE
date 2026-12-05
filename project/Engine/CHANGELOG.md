@@ -118,8 +118,16 @@
   - 草を倒すために作っている通った跡の地図 (`WorldInteraction`) をそのまま読む。地面近くの霧だけを削り、跡の中心から外へ模様を押しやる。跡が薄れるほど押しやる向きを回し、巻きながら戻るように見せる
   - 霧を前のフレームと混ぜるときは、跡のある地面近くだけ今のフレームの重みを上げる。全体は滑らかなまま、押しのけの動きだけがにじまない
   - ポストエフェクトのボリュームフォグの「霧の押しのけ」で切り替えと調整ができ、既定で有効
+- 雨でモデルと木の幹が濡れるようにした
+  - 濡れ具合は `EnvironmentManager` が 1 つだけ持つ。天候の濡れ率へ、濡れるときと乾くときで別の秒数をかけて近づける。`GetWetness()` で取れ、`GlobalEnvironmentData::wetness` にも入る
+  - モデルと木の幹は `surfaceWetness` を使う。地面より早く濡れきり、濡れきったときの粗さと色の暗さは環境の天候タブでまとめて決める。もとから粗さが低い所は粗くしない
+  - モデルはマテリアルの「雨で濡れる」をオンにしたものだけが濡れる (`MaterialData::enableWetness`)
+  - ルートシグネチャ `Instancing3D` と `Skinning` の最後に、b4 (ピクセルシェーダー) の環境の定数バッファを足した。`Instancing3D` は 14 番、`Skinning` は 15 番
+  - 木の葉は濡れなくなった
+  - 草の延焼は、雨で燃え広がりにくくなる (`Fire_RainSuppression`・`Fire_RainSpreadDistanceRate`)。今までは濡れ具合が送られておらず効いていなかった
 
 ### 対応が必要
+- `MaterialData` の `dissolvePadding0` を `enableWetness` と `wetnessPadding` に変えた。使っていたら直す
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする
 - `Logger::Instance()` と `DebugLayerManager::Instance()` は `GetInstance()` にした
 - `LOG_DEBUG` を消した (既定で何も出ていなかった)。`LOG_INFO` を使う

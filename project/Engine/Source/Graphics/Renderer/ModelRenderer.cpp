@@ -10,6 +10,7 @@
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
+#include "EnvironmentManager.h"
 
 namespace FS
 {
@@ -534,11 +535,14 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
     cmdList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(sub.dissolveTextureHandle));
     cmdList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(sub.normalMapHandle));
 
+    const D3D12_GPU_VIRTUAL_ADDRESS environmentAddress = EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress();
+
     if (isSkinning)
     {
         cmdList->SetGraphicsRootConstantBufferView(5, GetPerObjectGPUAddress(sub.instanceIndex));
         cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(sub.skinCluster->paletteSrvIndex));
         cmdList->SetGraphicsRootDescriptorTable(14, env.srvManager->GetSRVHandleGPU(sub.skinCluster->prevPaletteSrvIndex));
+        cmdList->SetGraphicsRootConstantBufferView(15, environmentAddress);
         cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
     }
     else
@@ -546,6 +550,7 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
         // 静的モデルはインスタンシング描画
         cmdList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
         cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
+        cmdList->SetGraphicsRootConstantBufferView(14, environmentAddress);
         cmdList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, 0);
     }
 }

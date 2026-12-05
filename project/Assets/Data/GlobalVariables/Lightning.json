@@ -30,9 +30,9 @@
             1.0
         ],
         "LightHeightOffset": 18.5,
-        "LightIntensityMax": 8.0,
-        "LightRadius": 300.0,
+        "LightIntensityMax": 7.0,
+        "LightRadius": 400.0,
         "Thickness": 4.0,
-        "VolumetricScattering": 2.0
+        "VolumetricScattering": 1.7000000476837158
     }
 }
