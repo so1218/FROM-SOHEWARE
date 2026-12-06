@@ -17,6 +17,7 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
     std::filesystem::path path(filePath);
     std::string directoryPath = path.parent_path().string();
 
+    // DirectX は UV の原点が左上なので、上下を反転して読む
     const aiScene* scene = importer.ReadFile(
         filePath,
         aiProcess_Triangulate |
@@ -38,11 +39,10 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
     modelData.rootNode = ReadNode(scene->mRootNode);
 
-    // 全メッシュをループ処理
     for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex)
     {
         aiMesh* mesh = scene->mMeshes[meshIndex];
-        MeshData meshPart; // 新しいパーツを作成
+        MeshData meshPart;
 
         if (!mesh->HasNormals())
         {
@@ -53,16 +53,10 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
             LOG_WARN("メッシュ '{}' ({} 番目) に UV が無いので、(0, 0) を使う: {}", mesh->mName.C_Str(), meshIndex, filePath);
         }
 
-        // メッシュデータの構築
         ProcessMesh(mesh, meshPart);
-
-        // マテリアルの読み込み
         LoadMaterialForMesh(scene, mesh, meshPart, directoryPath);
-
-        // 構築が完了したmeshPartをmodelDataに保存
         modelData.meshes.push_back(std::move(meshPart));
     }
-    // 全てのMeshの処理が終わった後、各メッシュに対して事後計算を行う
     for (auto& meshPart : modelData.meshes)
     {
         CalculateSmoothNormals(meshPart.vertices);
@@ -76,11 +70,9 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
 void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
 {
-    // AABB計算用の初期値（floatの最大・最小値）
     Vector3 minPos = { FLT_MAX, FLT_MAX, FLT_MAX };
     Vector3 maxPos = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
 
-    // 頂点を追加
     for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
     {
         VertexData vertex;
@@ -90,9 +82,10 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         vertex.position.z = mesh->mVertices[i].z;
         vertex.position.w = 1.0f;
 
+        // glTF と obj は右手系なので、X を反転して左手系にする
+        // 法線・接線・ノード・骨も同じように反転する
         vertex.position.x *= -1;
 
-        // AABBの更新（反転後の座標）
         minPos.x = (std::min)(minPos.x, vertex.position.x);
         minPos.y = (std::min)(minPos.y, vertex.position.y);
         minPos.z = (std::min)(minPos.z, vertex.position.z);
@@ -121,14 +114,12 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
 
         if (mesh->HasTangentsAndBitangents())
         {
-            // TangentもX軸を反転
             vertex.tangent.x = mesh->mTangents[i].x * -1.0f;
             vertex.tangent.y = mesh->mTangents[i].y;
             vertex.tangent.z = mesh->mTangents[i].z;
         }
         else
         {
-            // タンジェントがない
             vertex.tangent = { 0.0f, 0.0f, 0.0f };
         }
 
@@ -147,11 +138,10 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         outMeshData.vertices.push_back(vertex);
     }
 
-    // 計算したAABBをメッシュデータに保存
     outMeshData.localAABB.min = minPos;
     outMeshData.localAABB.max = maxPos;
 
-    // インデックスを追加（vertexOffsetを足す）
+    // X を反転すると面が裏返るので、頂点の順番を入れ替える
     for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
     {
         aiFace face = mesh->mFaces[i];
@@ -178,7 +168,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         );
         jointWeightData.inverseBindPoseMatrix = Matrix4x4::Inverse(bindPoseMatrix);
 
-        // vertexIdもオフセットなしでそのまま使う
+        // 頂点はメッシュごとに持つので、vertexId はそのまま使える
         for (uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex)
         {
             outMeshData.skinClusterData[jointName].vertexWeights.push_back(
@@ -192,7 +182,7 @@ void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshDa
 {
     outMeshData.textureData.textureFilePath = "";
 
-    // ベースカラーまたはディフューズテクスチャを探す
+    // 使うのはベースカラーだけで、法線マップなどはマテリアルの設定で指定する
     aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
     aiString texturePath;
     if (material->GetTexture(aiTextureType_BASE_COLOR, 0, &texturePath) != AI_SUCCESS &&
@@ -226,21 +216,16 @@ Node ModelLoader::ReadNode(aiNode* node)
 {
     Node result;
 
-    // Assimpの変換行列からスケール、回転(クォータニオン)、平行移動を抽出
     aiVector3D scale, translate;
     aiQuaternion rotate;
     node->mTransformation.Decompose(scale, rotate, translate);
 
-    // transformにセット
     result.transform.scale_ = { scale.x, scale.y, scale.z };
 
-    // 回転の軸反転と回転方向の補正
     result.transform.rotation_ = { rotate.x, -rotate.y, -rotate.z, rotate.w };
 
-    // 平行移動のx軸反転
     result.transform.translation_ = { -translate.x, translate.y, translate.z };
 
-    // ローカル行列を作成
     result.localMatrix = Matrix4x4::MakeAffine(
         result.transform.scale_,
         result.transform.rotation_,
@@ -255,7 +240,6 @@ Node ModelLoader::ReadNode(aiNode* node)
         result.meshIndices[i] = node->mMeshes[i];
     }
 
-    // 子ノードも再帰的に読み込み
     result.children.resize(node->mNumChildren);
 
     for (uint32_t childIndex = 0; childIndex < node->mNumChildren; ++childIndex)
@@ -268,25 +252,19 @@ Node ModelLoader::ReadNode(aiNode* node)
 
 void ModelLoader::CalculateSmoothNormals(std::vector<VertexData>& vertices)
 {
-    // 座標をキーにして法線を蓄積するマップ
     std::map<std::tuple<float, float, float>, Vector3> normalMap;
 
-    // 同じ座標にある頂点の法線を加算
     for (const auto& v : vertices)
     {
         auto key = std::make_tuple(v.position.x, v.position.y, v.position.z);
-
-        // ベクトルの加算
         normalMap[key] += v.normal;
     }
 
-    // 加算された法線を正規化
     for (auto& pair : normalMap)
     {
         pair.second = pair.second.Normalize();
     }
 
-    // 計算結果を各頂点のsmoothNormalに格納
     for (auto& v : vertices)
     {
         auto key = std::make_tuple(v.position.x, v.position.y, v.position.z);

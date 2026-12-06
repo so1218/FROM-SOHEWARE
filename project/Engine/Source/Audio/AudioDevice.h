@@ -21,7 +21,7 @@ public:
     const X3DAUDIO_HANDLE& GetX3DInstance() const { return x3dInstance_; }
     uint32_t GetMasterChannels() const { return masterChannels_; }
     uint32_t GetMasterSampleRate() const { return masterSampleRate_; }
-    // ゲームの世界の音をまとめて通す
+    // UI 以外の音をまとめて通し、音量とこもり具合をまとめて変える
     IXAudio2SubmixVoice* GetWorldSubmix() const { return worldSubmix_; }
 
 private:

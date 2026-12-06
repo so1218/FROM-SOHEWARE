@@ -41,11 +41,10 @@ void ModelManager::Load(const std::string& name, const std::string& path)
         return;
     }
 
-    // ロードした直後に、1回だけマテリアルを作ってキャッシュしておく
+    // メッシュごとに、何も設定していないときのマテリアルを作っておく
     auto& texManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {
-        // 1回だけ作成
         MaterialHandle defMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         defMat.textureHandle = texManager.Get("white1x1");
@@ -62,7 +61,6 @@ void ModelManager::Load(const std::string& name, const std::string& path)
         data.defaultMaterials.push_back(defMat);
     }
 
-    // 所有権をunique_ptrに移譲して登録
     models_[name] = std::make_unique<ModelData>(std::move(data));
 }
 
@@ -80,7 +78,6 @@ const ModelData* ModelManager::Get(const std::string& name, std::source_location
 std::vector<std::string> ModelManager::GetLoadedModelNames() const
 {
     std::vector<std::string> names;
-    // unordered_mapからキー（名前）だけを抽出
     for (const auto& pair : models_)
     {
         names.push_back(pair.first);

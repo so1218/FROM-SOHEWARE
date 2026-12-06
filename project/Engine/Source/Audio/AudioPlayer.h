@@ -5,29 +5,26 @@
 namespace FS
 {
 
-// 再生中のインスタンス情報
 struct AudioInstance
 {
     IXAudio2SourceVoice* voice = nullptr;
     std::string name;
 
-    uint32_t channels = 0;       // モノラル(1)かステレオ(2)か
-    bool is3D = false;           // 3D音響として鳴らすか
-    Vector3 position = {};       // 音源の3D座標
-    float maxDistance = 100.0f;  // 音が聞こえる最大距離
+    uint32_t channels = 0;       // 1 はモノラル、2 はステレオ
+    bool is3D = false;
+    Vector3 position = {};
+    float maxDistance = 100.0f;  // これより離れると聞こえない
     bool isLoop = false;
-    bool isWorldSound = true;
+    bool isWorldSound = true;    // false は UI の音で、世界の音の大きさとこもり具合の影響を受けない
 };
 
-// 3D で鳴らすときの設定
 struct Sound3DSettings
 {
-    float volume = 1.0f;         // 0 ~ 1
+    float volume = 1.0f;         // 1 が元の大きさ
     float maxDistance = 100.0f;  // これより離れると聞こえない
     bool isLoop = false;
 };
 
-// 音声再生管理クラス
 class AudioPlayer
 {
 public:
@@ -40,59 +37,58 @@ public:
     AudioPlayer(const AudioPlayer&) = delete;
     AudioPlayer& operator=(const AudioPlayer&) = delete;
 
-    // 名前を紐付けてロード
+    // 同じ名前がもうあるときは何もしない
     void Load(const std::string& name, const std::wstring& filePath);
 
-    // volume は 0 ~ 1
+    // 鳴らす関数の戻り値は Stop などに渡すハンドルで、鳴らせなかったときは -1
+    // volume は 1 が元の大きさ
+
     // 1 回だけ鳴らす
     int Play(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     // 止めるまで繰り返し鳴らす
     int PlayLoop(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
-    // UI の音を鳴らす。世界の音の大きさやこもり具合の影響を受けない
+    // 世界の音の大きさやこもり具合の影響を受けない、UI の音を鳴らす
     int PlayUI(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     // UI の音を止めるまで繰り返し鳴らす
     int PlayUILoop(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
 
-    // ゲームの世界の音の大きさ
+    // UI 以外の音の大きさ (0 ~ 1)
     void SetWorldVolume(float volume);
-    // ゲームの世界の音のこもり具合
+    // UI 以外の音のこもり具合 (0 は元のまま、1 で一番こもる)
     void SetWorldMuffle(float amount);
     float GetWorldVolume() const { return worldVolume_; }
     float GetWorldMuffle() const { return worldMuffle_; }
 
-    // ハンドルIDを指定して停止
+    // もう止まっているハンドルを渡しても何もしない
     void Stop(int handleID);
 
-    // 全停止
     void StopAll();
     // 世界の音のうち、1 回だけ鳴らしている音を止める
     void StopWorldOneShotSounds();
 
-    // BGM を繰り返し鳴らす。大きさとこもり具合の影響を受ける
+    // 世界の音として BGM を繰り返し鳴らす
+    // 同じ名前の BGM がもう鳴っていれば、鳴らし直さずにそのハンドルを返す
     int PlayBgm(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     void StopBgm(const std::string& name);
 
-    // 再生中か確認
     bool IsPlaying(int handleID);
-    // その名前の音を読み込んでいるか
     bool HasSound(const std::string& name) const { return audioDataMap_.contains(name); }
 
-    // エンジンのメインループで毎フレーム呼ぶ更新処理
+    // 毎フレーム呼び、鳴り終わった音を消して、3D の音の左右と大きさを付け直す
     void Update();
 
-    // リスナーの情報をセット
+    // 聞く位置と向き (ふつうはカメラ)
     void SetListener(const Vector3& pos, const Vector3& front, const Vector3& up);
-    // シーンを切り替えたときに呼ぶ
+    // シーンを切り替えたときに呼び、新しいカメラの位置が来るまで 3D の音を鳴らさない
     void InvalidateListener() { hasListener_ = false; }
 
-    // position から聞こえるように鳴らす。聞く位置はカメラ
+    // position から聞こえるように鳴らす (聞く位置は SetListener で渡したもの)
     int Play3D(const std::string& name, const Vector3& position, const Sound3DSettings& settings = {},
         std::source_location location = std::source_location::current());
 
-    // 動く音源のために座標を後から更新する関数
+    // 鳴らしたあとに音源を動かす
     void SetEmitterPosition(int handleID, const Vector3& position);
 
-    // 鳴っている音の大きさを変える
     void SetVolume(int handleID, float volume);
 
 private:
@@ -101,30 +97,26 @@ private:
 
     // ボイスを作ってバッファを積み、鳴らさずに登録する
     int CreateInstance(const std::string& name, bool isLoop, float volume, const std::source_location& location, bool isWorldSound = true);
-    // 鳴らし始める。失敗したら登録ごと消す
+    // 鳴らし始め、失敗したら登録ごと消す
     int StartInstance(int handleID);
     // リスナーとの位置関係から、左右の振り分けと距離による減衰を掛ける
     void Apply3D(AudioInstance& instance);
 
-    // ロード済みデータ（名前検索用）
     std::unordered_map<std::string, AudioData> audioDataMap_;
 
-    // 再生中のボイス
+    // キーはハンドル
     std::map<int, AudioInstance> activeVoices_;
 
-    // ユニーク再生管理
+    // BGM の名前ごとの、鳴っているハンドル
     std::unordered_map<std::string, int> uniqueHandles_;
 
-    // 次に発行するハンドルID
     int nextHandleID_ = 0;
 
-    // 世界の音の大きさとこもり具合
     float worldVolume_ = 1.0f;
     float worldMuffle_ = 0.0f;
 
-    // リスナーの情報
     X3DAUDIO_LISTENER listener_ = {};
-    // まだカメラから位置を受け取っていないとき、前のシーンの位置や向きのない状態で計算しないように
+    // カメラの位置を受け取るまでは、前のシーンの位置や向きのない状態で 3D の音を計算しない
     bool hasListener_ = false;
 };
 

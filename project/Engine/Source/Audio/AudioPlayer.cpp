@@ -7,7 +7,6 @@
 namespace FS
 {
 
-// ロード処理
 void AudioPlayer::Load(const std::string& name, const std::wstring& filePath)
 {
     if (audioDataMap_.contains(name))
@@ -24,7 +23,6 @@ void AudioPlayer::Load(const std::string& name, const std::wstring& filePath)
     audioDataMap_[name] = std::move(*audioData);
 }
 
-// 再生処理
 int AudioPlayer::Play(const std::string& name, float volume, std::source_location location)
 {
     return StartInstance(CreateInstance(name, false, volume, location));
@@ -81,6 +79,7 @@ void AudioPlayer::SetWorldMuffle(float amount)
     const float sampleRate = static_cast<float>(AudioDevice::GetInstance().GetMasterSampleRate());
 
     XAUDIO2_FILTER_PARAMETERS filter = {};
+    // 1 極のローパスの係数は、削り始める周波数から 1 - exp(-2π × 周波数 / サンプリング周波数) で求める
     filter.Type = LowPassOnePoleFilter;
     filter.Frequency = (worldMuffle_ <= 0.0f)
         ? 1.0f
@@ -157,17 +156,14 @@ int AudioPlayer::StartInstance(int handleID)
     return handleID;
 }
 
-// 停止処理
 void AudioPlayer::Stop(int handleID)
 {
-    // mapから検索
     auto it = activeVoices_.find(handleID);
     if (it == activeVoices_.end()) 
     {
-        return; // 存在しない、または既に停止済み
+        return;
     }
 
-    // ボイスの破棄
     if (it->second.voice)
     {
         it->second.voice->Stop(0);
@@ -175,11 +171,9 @@ void AudioPlayer::Stop(int handleID)
         it->second.voice->DestroyVoice();
     }
 
-    // mapから削除
     activeVoices_.erase(it);
 }
 
-// 全停止
 void AudioPlayer::StopAll()
 {
     for (auto& pair : activeVoices_)
@@ -215,7 +209,6 @@ void AudioPlayer::StopWorldOneShotSounds()
     }
 }
 
-// 再生中か確認
 bool AudioPlayer::IsPlaying(int handleID)
 {
     auto it = activeVoices_.find(handleID);
@@ -231,28 +224,22 @@ bool AudioPlayer::IsPlaying(int handleID)
 
 int AudioPlayer::PlayBgm(const std::string& name, float volume, std::source_location location)
 {
-    // その名前の音がすでに管理されているか確認
     if (uniqueHandles_.count(name))
     {
         int existingHandle = uniqueHandles_[name];
 
-        // まだ再生中か
         if (IsPlaying(existingHandle))
         {
-            // 再生中なら何もしない
             return existingHandle;
         }
         else
         {
-            // 終わっているなら情報を消して、再作成に進む
             uniqueHandles_.erase(name);
         }
     }
 
-    // 新規再生
     int newHandle = PlayLoop(name, volume, location);
 
-    // 成功したらユニーク管理に登録
     if (newHandle >= 0) {
         uniqueHandles_[name] = newHandle;
     }
@@ -265,8 +252,8 @@ void AudioPlayer::StopBgm(const std::string& name)
     if (uniqueHandles_.count(name))
     {
         int handle = uniqueHandles_[name];
-        Stop(handle); // 実体を停止
-        uniqueHandles_.erase(name); // 管理情報削除
+        Stop(handle);
+        uniqueHandles_.erase(name);
     }
 }
 
@@ -339,6 +326,7 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     const X3DAUDIO_HANDLE& x3dInstance = AudioDevice::GetInstance().GetX3DInstance();
     uint32_t dstChannels = AudioDevice::GetInstance().GetMasterChannels();
 
+    // 7.1ch どうしまで (8 × 8)
     constexpr uint32_t kMaxMatrixSize = 64;
     if (instance.channels == 0 || instance.channels * dstChannels > kMaxMatrixSize)
     {
@@ -377,7 +365,7 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
 
     X3DAudioCalculate(x3dInstance, &listener_, &emitter, X3DAUDIO_CALCULATE_MATRIX, &dspSettings);
 
-    // maxDistance に近づくにつれてスムーズに 0 に落とす
+    // 距離による減衰は X3DAudio に任せず、maxDistance で 0 になるよう距離に比例して下げる
     float distanceFactor = std::clamp(1.0f - (dist / instance.maxDistance), 0.0f, 1.0f);
     for (uint32_t i = 0; i < instance.channels * dstChannels; ++i)
     {

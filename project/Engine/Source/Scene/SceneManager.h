@@ -6,7 +6,7 @@ class Engine;
 class BaseScene;
 class Fade;
 
-/// シーンを名前で登録し、フェードを挟んで切り替える
+// シーンを名前で登録し、フェードを挟んで切り替える
 class SceneManager
 {
 public:
@@ -20,21 +20,21 @@ public:
     void Draw();
     void DebugGui();
 
-    /// シーンを作る関数を、シーンの名前で登録する
+    // シーンを作る関数を、シーンの名前で登録する
     void RegisterScene(const std::string& sceneName, std::function<std::unique_ptr<BaseScene>()> factory);
-    /// コンストラクタが Engine* だけを受け取るシーンを登録する
+    // コンストラクタが Engine* だけを受け取るシーンを登録する
     template <typename SceneType>
     void RegisterScene(const std::string& sceneName)
     {
         RegisterScene(sceneName, [this]() { return std::make_unique<SceneType>(engine_); });
     }
 
-    /// 最初のシーンを作り、フェードインで始める
+    // 最初のシーンを作り、フェードインで始める
     void SetInitialScene(const std::string& sceneName);
 
-    /// 画面を暗くしてから、sceneName のシーンを新しく作って切り替える
+    // 画面を暗くしてから、sceneName のシーンを新しく作って切り替える
     void RequestSceneChange(const std::string& sceneName);
-    /// 今のシーンを作り直す
+    // 今のシーンを作り直す
     void RequestSceneReload();
 
     // 登録順のシーン名一覧 (デバッグ UI 用)

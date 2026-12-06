@@ -24,7 +24,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
         const std::string stem = filePath.stem().string();
         const std::string stemLower = StringUtils::ToLower(stem);
 
-        // 自動生成された .dds と元の .png の二重読み込みを防止
+        // 元の画像と同じ名前の .dds が並んでいるときは、元の画像のほうを読む
         if (extLower == ".dds")
         {
             if (fs::exists(filePath.parent_path() / (stem + ".png")) ||
@@ -46,7 +46,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
         data.name = stem;
         data.type = DetectTypeFromPath(filePath);
 
-        // ロード実行 (初回は DDS へ変換、2回目以降は爆速ロード)
+        // 初回は Cache に DDS を作り、次からはそれを読む
         data.handle = engine->GetTextureLoader()->LoadWithAutoDDS(data.fullPath, data.type);
 
         textures_.push_back(data);
@@ -65,7 +65,6 @@ void TextureManager::LoadAllTextures(Engine* engine)
 
 uint32_t TextureManager::Get(const std::string& name, std::source_location location)
 {
-    // 検索時も入力されたキーを小文字化して探す
     auto it = nameToIndex_.find(StringUtils::ToLower(name));
     if (it != nameToIndex_.end())
     {
@@ -78,7 +77,6 @@ uint32_t TextureManager::Get(const std::string& name, std::source_location locat
 
 const TextureHandleData* TextureManager::GetMetaData(const std::string& name)
 {
-    // メタデータ取得も小文字化検索
     auto it = nameToIndex_.find(StringUtils::ToLower(name));
     if (it != nameToIndex_.end())
     {

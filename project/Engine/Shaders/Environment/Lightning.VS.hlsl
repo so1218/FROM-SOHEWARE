@@ -6,7 +6,7 @@ struct LightningVSInput
 {
     float4 position : POSITION;
     float2 texcoord : TEXCOORD;
-    float brightness : BRIGHTNESS; // 消えていく分と明滅を掛けた明るさ (CPU で決める)
+    float brightness : BRIGHTNESS; 
 };
 
 struct LightningVSOutput

@@ -11,7 +11,6 @@
 namespace FS
 {
 
-// AudioDeviceの初期化
 void AudioDevice::Initialize()
 {
     // 音を出す機器が無い PC でも、音を鳴らさないだけでゲームは動かす
@@ -38,13 +37,12 @@ void AudioDevice::Initialize()
         return;
     }
 
-    // X3DAudio の初期化
     XAUDIO2_VOICE_DETAILS details;
     masterVoice_->GetVoiceDetails(&details);
     masterChannels_ = details.InputChannels;
     masterSampleRate_ = details.InputSampleRate;
 
-    // 世界の音の通り道。こもらせるためにフィルターを使えるようにして作る
+    // 世界の音の通り道で、こもらせるためにフィルターを使えるようにして作る
     hr = xAudio2_->CreateSubmixVoice(&worldSubmix_, masterChannels_, masterSampleRate_, XAUDIO2_VOICE_USEFILTER);
     if (FAILED(hr))
     {
@@ -57,17 +55,18 @@ void AudioDevice::Initialize()
         worldSubmix_->SetFilterParameters(&filter);
     }
 
+    // 3D の音の左右の振り分けは、スピーカーの並びに合わせて計算する
     DWORD channelMask;
     hr = masterVoice_->GetChannelMask(&channelMask);
     if (FAILED(hr)) channelMask = SPEAKER_STEREO; 
 
-    // 初期化
     X3DAudioInitialize(channelMask, X3DAUDIO_SPEED_OF_SOUND, x3dInstance_);
 }
 
 void AudioDevice::Finalize()
 {
-    // 鳴っている音、世界の音の通り道、最後の出力の順に消す。送り先を先に消すとエラーになる
+    // 鳴っている音、世界の音の通り道、最後の出力の順に消す
+    // 送り先を先に消すとエラーになる
     AudioPlayer::GetInstance().StopAll();
     if (worldSubmix_)
     {

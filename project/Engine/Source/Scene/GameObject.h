@@ -54,7 +54,7 @@ public:
     // マネージャーへの追加時に 1 回だけ呼ばれる
     void AttachToManager(GameObjectManager* manager, uint64_t id);
 
-    /// owner が自分で持って Update などを呼ぶ子にする
+    // owner が自分で持って Update などを呼ぶ子にする
     void AttachAsChild(const GameObject& owner);
 
     // オブジェクトごとに一意な ID 

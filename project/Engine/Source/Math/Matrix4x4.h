@@ -23,9 +23,9 @@ public:
     // メンバ関数
     Matrix4x4 Transpose() const;
     Vector4 Transform(const Vector4& vec) const;
-    /// 位置を変える
+    // 位置を変える
     Vector3 TransformPoint(const Vector3& point) const;
-    /// 方向を変える
+    // 方向を変える
     Vector3 TransformVector(const Vector3& v) const;
   
     // 静的メンバ関数

@@ -7,7 +7,7 @@ namespace FS
 class MediaAudioDecoder
 {
 public:
-    // 読めなかったときは何も返さない
+    // mp3 なども PCM に変えて返し、読めなかったときは std::nullopt
     static std::optional<AudioData> DecodeAudioFile(const std::wstring& filePath);
 };
 

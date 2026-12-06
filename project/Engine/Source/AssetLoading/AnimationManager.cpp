@@ -31,7 +31,6 @@ void AnimationManager::Load(const std::string& name, const std::string& path)
         return;
     }
 
-    // 読めなかったものは登録しない
     if (std::optional<Animation> animation = LoadAnimationFile(path))
     {
         animations_[name] = std::move(*animation);
