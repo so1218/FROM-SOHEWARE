@@ -4,6 +4,7 @@
 Texture3D<float4> gVoxelInjectFiltered : register(t0);
 Texture3D<float4> gVoxelHistory : register(t1);
 Texture2D<float4> gTrailMap : register(t2);
+Texture2D<float> gTerrainHeightMap : register(t3);
 RWTexture3D<float4> gVoxelTemporalOut : register(u0);
 
 ConstantBuffer<FrameData> gFrameData : register(b0);
@@ -39,7 +40,10 @@ float CalculateInteractionActivity(float3 worldPosition)
     float activity = saturate((trail - threshold) / max(1.0f - threshold, 1e-3f));
 
     // 地面近くだけ
-    float heightAboveGround = abs(worldPosition.y - gFogInteraction.trailBaseHeight);
+    float referenceHeight = EvaluateFogReferenceHeight(worldPosition, gFogSettings.baseHeight, gFogSettings.hasTerrain, gFogSettings.terrainFollow,
+        gFogSettings.terrainTexcoordOrigin, gFogSettings.terrainTexcoordScale, gFogSettings.terrainBaseY, gFogSettings.terrainMaxHeight,
+        gFogSettings.terrainFogOffset, gTerrainHeightMap, gLinearClampSampler);
+    float heightAboveGround = abs(worldPosition.y - referenceHeight);
     activity *= 1.0f - smoothstep(gFogInteraction.trailHeight, gFogInteraction.trailHeight * 2.0f, heightAboveGround);
     return saturate(activity * 2.0f);
 }

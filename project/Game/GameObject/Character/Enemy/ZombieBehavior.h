@@ -41,6 +41,11 @@ struct ZombieConfig
     float wanderRadius = 8.0f;
     float separationRadius = 1.2f;  
 
+    // 草と霧を押しのける
+    float interactionRadius = 1.5f;
+    float interactionForce = 1.0f;
+    float interactionMaxVerticalDist = 2.0f;
+
     // 攻撃
     float attackRange = 6.0f;           
     int attackDamage = 10;
@@ -190,6 +195,8 @@ private:
     void UpdateRoar(Enemy* owner, float deltaTime);
     // 本体と同じ大きさで立たせたときの、足元から頭までの高さ
     float MeasureHeadHeight();
+    // 通った跡の地図に、自分の位置と速さを渡す
+    void SubmitInteraction(Enemy* owner, float deltaTime);
 
     const ZombieConfig& config_;
     const FS::Terrain* terrain_ = nullptr;
@@ -236,6 +243,8 @@ private:
     int lastPlayerShotCount_ = 0;
 
     FS::Vector3 spawnPosition_;
+    // 速さを求めるための、前のフレームの位置
+    FS::Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
     float spawnYaw_ = 0.0f;
     FS::Vector3 lastKnownPlayerPosition_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 wanderTarget_ = { 0.0f, 0.0f, 0.0f };

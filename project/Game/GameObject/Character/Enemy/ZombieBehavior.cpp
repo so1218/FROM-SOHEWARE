@@ -88,6 +88,8 @@ void ZombieBehavior::Initialize(Enemy* owner)
     transform.translation_ = { spawnPosition_.x, groundHeight, spawnPosition_.z };
     transform.SetRotation(Quaternion::FromEuler({ 0.0f, spawnYaw_, 0.0f }));
     owner->SyncTransform();
+    // 現れた最初のフレームに大きな速さが出ないよう、前の位置をそろえておく
+    previousPosition_ = transform.translation_;
 
     // 現れている間、組み上がる境目に光の輪を出す。高さは UpdateEmerge で合わせる
     teleportEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kEmergeParticle);
@@ -193,7 +195,29 @@ void ZombieBehavior::Update(Enemy* owner)
     UpdateHeadCollider(owner);
 
     UpdateRoar(owner, deltaTime);
+    SubmitInteraction(owner, deltaTime);
     impactDebugTimer_ = std::max(impactDebugTimer_ - deltaTime, 0.0f);
+}
+
+void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
+{
+    const Vector3 position = owner->GetTransform().translation_;
+    const Vector3 velocity = (deltaTime > 0.0001f) ? (position - previousPosition_) * (1.0f / deltaTime) : Vector3{ 0.0f, 0.0f, 0.0f };
+    previousPosition_ = position;
+
+    // 現れている途中と倒れていく途中は、草も霧も動かさない
+    if (state_ == State::Emerge || state_ == State::Dying)
+    {
+        return;
+    }
+
+    InteractionEntity entity{};
+    entity.position = position;
+    entity.radius = config_.interactionRadius;
+    entity.velocity = velocity;
+    entity.maxVerticalDist = config_.interactionMaxVerticalDist;
+    entity.forceMultiplier = config_.interactionForce;
+    owner->GetEngine()->GetRendererManager()->SubmitInteractionEntity(entity);
 }
 
 void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
@@ -974,6 +998,10 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("WanderRadius", &wanderRadius, 8.0f, 0.1f, 0.0f, 100.0f);
     binder.Bind("SeparationRadius", &separationRadius, 1.2f, 0.05f, 0.0f, 10.0f);
 
+    binder.Bind("InteractionRadius", &interactionRadius, 1.5f, 0.1f, 0.0f, 10.0f);
+    binder.Bind("InteractionForce", &interactionForce, 1.0f, 0.1f, 0.0f, 10.0f);
+    binder.Bind("InteractionMaxVerticalDist", &interactionMaxVerticalDist, 2.0f, 0.1f, 0.0f, 10.0f);
+
     binder.Bind("AttackRange", &attackRange, 6.0f, 0.05f, 0.1f, 30.0f);
     binder.Bind("AttackDamage", &attackDamage, 10, 1.0f, 0, 1000);
     binder.Bind("JumpTakeoffTime", &jumpTakeoffTime, 0.15f, 0.01f, 0.0f, 1.0f);
@@ -1066,6 +1094,14 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("WanderSpeed", "うろつく速さ (m/秒)");
         binder.Draw("WanderRadius", "うろつく範囲");
         binder.Draw("SeparationRadius", "ゾンビどうしの間隔");
+        ImGui::TreePop();
+    }
+
+    if (ImGui::TreeNode("草と霧を押しのける"))
+    {
+        binder.Draw("InteractionRadius", "押しのける半径");
+        binder.Draw("InteractionForce", "押しのける強さ");
+        binder.Draw("InteractionMaxVerticalDist", "地面からこの高さまで離れても押しのける");
         ImGui::TreePop();
     }
 

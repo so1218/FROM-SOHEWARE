@@ -110,31 +110,16 @@ float CalculateVolumeMask(FogVolume volume, float3 localPosition)
 // 高さの霧が一番濃い高さ
 float CalculateFogReferenceHeight(float3 position)
 {
-    float referenceHeight = gFogSettings.baseHeight;
-    if (gFogSettings.hasTerrain == 0 || gFogSettings.terrainFollow <= 0.0f)
-    {
-        return referenceHeight;
-    }
-
-    float2 terrainUV = (position.xz - gFogSettings.terrainTexcoordOrigin) * gFogSettings.terrainTexcoordScale;
-    // 地形の外では、端へ向かって世界の高さの霧に戻す
-    float2 distanceToEdge = min(terrainUV, 1.0f - terrainUV);
-    float insideRatio = saturate(min(distanceToEdge.x, distanceToEdge.y) * 20.0f);
-    if (insideRatio <= 0.0f)
-    {
-        return referenceHeight;
-    }
-
-    float heightRatio = gTerrainHeightMap.SampleLevel(gClampSampler, terrainUV, 0);
-    float groundHeight = gFogSettings.terrainBaseY + (heightRatio - 0.5f) * gFogSettings.terrainMaxHeight;
-    return lerp(referenceHeight, groundHeight + gFogSettings.terrainFogOffset, saturate(gFogSettings.terrainFollow) * insideRatio);
+    return EvaluateFogReferenceHeight(position, gFogSettings.baseHeight, gFogSettings.hasTerrain, gFogSettings.terrainFollow,
+        gFogSettings.terrainTexcoordOrigin, gFogSettings.terrainTexcoordScale, gFogSettings.terrainBaseY, gFogSettings.terrainMaxHeight,
+        gFogSettings.terrainFogOffset, gTerrainHeightMap, gClampSampler);
 }
 
-// 霧の押しのけ。流体は解かず、濃さを削って模様をずらし、時間で戻す
+// 霧の押しのけ
 struct FogInteraction
 {
-    float groundScale;  // 地面近くの霧に掛ける
-    float3 warp;        // 模様を読む位置のずれ
+    float groundScale; // 地面近くの霧に掛ける
+    float3 warp; // 模様を読む位置のずれ
 };
 
 float2 Rotate2D(float2 value, float angle)

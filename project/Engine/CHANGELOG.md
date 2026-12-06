@@ -128,7 +128,13 @@
 
 - 草の延焼から、風下ほど燃え広がりやすくする処理を消した。`GrassFireConstants::windSpreadBias` を消し、空いた所へ `rainSpreadDistanceRate` を移した
 
+- ボリュームフォグの押しのけを、プレイヤー以外の体でもにじまないようにした。時間方向に混ぜるときの「地面近く」を、先頭の体の足元の高さではなく、霧を書き込むときと同じ真下の地面からの高さで調べる
+  - 高さの霧の基準の高さを `Volumetric/FroxelCommon.hlsli` の `EvaluateFogReferenceHeight` にまとめ、注入と時間方向の両方から使う
+  - ルートシグネチャ `VoxelTemporalResolveCS` の最後に、地形のハイトマップ (t3) を足した
+  - `FogInteractionData::trailBaseHeight` を消した
+
 ### 対応が必要
+- `FogInteractionData::trailBaseHeight` を使っていたら消す
 - `GrassFireConstants::windSpreadBias` を使っていたら消す
 - `MaterialData` の `dissolvePadding0` を `enableWetness` と `wetnessPadding` に変えた。使っていたら直す
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする

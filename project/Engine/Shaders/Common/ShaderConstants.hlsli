@@ -782,7 +782,7 @@ struct FogInteractionData
     float trailHeight;          
     float rimBoost;             
     float trailResponseWeight;  
-    float trailBaseHeight;      
+    float interactionPadding;
 };
 
 // 形と範囲を決めた霧の一覧 

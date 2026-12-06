@@ -225,9 +225,9 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         BindCommonConstants("VoxelTemporalResolveCS");
         cmdList->SetComputeRootDescriptorTable(2, HeapGPU(6));
         cmdList->SetComputeRootDescriptorTable(3, HeapGPU(8));
-        // 跡の地図は注入のときに 15 番へ置いたものをそのまま使う
         cmdList->SetComputeRootConstantBufferView(4, interactionConstantBuffer_->GetGPUVirtualAddress());
         cmdList->SetComputeRootDescriptorTable(5, HeapGPU(15));
+        cmdList->SetComputeRootDescriptorTable(6, HeapGPU(14));
         cmdList->Dispatch(groupCountX, groupCountY, groupCountZ);
 
         ToShaderResource(historyTextures_[currentHistory].resource.Get());
@@ -296,13 +296,6 @@ void VolumetricFogPass::UpdateInteractionData()
     data.trailHeight = std::max(settings.trailHeight, 0.01f);
     data.rimBoost = settings.rimBoost;
     data.trailResponseWeight = std::clamp(settings.trailResponseWeight, 0.0f, 1.0f);
-
-    // 跡を付けている体の足元の高さ
-    const std::vector<InteractionEntity>& entities = engine_->GetRendererManager()->GetInteractionEntities();
-    if (!entities.empty())
-    {
-        data.trailBaseHeight = entities.front().position.y;
-    }
 }
 
 void VolumetricFogPass::BeginFrame()

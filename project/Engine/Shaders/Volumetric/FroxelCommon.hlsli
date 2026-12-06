@@ -34,4 +34,28 @@ float3 GetViewRayDirection(float2 screenUV, float4x4 inverseViewProjection, floa
     return normalize(farPoint.xyz / farPoint.w - cameraPosition);
 }
 
+// 高さの霧が一番濃い高さ
+float EvaluateFogReferenceHeight(float3 position, float baseHeight, uint hasTerrain, float terrainFollow,
+    float2 terrainTexcoordOrigin, float2 terrainTexcoordScale, float terrainBaseY, float terrainMaxHeight, float terrainFogOffset,
+    Texture2D<float> terrainHeightMap, SamplerState heightSampler)
+{
+    if (hasTerrain == 0 || terrainFollow <= 0.0f)
+    {
+        return baseHeight;
+    }
+
+    float2 terrainUV = (position.xz - terrainTexcoordOrigin) * terrainTexcoordScale;
+    // 地形の外では、端へ向かって世界の高さの霧に戻す
+    float2 distanceToEdge = min(terrainUV, 1.0f - terrainUV);
+    float insideRatio = saturate(min(distanceToEdge.x, distanceToEdge.y) * 20.0f);
+    if (insideRatio <= 0.0f)
+    {
+        return baseHeight;
+    }
+
+    float heightRatio = terrainHeightMap.SampleLevel(heightSampler, terrainUV, 0);
+    float groundHeight = terrainBaseY + (heightRatio - 0.5f) * terrainMaxHeight;
+    return lerp(baseHeight, groundHeight + terrainFogOffset, saturate(terrainFollow) * insideRatio);
+}
+
 #endif
