@@ -133,6 +133,8 @@
   - ルートシグネチャ `VoxelTemporalResolveCS` の最後に、地形のハイトマップ (t3) を足した
   - `FogInteractionData::trailBaseHeight` を消した
 
+- ボリュームフォグのシェーダーで 2 か所に同じように書いていた、物までの距離と通った跡の地図の読み方を、`Volumetric/FroxelCommon.hlsli` の `CalculateSceneDistance`・`CalculateTrailUV`・`NormalizeTrailStrength` にまとめた。`VoxelSpatialFilter.CS` の使っていない定数バッファの宣言を消した。見た目は変わらない
+
 ### 対応が必要
 - `FogInteractionData::trailBaseHeight` を使っていたら消す
 - `GrassFireConstants::windSpreadBias` を使っていたら消す

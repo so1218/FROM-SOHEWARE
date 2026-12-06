@@ -28,16 +28,14 @@ float CalculateInteractionActivity(float3 worldPosition)
         return 0.0f;
     }
 
-    float2 uv = (worldPosition.xz - gFogInteraction.trailCenter) / gFogInteraction.trailWorldSize + 0.5f;
+    float2 uv = CalculateTrailUV(worldPosition, gFogInteraction.trailCenter, gFogInteraction.trailWorldSize);
     if (any(uv <= 0.0f) || any(uv >= 1.0f))
     {
         return 0.0f;
     }
 
     // 薄れていく間も重みを上げたままにし、塞がっていく所も追いつかせる
-    float trail = gTrailMap.SampleLevel(gLinearClampSampler, uv, 0).a;
-    float threshold = gFogInteraction.trailThreshold;
-    float activity = saturate((trail - threshold) / max(1.0f - threshold, 1e-3f));
+    float activity = NormalizeTrailStrength(gTrailMap.SampleLevel(gLinearClampSampler, uv, 0).a, gFogInteraction.trailThreshold);
 
     // 地面近くだけ
     float referenceHeight = EvaluateFogReferenceHeight(worldPosition, gFogSettings.baseHeight, gFogSettings.hasTerrain, gFogSettings.terrainFollow,

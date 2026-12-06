@@ -28,8 +28,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     gDepthTexture.GetDimensions(depthWidth, depthHeight);
     int2 depthCoord = min(int2(screenUV * float2(depthWidth, depthHeight)), int2(depthWidth, depthHeight) - 1);
     float sceneDepth = gDepthTexture.Load(int3(depthCoord, 0));
-    float4 sceneWorld = mul(float4(screenUV.x * 2.0f - 1.0f, (1.0f - screenUV.y) * 2.0f - 1.0f, sceneDepth, 1.0f), gFrameData.invViewProj);
-    float sceneDistance = length(sceneWorld.xyz / sceneWorld.w - gFrameData.cameraWorldPosition);
+    float sceneDistance = CalculateSceneDistance(screenUV, sceneDepth, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
     float nearDistance = GetFroxelNearDistance(gFrameData.nearClip);
     float farDistance = GetFroxelFarDistance(gFrameData.farClip, gFogSettings.maxDistance);

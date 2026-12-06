@@ -132,8 +132,7 @@ float2 Rotate2D(float2 value, float angle)
 // 跡の強さを、体の近くだけに絞った 0 ~ 1 にする
 float SampleTrail(float2 uv)
 {
-    float trail = gTrailMap.SampleLevel(gClampSampler, uv, 0).a;
-    return saturate((trail - gFogInteraction.trailThreshold) / max(1.0f - gFogInteraction.trailThreshold, 1e-3f));
+    return NormalizeTrailStrength(gTrailMap.SampleLevel(gClampSampler, uv, 0).a, gFogInteraction.trailThreshold);
 }
 
 // isDetailed が false (自分の影を調べるとき) は、模様のずれを省いて安くする
@@ -146,7 +145,7 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
     // 通った跡。地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
     if (gFogInteraction.hasTrailMap != 0 && gFogInteraction.trailCarve > 0.0f)
     {
-        float2 uv = (position.xz - gFogInteraction.trailCenter) / gFogInteraction.trailWorldSize + 0.5f;
+        float2 uv = CalculateTrailUV(position, gFogInteraction.trailCenter, gFogInteraction.trailWorldSize);
         float heightAboveGround = position.y - CalculateFogReferenceHeight(position);
         float heightMask = 1.0f - smoothstep(gFogInteraction.trailHeight * 0.5f, gFogInteraction.trailHeight, heightAboveGround);
 
@@ -310,8 +309,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 rayDirection = GetViewRayDirection(screenUV, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
     float sceneDepth = gDepthTexture.SampleLevel(gSampler, screenUV, 0).r;
-    float4 sceneWorld = mul(float4(screenUV.x * 2.0f - 1.0f, (1.0f - screenUV.y) * 2.0f - 1.0f, sceneDepth, 1.0f), gFrameData.invViewProj);
-    float sceneDistance = length(sceneWorld.xyz / sceneWorld.w - gFrameData.cameraWorldPosition);
+    float sceneDistance = CalculateSceneDistance(screenUV, sceneDepth, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
     // スライス内の1点だけ調べる。位置は毎フレーム変えて、TemporalResolve で平均する
     float sampleDistance = sliceStart + sliceThickness * TemporalInterleavedGradientNoise(dispatchThreadId.xy, gFrameData.frameIndex);
