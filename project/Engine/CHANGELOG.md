@@ -126,7 +126,10 @@
   - 木の葉は濡れなくなった
   - 草の延焼は、雨で燃え広がりにくくなる (`Fire_RainSuppression`・`Fire_RainSpreadDistanceRate`)。今までは濡れ具合が送られておらず効いていなかった
 
+- 草の延焼から、風下ほど燃え広がりやすくする処理を消した。`GrassFireConstants::windSpreadBias` を消し、空いた所へ `rainSpreadDistanceRate` を移した
+
 ### 対応が必要
+- `GrassFireConstants::windSpreadBias` を使っていたら消す
 - `MaterialData` の `dissolvePadding0` を `enableWetness` と `wetnessPadding` に変えた。使っていたら直す
 - シングルトンの `GetInstance()` をすべて参照を返す形にそろえた。`TimeManager`・`EnvironmentManager`・`GlobalVariables`・`AnimationManager` は `->` を `.` に直す (例: `TimeManager::GetInstance().GetDeltaTime()`)。ポインタの変数に入れているところは `&TimeManager::GetInstance()` にする
 - `Logger::Instance()` と `DebugLayerManager::Instance()` は `GetInstance()` にした

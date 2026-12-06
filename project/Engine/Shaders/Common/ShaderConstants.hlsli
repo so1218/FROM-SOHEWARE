@@ -539,7 +539,7 @@ struct GrassFireConstants
     float deltaTime;
     float burnDuration;      
     float spreadRate;        
-    float windSpreadBias;    
+    float rainSpreadDistanceRate;  
 
     float rainSuppression;   
     float densityThreshold;  
@@ -555,7 +555,7 @@ struct GrassFireConstants
     float groundScorchDarkness; 
 
     float3 charColor;       
-    float rainSpreadDistanceRate;  
+    float charColorPadding;
 
     GrassFireIgnition ignitions[MAX_GRASS_FIRE_IGNITIONS];
 };

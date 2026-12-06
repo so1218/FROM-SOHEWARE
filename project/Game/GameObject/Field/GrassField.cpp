@@ -67,7 +67,6 @@ void GrassField::Initialize()
     binder_->Bind("Fire_BurnDuration", &fire.burnDuration, 6.0f, 0.1f, 0.5f, 60.0f);
     binder_->Bind("Fire_SpreadRate", &fire.spreadRate, 2.5f, 0.05f, 0.0f, 30.0f);
     binder_->Bind("Fire_MaxSpreadDistance", &fire.maxSpreadDistance, 25.0f, 0.5f, 0.0f, 1000.0f);
-    binder_->Bind("Fire_WindSpreadBias", &fire.windSpreadBias, 1.5f, 0.05f, 0.0f, 10.0f);
     binder_->Bind("Fire_RainSuppression", &fire.rainSuppression, 0.9f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("Fire_RainSpreadDistanceRate", &fire.rainSpreadDistanceRate, 0.35f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("Fire_CoolingRate", &fire.coolingRate, 0.5f, 0.01f, 0.0f, 10.0f);
@@ -201,7 +200,6 @@ void GrassField::DebugGui()
         binder_->Draw("Fire_BurnDuration", "1 か所が燃え尽きるまで (秒)");
         binder_->Draw("Fire_SpreadRate", "燃え移る速さ");
         binder_->Draw("Fire_MaxSpreadDistance", "火をつけた所から燃え広がる距離 (m、0 で止めない)");
-        binder_->Draw("Fire_WindSpreadBias", "風下への燃え広がりやすさ");
         binder_->Draw("Fire_RainSuppression", "雨で燃え広がりにくくなる割合");
         binder_->Draw("Fire_RainSpreadDistanceRate", "濡れきったときの燃え広がる距離 (晴れの何倍か)");
         binder_->Draw("Fire_CoolingRate", "火が来なくなった所が冷める速さ");

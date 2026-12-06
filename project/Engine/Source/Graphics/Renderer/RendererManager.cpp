@@ -87,7 +87,6 @@ void RendererManager::Initialize(
 
 	grassFireSettings_.burnDuration = 6.0f;
 	grassFireSettings_.spreadRate = 2.5f;
-	grassFireSettings_.windSpreadBias = 1.5f;
 	grassFireSettings_.rainSuppression = 0.9f;
 	grassFireSettings_.coolingRate = 0.5f;
 	grassFireSettings_.densityThreshold = 0.5f;

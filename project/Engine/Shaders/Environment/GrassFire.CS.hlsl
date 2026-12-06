@@ -59,8 +59,6 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         if (hasFuel)
         {
             // 周りの 8 マスの炎から熱を受ける
-            float2 windDirection = normalize(gEnvironment.windDirection + float2(0.00001f, 0.0f));
-            float windAmount = gEnvironment.windSpeed * gFire.windSpreadBias;
             int2 maxTexel = int2(width, height) - 1;
             float2 cellSize = gFire.areaSize / float2(width, height);
             // 濡れているほど 1 マス燃え移るたびに多く使い、燃え広がる距離が短くなる。もう燃えている火にも効く
@@ -78,18 +76,16 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
                         continue;
 
                     float4 neighbor = gPreviousFireMap.Load(int3(clamp(texel + int2(offsetX, offsetY), 0, maxTexel), 0));
-                    float2 fromNeighbor = normalize(float2(-offsetX, -offsetY));
-                    float windFactor = max(1.0f + windAmount * dot(fromNeighbor, windDirection), 0.05f);
                     float distanceWeight = (offsetX != 0 && offsetY != 0) ? 0.7071f : 1.0f;
 
                     // 隣から燃え移ると、その分だけ燃え広がれる距離が減る
-                    float stepCost = length(float2(offsetX, offsetY) * cellSize) / (windFactor * rainDistanceScale);
+                    float stepCost = length(float2(offsetX, offsetY) * cellSize) / rainDistanceScale;
                     float remainingBudget = neighbor.a - stepCost;
                     if (neighbor.r <= 0.0f || remainingBudget <= 0.0f)
                         continue;
 
                     float edgeFade = saturate(remainingBudget / kSpreadFadeDistance);
-                    receivedHeat += neighbor.r * windFactor * distanceWeight * edgeFade;
+                    receivedHeat += neighbor.r * distanceWeight * edgeFade;
                     bestBudget = max(bestBudget, remainingBudget);
                 }
             }
