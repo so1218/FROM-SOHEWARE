@@ -4,22 +4,20 @@
 namespace FS
 {
 
-// カメラの基底クラス
+// カメラの動かし方の基底クラス
 class ICameraController
 {
 public:
     virtual ~ICameraController() = default;
 
-    // 更新
+    // 毎フレーム camera の位置と向きを決める
     virtual void UpdateCamera(Camera* camera) = 0;
 
-    // デバッグ表示
     virtual void DebugGui() {}
 
-    // 描画
     virtual void Draw() {}
 
-    // カメラの状態をリセット
+    // 切り替えた直後やリスポーン時に、補間の途中の値を捨てて今の状態に合わせる
     virtual void Reset(Camera* camera) {}
 };
 

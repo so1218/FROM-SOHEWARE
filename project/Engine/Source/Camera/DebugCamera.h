@@ -8,7 +8,7 @@ namespace FS
 
 class PropertyBinder;
 
-// デバッグカメラ
+// エディターで、注視点の周りを回って見るカメラ
 class DebugCamera
 {
 public:
@@ -18,7 +18,6 @@ public:
     void BindProperties(PropertyBinder& binder);
     void DebugGui(PropertyBinder& binder);
 
-    // ビュー射影行列取得
     Matrix4x4 GetViewMatrix() const;
     Matrix4x4 GetProjectionMatrix() const { return Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_); }
 
@@ -28,18 +27,16 @@ public:
     Vector3 GetCameraWorldPosition() const { return cameraWorldPosition_; }
 
 private:
-    // ワールド変換
     WorldTransform worldTransform_;
 
-    // カメラ制御パラメータ
     Vector3 target_ = { 0, 0, 0 }; // 注視点
     float distance_ = 0.0f;
     Vector3 cameraWorldPosition_ = { 0, 0, 0 };
 
+    // ラジアン
     float currentPitch_ = 0.0f;
     float currentYaw_ = 0.0f;
 
-    // パラメータ
     float fovY_ = 0.45f;
     float aspectRatio_ = 1280.0f / 720.0f;
     float nearClip_ = 0.1f;
@@ -51,7 +48,6 @@ private:
 
     float minDistance_ = 1.0f;
 
-    // デバッグカメラの有効/無効フラグ
     bool isEnabled_ = false;
 };
 

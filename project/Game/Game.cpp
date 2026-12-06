@@ -17,7 +17,7 @@ ProjectConfig MakeConfig()
     config.height = 720;
     config.targetFPS = 60;
 
-    // Release
+    // 配布用のビルドだけ全画面にする
 #ifndef ENABLE_DEV_TOOLS
     config.isFullscreen = true;
 #endif
@@ -30,9 +30,6 @@ ProjectConfig MakeConfig()
 Game::Game()
     : Application(MakeConfig())
 {
-    // シーンの登録
     GetSceneManager().RegisterScene<PlayScene>(SceneName::Play);
-
-    // 初期シーンを設定
     GetSceneManager().SetInitialScene(SceneName::Play);
 }

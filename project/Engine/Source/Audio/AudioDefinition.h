@@ -10,7 +10,7 @@ struct AudioData
 {
     // buffer の並び方 (チャンネル数・サンプリング周波数・ビット数)
     WAVEFORMATEX wfex;
-    // PCM の波形 (mp3 も読み込むときに PCM に変える)
+    // PCM の波形
     std::vector<BYTE> buffer;
 };
 

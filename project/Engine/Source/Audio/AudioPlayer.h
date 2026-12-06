@@ -10,18 +10,18 @@ struct AudioInstance
     IXAudio2SourceVoice* voice = nullptr;
     std::string name;
 
-    uint32_t channels = 0;       // 1 はモノラル、2 はステレオ
+    uint32_t channels = 0;  // 1 はモノラル、2 はステレオ
     bool is3D = false;
     Vector3 position = {};
-    float maxDistance = 100.0f;  // これより離れると聞こえない
+    float maxDistance = 100.0f; // これより離れると聞こえない
     bool isLoop = false;
-    bool isWorldSound = true;    // false は UI の音で、世界の音の大きさとこもり具合の影響を受けない
+    bool isWorldSound = true; // false は UI の音で、世界の音の大きさとこもり具合の影響を受けない
 };
 
 struct Sound3DSettings
 {
-    float volume = 1.0f;         // 1 が元の大きさ
-    float maxDistance = 100.0f;  // これより離れると聞こえない
+    float volume = 1.0f; // 1 が元の大きさ
+    float maxDistance = 100.0f; // これより離れると聞こえない
     bool isLoop = false;
 };
 
@@ -77,7 +77,7 @@ public:
     // 毎フレーム呼び、鳴り終わった音を消して、3D の音の左右と大きさを付け直す
     void Update();
 
-    // 聞く位置と向き (ふつうはカメラ)
+    // 聞く位置と向き
     void SetListener(const Vector3& pos, const Vector3& front, const Vector3& up);
     // シーンを切り替えたときに呼び、新しいカメラの位置が来るまで 3D の音を鳴らさない
     void InvalidateListener() { hasListener_ = false; }

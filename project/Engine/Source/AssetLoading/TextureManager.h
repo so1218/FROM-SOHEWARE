@@ -39,12 +39,12 @@ private:
     TextureManager() = default;
     ~TextureManager() = default;
 
-    // フォルダ名 (Normal・UI など) で種類を決め、どれでもなければ名前の末尾 (_n・_normal) を見る
+    // フォルダ名 で種類を決め、どれでもなければ名前の末尾 を見る
     TextureType DetectTypeFromPath(const std::filesystem::path& path);
 
     std::vector<TextureHandleData> textures_;
     std::unordered_map<std::string, size_t> nameToIndex_;
-    // 見つからなかったときに返す white1x1 (なければ最初のテクスチャ)
+    // 見つからなかったときに返す white1x1
     uint32_t errorHandle_ = 0;
 };
 

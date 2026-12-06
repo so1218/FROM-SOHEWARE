@@ -20,7 +20,6 @@ void Camera::BindProperties(PropertyBinder& binder, const std::string& prefix)
     binder.Bind(p + "Position", &worldTransform_.translation_, worldTransform_.translation_, 0.1f, 0.0f, 0.0f,
         [this]() { UpdateViewProjectionMatrix(); });
 
-    // クォータニオンは BindRotation が更新済み
     binder.BindRotation(p + "RotationEuler", &worldTransform_.rotation_, 0.1f,
         [this]() { UpdateViewProjectionMatrix(); });
 
