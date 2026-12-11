@@ -96,6 +96,7 @@
             ],
             "MasterModel_Mat0_UsePuddle": 0,
             "MasterModel_Mat0_UseTriplanar": 0,
+            "MasterModel_Mat0_Wet": 0,
             "MasterModel_Mat1_AddShadow": 1,
             "MasterModel_Mat1_AlbedoMap": "white1x1",
             "MasterModel_Mat1_AlphaThres": 0.009999999776482582,
@@ -191,6 +192,7 @@
             ],
             "MasterModel_Mat1_UsePuddle": 0,
             "MasterModel_Mat1_UseTriplanar": 0,
+            "MasterModel_Mat1_Wet": 0,
             "MasterModel_Mat2_AddShadow": 1,
             "MasterModel_Mat2_AlbedoMap": "white1x1",
             "MasterModel_Mat2_AlphaThres": 0.009999999776482582,
@@ -286,6 +288,7 @@
             ],
             "MasterModel_Mat2_UsePuddle": 0,
             "MasterModel_Mat2_UseTriplanar": 0,
+            "MasterModel_Mat2_Wet": 0,
             "MasterModel_Mat3_AddShadow": 1,
             "MasterModel_Mat3_AlbedoMap": "white1x1",
             "MasterModel_Mat3_AlphaThres": 0.009999999776482582,
@@ -381,6 +384,7 @@
             ],
             "MasterModel_Mat3_UsePuddle": 0,
             "MasterModel_Mat3_UseTriplanar": 0,
+            "MasterModel_Mat3_Wet": 0,
             "MasterModel_Rot": [
                 0.0,
                 0.0,
@@ -509,6 +513,7 @@
             ],
             "MasterModel_UsePuddle": 0,
             "MasterModel_UseTriplanar": 0,
+            "MasterModel_Wet": 0,
             "ModelName": "building_01"
         },
         "Master_house1": {
@@ -633,6 +638,7 @@
             ],
             "MasterModel_Mat0_UsePuddle": 0,
             "MasterModel_Mat0_UseTriplanar": 0,
+            "MasterModel_Mat0_Wet": 0,
             "MasterModel_Mat1_AddShadow": 1,
             "MasterModel_Mat1_AlbedoMap": "house1_baseColor",
             "MasterModel_Mat1_AlphaThres": 0.009999999776482582,
@@ -728,6 +734,7 @@
             ],
             "MasterModel_Mat1_UsePuddle": 0,
             "MasterModel_Mat1_UseTriplanar": 0,
+            "MasterModel_Mat1_Wet": 0,
             "MasterModel_Metalness": 0.0,
             "MasterModel_NormEnable": 0,
             "MasterModel_NormInten": 1.0,
@@ -1305,6 +1312,7 @@
             ],
             "MasterModel_UsePuddle": 0,
             "MasterModel_UseTriplanar": 0,
+            "MasterModel_Wet": 0,
             "ModelName": "rock1"
         },
         "Master_woodStick01": {
@@ -1418,6 +1426,7 @@
             ],
             "MasterModel_UsePuddle": 0,
             "MasterModel_UseTriplanar": 0,
+            "MasterModel_Wet": 0,
             "ModelName": "wood01"
         },
         "PropCount": 7,

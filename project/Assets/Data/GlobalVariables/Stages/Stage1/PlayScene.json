@@ -243,7 +243,7 @@
         "PostEffect/VolumetricFog/Interaction/Enable": true,
         "PostEffect/VolumetricFog/Interaction/RimBoost": 2.0,
         "PostEffect/VolumetricFog/Interaction/TrailCarve": 1.0,
-        "PostEffect/VolumetricFog/Interaction/TrailHeight": 2.5,
+        "PostEffect/VolumetricFog/Interaction/TrailHeight": 4.0,
         "PostEffect/VolumetricFog/Interaction/TrailResponse": 0.20000000298023224,
         "PostEffect/VolumetricFog/Interaction/TrailSwirl": 6.300000190734863,
         "PostEffect/VolumetricFog/Interaction/TrailThreshold": 0.09000000357627869,

@@ -17,7 +17,7 @@ ProjectConfig MakeConfig()
     config.height = 720;
     config.targetFPS = 60;
 
-    // 配布用のビルドだけ全画面にする
+    // 配布用のビルドだけ全画面
 #ifndef ENABLE_DEV_TOOLS
     config.isFullscreen = true;
 #endif
