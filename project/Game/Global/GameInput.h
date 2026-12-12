@@ -4,6 +4,7 @@
 // ゲームの操作
 enum class GameAction
 {
+    Sprint,
     Dodge,
     Aim,
     Jump,

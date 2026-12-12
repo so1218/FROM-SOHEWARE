@@ -1,8 +1,8 @@
 {
     "FloatingEnemy": {
-        "Acceleration": 3.0,
+        "Acceleration": 1.5499999523162842,
         "AimTrackSharpness": 6.0,
-        "AttackInterval": 2.5,
+        "AttackInterval": 3.0,
         "BodyDamageRate": 0.30000001192092896,
         "BodyHitSoundVolume": 0.5,
         "BurstCount": 6,
@@ -23,7 +23,7 @@
         "DamagePerShot": 4,
         "DeathIgniteGroundReach": 5.0,
         "DeathIgniteRadius": 6.0,
-        "HP": 100,
+        "HP": 20,
         "HearingRange": 90.0,
         "HiddenLoseTime": 4.0,
         "HiddenSightRange": 10.0,
@@ -37,7 +37,7 @@
         "LoseRange": 90.0,
         "MaxAliveCount": 1,
         "MaxFireDistance": 80.0,
-        "MoveSpeed": 18.0,
+        "MoveSpeed": 11.0,
         "MuzzleOffset": [
             0.0,
             0.29999998211860657,

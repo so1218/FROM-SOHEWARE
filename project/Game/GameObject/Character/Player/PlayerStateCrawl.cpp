@@ -3,6 +3,8 @@
 #include "PlayerStateNormal.h"
 #include "PlayerStateJump.h"
 #include "PlayerStateAiming.h"
+#include "PlayerStateSprint.h"
+#include "PlayerStamina.h"
 #include "AnimationManager.h"
 
 using namespace FS;
@@ -60,6 +62,12 @@ void PlayerStateCrawl::Update(Player* player)
     if (player->IsAimInputActive())
     {
         player->GetStateMachine()->ChangeState<PlayerStateAiming>();
+        return;
+    }
+
+    if (player->IsMoving() && player->IsSprintInputActive() && !player->GetStamina()->IsExhausted())
+    {
+        player->GetStateMachine()->ChangeState<PlayerStateSprint>();
         return;
     }
 

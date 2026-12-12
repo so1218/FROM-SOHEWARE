@@ -57,12 +57,9 @@ public:
         // ダッシュ
         float sprintSpeedRate = 1.5f;         
         float sprintAnimSpeed = 1.3f;
-        // 動き続けてから走り始めるまでの秒数
-        float autoSprintDelay = 0.5f;
-        // 走りの速さになるまでの秒数
+        float sprintStaminaPerSecond = 20.0f;
+        // 走り始めてから走りの速さになるまでの秒数
         float sprintRampTime = 0.4f;
-        // 1 フレームで入力の向きがこの角度より変わったら歩きに戻す
-        float autoSprintResetAngle = 90.0f;
 
         // 回避
         float dodgeDistance = 12.0f;
@@ -265,8 +262,10 @@ private:
     FS::Vector3 spawnPosition_ = { 0.0f, 0.0f, 0.0f };  
     float spawnRotationY_ = 0.0f;                        
     bool isSprintInputActive_ = false;
-    float autoSprintTimer_ = 0.0f;
-    FS::Vector3 prevSprintInputDirection_ = { 0.0f, 0.0f, 0.0f };
+    bool isControllerSprintLatched_ = false;
+    bool isSprintRepressRequired_ = false;
+    // ダッシュの入力が続いている時間
+    float sprintTimer_ = 0.0f;
 
     int shotCount_ = 0;
 

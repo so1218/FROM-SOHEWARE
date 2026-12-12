@@ -21,7 +21,7 @@ namespace
     const char* const kDefaultStepContents[][4] =
     {
         { "Step0", "移動", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
-        { "Step1", "移動し続けるとダッシュ", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
+        { "Step1", "ダッシュ", "keyboard_shift", "xbox_stick_l_press" },
         { "Step2", "回避", "keyboard_ctrl", "xbox_button_b" },
         { "Step3", "ジャンプ", "keyboard_space", "xbox_button_a" },
         { "StepCrawl", "這う", "keyboard_c", "xbox_button_x" },

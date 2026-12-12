@@ -56,7 +56,7 @@
         "SkipHoldTime": 1.0,
         "StartDelay": 1.0,
         "Step0_Message": "移動",
-        "Step1_Message": "移動し続けるとダッシュ",
+        "Step1_Message": "ダッシュ",
         "Step2_Message": "回避",
         "Step3_Message": "ジャンプ",
         "Step4_Message": "エイム",
@@ -66,7 +66,7 @@
         "StepBurnZombie_Message": "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる",
         "StepCrawl_Message": "這う",
         "StepHide_Message": "草むらで這うか霧の中に入ると、敵に見つかりにくくなる",
-        "StepIgnite_Message": "焼夷弾で草を撃つと燃やせる",
+        "StepIgnite_Message": "撃つボタンを長押しして離すと焼夷弾。草を撃つと燃やせる",
         "StepSwitchAmmo_Message": "弾を切り替える",
         "TextColor": [
             1.0,

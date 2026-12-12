@@ -4,6 +4,7 @@
 #include "PlayerStateJump.h"
 #include "PlayerStateAiming.h"
 #include "PlayerStateCrawl.h"
+#include "PlayerStamina.h"
 
 using namespace FS;
 
@@ -35,7 +36,8 @@ void PlayerStateSprint::Update(Player* player)
         return;
     }
 
-    if (!player->IsMoving() || !player->IsSprintInputActive())
+    PlayerStamina* stamina = player->GetStamina();
+    if (!player->IsMoving() || !player->IsSprintInputActive() || stamina->IsExhausted())
     {
         player->GetStateMachine()->ChangeState<PlayerStateNormal>();
         return;
@@ -47,6 +49,7 @@ void PlayerStateSprint::Update(Player* player)
     player->UpdateRotation(moveDirection);
     player->ApplyHorizontalMovement(moveDirection, player->config.runSpeed * std::lerp(1.0f, player->config.sprintSpeedRate, sprintRatio));
     player->UpdateFootstepEvents();
+    stamina->Drain(player->config.sprintStaminaPerSecond);
 
     if (player->IsCrawlInputTriggered())
     {

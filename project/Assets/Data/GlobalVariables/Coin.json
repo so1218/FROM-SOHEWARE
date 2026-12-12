@@ -96,7 +96,7 @@
         "CoinModel_Wet": 0,
         "CollectRadius": 0.800000011920929,
         "EjectSpeed": 30.0,
-        "FloatingCoinCount": 30,
+        "FloatingCoinCount": 10,
         "Gravity": 64.5,
         "LifeTime": 30.0,
         "MagnetAcceleration": 70.0,
@@ -114,6 +114,6 @@
         "SpawnDuration": 1.0,
         "SpreadSpeed": 3.200000047683716,
         "ValuePerCoin": 3,
-        "ZombieCoinCount": 15
+        "ZombieCoinCount": 5
     }
 }
