@@ -5,19 +5,26 @@
         "AimMoveSpeed": 8.0,
         "AimWalkAnimSpeed": 0.800000011920929,
         "AirControlRate": 0.7799999713897705,
+        "Ammo_CaptionContent": "弾数",
+        "Ammo_CaptionFontSize": 24.5,
+        "Ammo_CaptionOffset": [
+            55.0,
+            -105.0
+        ],
         "Ammo_EmptyRoundColor": [
             1.0,
             1.0,
             1.0,
             0.20000000298023224
         ],
-        "Ammo_FontSize": 61.0,
+        "Ammo_FontSize": 52.0,
         "Ammo_IncendiaryColor": [
             1.0,
             0.550000011920929,
             0.15000000596046448,
             0.949999988079071
         ],
+        "Ammo_IncendiaryName": "焼夷弾",
         "Ammo_LabelFont": "Maru",
         "Ammo_LowColor": [
             1.0,
@@ -26,10 +33,10 @@
             0.949999988079071
         ],
         "Ammo_LowRatio": 0.30000001192092896,
-        "Ammo_MagazineFontSize": 31.5,
+        "Ammo_MagazineFontSize": 25.5,
         "Ammo_MagazineTextOffset": [
-            125.0,
-            -55.0
+            118.0,
+            -58.0
         ],
         "Ammo_NormalColor": [
             1.0,
@@ -37,6 +44,7 @@
             1.0,
             0.949999988079071
         ],
+        "Ammo_NormalName": "通常弾",
         "Ammo_NumberFont": "Title",
         "Ammo_PromptCenterOffset": [
             0.0,
@@ -68,8 +76,8 @@
             -111.0
         ],
         "Ammo_TextOffset": [
-            75.0,
-            -45.0
+            79.0,
+            -51.0
         ],
         "Ammo_TypeFontSize": 32.5,
         "Ammo_TypeTextOffset": [
@@ -151,11 +159,11 @@
             1.0
         ],
         "Health_GaugeOffset": [
-            35.0,
-            -40.0
+            48.0,
+            -41.0
         ],
         "Health_GaugeSize": [
-            300.0,
+            327.0,
             6.0
         ],
         "Health_Max": 100,
@@ -181,8 +189,8 @@
         "HitStunTime": 0.4000000059604645,
         "IdleAnimSpeed": 1.0,
         "IdleToRunBlendTime": 0.25,
-        "InteractionForce": 1.309999942779541,
-        "InteractionRadius": 8.859999656677246,
+        "InteractionForce": 1.409999966621399,
+        "InteractionRadius": 6.260000228881836,
         "JumpAnimSpeed": 0.7599999904632568,
         "JumpBlendTime": 0.2199999988079071,
         "JumpInitialVelocity": 34.97999954223633,
@@ -197,23 +205,37 @@
             1.0,
             0.949999988079071
         ],
+        "Money_CountUpTime": 0.30000001192092896,
         "Money_Font": "Title",
-        "Money_FontSize": 36.0,
+        "Money_FontSize": 39.0,
+        "Money_GainColor": [
+            1.0,
+            0.8500000238418579,
+            0.30000001192092896,
+            1.0
+        ],
+        "Money_GainFadeTime": 0.4000000059604645,
+        "Money_GainFontSize": 46.0,
+        "Money_GainHeight": 7.849999904632568,
+        "Money_GainHoldTime": 1.2000000476837158,
+        "Money_GainOffsetY": 4.0,
+        "Money_GainPopScale": 1.2999999523162842,
+        "Money_GainRiseDistance": 12.0,
         "Money_IconColor": [
             0.9751553535461426,
             1.0,
             0.0,
             0.949999988079071
         ],
-        "Money_IconGap": 6.0,
+        "Money_IconGap": 8.5,
         "Money_IconOffsetY": -7.0,
-        "Money_IconPopScale": 1.600000023841858,
+        "Money_IconPopScale": 2.0,
         "Money_IconPopTime": 0.3499999940395355,
         "Money_IconScale": 1.0,
         "Money_IconTexture": "pouch",
         "Money_Offset": [
-            -954.0,
-            630.0
+            -1050.0,
+            628.0
         ],
         "Muzzle Flash Color": [
             1.0,
@@ -488,7 +510,7 @@
         "Stamina_InsufficientShakeSpeed": 45.0,
         "Stamina_Max": 100.0,
         "Stamina_RegenDelay": 1.0,
-        "Stamina_RegenPerSecond": 13.5,
+        "Stamina_RegenPerSecond": 20.5,
         "Stamina_ShowBar": false,
         "Stamina_WheelBackColor": [
             0.0,

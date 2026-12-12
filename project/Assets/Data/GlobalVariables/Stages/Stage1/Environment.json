@@ -148,7 +148,7 @@
         ],
         "Rain_WindSpeed": 1.399999976158142,
         "Rain_WindTurbul": 0.5,
-        "StartWeather": 0,
+        "StartWeather": 2,
         "Sunny_AtmoDim": 1.0,
         "Sunny_CloudMin": 0.5,
         "Sunny_CloudShadow": 1.0,
@@ -296,13 +296,13 @@
         "Thunder_V_Emissive": 13.0,
         "Thunder_V_EnvIntens": 0.009999999776482582,
         "Thunder_V_FogAmbient": [
-            0.23231162130832672,
-            0.5272122621536255,
-            0.804347813129425
+            0.16110490262508392,
+            0.6347925662994385,
+            0.8944099545478821
         ],
         "Thunder_V_FogErosion": 0.5799999833106995,
         "Thunder_V_FogExtinct": 0.004000000189989805,
-        "Thunder_V_FogHDensity": 0.699999988079071,
+        "Thunder_V_FogHDensity": 0.6000000238418579,
         "Thunder_V_FogHFalloff": 0.23000000417232513,
         "Thunder_V_FogNoiseIntens": 1.0,
         "Thunder_V_FogNoiseScale": 0.029999999329447746,

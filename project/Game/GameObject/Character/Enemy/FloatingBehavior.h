@@ -63,7 +63,6 @@ struct FloatingEnemyConfig
     float lockOnSoundVolume = 0.5f;     
     float thrusterExplosionVolume = 0.3f;
     float bodyHitSoundVolume = 0.5f;
-    float thrusterHitSoundVolume = 0.7f;
 
     // スラスター 
     FS::Vector3 thrusterOffset = { 1.0f, 1.0f, 1.0f };  

@@ -13,6 +13,7 @@
 #include "RendererManager.h"
 #include "TreeField.h"
 #include "FieldPoint.h"
+#include "GlobalVariables.h"
 
 using namespace FS;
 
@@ -637,7 +638,8 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         {
             DestroyThruster(owner, thrusterIndex);
         }
-        return damage;
+        // スラスターへのダメージは本体の HP には入れない。落とすにはスラスターを壊す
+        return 0;
     }
 
     return static_cast<int>(static_cast<float>(damage) * config_.bodyDamageRate);
@@ -789,7 +791,20 @@ void FloatingBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hit
     // 距離に関係なく同じ大きさで鳴らす
     if (wasThrusterHit_)
     {
-        AudioPlayer::GetInstance().Play("floatingThrusterHit", config_.thrusterHitSoundVolume);
+        // 弱点に当てた手応えをそろえるため、ゾンビの頭に当てたときと同じ音を、同じ大きさで鳴らす
+        const auto getZombieVolume = [](const std::string& key, float defaultVolume)
+            {
+                const std::any savedVolume = GlobalVariables::GetInstance().GetAnyValue({ "ZombieEnemy" }, key);
+                const float* volume = std::any_cast<float>(&savedVolume);
+                return volume ? *volume : defaultVolume;
+            };
+        AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+        audioPlayer.Play("zombieDamaged", getZombieVolume("DamagedSoundVolume", 0.6f));
+        audioPlayer.Play("zombieSpark", getZombieVolume("SparkSoundVolume", 0.5f));
+        if (audioPlayer.HasSound("zombieHeadshot"))
+        {
+            audioPlayer.Play("zombieHeadshot", getZombieVolume("HeadshotSoundVolume", 0.8f));
+        }
     }
     else
     {
@@ -941,7 +956,6 @@ void FloatingEnemyConfig::Bind(PropertyBinder& binder)
     binder.Bind("LockOnSoundVolume", &lockOnSoundVolume, 0.5f, 0.01f, 0.0f, 2.0f);
     binder.Bind("ThrusterExplosionVolume", &thrusterExplosionVolume, 0.3f, 0.01f, 0.0f, 2.0f);
     binder.Bind("BodyHitSoundVolume", &bodyHitSoundVolume, 0.5f, 0.01f, 0.0f, 2.0f);
-    binder.Bind("ThrusterHitSoundVolume", &thrusterHitSoundVolume, 0.7f, 0.01f, 0.0f, 2.0f);
 
     binder.Bind("ThrusterOffset", &thrusterOffset, { 1.0f, 1.0f, 1.0f });
     binder.Bind("ThrusterScale", &thrusterScale, { 0.5f, 0.5f, 0.5f });
@@ -1054,7 +1068,6 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("LockOnSoundVolume", "狙い始めの音 (floatingLockOn) の大きさ");
         binder.Draw("ThrusterExplosionVolume", "スラスターが壊れたときの爆発音 (floatingThrusterExplosion。無ければ floatingEnemyExplosion) の大きさ");
         binder.Draw("BodyHitSoundVolume", "本体に当たったときの音 (floatingBodyHit) の大きさ");
-        binder.Draw("ThrusterHitSoundVolume", "スラスターに当たったときの音 (floatingThrusterHit) の大きさ");
         ImGui::TreePop();
     }
 

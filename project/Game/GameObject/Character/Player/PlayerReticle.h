@@ -1,6 +1,7 @@
 #pragma once
 #include "PropertyBinder.h"
 #include "Sprite.h"
+#include "Text.h"
 
 class PlayerReticle
 {
@@ -34,6 +35,8 @@ public:
     void DebugGui();
 
     void OnShootRecoil();
+    // レティクルの横に並べる弾の粒のために、Draw の前に渡す
+    void SetAmmoState(int ammo, int magazineSize, bool isReloading, float reloadProgress);
     void Reset();
 
     // フォーカス率を取得
@@ -50,4 +53,44 @@ private:
     float focusRatio_ = 0.0f;
     float reticleAlpha_ = 0.0f;
     bool wasAiming_ = false;
+
+    // レティクルの下の弾の切り替えのボタン
+    void DrawAmmoHint(bool isIncendiary, float centerX, float centerY);
+  
+    std::unique_ptr<FS::Text> normalNameText_;
+    std::unique_ptr<FS::Text> separatorText_;
+    std::unique_ptr<FS::Text> incendiaryNameText_;
+    std::unique_ptr<FS::Sprite> switchIcon_;
+    std::string normalAmmoName_ = "通常弾";
+    std::string incendiaryAmmoName_ = "焼夷弾";
+    float hintNameGap_ = 8.0f;
+    float hintInactiveOpacity_ = 0.35f;
+    float hintOffsetY_ = 70.0f;
+    float hintFontSize_ = 22.0f;
+    float hintIconSize_ = 30.0f;
+    float hintIconGap_ = 6.0f;
+    // 濃く出しておく秒数と、薄くなるまでの秒数
+    float hintHoldTime_ = 2.5f;
+    float hintFadeTime_ = 0.6f;
+    float hintDimOpacity_ = 0.3f;
+    float hintTimer_ = 0.0f;
+    bool wasIncendiary_ = false;
+
+    // レティクルの右に、弾倉の弾を 1 発 1 粒で弧に並べる
+    void DrawAmmoPips(bool isIncendiary, float centerX, float centerY);
+    int ammo_ = 0;
+    int magazineSize_ = 0;
+    bool isReloading_ = false;
+    float reloadProgress_ = 0.0f;
+    float blinkTimer_ = 0.0f;
+    float pipRadius_ = 52.0f;
+    float pipSize_ = 5.0f;
+    // 粒の間の角度 と、並べる範囲の最大の角度
+    float pipAngleStep_ = 9.0f;
+    float pipMaxSpread_ = 110.0f;
+    // 弾倉に対してこの割合以下になったら赤くする
+    float lowAmmoRatio_ = 0.3f;
+    FS::Vector4 lowAmmoColor_ = { 1.0f, 0.25f, 0.2f, 1.0f };
+    FS::Vector4 emptyPipColor_ = { 1.0f, 1.0f, 1.0f, 0.25f };
+    float lowAmmoBlinkSpeed_ = 6.0f;
 };

@@ -417,12 +417,12 @@
         "P365Model_Mat0_PuddleTint": 0.5,
         "P365Model_Mat0_RimColor": [
             1.0,
-            1.0,
-            1.0
+            0.13043475151062012,
+            0.0
         ],
         "P365Model_Mat0_RimEnable": 0,
         "P365Model_Mat0_RimInten": 1.0,
-        "P365Model_Mat0_RimPower": 3.0,
+        "P365Model_Mat0_RimPower": 18.0,
         "P365Model_Mat0_RimUseDir": 0,
         "P365Model_Mat0_Roughness": 0.25999999046325684,
         "P365Model_Mat0_ShadowBias": 0.0005000000237487257,
@@ -513,12 +513,12 @@
         "P365Model_Mat1_PuddleTint": 0.5,
         "P365Model_Mat1_RimColor": [
             1.0,
-            1.0,
-            1.0
+            0.12941177189350128,
+            0.0
         ],
         "P365Model_Mat1_RimEnable": 0,
-        "P365Model_Mat1_RimInten": 1.0,
-        "P365Model_Mat1_RimPower": 3.0,
+        "P365Model_Mat1_RimInten": 4.099999904632568,
+        "P365Model_Mat1_RimPower": 12.5,
         "P365Model_Mat1_RimUseDir": 0,
         "P365Model_Mat1_Roughness": 0.2199999988079071,
         "P365Model_Mat1_ShadowBias": 0.0005000000237487257,

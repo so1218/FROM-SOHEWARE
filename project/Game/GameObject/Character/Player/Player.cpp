@@ -801,6 +801,7 @@ void Player::Draw()
 
     if (isControllable_)
     {
+        reticle_->SetAmmoState(weapon_->GetAmmo(), weapon_->GetMagazineSize(), weapon_->IsReloading(), weapon_->GetReloadProgress());
         reticle_->Draw(weapon_->GetAmmoType() == PlayerWeapon::AmmoType::Incendiary);
         ammoDisplay_->Draw(*weapon_);
         moneyDisplay_->Draw(money_);

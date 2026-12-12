@@ -10,7 +10,6 @@ using namespace FS;
 PlayerAmmoDisplay::PlayerAmmoDisplay(Engine* engine)
     : engine_(engine)
 {
-    // 数字と文字は画面の左下を基準にし、右端をそろえる
     ammoText_ = std::make_unique<Text>(engine_, "Title");
     UITextStyle::ApplyNumberShadow(*ammoText_);
     ammoText_->SetScreenAnchor({ 0.0f, 1.0f });
@@ -25,29 +24,24 @@ PlayerAmmoDisplay::PlayerAmmoDisplay(Engine* engine)
     magazineText_->SetAlign(TextAlign::Right);
     magazineText_->SetLayerOrder(12);
 
+    captionText_ = std::make_unique<Text>(engine_, "Maru");
+    UITextStyle::ApplyMaruShadow(*captionText_);
+    captionText_->SetScreenAnchor({ 0.0f, 1.0f });
+    captionText_->SetPivot({ 0.0f, 1.0f });
+    captionText_->SetAlign(TextAlign::Left);
+    captionText_->SetLayerOrder(12);
+
     promptText_ = std::make_unique<Text>(engine_, "Maru");
     UITextStyle::ApplyMaruShadow(*promptText_);
     promptText_->SetAnchor(UIAnchor::Center);
     promptText_->SetAlign(TextAlign::Center);
     promptText_->SetLayerOrder(12);
 
-    ammoTypeText_ = std::make_unique<Text>(engine_, "Maru");
-    UITextStyle::ApplyMaruShadow(*ammoTypeText_);
-    ammoTypeText_->SetScreenAnchor({ 0.0f, 1.0f });
-    ammoTypeText_->SetPivot({ 1.0f, 1.0f });
-    ammoTypeText_->SetAlign(TextAlign::Right);
-    ammoTypeText_->SetLayerOrder(12);
-
     reloadText_ = std::make_unique<Text>(engine_, "Maru");
     UITextStyle::ApplyMaruShadow(*reloadText_);
     reloadText_->SetAnchor(UIAnchor::Center);
     reloadText_->SetAlign(TextAlign::Center);
     reloadText_->SetLayerOrder(12);
-
-    roundSprite_ = std::make_unique<Sprite>(engine_);
-    roundSprite_->SetScreenAnchor({ 0.0f, 1.0f });
-    roundSprite_->SetAnchorPoint({ 0.0f, 1.0f });
-    roundSprite_->SetLayerOrder(12);
 
     promptIcon_ = std::make_unique<Sprite>(engine_);
     promptIcon_->SetScreenAnchor({ 0.5f, 0.5f });
@@ -69,12 +63,14 @@ PlayerAmmoDisplay::PlayerAmmoDisplay(Engine* engine)
 void PlayerAmmoDisplay::BindProperties(PropertyBinder& binder)
 {
     binder.Bind("Ammo_TextOffset", &ammoTextOffset_, { 75.0f, -45.0f }, 1.0f);
-    binder.Bind("Ammo_FontSize", &ammoFontSize_, 56.0f, 0.5f, 4.0f, 200.0f);
-    binder.Bind("Ammo_MagazineTextOffset", &magazineTextOffset_, { 125.0f, -55.0f }, 1.0f);
-    binder.Bind("Ammo_MagazineFontSize", &magazineFontSize_, 26.0f, 0.5f, 4.0f, 200.0f);
-    binder.Bind("Ammo_RoundsOffset", &roundsOffset_, { 35.5f, -111.0f }, 1.0f);
-    binder.Bind("Ammo_RoundSize", &roundSize_, { 6.0f, 18.0f }, 0.5f, 1.0f, 100.0f);
-    binder.Bind("Ammo_RoundSpacing", &roundSpacing_, 4.0f, 0.5f, 0.0f, 50.0f);
+    binder.Bind("Ammo_FontSize", &ammoFontSize_, 40.0f, 0.5f, 4.0f, 200.0f);
+    binder.Bind("Ammo_MagazineTextOffset", &magazineTextOffset_, { 108.0f, -51.0f }, 1.0f);
+    binder.Bind("Ammo_MagazineFontSize", &magazineFontSize_, 21.0f, 0.5f, 4.0f, 200.0f);
+    binder.BindString("Ammo_NormalName", "通常弾", [this](const std::string& text) { normalAmmoName_ = text; });
+    binder.BindString("Ammo_IncendiaryName", "焼夷弾", [this](const std::string& text) { incendiaryAmmoName_ = text; });
+    binder.BindColor("Ammo_IncendiaryColor", &incendiaryColor_, { 1.0f, 0.55f, 0.15f, 0.95f });
+    binder.Bind("Ammo_CaptionOffset", &captionOffset_, { 28.0f, -88.0f }, 1.0f);
+    binder.Bind("Ammo_CaptionFontSize", &captionFontSize_, 18.0f, 0.5f, 4.0f, 200.0f);
     binder.Bind("Ammo_PromptCenterOffset", &promptOffset_, { 0.0f, 90.0f }, 1.0f);
     binder.Bind("Ammo_PromptFontSize", &promptFontSize_, 24.0f, 0.5f, 4.0f, 200.0f);
     binder.Bind("Ammo_PromptIconSize", &promptIconSize_, 36.0f, 0.5f, 4.0f, 200.0f);
@@ -86,9 +82,6 @@ void PlayerAmmoDisplay::BindProperties(PropertyBinder& binder)
     binder.BindColor("Ammo_NormalColor", &normalColor_, { 1.0f, 1.0f, 1.0f, 0.95f });
     binder.BindColor("Ammo_LowColor", &lowAmmoColor_, { 1.0f, 0.35f, 0.25f, 0.95f });
     binder.BindColor("Ammo_EmptyRoundColor", &emptyRoundColor_, { 1.0f, 1.0f, 1.0f, 0.2f });
-    binder.Bind("Ammo_TypeTextOffset", &ammoTypeTextOffset_, { 208.0f, -59.0f }, 1.0f);
-    binder.Bind("Ammo_TypeFontSize", &ammoTypeFontSize_, 22.0f, 0.5f, 4.0f, 200.0f);
-    binder.BindColor("Ammo_IncendiaryColor", &incendiaryColor_, { 1.0f, 0.55f, 0.15f, 0.95f });
     binder.Bind("Ammo_LowRatio", &lowAmmoRatio_, 0.3f, 0.01f, 0.0f, 1.0f);
 
     binder.BindFontName("Ammo_NumberFont", ammoText_->GetFontName(), [this](const std::string& fontName)
@@ -96,10 +89,10 @@ void PlayerAmmoDisplay::BindProperties(PropertyBinder& binder)
             ammoText_->SetFont(fontName);
             magazineText_->SetFont(fontName);
         });
-    binder.BindFontName("Ammo_LabelFont", ammoTypeText_->GetFontName(), [this](const std::string& fontName)
+    binder.BindFontName("Ammo_LabelFont", promptText_->GetFontName(), [this](const std::string& fontName)
         {
-            ammoTypeText_->SetFont(fontName);
             promptText_->SetFont(fontName);
+            captionText_->SetFont(fontName);
             reloadText_->SetFont(fontName);
         });
 }
@@ -110,9 +103,11 @@ void PlayerAmmoDisplay::DrawProperties(PropertyBinder& binder)
     binder.Draw("Ammo_FontSize", "残弾の数字の大きさ");
     binder.Draw("Ammo_MagazineTextOffset", "装弾数の位置 (画面左下から、右端)");
     binder.Draw("Ammo_MagazineFontSize", "装弾数の大きさ");
-    binder.Draw("Ammo_RoundsOffset", "弾の列の位置 (画面左下から、左端)");
-    binder.Draw("Ammo_RoundSize", "弾 1 発の大きさ");
-    binder.Draw("Ammo_RoundSpacing", "弾の間隔");
+    binder.Draw("Ammo_NormalName", "見出し: 通常弾の名前");
+    binder.Draw("Ammo_IncendiaryName", "見出し: 焼夷弾の名前");
+    binder.Draw("Ammo_IncendiaryColor", "見出し: 焼夷弾のときの色");
+    binder.Draw("Ammo_CaptionOffset", "見出しの位置 (画面左下から、左端)");
+    binder.Draw("Ammo_CaptionFontSize", "見出しの文字の大きさ");
     binder.Draw("Ammo_PromptCenterOffset", "弾切れの表示の位置 (画面中央から)");
     binder.Draw("Ammo_PromptFontSize", "弾切れの表示の文字の大きさ");
     binder.Draw("Ammo_PromptIconSize", "ボタン画像の大きさ");
@@ -123,13 +118,10 @@ void PlayerAmmoDisplay::DrawProperties(PropertyBinder& binder)
     binder.Draw("Ammo_ReloadFontSize", "「リロード中」の文字の大きさ");
     binder.Draw("Ammo_NormalColor", "色");
     binder.Draw("Ammo_LowColor", "残り少ないときの色");
-    binder.Draw("Ammo_EmptyRoundColor", "撃ったあとの弾の色");
-    binder.Draw("Ammo_TypeTextOffset", "弾の種類の位置 (画面左下から、右端)");
-    binder.Draw("Ammo_TypeFontSize", "弾の種類の文字の大きさ");
-    binder.Draw("Ammo_IncendiaryColor", "焼夷弾の色");
+    binder.Draw("Ammo_EmptyRoundColor", "リロードのゲージの背景の色");
     binder.Draw("Ammo_LowRatio", "残り少ないとみなす割合");
     binder.Draw("Ammo_NumberFont", "数字 (残弾と装弾数) のフォント");
-    binder.Draw("Ammo_LabelFont", "文字 (弾の種類とリロードの表示) のフォント。Title は日本語が出ない");
+    binder.Draw("Ammo_LabelFont", "文字 (リロードの表示) のフォント。Title は日本語が出ない");
 }
 
 void PlayerAmmoDisplay::Draw(const PlayerWeapon& weapon)
@@ -152,43 +144,15 @@ void PlayerAmmoDisplay::Draw(const PlayerWeapon& weapon)
     magazineText_->SetColor(normalColor_);
     magazineText_->Draw();
 
-    // 焼夷弾のときは、種類の文字と弾の列を炎の色にする
     const bool isIncendiary = weapon.GetAmmoType() == PlayerWeapon::AmmoType::Incendiary;
-    ammoTypeText_->SetText(isIncendiary ? "焼夷弾" : "通常弾");
-    ammoTypeText_->SetPosition(ammoTypeTextOffset_);
-    ammoTypeText_->SetFontSize(ammoTypeFontSize_);
-    ammoTypeText_->SetColor(isIncendiary ? incendiaryColor_ : normalColor_);
-    ammoTypeText_->Draw();
+    captionText_->SetText(isIncendiary ? incendiaryAmmoName_ : normalAmmoName_);
+    captionText_->SetPosition(captionOffset_);
+    captionText_->SetFontSize(captionFontSize_);
+    captionText_->SetColor(isIncendiary ? incendiaryColor_ : normalColor_);
+    captionText_->Draw();
 
-    DrawRounds(weapon);
     DrawReloadPrompt(weapon);
     DrawReloadProgress(weapon);
-}
-
-void PlayerAmmoDisplay::DrawRounds(const PlayerWeapon& weapon)
-{
-    const int magazineSize = weapon.GetMagazineSize();
-
-    // リロード中は弾が 1 発ずつ戻っていくように見せる
-    int filledCount = weapon.GetAmmo();
-    if (weapon.IsReloading())
-    {
-        filledCount = static_cast<int>(weapon.GetReloadProgress() * static_cast<float>(magazineSize));
-    }
-
-    roundSprite_->SetSize(roundSize_);
-
-    // 左端をそろえて右へ並べる
-    for (int roundIndex = 0; roundIndex < magazineSize; ++roundIndex)
-    {
-        const float offsetX = static_cast<float>(roundIndex) * (roundSize_.x + roundSpacing_);
-        const bool isFilled = roundIndex < filledCount;
-
-        roundSprite_->SetPosition({ roundsOffset_.x + offsetX, roundsOffset_.y });
-        const Vector4& filledColor = (weapon.GetAmmoType() == PlayerWeapon::AmmoType::Incendiary) ? incendiaryColor_ : normalColor_;
-        roundSprite_->SetColor(isFilled ? filledColor : emptyRoundColor_);
-        roundSprite_->Draw();
-    }
 }
 
 void PlayerAmmoDisplay::DrawReloadProgress(const PlayerWeapon& weapon)

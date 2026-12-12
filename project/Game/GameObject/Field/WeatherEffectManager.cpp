@@ -129,7 +129,6 @@ void WeatherEffectManager::Update()
         thunderRainParticleEmitterPtr_->Stop();
     }
 
-    // 雷雨も雨と同じ音にする。雨から雷雨に変わっても、音は途切れずに続く
     std::string nextBgm = "";
     float nextBgmVolume = 0.0f;
     if (current == WeatherState::Sunny)
@@ -143,7 +142,6 @@ void WeatherEffectManager::Update()
         nextBgmVolume = rainBgmVolume_;
     }
 
-    // 再生すべきBGMか音量が、現在のものと違ったら鳴らし直す。音量は鳴らし始めにしか決められない
     if (currentBgmName_ != nextBgm || currentBgmVolume_ != nextBgmVolume)
     {
         if (!currentBgmName_.empty())
@@ -180,7 +178,7 @@ void WeatherEffectManager::Update()
             std::uniform_real_distribution<float> distRadius(strikeRadiusMin_, strikeRadiusMax_);
             std::uniform_int_distribution<int> distCount(minStrikeCount_, maxStrikeCount_);
 
-            // 今回落とす雷の本数を決定。エディタで最大数を増やしたときはここでエミッターが増える
+            // 今回落とす雷の本数を決定
             int strikeCount = distCount(GameRandom::GetEngine());
             PrepareThunderStrikeEmitters(strikeCount);
 
@@ -208,7 +206,7 @@ void WeatherEffectManager::Update()
                 lightningSystem_->SpawnStrike(startPos, endPos);
 
                 // 3Dサウンドの再生
-                AudioPlayer::GetInstance().Play3D("lightningStrike", endPos, { .volume = 0.3f, .maxDistance = 500.0f });
+                AudioPlayer::GetInstance().Play3D("lightningStrike", endPos, { .volume = 0.2f, .maxDistance = 500.0f });
 
                 // 落雷パーティクルの再生
                 thunderStrikeEmitters_[i]->SetPosition(endPos);

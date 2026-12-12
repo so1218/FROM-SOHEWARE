@@ -12,7 +12,7 @@ public:
     void BindProperties(FS::PropertyBinder& binder);
     void DrawProperties(FS::PropertyBinder& binder);
 
-    // 拾ったときに画像を弾ませる
+    // 拾ったときに画像を弾ませ、数字を数え上げる
     void OnGain(int amount);
     // 弾ませている途中なら止める
     void Reset();
@@ -23,6 +23,12 @@ private:
     std::unique_ptr<FS::Sprite> iconSprite_;
 
     float popTimer_ = 1000.0f;
+    // 数え上げの途中の、画面に出している金額
+    float displayedMoney_ = 0.0f;
+    float countUpStartMoney_ = 0.0f;
+    int countUpTargetMoney_ = 0;
+    // 数え上げにかける秒数
+    float countUpTime_ = 0.3f;
 
     // パラメータ
     FS::Vector2 moneyOffset_ = { -40.0f, 40.0f };

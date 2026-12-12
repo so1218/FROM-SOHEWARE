@@ -65,9 +65,9 @@
         "Step7_Message": "準備完了だ！",
         "StepBurnZombie_Message": "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる",
         "StepCrawl_Message": "這う",
-        "StepHide_Message": "草むらで這うか霧の中に入ると、敵に見つかりにくくなる",
-        "StepIgnite_Message": "撃つボタンを長押しして離すと焼夷弾。草を撃つと燃やせる",
-        "StepSwitchAmmo_Message": "弾を切り替える",
+        "StepHide_Message": "草むらで這う、または濃い霧に入ると、敵に見つかりにくくなる",
+        "StepIgnite_Message": "焼夷弾で草を撃つと燃やせる",
+        "StepSwitchAmmo_Message": "通常弾と焼夷弾を切り替える",
         "TextColor": [
             1.0,
             1.0,

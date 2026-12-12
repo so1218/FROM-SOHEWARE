@@ -106,6 +106,16 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
     const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     fireCooldown_ = std::max(fireCooldown_ - deltaTime, 0.0f);
 
+    // 焼夷弾のときだけ
+    const int rimEnable = (ammoType_ == AmmoType::Incendiary) ? 1 : 0;
+    for (size_t materialIndex = 0; materialIndex < std::min<size_t>(2, model_->GetMaterialCount()); ++materialIndex)
+    {
+        if (auto* material = model_->GetMaterialData(materialIndex))
+        {
+            material->enableRim = rimEnable;
+        }
+    }
+
     if (IsReloading())
     {
         reloadTimer_ -= deltaTime;
