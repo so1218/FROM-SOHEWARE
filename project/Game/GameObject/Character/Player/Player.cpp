@@ -22,6 +22,7 @@
 #include "PlayerStateCrawl.h"
 #include "PlayerStateDeath.h"
 #include "PlayerStateHurt.h"
+#include "PlayerStateAiming.h"
 #include "PlayerConcealment.h"
 #include "PlayerBurn.h"
 #include "Enemy.h"
@@ -105,7 +106,9 @@ void Player::Initialize()
 
     binder_->Bind("SprintSpeedRate", &config.sprintSpeedRate, 1.5f, 0.01f, 1.0f, 5.0f);
     binder_->Bind("SprintAnimSpeed", &config.sprintAnimSpeed, 1.3f, 0.01f, 0.1f, 5.0f);
-    binder_->Bind("SprintStaminaPerSecond", &config.sprintStaminaPerSecond, 20.0f, 0.5f, 0.0f, 500.0f);
+    binder_->Bind("AutoSprintDelay", &config.autoSprintDelay, 0.5f, 0.01f, 0.0f, 5.0f);
+    binder_->Bind("SprintRampTime", &config.sprintRampTime, 0.4f, 0.01f, 0.0f, 5.0f);
+    binder_->Bind("AutoSprintResetAngle", &config.autoSprintResetAngle, 90.0f, 1.0f, 0.0f, 180.0f);
     binder_->Bind("DodgeDistance", &config.dodgeDistance, 12.0f, 0.1f, 0.0f, 100.0f);
     binder_->Bind("DodgeDuration", &config.dodgeDuration, 0.4f, 0.01f, 0.05f, 3.0f);
     binder_->Bind("DodgeStaminaCost", &config.dodgeStaminaCost, 30.0f, 0.5f, 0.0f, 500.0f);
@@ -565,7 +568,6 @@ void Player::ResetToSpawn()
     moneyDisplay_->Reset();
     reticle_->Reset();
     concealment_->Reset();
-    // 押したままのダッシュは、押し直すまで効かない
     CancelSprintInput();
     prevAnimNormalizedTime_ = 0.0f;
     if (followCamera_)
@@ -649,33 +651,43 @@ void Player::ResetFootstepState()
     }
 }
 
+// ボタンではなく、動き続けた時間で走り始める
 void Player::UpdateSprintInput()
 {
-    const bool isSprintTriggered = GameInput::IsTriggered(GameAction::Sprint);
-
-    if (isSprintTriggered && GameInput::IsUsingController())
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    const Vector3 inputDirection = Vector3(moveDirection_.x, 0.0f, moveDirection_.z);
+    const bool canSprint = isControllable_ && IsMoving() && inputDirection.LengthSq() > 0.0f && !IsAimInputActive()
+        && !stateMachine_->IsCurrentState<PlayerStateCrawl>() && !stateMachine_->IsCurrentState<PlayerStateHurt>();
+    if (!canSprint)
     {
-        isControllerSprintLatched_ = !isControllerSprintLatched_;
-    }
-    if (!IsMoving())
-    {
-        isControllerSprintLatched_ = false;
-    }
-
-    // 取り消したあとは、ボタンを押し直すまでダッシュしない
-    if (isSprintTriggered || !GameInput::IsPressed(GameAction::Sprint))
-    {
-        isSprintRepressRequired_ = false;
+        CancelSprintInput();
+        return;
     }
 
-    isSprintInputActive_ = isControllable_ && !isSprintRepressRequired_
-        && (GameInput::IsPressed(GameAction::Sprint) || isControllerSprintLatched_);
+    // カメラを回しただけでは戻らないよう、入力の向きの急な変化だけを切り返しとみなす
+    const Vector3 currentDirection = inputDirection.Normalize();
+    const bool hasPrevDirection = prevSprintInputDirection_.LengthSq() > 0.0f;
+    const bool isSharpTurn = hasPrevDirection
+        && currentDirection.Dot(prevSprintInputDirection_) < std::cos(Math::ToRadians(config.autoSprintResetAngle));
+    autoSprintTimer_ = isSharpTurn ? 0.0f : autoSprintTimer_ + deltaTime;
+    prevSprintInputDirection_ = currentDirection;
+    isSprintInputActive_ = autoSprintTimer_ >= config.autoSprintDelay;
+}
+
+float Player::GetSprintRatio() const
+{
+    const float elapsed = autoSprintTimer_ - config.autoSprintDelay;
+    if (config.sprintRampTime <= 0.0f)
+    {
+        return elapsed >= 0.0f ? 1.0f : 0.0f;
+    }
+    return std::clamp(elapsed / config.sprintRampTime, 0.0f, 1.0f);
 }
 
 void Player::CancelSprintInput()
 {
-    isControllerSprintLatched_ = false;
-    isSprintRepressRequired_ = true;
+    autoSprintTimer_ = 0.0f;
+    prevSprintInputDirection_ = Vector3(0.0f, 0.0f, 0.0f);
     isSprintInputActive_ = false;
 }
 
@@ -717,8 +729,9 @@ bool Player::IsJumpInputTriggered() const
 
 bool Player::IsReloadInputTriggered() const
 {
-    // よろけている間はリロードできない
-    return isControllable_ && !stateMachine_->IsCurrentState<PlayerStateHurt>() && GameInput::IsTriggered(GameAction::Reload);
+    // 構えていないときの撃つボタンでリロード
+    return isControllable_ && !IsAimInputActive() && !stateMachine_->IsCurrentState<PlayerStateAiming>()
+        && !stateMachine_->IsCurrentState<PlayerStateHurt>() && GameInput::IsTriggered(GameAction::Shoot);
 }
 
 bool Player::IsCrawlInputTriggered() const
@@ -823,7 +836,9 @@ void Player::DebugGui()
     {
         binder_->Draw("SprintSpeedRate", "速さの倍率 (走りに対して)");
         binder_->Draw("SprintAnimSpeed", "アニメ速度");
-        binder_->Draw("SprintStaminaPerSecond", "1 秒あたりのスタミナ消費");
+        binder_->Draw("AutoSprintDelay", "動き続けてから走り始めるまで (秒)");
+        binder_->Draw("SprintRampTime", "走りの速さになるまで (秒)");
+        binder_->Draw("AutoSprintResetAngle", "歩きに戻す切り返しの角度 (度)");
     }
 
     if (ImGui::CollapsingHeader("這う・隠れる"))

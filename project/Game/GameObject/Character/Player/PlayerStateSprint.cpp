@@ -4,19 +4,28 @@
 #include "PlayerStateJump.h"
 #include "PlayerStateAiming.h"
 #include "PlayerStateCrawl.h"
-#include "PlayerStamina.h"
 
 using namespace FS;
 
+namespace
+{
+
+// 歩きの速さから少しずつ走りの速さへ上げ、アニメも合わせる
+void PlaySprintAnimation(Player* player, float ratio)
+{
+    const float animSpeed = std::lerp(player->config.runAnimSpeed, player->config.sprintAnimSpeed, ratio);
+    player->PlayAnimation("humanRun", true, animSpeed, player->config.idleToRunBlendTime);
+}
+
+}
+
 void PlayerStateSprint::Enter(Player* player)
 {
-    player->PlayAnimation("humanRun", true, player->config.sprintAnimSpeed, player->config.idleToRunBlendTime);
+    PlaySprintAnimation(player, player->GetSprintRatio());
 }
 
 void PlayerStateSprint::Update(Player* player)
 {
-    PlayerStamina* stamina = player->GetStamina();
-
     player->ApplyGravity();
     player->SnapToGround();
 
@@ -26,17 +35,18 @@ void PlayerStateSprint::Update(Player* player)
         return;
     }
 
-    if (!player->IsMoving() || !player->IsSprintInputActive() || stamina->IsExhausted())
+    if (!player->IsMoving() || !player->IsSprintInputActive())
     {
         player->GetStateMachine()->ChangeState<PlayerStateNormal>();
         return;
     }
 
+    const float sprintRatio = player->GetSprintRatio();
+    PlaySprintAnimation(player, sprintRatio);
     const Vector3& moveDirection = player->GetMoveDirection();
     player->UpdateRotation(moveDirection);
-    player->ApplyHorizontalMovement(moveDirection, player->config.runSpeed * player->config.sprintSpeedRate);
+    player->ApplyHorizontalMovement(moveDirection, player->config.runSpeed * std::lerp(1.0f, player->config.sprintSpeedRate, sprintRatio));
     player->UpdateFootstepEvents();
-    stamina->Drain(player->config.sprintStaminaPerSecond);
 
     if (player->IsCrawlInputTriggered())
     {

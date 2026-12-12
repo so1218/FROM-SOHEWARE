@@ -17,10 +17,8 @@ public:
     // 足りていれば amount だけ減らして true を返す
     bool TryConsume(float amount);
     void Refill();
-    // 1 秒あたり amountPerSecond の割合で減らす
-    void Drain(float amountPerSecond);
 
-    // 息切れ中はダッシュできない
+    // 使い切ってから一定量まで戻るまでの間
     bool IsExhausted() const { return isExhausted_; }
     float GetCurrent() const { return currentStamina_; }
 

@@ -4,11 +4,9 @@
 // ゲームの操作
 enum class GameAction
 {
-    Sprint,
     Dodge,
     Aim,
     Jump,
-    Reload,
     Shoot,
     Crawl,
     SwitchAmmo,

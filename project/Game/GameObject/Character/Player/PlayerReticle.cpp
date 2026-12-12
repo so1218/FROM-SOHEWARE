@@ -25,6 +25,7 @@ void PlayerReticle::Initialize()
     binder_->Bind("CenterDotSize", &config_.centerDotSize, 3.0f, 0.5f, 1.0f, 20.0f);
     binder_->Bind("FocusTime", &config_.focusTime, 1.0f, 0.05f, 0.1f, 3.0f);
     binder_->Bind("ExpandSpeed", &config_.expandSpeed, 8.0f, 0.5f, 1.0f, 20.0f);
+    binder_->Bind("AimStartFocus", &config_.aimStartFocus, 1.0f, 0.05f, 0.0f, 1.0f);
     binder_->Bind("Threshold", &config_.threshold, 0.8f, 0.05f, 0.5f, 0.95f);
     binder_->Bind("MidRatio", &config_.midRatio, 0.35f, 0.05f, 0.1f, 0.8f);
     binder_->Bind("FinalExponent", &config_.finalExponent, 3.0f, 0.5f, 1.0f, 8.0f);
@@ -41,6 +42,13 @@ void PlayerReticle::Update(bool isMoving, bool isAiming)
     }
 
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+
+    // 構えた瞬間は絞った状態から始め、動くと広がる
+    if (!wasAiming_)
+    {
+        focusTimer_ = config_.focusTime * config_.aimStartFocus;
+        wasAiming_ = true;
+    }
 
     // エイム中のアルファ値フェードイン
     reticleAlpha_ = Math::Lerp(reticleAlpha_, 1.0f, 1.0f - std::exp(-15.0f * deltaTime));
@@ -63,6 +71,7 @@ void PlayerReticle::Reset()
     focusTimer_ = 0.0f;
     focusRatio_ = 0.0f;
     reticleAlpha_ = 0.0f;
+    wasAiming_ = false;
 }
 
 void PlayerReticle::OnShootRecoil()
@@ -145,6 +154,7 @@ void PlayerReticle::DebugGui()
         ImGui::Spacing();
         binder_->Draw("FocusTime", "フォーカス完了時間");
         binder_->Draw("ExpandSpeed", "移動時拡散スピード");
+        binder_->Draw("AimStartFocus", "構えた瞬間の絞り具合 (0:広い 1:絞りきり)");
 
         ImGui::Separator();
         ImGui::Text("カーブ調整");

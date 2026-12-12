@@ -3,7 +3,6 @@
 #include "PlayerStateNormal.h"
 #include "PlayerStateSprint.h"
 #include "PlayerStateJump.h"
-#include "PlayerStamina.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
 #include "AnimationManager.h"
@@ -52,7 +51,7 @@ void PlayerStateDodge::Update(Player* player)
     {
         player->GetStateMachine()->ChangeState<PlayerStateJump>();
     }
-    else if (player->IsSprintInputActive() && !player->GetStamina()->IsExhausted())
+    else if (player->IsSprintInputActive())
     {
         player->GetStateMachine()->ChangeState<PlayerStateSprint>();
     }

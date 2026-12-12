@@ -83,17 +83,6 @@ bool PlayerStamina::TryConsume(float amount)
     return true;
 }
 
-void PlayerStamina::Drain(float amountPerSecond)
-{
-    currentStamina_ -= amountPerSecond * TimeManager::GetInstance().GetDeltaTime();
-    timeSinceUsed_ = 0.0f;
-    if (currentStamina_ <= 0.0f)
-    {
-        currentStamina_ = 0.0f;
-        isExhausted_ = true;
-    }
-}
-
 void PlayerStamina::DrawGauge(const Vector2& healthGaugeOffset, const Vector2& healthGaugeSize)
 {
     if (isHiddenWhenFull_ && currentStamina_ >= maxStamina_)

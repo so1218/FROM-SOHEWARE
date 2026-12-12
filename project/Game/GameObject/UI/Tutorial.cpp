@@ -21,14 +21,14 @@ namespace
     const char* const kDefaultStepContents[][4] =
     {
         { "Step0", "移動", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
-        { "Step1", "ダッシュ", "keyboard_shift", "xbox_stick_l_press" },
+        { "Step1", "移動し続けるとダッシュ", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
         { "Step2", "回避", "keyboard_ctrl", "xbox_button_b" },
         { "Step3", "ジャンプ", "keyboard_space", "xbox_button_a" },
         { "StepCrawl", "這う", "keyboard_c", "xbox_stick_r_press" },
         { "StepHide", "草むらで這うか霧の中に入ると、敵から隠れられる", "", "" },
         { "Step4", "エイム", "mouse_right", "xbox_lt" },
         { "Step5", "エイム中に射撃", "mouse_left", "xbox_rt" },
-        { "Step6", "リロード", "keyboard_r", "xbox_button_x" },
+        { "Step6", "構えていないときに撃つボタンでリロード", "mouse_left", "xbox_rt" },
         { "StepSwitchAmmo", "弾を切り替える", "keyboard_q", "xbox_button_y" },
         { "StepIgnite", "焼夷弾で草を撃つと燃やせる", "mouse_left", "xbox_rt" },
         { "StepBurnZombie", "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる", "", "" },

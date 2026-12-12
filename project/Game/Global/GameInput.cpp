@@ -18,11 +18,9 @@ const std::vector<InputBinding>& GetBindings(GameAction action)
 {
     static const std::unordered_map<GameAction, std::vector<InputBinding>> kBindings =
     {
-        { GameAction::Sprint, { Key(DIK_LSHIFT), Pad(PadButton::L3) } },
         { GameAction::Dodge, { Key(DIK_LCONTROL), Pad(PadButton::B) } },
         { GameAction::Aim, { Mouse(Input::MouseButton::Right), Key(DIK_K), Pad(PadButton::LT) } },
         { GameAction::Jump, { Key(DIK_SPACE), Pad(PadButton::A) } },
-        { GameAction::Reload,  { Key(DIK_R), Pad(PadButton::X) } },
         { GameAction::Shoot,   { Mouse(Input::MouseButton::Left), Key(DIK_J), Pad(PadButton::RT) } },
         { GameAction::Crawl,  { Key(DIK_C), Pad(PadButton::R3) } },
         { GameAction::SwitchAmmo, { Key(DIK_Q), Pad(PadButton::Y) } },

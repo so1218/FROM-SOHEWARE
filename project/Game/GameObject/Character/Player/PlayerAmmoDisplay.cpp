@@ -238,7 +238,7 @@ void PlayerAmmoDisplay::DrawReloadPrompt(const PlayerWeapon& weapon)
     promptText_->Draw();
 
     const bool isUsingController = GameInput::IsUsingController();
-    promptIcon_->SetTexture(isUsingController ? "xbox_button_x" : "keyboard_r");
+    promptIcon_->SetTexture(isUsingController ? "xbox_rt" : "mouse_left");
     promptIcon_->SetPosition({ groupLeft + promptIconSize_ * 0.5f, promptOffset_.y });
     promptIcon_->SetSize({ promptIconSize_, promptIconSize_ });
     promptIcon_->Draw();

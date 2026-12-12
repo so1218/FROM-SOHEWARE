@@ -15,6 +15,7 @@ public:
 
         float focusTime = 1.0f;     
         float expandSpeed = 8.0f;   
+        float aimStartFocus = 1.0f;
 
         float threshold = 0.8f;     
         float midRatio = 0.35f;     
@@ -48,4 +49,5 @@ private:
     float focusTimer_ = 0.0f;
     float focusRatio_ = 0.0f;
     float reticleAlpha_ = 0.0f;
+    bool wasAiming_ = false;
 };
