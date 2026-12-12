@@ -25,6 +25,8 @@ public:
         // 弾の種類で色を変える
         FS::Vector4 normalColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         FS::Vector4 incendiaryColor = { 1.0f, 0.6f, 0.25f, 1.0f };
+        // 真ん中が敵に乗っているときの色
+        FS::Vector4 onEnemyColor = { 1.0f, 0.2f, 0.2f, 1.0f };
     };
 
     PlayerReticle(FS::Engine* engine);
@@ -38,6 +40,8 @@ public:
     // レティクルの横に並べる弾の粒のために、Draw の前に渡す
     void SetAmmoState(int ammo, int magazineSize, bool isReloading, float reloadProgress);
     void Reset();
+    // 真ん中が敵に乗っているか
+    void SetEnemyAtCenter(bool isEnemyAtCenter) { isEnemyAtCenter_ = isEnemyAtCenter; }
 
     // フォーカス率を取得
     float GetFocusRatio() const { return focusRatio_; }
@@ -53,6 +57,7 @@ private:
     float focusRatio_ = 0.0f;
     float reticleAlpha_ = 0.0f;
     bool wasAiming_ = false;
+    bool isEnemyAtCenter_ = false;
 
     // レティクルの下の弾の切り替えのボタン
     void DrawAmmoHint(bool isIncendiary, float centerX, float centerY);

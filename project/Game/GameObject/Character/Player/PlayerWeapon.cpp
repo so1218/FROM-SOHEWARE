@@ -238,6 +238,79 @@ void PlayerWeapon::IgniteAt(const Terrain* terrain, const Vector3& hitPoint)
     ++igniteCount_;
 }
 
+PlayerWeapon::ShotTrace PlayerWeapon::TraceShot(const Vector3& rayStart, const Vector3& direction, CollisionManager* colManager,
+    const TreeField* treeField, const Terrain* terrain) const
+{
+    ShotTrace trace;
+
+    RaycastHit hitInfo;
+    const uint32_t targetMask = CollisionLayer::Enemy | CollisionLayer::Prop;
+    bool hasColliderHit = colManager->Raycast(rayStart, direction, config_.maxDistance, &hitInfo, targetMask);
+
+    // 弱点は体の当たり判定の中に入っているので、同じ敵の体に当たったときも弱点を優先する
+    RaycastHit weakPointHit;
+    if (colManager->Raycast(rayStart, direction, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
+        (!hasColliderHit || weakPointHit.hitObject == hitInfo.hitObject || weakPointHit.distance < hitInfo.distance))
+    {
+        hitInfo = weakPointHit;
+        hasColliderHit = true;
+    }
+
+    // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視
+    const float muzzleDistance = (GetMuzzleWorldPosition() - rayStart).Dot(direction);
+    TreeRaycastHit treeHit;
+    const bool hasTreeHit = treeField && treeField->Raycast(rayStart, direction, config_.maxDistance, &treeHit)
+        && treeHit.distance > muzzleDistance;
+
+    // 地面に当たれば弾はそこで止まる
+    Vector3 terrainHitPoint;
+    const bool hasTerrainHit = terrain && terrain->Raycast(rayStart, direction, config_.maxDistance, terrainHitPoint)
+        && (terrainHitPoint - rayStart).Dot(direction) > muzzleDistance;
+    const float terrainDistance = hasTerrainHit ? (terrainHitPoint - rayStart).Length() : config_.maxDistance;
+
+    // 木が手前にあれば弾はそこで止まり、奥の敵には当たらない
+    const bool isTerrainInFront = hasTerrainHit
+        && (!hasTreeHit || terrainDistance < treeHit.distance)
+        && (!hasColliderHit || terrainDistance < hitInfo.distance);
+    const bool isTreeInFront = !isTerrainInFront && hasTreeHit && (!hasColliderHit || treeHit.distance < hitInfo.distance);
+
+    if (isTerrainInFront)
+    {
+        trace.kind = ShotTrace::Kind::Terrain;
+        trace.point = terrainHitPoint;
+    }
+    else if (isTreeInFront)
+    {
+        trace.kind = ShotTrace::Kind::Tree;
+        trace.point = treeHit.point;
+        trace.normal = treeHit.normal;
+    }
+    else if (hasColliderHit)
+    {
+        trace.kind = ShotTrace::Kind::Collider;
+        trace.point = hitInfo.point;
+        trace.normal = hitInfo.normal;
+        trace.hitObject = hitInfo.hitObject;
+        trace.hitCollider = hitInfo.hitCollider;
+    }
+    return trace;
+}
+
+bool PlayerWeapon::IsEnemyAtCenter(const Camera* camera, CollisionManager* colManager, const TreeField* treeField, const Terrain* terrain) const
+{
+    if (!camera || !colManager) return false;
+
+    const Vector3 rayStart = camera->GetWorldTransform().translation_;
+    const Vector3 forward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
+    const ShotTrace trace = TraceShot(rayStart, forward, colManager, treeField, terrain);
+    if (trace.kind != ShotTrace::Kind::Collider || !trace.hitObject || !trace.hitObject->CompareTag(ObjectTag::Enemy))
+    {
+        return false;
+    }
+    // 倒れていく途中の体には反応させない
+    return !static_cast<const Enemy*>(trace.hitObject)->IsDefeated();
+}
+
 bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, CollisionManager* colManager,
     TreeField* treeField, const Terrain* terrain)
 {
@@ -286,65 +359,36 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     // ターゲット位置の決定
     Vector3 targetPoint = rayStart + finalRayDir * config_.maxDistance;
 
-    RaycastHit hitInfo;
-    uint32_t targetMask = CollisionLayer::Enemy | CollisionLayer::Prop;
-    bool hasColliderHit = colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &hitInfo, targetMask);
+    const ShotTrace trace = TraceShot(rayStart, finalRayDir, colManager, treeField, terrain);
 
-    // 弱点は体の当たり判定の中に入っているので、同じ敵の体に当たったときも弱点を優先する
-    RaycastHit weakPointHit;
-    if (colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
-        (!hasColliderHit || weakPointHit.hitObject == hitInfo.hitObject || weakPointHit.distance < hitInfo.distance))
+    if (trace.kind == ShotTrace::Kind::Terrain)
     {
-        hitInfo = weakPointHit;
-        hasColliderHit = true;
+        targetPoint = trace.point;
+        IgniteAt(terrain, trace.point);
     }
-
-    // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視
-    const float muzzleDistance = (GetMuzzleWorldPosition() - rayStart).Dot(finalRayDir);
-    TreeRaycastHit treeHit;
-    const bool hasTreeHit = treeField && treeField->Raycast(rayStart, finalRayDir, config_.maxDistance, &treeHit)
-        && treeHit.distance > muzzleDistance;
-
-    // 地面に当たれば弾はそこで止まる
-    Vector3 terrainHitPoint;
-    const bool hasTerrainHit = terrain && terrain->Raycast(rayStart, finalRayDir, config_.maxDistance, terrainHitPoint)
-        && (terrainHitPoint - rayStart).Dot(finalRayDir) > muzzleDistance;
-    const float terrainDistance = hasTerrainHit ? (terrainHitPoint - rayStart).Length() : config_.maxDistance;
-
-    // 木が手前にあれば弾はそこで止まり、奥の敵には当たらない
-    const bool isTerrainInFront = hasTerrainHit
-        && (!hasTreeHit || terrainDistance < treeHit.distance)
-        && (!hasColliderHit || terrainDistance < hitInfo.distance);
-    const bool isTreeInFront = !isTerrainInFront && hasTreeHit && (!hasColliderHit || treeHit.distance < hitInfo.distance);
-
-    if (isTerrainInFront)
+    else if (trace.kind == ShotTrace::Kind::Tree)
     {
-        targetPoint = terrainHitPoint;
-        IgniteAt(terrain, terrainHitPoint);
-    }
-    else if (isTreeInFront)
-    {
-        targetPoint = treeHit.point;
+        targetPoint = trace.point;
 
         // 木の表面の法線の方向へ木屑が飛び散るようにする
         if (woodHitBulletEmitterPtr_)
         {
-            woodHitBulletEmitterPtr_->SetPosition(treeHit.point);
-            woodHitBulletEmitterPtr_->SetRotation(Quaternion::LookRotation(treeHit.normal, { 0.0f, 1.0f, 0.0f }));
+            woodHitBulletEmitterPtr_->SetPosition(trace.point);
+            woodHitBulletEmitterPtr_->SetRotation(Quaternion::LookRotation(trace.normal, { 0.0f, 1.0f, 0.0f }));
             woodHitBulletEmitterPtr_->Play();
         }
-        IgniteAt(terrain, treeHit.point);
+        IgniteAt(terrain, trace.point);
     }
-    else if (hasColliderHit)
+    else if (trace.kind == ShotTrace::Kind::Collider)
     {
-        targetPoint = hitInfo.point;
-        IgniteAt(terrain, hitInfo.point);
+        targetPoint = trace.point;
+        IgniteAt(terrain, trace.point);
 
-        if (hitInfo.hitObject && hitInfo.hitObject->CompareTag(ObjectTag::Enemy))
+        if (trace.hitObject && trace.hitObject->CompareTag(ObjectTag::Enemy))
         {
-            auto enemy = static_cast<Enemy*>(hitInfo.hitObject);
+            auto enemy = static_cast<Enemy*>(trace.hitObject);
             // 当たった音は、敵の種類ごとに Behavior が鳴らす
-            enemy->TakeDamage(finalDamage, hitInfo.point, hitInfo.normal, hitInfo.hitCollider);
+            enemy->TakeDamage(finalDamage, trace.point, trace.normal, trace.hitCollider);
         }
     }
 

@@ -8,6 +8,8 @@ namespace FS
 {
 class CollisionManager;
 class Terrain;
+class GameObject;
+class Collider;
 }
 
 class TreeField;
@@ -93,6 +95,9 @@ public:
     bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* colManager,
         TreeField* treeField, const FS::Terrain* terrain);
 
+    // レティクルの真ん中から撃ったら敵に当たるか
+    bool IsEnemyAtCenter(const FS::Camera* camera, FS::CollisionManager* colManager, const TreeField* treeField, const FS::Terrain* terrain) const;
+
     void ToggleAmmoType();
     AmmoType GetAmmoType() const { return ammoType_; }
     FS::Vector3 GetMuzzleWorldPosition() const;
@@ -120,6 +125,26 @@ public:
 
 
 private:
+    // 弾が最初に当たる物
+    struct ShotTrace
+    {
+        enum class Kind
+        {
+            None,
+            Terrain,
+            Tree,
+            Collider,
+        };
+        Kind kind = Kind::None;
+        FS::Vector3 point = { 0.0f, 0.0f, 0.0f };
+        FS::Vector3 normal = { 0.0f, 0.0f, 1.0f };
+        FS::GameObject* hitObject = nullptr;
+        FS::Collider* hitCollider = nullptr;
+    };
+    // 撃つときとレティクルの判定で、当たる物の決め方をそろえる
+    ShotTrace TraceShot(const FS::Vector3& rayStart, const FS::Vector3& direction, FS::CollisionManager* colManager,
+        const TreeField* treeField, const FS::Terrain* terrain) const;
+
     // 銃から飛び出した物
     struct EjectedObject
     {

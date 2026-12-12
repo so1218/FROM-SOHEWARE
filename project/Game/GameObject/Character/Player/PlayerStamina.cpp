@@ -24,6 +24,7 @@ PlayerStamina::PlayerStamina(Engine* engine)
 
     wheelFill_->SetDissolveTexture("ui_ring_mask");
     wheelFill_->SetEnableDissolve(true);
+    wheelFill_->SetUVTransform({ .scale = { -1.0f, 1.0f, 1.0f }, .translation = { 1.0f, 0.0f, 0.0f } });
     SpriteMaterial* material = wheelFill_->GetMaterial();
     material->edgeWidth = 0.0f;
     material->edgeIntensity = 0.0f;

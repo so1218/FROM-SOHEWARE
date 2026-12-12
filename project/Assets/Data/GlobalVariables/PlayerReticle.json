@@ -35,6 +35,12 @@
             1.0,
             1.0
         ],
+        "OnEnemyColor": [
+            0.9378882646560669,
+            1.0,
+            0.0,
+            1.0
+        ],
         "Pip_AngleStep": 13.0,
         "Pip_EmptyColor": [
             1.0,

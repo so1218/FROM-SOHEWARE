@@ -244,6 +244,18 @@ void Player::Update()
         reticle_->Update(isMoving, isAiming);
     }
 
+    // 真ん中が敵に乗っている間は、レティクルの色を変え、スティックで回す速さを落とす
+    CollisionManager* aimCollisionManager = GetManager() ? GetManager()->GetCollisionManager() : nullptr;
+    const bool isEnemyAtCenter = isAiming && weapon_ && weapon_->IsEnemyAtCenter(camera_, aimCollisionManager, treeField_, terrain_);
+    if (reticle_)
+    {
+        reticle_->SetEnemyAtCenter(isEnemyAtCenter);
+    }
+    if (followCamera_)
+    {
+        followCamera_->SetEnemyAtCenter(isEnemyAtCenter);
+    }
+
     // インタラクションデータの送信
     Vector3 currentPos = GetTransform().translation_;
     Vector3 velocity = { 0.0f, 0.0f, 0.0f };

@@ -1,5 +1,9 @@
 {
     "FollowCamera": {
+        "Aim Assist Enable": true,
+        "Aim Assist Enter Time": 0.05999999865889549,
+        "Aim Assist Exit Time": 0.15000000596046448,
+        "Aim Assist Slowdown": 0.5,
         "Aim Deadzone": 0.07599999755620956,
         "Aim Distance": 6.099999904632568,
         "Aim FOV": 0.44999998807907104,

@@ -25,6 +25,8 @@ public:
     void SetDeathFocus(bool isDeathFocus);
     // false の間は、視点の入力でカメラを回せない
     void SetLookInputEnabled(bool isEnabled) { isLookInputEnabled_ = isEnabled; }
+    // レティクルの真ん中が敵に乗っているか
+    void SetEnemyAtCenter(bool isEnemyAtCenter) { isEnemyAtCenter_ = isEnemyAtCenter; }
     // 岩や建物に当たったときに、カメラをプレイヤー側へ寄せるのに使う
     void SetCollisionManager(FS::CollisionManager* collisionManager) { collisionManager_ = collisionManager; }
 
@@ -59,6 +61,16 @@ private:
     float aimTransitionSmoothTime_ = 0.12f;
     float aimDeadzone_ = 0.08f;                 
     float aimRotateSpeedMultiplier_ = 0.6f;      
+
+    // エイムアシスト
+    bool isAimAssistEnabled_ = true;
+    bool isEnemyAtCenter_ = false;
+    // 敵に乗っている間の回す速さの倍率
+    float aimAssistSlowdown_ = 0.5f;
+    // 掛けきるまでと外しきるまでの秒数
+    float aimAssistEnterTime_ = 0.06f;
+    float aimAssistExitTime_ = 0.15f;
+    float aimAssistRatio_ = 0.0f;
 
     // 倒れたときのカメラ設定
     bool isDeathFocus_ = false;

@@ -47,6 +47,7 @@ void PlayerReticle::Initialize()
     binder_->Bind("FinalExponent", &config_.finalExponent, 3.0f, 0.5f, 1.0f, 8.0f);
     binder_->BindColor("NormalColor", &config_.normalColor, { 1.0f, 1.0f, 1.0f, 1.0f });
     binder_->BindColor("IncendiaryColor", &config_.incendiaryColor, { 1.0f, 0.6f, 0.25f, 1.0f });
+    binder_->BindColor("OnEnemyColor", &config_.onEnemyColor, { 1.0f, 0.2f, 0.2f, 1.0f });
 
     binder_->BindString("Hint_NormalName", "通常弾", [this](const std::string& text) { normalAmmoName_ = text; });
     binder_->BindString("Hint_IncendiaryName", "焼夷弾", [this](const std::string& text) { incendiaryAmmoName_ = text; });
@@ -112,6 +113,7 @@ void PlayerReticle::Reset()
     focusRatio_ = 0.0f;
     reticleAlpha_ = 0.0f;
     wasAiming_ = false;
+    isEnemyAtCenter_ = false;
     hintTimer_ = 0.0f;
 }
 
@@ -124,7 +126,14 @@ void PlayerReticle::Draw(bool isIncendiary)
 {
     if (!sprite_ || reticleAlpha_ <= 0.001f) return;
 
-    sprite_->SetColor(isIncendiary ? config_.incendiaryColor : config_.normalColor);
+    if (isEnemyAtCenter_)
+    {
+        sprite_->SetColor(config_.onEnemyColor);
+    }
+    else
+    {
+        sprite_->SetColor(isIncendiary ? config_.incendiaryColor : config_.normalColor);
+    }
 
     float centerX = Engine::GetUIWidth() * 0.5f;
     float centerY = Engine::GetUIHeight() * 0.5f;
@@ -315,6 +324,7 @@ void PlayerReticle::DebugGui()
         binder_->Draw("FinalExponent", "ラストスパートの急速度");
         binder_->Draw("NormalColor", "通常弾のときの色");
         binder_->Draw("IncendiaryColor", "焼夷弾のときの色");
+        binder_->Draw("OnEnemyColor", "真ん中が敵に乗っているときの色");
 
         ImGui::SeparatorText("レティクルの下の弾の表示");
         binder_->Draw("Hint_NormalName", "通常弾の名前");

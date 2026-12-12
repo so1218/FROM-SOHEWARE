@@ -33,6 +33,10 @@ void FollowCamera::Initialize()
     binder_->Bind("Aim Transition Time", &aimTransitionSmoothTime_, 0.12f, 0.01f, 0.01f, 1.0f);
     binder_->Bind("Aim Deadzone", &aimDeadzone_, 0.08f, 0.005f, 0.0f, 0.9f);
     binder_->Bind("Aim Sens Multiplier", &aimRotateSpeedMultiplier_, 0.6f, 0.05f, 0.1f, 2.0f);
+    binder_->Bind("Aim Assist Enable", &isAimAssistEnabled_, true);
+    binder_->Bind("Aim Assist Slowdown", &aimAssistSlowdown_, 0.5f, 0.05f, 0.0f, 1.0f);
+    binder_->Bind("Aim Assist Enter Time", &aimAssistEnterTime_, 0.06f, 0.01f, 0.0f, 1.0f);
+    binder_->Bind("Aim Assist Exit Time", &aimAssistExitTime_, 0.15f, 0.01f, 0.0f, 1.0f);
 
     binder_->Bind("Death Distance", &deathDistance_, 30.0f, 0.1f, 1.0f, 200.0f);
     binder_->Bind("Death LookAt Offset", &deathLookAtOffset_, { 0.0f, 0.5f, 0.0f });
@@ -124,6 +128,15 @@ void FollowCamera::UpdateCamera(Camera* camera)
     // バインドされた倍率を使用
     float currentRotateSpeedYaw = isAiming_ ? rotateSpeedYaw_ * aimRotateSpeedMultiplier_ : rotateSpeedYaw_;
     float currentRotateSpeedPitch = isAiming_ ? rotateSpeedPitch_ * aimRotateSpeedMultiplier_ : rotateSpeedPitch_;
+
+    // エイムアシスト
+    const bool isAssisting = isAimAssistEnabled_ && isAiming_ && isEnemyAtCenter_;
+    const float assistTime = isAssisting ? aimAssistEnterTime_ : aimAssistExitTime_;
+    const float assistStep = assistTime > 0.0f ? dt / assistTime : 1.0f;
+    aimAssistRatio_ = isAssisting ? (std::min)(aimAssistRatio_ + assistStep, 1.0f) : (std::max)(aimAssistRatio_ - assistStep, 0.0f);
+    const float assistMultiplier = 1.0f + (aimAssistSlowdown_ - 1.0f) * aimAssistRatio_;
+    currentRotateSpeedYaw *= assistMultiplier;
+    currentRotateSpeedPitch *= assistMultiplier;
 
     // 角度ではなく回す速さを滑らかにする。角度を追いかけると、離したあとも遅れた分だけ回り続けてしまう
     yawRate_ = ApproachRotationRate(yawRate_, rx * currentRotateSpeedYaw, currentRotateSpeedYaw, dt);
@@ -259,6 +272,10 @@ void FollowCamera::DebugGui()
         binder_->Draw("Aim Transition Time", "エイム切替スピード");
         binder_->Draw("Aim Deadzone", "エイム時デッドゾーン");
         binder_->Draw("Aim Sens Multiplier", "エイム時感度倍率");
+        binder_->Draw("Aim Assist Enable", "エイムアシスト (スティックだけ)");
+        binder_->Draw("Aim Assist Slowdown", "敵に乗っている間の回す速さの倍率");
+        binder_->Draw("Aim Assist Enter Time", "減速を掛けきるまでの秒数");
+        binder_->Draw("Aim Assist Exit Time", "減速を外しきるまでの秒数");
     }
 
     if (ImGui::CollapsingHeader("倒れたとき"))
