@@ -1,5 +1,6 @@
 {
     "PlayerReticle": {
+        "AimStartFocus": 1.0,
         "CenterDotSize": 2.5,
         "ExpandSpeed": 8.0,
         "FinalExponent": 3.4000000953674316,

@@ -24,7 +24,7 @@ namespace
         { "Step1", "移動し続けるとダッシュ", "keyboard_w,keyboard_a,keyboard_s,keyboard_d", "xbox_stick_l" },
         { "Step2", "回避", "keyboard_ctrl", "xbox_button_b" },
         { "Step3", "ジャンプ", "keyboard_space", "xbox_button_a" },
-        { "StepCrawl", "這う", "keyboard_c", "xbox_stick_r_press" },
+        { "StepCrawl", "這う", "keyboard_c", "xbox_button_x" },
         { "StepHide", "草むらで這うか霧の中に入ると、敵から隠れられる", "", "" },
         { "Step4", "エイム", "mouse_right", "xbox_lt" },
         { "Step5", "エイム中に射撃", "mouse_left", "xbox_rt" },

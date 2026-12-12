@@ -44,6 +44,9 @@ public:
     }
 
 private:
+    // ステージを切り替えるたびに Initialize し直すので、前のディスクリプタを返す
+    void ReleaseDescriptors(const RenderEnvironment& env);
+
     static constexpr int32_t kMaxInstances = 200000;
     // CPU-GPU間の同期によるストールを隠蔽するためのトリプルバッファリング
     static constexpr int kFrameCount = 3;

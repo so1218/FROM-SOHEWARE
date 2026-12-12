@@ -19,6 +19,8 @@ public:
     };
 
     Terrain(Engine* engine);
+    // 地形はステージごとに作り直されるので、自分で確保した SRV を返す
+    ~Terrain();
 
     void Draw();
 

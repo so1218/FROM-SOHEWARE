@@ -36,6 +36,9 @@ public:
     void Reset() { totalGeneratedCount_ = 0; }
 
 private:
+    // ステージを切り替えるたびに Initialize し直すので、前のディスクリプタを返す
+    void ReleaseDescriptors(const RenderEnvironment& env);
+
     static const int32_t kMaxInstances = 2000000;
     static constexpr int kFrameCount = 3;
 
@@ -64,11 +67,12 @@ private:
     GrassCullingData* mappedCullingData_[kFrameCount] = {};
 
     // SRV/UAVインデックス
-    uint32_t generatedSrvIndex_;
-    uint32_t generatedUavIndex_;
-    uint32_t outputUavIndex_[kFrameCount];
-    uint32_t outputSrvIndex_[kFrameCount];
-    uint32_t indirectUavIndex_[kFrameCount];
+    // 0 は確保していない印 (0 番は ImGui の予約で、解放しても何もしない)
+    uint32_t generatedSrvIndex_ = 0;
+    uint32_t generatedUavIndex_ = 0;
+    uint32_t outputUavIndex_[kFrameCount] = {};
+    uint32_t outputSrvIndex_[kFrameCount] = {};
+    uint32_t indirectUavIndex_[kFrameCount] = {};
 
     // 間接描画コマンドシグネチャ
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> commandSignature_;

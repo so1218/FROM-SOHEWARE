@@ -29,6 +29,14 @@ std::vector<uint32_t> CalculateChunkStarts(uint32_t totalCells, uint32_t chunkCe
 
 }
 
+Terrain::~Terrain()
+{
+    if (hasOwnedHeightMapSrv_ && engine_ && engine_->GetSRVManager())
+    {
+        engine_->GetSRVManager()->FreeSRV(ownedHeightMapSrvIndex_);
+    }
+}
+
 Terrain::Terrain(Engine* engine)
     : engine_(engine)
 {

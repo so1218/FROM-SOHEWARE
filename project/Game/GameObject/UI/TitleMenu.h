@@ -39,6 +39,8 @@ private:
     // 見出しとステージ名と、左右のボタンの絵を出す
     void DrawStageSelect(float opacity);
     void DrawBestRecord(float opacity);
+    // 前後の文字の間に決定のボタンの絵を挟み、まとめて中央にそろえる
+    void DrawStartPrompt(float opacity);
     // 決定を待つ間の左右の入力で、選ぶステージを変える
     void UpdateStageSelect(float deltaTime);
 
@@ -47,6 +49,12 @@ private:
     std::unique_ptr<FS::Text> titleText_;
     std::unique_ptr<FS::Text> subtitleText_;
     std::unique_ptr<FS::Text> startText_;
+    std::unique_ptr<FS::Sprite> startIcon_;
+    float startIconSize_ = 40.0f;
+    float startIconGap_ = 14.0f;
+    float startIconOffsetY_ = 0.0f;
+    std::string startPrefix_ = "PRESS";
+    std::string startSuffix_ = "TO START";
     std::unique_ptr<FS::Text> stageText_;
     std::unique_ptr<FS::Text> stageLabelText_;
     // 選んでいるステージの最高記録

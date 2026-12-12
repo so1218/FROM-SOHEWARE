@@ -14,10 +14,32 @@
 namespace FS
 {
 
+void FoliageRenderer::ReleaseDescriptors(const RenderEnvironment& env)
+{
+    SRVManager* srvManager = env.srvManager;
+    for (TypeResource& res : types_)
+    {
+        srvManager->FreeSRV(res.generatedSrvIndex);
+        srvManager->FreeSRV(res.generatedUavIndex);
+        srvManager->FreeSRV(res.counterSrvIndex);
+        res.generatedSrvIndex = 0;
+        res.generatedUavIndex = 0;
+        res.counterSrvIndex = 0;
+        for (int i = 0; i < kFrameCount; ++i)
+        {
+            srvManager->FreeSRV(res.outputUavIndex[i]);
+            srvManager->FreeSRV(res.indirectUavIndex[i]);
+            res.outputUavIndex[i] = 0;
+            res.indirectUavIndex[i] = 0;
+        }
+    }
+}
+
 void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector<FoliageTypeConfig>& configs)
 {
     if (configs.empty()) return;
 
+    ReleaseDescriptors(env);
     isGenerated_ = false;
 
     ID3D12Device* device = env.device->GetDevice();

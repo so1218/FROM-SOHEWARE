@@ -29,6 +29,10 @@ TitleMenu::TitleMenu(Engine* engine)
     bestIcon_->SetAnchorPoint({ 0.5f, 0.5f });
     bestIcon_->SetLayerOrder(31);
 
+    startIcon_ = std::make_unique<Sprite>(engine_);
+    startIcon_->SetAnchorPoint({ 0.5f, 0.5f });
+    startIcon_->SetLayerOrder(31);
+
     for (std::unique_ptr<Sprite>* icon : { &stageLeftIcon_, &stageRightIcon_ })
     {
         *icon = std::make_unique<Sprite>(engine_);
@@ -56,6 +60,11 @@ void TitleMenu::Initialize()
     binder_->BindTextElement("TitleText", titleText_.get());
     binder_->BindTextElement("SubtitleText", subtitleText_.get());
     binder_->BindTextElement("StartText", startText_.get());
+    binder_->BindString("StartPrefix", "PRESS", [this](const std::string& text) { startPrefix_ = text; });
+    binder_->BindString("StartSuffix", "TO START", [this](const std::string& text) { startSuffix_ = text; });
+    binder_->Bind("StartIconSize", &startIconSize_, 40.0f, 0.5f, 4.0f, 200.0f);
+    binder_->Bind("StartIconGap", &startIconGap_, 14.0f, 0.5f, -50.0f, 100.0f);
+    binder_->Bind("StartIconOffsetY", &startIconOffsetY_, 0.0f, 0.5f, -100.0f, 100.0f);
     binder_->BindTextElement("StageText", stageText_.get(), false);
     binder_->BindTextElement("BestText", bestText_.get(), false);
     binder_->BindString("BestFormat", "{}", [this](const std::string& format) { bestFormat_ = format; });
@@ -217,8 +226,7 @@ void TitleMenu::Draw()
     titleText_->Draw();
     subtitleText_->SetOpacity(textOpacity);
     subtitleText_->Draw();
-    startText_->SetOpacity(startOpacity);
-    startText_->Draw();
+    DrawStartPrompt(startOpacity);
 
     // ステージが 2 つ以上あるときだけ、左右で選べることを見せる
     if (StageCatalog::GetStages().size() >= 2)
@@ -232,6 +240,52 @@ void TitleMenu::Draw()
     padHintIcon_->Draw();
     padHintText_->SetOpacity(textOpacity);
     padHintText_->Draw();
+}
+
+void TitleMenu::DrawStartPrompt(float opacity)
+{
+    // 最後に触った方の決定のボタンを出す
+    startIcon_->SetTexture(GameInput::IsUsingController() ? "xbox_button_a" : "keyboard_space");
+
+    // 同じ見た目の文字で前と後ろを描くので、保存している中身と位置は最後に戻す
+    const std::string savedText = startText_->GetText();
+    const Vector2 basePosition = *startText_->GetPositionPtr();
+
+    startText_->SetText(startPrefix_);
+    const float prefixWidth = startPrefix_.empty() ? 0.0f : startText_->MeasureSize().x;
+    startText_->SetText(startSuffix_);
+    const float suffixWidth = startSuffix_.empty() ? 0.0f : startText_->MeasureSize().x;
+    const float prefixGap = startPrefix_.empty() ? 0.0f : startIconGap_;
+    const float suffixGap = startSuffix_.empty() ? 0.0f : startIconGap_;
+
+    // 保存している文字の位置を、文字と絵のまとまりの中心として使う
+    const float totalWidth = prefixWidth + prefixGap + startIconSize_ + suffixGap + suffixWidth;
+    const float groupLeft = basePosition.x - totalWidth * 0.5f;
+    const float iconCenterX = groupLeft + prefixWidth + prefixGap + startIconSize_ * 0.5f;
+
+    startText_->SetOpacity(opacity);
+    if (!startPrefix_.empty())
+    {
+        startText_->SetText(startPrefix_);
+        startText_->SetPosition({ groupLeft + prefixWidth * 0.5f, basePosition.y });
+        startText_->Draw();
+    }
+
+    startIcon_->SetScreenAnchor(*startText_->GetScreenAnchorPtr());
+    startIcon_->SetPosition({ iconCenterX, basePosition.y + startIconOffsetY_ });
+    startIcon_->SetSize({ startIconSize_, startIconSize_ });
+    startIcon_->SetColor(Vector4(1.0f, 1.0f, 1.0f, opacity));
+    startIcon_->Draw();
+
+    if (!startSuffix_.empty())
+    {
+        startText_->SetText(startSuffix_);
+        startText_->SetPosition({ iconCenterX + startIconSize_ * 0.5f + suffixGap + suffixWidth * 0.5f, basePosition.y });
+        startText_->Draw();
+    }
+
+    startText_->SetText(savedText);
+    startText_->SetPosition(basePosition);
 }
 
 void TitleMenu::DrawBestRecord(float opacity)
@@ -307,7 +361,16 @@ void TitleMenu::DebugGui()
     ImGui::Begin("タイトル");
     binder_->DrawTextElement("TitleText", "タイトル");
     binder_->DrawTextElement("SubtitleText", "サブタイトル");
-    binder_->DrawTextElement("StartText", "START GAME");
+    if (ImGui::TreeNode("START GAME"))
+    {
+        binder_->Draw("StartPrefix", "絵の前の文字");
+        binder_->Draw("StartSuffix", "絵の後ろの文字");
+        binder_->DrawTextElement("StartText", "文字の見た目 (中身は使わず、前後の文字を出す)");
+        binder_->Draw("StartIconSize", "決定のボタンの絵の大きさ");
+        binder_->Draw("StartIconGap", "絵と前後の文字の間");
+        binder_->Draw("StartIconOffsetY", "絵の上下のずれ");
+        ImGui::TreePop();
+    }
     if (ImGui::TreeNode("ステージ選択"))
     {
         binder_->DrawTextElement("StageLabelText", "見出しSTAGE");

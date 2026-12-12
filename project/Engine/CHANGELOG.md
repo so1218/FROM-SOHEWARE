@@ -134,6 +134,7 @@
   - `FogInteractionData::trailBaseHeight` を消した
 
 - ボリュームフォグのシェーダーで 2 か所に同じように書いていた、物までの距離と通った跡の地図の読み方を、`Volumetric/FroxelCommon.hlsli` の `CalculateSceneDistance`・`CalculateTrailUV`・`NormalizeTrailStrength` にまとめた。`VoxelSpatialFilter.CS` の使っていない定数バッファの宣言を消した。見た目は変わらない
+- ステージを切り替えるたびに SRV が減っていき、上限の 1000 個を超えて止まるのを直した。`GrassRenderer`・`FoliageRenderer` は `Initialize` し直す前に前のディスクリプタを返し、`Terrain` は消えるときに自分で確保した高さの地図の SRV を返す
 
 ### 対応が必要
 - `FogInteractionData::trailBaseHeight` を使っていたら消す

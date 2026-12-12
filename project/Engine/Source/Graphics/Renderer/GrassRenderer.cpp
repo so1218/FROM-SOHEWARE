@@ -15,10 +15,29 @@
 namespace FS
 {
 
+void GrassRenderer::ReleaseDescriptors(const RenderEnvironment& env)
+{
+    SRVManager* srvManager = env.srvManager;
+    srvManager->FreeSRV(generatedSrvIndex_);
+    srvManager->FreeSRV(generatedUavIndex_);
+    generatedSrvIndex_ = 0;
+    generatedUavIndex_ = 0;
+    for (int i = 0; i < kFrameCount; ++i)
+    {
+        srvManager->FreeSRV(outputUavIndex_[i]);
+        srvManager->FreeSRV(outputSrvIndex_[i]);
+        srvManager->FreeSRV(indirectUavIndex_[i]);
+        outputUavIndex_[i] = 0;
+        outputSrvIndex_[i] = 0;
+        indirectUavIndex_[i] = 0;
+    }
+}
+
 void GrassRenderer::Initialize(const RenderEnvironment& env)
 {
     ID3D12Device* device = env.device->GetDevice();
     auto* srvManager = env.srvManager;
+    ReleaseDescriptors(env);
 
     // GPU-Driven Rendering 用リソース
     // ExecuteIndirectの引数初期値 (頂点数8=ビルボード1枚分。InstanceCountはカリングCS側で動的決定)
