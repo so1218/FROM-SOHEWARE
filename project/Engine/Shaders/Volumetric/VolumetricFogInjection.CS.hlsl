@@ -154,6 +154,10 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
             float trail = SampleTrail(uv);
             if (trail > 0.0f)
             {
+                // 場所と時間で変わる乱れ
+                float3 turbulencePosition = position * gFogInteraction.turbulenceScale + float3(0.0f, gFrameData.time * gFogInteraction.turbulenceSpeed, 0.0f);
+                float2 turbulence = gNoiseVolume.SampleLevel(gSampler, turbulencePosition, 0).rg * 2.0f - 1.0f;
+
                 // 跡の強さの傾きは跡の中心を向く。その向きに読む位置をずらすと、模様は外へ押しやられて見える
                 if (isDetailed)
                 {
@@ -167,14 +171,18 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
                     if (gradientLength > 1e-4f)
                     {
                         // 跡が薄れるほど向きを回し、押しのけた霧が巻きながら戻るように見せる
-                        float2 direction = Rotate2D(gradient / gradientLength, gFogInteraction.trailSwirl * (1.0f - trail));
+                        // 回転角を場所ごとにばらつかせ、一様にずれるだけの見た目を崩す
+                        float swirlAngle = gFogInteraction.trailSwirl * (1.0f - trail) + turbulence.x * gFogInteraction.swirlTurbulence;
+                        float2 direction = Rotate2D(gradient / gradientLength, swirlAngle);
                         result.warp.xz += direction * trail * gFogInteraction.trailWarp * heightMask;
                     }
                 }
 
                 // 中心は削り、縁は押しやられた分だけ少し濃くする
-                float rim = 4.0f * trail * (1.0f - trail) * gFogInteraction.rimBoost;
-                result.groundScale = lerp(1.0f, saturate(1.0f - trail * gFogInteraction.trailCarve) + rim, heightMask);
+                // 境目をノイズでずらし、溝の縁をぎざぎざにする
+                float carveTrail = saturate(trail + turbulence.y * gFogInteraction.carveBreakup);
+                float rim = 4.0f * carveTrail * (1.0f - carveTrail) * gFogInteraction.rimBoost;
+                result.groundScale = lerp(1.0f, saturate(1.0f - carveTrail * gFogInteraction.trailCarve) + rim, heightMask);
             }
         }
     }

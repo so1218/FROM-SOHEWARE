@@ -782,6 +782,15 @@ struct FogInteractionData
     float trailHeight;          
     float rimBoost;             
     float trailResponseWeight;  
+    // 渦の乱れ。回転角に足すノイズの強さ (ラジアン)
+    float swirlTurbulence;
+
+    // 削る境目をノイズで崩す量 (跡の強さ 0 ~ 1 に足す)
+    float carveBreakup;
+    // 乱れの模様の細かさ (1/m)
+    float turbulenceScale;
+    // 乱れの模様が変わる速さ
+    float turbulenceSpeed;
     float interactionPadding;
 };
 

@@ -33,6 +33,11 @@ public:
         float rimBoost = 0.3f;
         // 跡のある所だけ、前のフレームと混ぜるときの今のフレームの重みを上げる
         float trailResponseWeight = 0.35f;
+        // 渦の乱れ
+        float swirlTurbulence = 1.5f;
+        float carveBreakup = 0.35f;
+        float turbulenceScale = 0.35f;
+        float turbulenceSpeed = 0.4f;
     };
     InteractionSettings& GetInteractionSettings() { return interactionSettings_; }
 

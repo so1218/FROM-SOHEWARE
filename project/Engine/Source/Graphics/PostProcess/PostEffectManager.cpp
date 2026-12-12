@@ -598,6 +598,10 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
             binder.Bind(key + "TrailHeight", &interaction.trailHeight, defaults.trailHeight, 0.05f, 0.1f, 20.0f);
             binder.Bind(key + "RimBoost", &interaction.rimBoost, defaults.rimBoost, 0.01f, 0.0f, 2.0f);
             binder.Bind(key + "TrailResponse", &interaction.trailResponseWeight, defaults.trailResponseWeight, 0.01f, 0.0f, 1.0f);
+            binder.Bind(key + "SwirlTurbulence", &interaction.swirlTurbulence, defaults.swirlTurbulence, 0.05f, 0.0f, 6.3f);
+            binder.Bind(key + "CarveBreakup", &interaction.carveBreakup, defaults.carveBreakup, 0.01f, 0.0f, 1.0f);
+            binder.Bind(key + "TurbulenceScale", &interaction.turbulenceScale, defaults.turbulenceScale, 0.01f, 0.01f, 5.0f);
+            binder.Bind(key + "TurbulenceSpeed", &interaction.turbulenceSpeed, defaults.turbulenceSpeed, 0.01f, 0.0f, 5.0f);
         }
 
         BindFogVolumes(binder);
@@ -794,6 +798,10 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
             binder.Draw(p + "VolumetricFog/Interaction/TrailHeight", "通った跡が効く高さ (m)");
             binder.Draw(p + "VolumetricFog/Interaction/RimBoost", "押しのけた縁で霧を濃くする割合");
             binder.Draw(p + "VolumetricFog/Interaction/TrailResponse", "押しのけている所の反応の速さ (TAA蓄積ウェイトをこの値まで上げる)");
+            binder.Draw(p + "VolumetricFog/Interaction/SwirlTurbulence", "巻く角度の乱れ (ラジアン)");
+            binder.Draw(p + "VolumetricFog/Interaction/CarveBreakup", "削る境目の崩れ");
+            binder.Draw(p + "VolumetricFog/Interaction/TurbulenceScale", "乱れの模様の細かさ (1/m)");
+            binder.Draw(p + "VolumetricFog/Interaction/TurbulenceSpeed", "乱れの模様が変わる速さ");
 
             if (volumetricFogPass_)
             {

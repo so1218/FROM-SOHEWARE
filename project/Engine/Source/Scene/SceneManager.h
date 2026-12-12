@@ -36,6 +36,8 @@ public:
     void RequestSceneChange(const std::string& sceneName);
     // 今のシーンを作り直す
     void RequestSceneReload();
+    // 切り替えを頼まれてから、暗転して明るくなりきるまで true
+    bool IsTransitioning() const { return transition_ != Transition::None || nextSceneName_.has_value(); }
 
     // 登録順のシーン名一覧 (デバッグ UI 用)
     const std::vector<std::string>& GetSceneNames() const { return sceneOrder_; }

@@ -135,6 +135,10 @@
 
 - ボリュームフォグのシェーダーで 2 か所に同じように書いていた、物までの距離と通った跡の地図の読み方を、`Volumetric/FroxelCommon.hlsli` の `CalculateSceneDistance`・`CalculateTrailUV`・`NormalizeTrailStrength` にまとめた。`VoxelSpatialFilter.CS` の使っていない定数バッファの宣言を消した。見た目は変わらない
 - ステージを切り替えるたびに SRV が減っていき、上限の 1000 個を超えて止まるのを直した。`GrassRenderer`・`FoliageRenderer` は `Initialize` し直す前に前のディスクリプタを返し、`Terrain` は消えるときに自分で確保した高さの地図の SRV を返す
+- ボリュームフォグの押しのけの跡が、きれいな溝のように見えるのを崩した。場所と時間で変わるノイズを、霧が巻く角度と削る境目に足す
+  - `FogInteractionData` に `swirlTurbulence`・`carveBreakup`・`turbulenceScale`・`turbulenceSpeed` を足した (`interactionPadding` の前)
+  - `VolumetricFogPass::InteractionSettings` に同じ 4 つを足し、`PostEffect/VolumetricFog/Interaction/` に `SwirlTurbulence`・`CarveBreakup`・`TurbulenceScale`・`TurbulenceSpeed` の保存キーを足した。`SwirlTurbulence` と `CarveBreakup` を 0 にすると前と同じ見た目になる
+- `SceneManager::IsTransitioning` を足した。シーンの切り替えを頼まれてから、暗転して明るくなりきるまで true を返す
 
 ### 対応が必要
 - `FogInteractionData::trailBaseHeight` を使っていたら消す

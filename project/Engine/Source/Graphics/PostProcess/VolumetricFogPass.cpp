@@ -296,6 +296,10 @@ void VolumetricFogPass::UpdateInteractionData()
     data.trailHeight = std::max(settings.trailHeight, 0.01f);
     data.rimBoost = settings.rimBoost;
     data.trailResponseWeight = std::clamp(settings.trailResponseWeight, 0.0f, 1.0f);
+    data.swirlTurbulence = settings.swirlTurbulence;
+    data.carveBreakup = settings.carveBreakup;
+    data.turbulenceScale = std::max(settings.turbulenceScale, 0.001f);
+    data.turbulenceSpeed = settings.turbulenceSpeed;
 }
 
 void VolumetricFogPass::BeginFrame()

@@ -218,6 +218,9 @@ void PlayScene::OnUpdate()
         }
         break;
     }
+
+    // 暗転中に決めても作り直しで消えるので、切り替えが終わるまでタイトルの決定と選び直しを受け付けない
+    titleMenu_->SetInputEnabled(!isPaused_ && !sceneManager_->IsTransitioning());
 }
 
 void PlayScene::EnterGameOver()
@@ -352,7 +355,7 @@ float PlayScene::CalculateHour(float elapsedTime) const
 void PlayScene::UpdatePauseMenu()
 {
     // 倒れている間は時間の流れを演出で変えているので、ポーズさせない
-    pauseMenu_->SetCanOpen(phase_ == Phase::Title || IsPlayablePhase(phase_));
+    pauseMenu_->SetCanOpen((phase_ == Phase::Title || IsPlayablePhase(phase_)) && !sceneManager_->IsTransitioning());
     pauseMenu_->SetCanReturnToTitle(IsPlayablePhase(phase_));
 
     if (std::optional<PauseMenu::Item> item = pauseMenu_->TakeSelectedItem())
@@ -456,7 +459,6 @@ void PlayScene::ApplyPhaseSettings()
     UpdateCombatBgm();
     // 目的の無線を聞いている間は、了解を押すまでカメラも回せない
     followCamera_->SetLookInputEnabled(phase_ != Phase::Intro);
-    titleMenu_->SetInputEnabled(!isPaused_);
 
     if (isPaused_)
     {
