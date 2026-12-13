@@ -70,6 +70,7 @@ public:
     const Matrix4x4& GetCullingViewProjection() const { return cullingViewProjection_; }
     const Vector3& GetCullingCameraPosition() const { return cullingCameraPosition_; }
     void SetRenderStatistics(RenderStatistics* statistics) { env_.statistics = statistics; }
+    void SetGpuProfiler(GpuProfiler* gpuProfiler) { env_.gpuProfiler = gpuProfiler; }
 
     // 描画関数
     void SubmitModel(const WorldTransform& worldTransform, const ModelData& modelData,

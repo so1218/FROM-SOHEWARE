@@ -13,6 +13,7 @@ class LightManager;
 class GlobalConstants;
 class PostEffectManager; 
 class RenderStatistics;
+class GpuProfiler;
 
 struct RenderEnvironment
 {
@@ -26,8 +27,9 @@ struct RenderEnvironment
     GlobalConstants* globalConstants = nullptr;
     PostEffectManager* postEffectManager = nullptr;
     // 描画の数を数える
-    // null なら数えない
     RenderStatistics* statistics = nullptr;
+    // パスの中を細かく測る
+    GpuProfiler* gpuProfiler = nullptr;
 };
 
 }

@@ -26,6 +26,7 @@
 #include "PIXColors.h"
 #include "Engine.h"
 #include "RenderStatistics.h"
+#include "GpuProfiler.h"
 
 namespace FS
 {
@@ -267,11 +268,13 @@ void RendererManager::Draw3D()
 	// 不透明オブジェクトの最序盤にTerrainを描画 (Early-Z最適化)
 	if (terrainRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "地形");
 		terrainRenderer_->Draw(env_, shadowMap_, grassFireMapSrvIndex_, grassFireCBAddress_);
 	}
 
 	if (foliageRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "植物 (Foliage)");
 		foliageRenderer_->Draw(
 			env_,
 			shadowMap_,
@@ -283,11 +286,13 @@ void RendererManager::Draw3D()
 
 	if (treeRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "木");
 		treeRenderer_->Draw(env_, shadowMap_, windMapSrvIndex_);
 	}
 
 	if (modelRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "モデル (不透明)");
 		modelRenderer_->Draw(env_, RenderGroup::Opaque, shadowMap_);
 
 		if (env_.statistics)
@@ -300,50 +305,59 @@ void RendererManager::Draw3D()
 
 	if (grassRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "草");
 		grassRenderer_->Draw(env_, grassTextureHandle_, shadowMap_, grassMaterialData_, grassCullingData_,
 			interactionData_.cbAddress, srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex()),
 			grassFireCBAddress_, srvManager_->GetSRVHandleGPU(grassFireMapSrvIndex_));
 	}
 
-	if (modelRenderer_) 
 	{
-		modelRenderer_->Draw(env_, RenderGroup::Grid, shadowMap_);
-	}
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "空とデバッグ表示");
 
-	if (skyboxRenderer_)
-	{
-		skyboxRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
-	}
+		if (modelRenderer_) 
+		{
+			modelRenderer_->Draw(env_, RenderGroup::Grid, shadowMap_);
+		}
 
-	if (lineRenderer_)
-	{
-		lineRenderer_->Draw(env_, viewProjectionMatrix_);
-	}
+		if (skyboxRenderer_)
+		{
+			skyboxRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
+		}
 
-	if (skydomeRenderer_)
-	{
-		skydomeRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
+		if (lineRenderer_)
+		{
+			lineRenderer_->Draw(env_, viewProjectionMatrix_);
+		}
+
+		if (skydomeRenderer_)
+		{
+			skydomeRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
+		}
 	}
 
 	// 半透明モデルをまとめて描画
-	if (modelRenderer_)
 	{
-		modelRenderer_->Draw(env_, RenderGroup::Transparent, shadowMap_);
-	}
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "半透明 (モデル・パーティクル・トレイル・雷)");
 
-	if (particleRenderer_)
-	{
-		particleRenderer_->Draw(env_);
-	}
+		if (modelRenderer_)
+		{
+			modelRenderer_->Draw(env_, RenderGroup::Transparent, shadowMap_);
+		}
 
-	if (trailRenderer_) 
-	{
-		trailRenderer_->Draw(env_, viewProjectionMatrix_);
-	}
+		if (particleRenderer_)
+		{
+			particleRenderer_->Draw(env_);
+		}
 
-	if (lightningRenderer_)
-	{
-		lightningRenderer_->Draw(env_, cameraPosition_);
+		if (trailRenderer_) 
+		{
+			trailRenderer_->Draw(env_, viewProjectionMatrix_);
+		}
+
+		if (lightningRenderer_)
+		{
+			lightningRenderer_->Draw(env_, cameraPosition_);
+		}
 	}
 }
 

@@ -46,6 +46,18 @@ private:
     float directionalLightIntensity_ = 1.0f;
 
     void DrawRenderSettings();
+    // チェックで切り替える項目
+    struct ToggleItem
+    {
+        const char* label;
+        bool isOn;
+        std::function<void(bool)> setOn;
+        const char* tooltip;
+    };
+    // FPS・1 フレームの時間・GPU の時間を出す
+    void DrawPerformanceSummary();
+    // チェックを名前の長さに合わせて横に並べ、入りきらなければ折り返す
+    void DrawToggleGrid(std::span<const ToggleItem> items);
     void DrawTimeSettings();
     // カリングを止める操作と、描画の統計
     void DrawRenderStatisticsWindow();

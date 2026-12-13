@@ -40,62 +40,59 @@ void DebugGuiManager::Update()
     // メインのデバッグウィンドウ
     ImGui::Begin(EditorWindowName::kGlobalDebug);
 
-    auto* time = &TimeManager::GetInstance();
+    DrawPerformanceSummary();
 
-    ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.2f, 1.0f), "FPS: %.1f (%.2f ms)",
-        time->GetAverageFPS(), time->GetDeltaTime() * 1000.0f);
+    TimeManager* time = &TimeManager::GetInstance();
+    RendererManager* rendererManager = engine_->GetRendererManager();
+    DebugCamera* debugCamera = engine_->GetDebugCamera();
 
-    ImGui::Spacing();
+    ImGui::SeparatorText("表示");
+    const ToggleItem displayToggles[] = {
+        { "デバッグカメラ", debugCamera->IsEnabled(), [debugCamera](bool isOn) { debugCamera->SetEnabled(isOn); }, "エディターの表示のときだけ、自由に動かせるカメラで見る (Y キーでも切り替わる)" },
+        { "デバッグ描画", DebugDraw::IsEnabled(), [](bool isOn) { DebugDraw::SetEnabled(isOn); }, "当たり判定や視錐台などの線を出す" },
+        { "スプライト", rendererManager->IsSpriteDrawEnabled(), [rendererManager](bool isOn) { rendererManager->SetSpriteDrawEnabled(isOn); }, "UI のスプライトを描く" },
+        { "Scene に性能", isPerformanceOverlayVisible_, [this](bool isOn) { isPerformanceOverlayVisible_ = isOn; }, "Scene の右上に FPS と GPU の時間を重ねる" },
+    };
+    DrawToggleGrid(displayToggles);
 
-    bool debugCamEnabled = engine_->GetDebugCamera()->IsEnabled();
-    if (ImGui::Checkbox("デバッグカメラ", &debugCamEnabled))
-    {
-        engine_->GetDebugCamera()->SetEnabled(debugCamEnabled);
-    }
-
-    ImGui::SameLine();
-    bool showDebugDraw = DebugDraw::IsEnabled();
-    if (ImGui::Checkbox("デバッグ描画", &showDebugDraw))
-    {
-        DebugDraw::SetEnabled(showDebugDraw);
-    }
-
-    ImGui::SameLine();
+    ImGui::SeparatorText("時間");
     bool isPaused = time->IsPaused();
     if (ImGui::Checkbox("一時停止", &isPaused))
     {
         if (isPaused) time->Pause();
         else time->Resume();
     }
-
     ImGui::SameLine();
-    RendererManager* rendererManager = engine_->GetRendererManager();
-    bool isSpriteDrawEnabled = rendererManager->IsSpriteDrawEnabled();
-    if (ImGui::Checkbox("スプライト", &isSpriteDrawEnabled))
+    float timeScale = time->GetTimeScale();
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
+    if (ImGui::SliderFloat("速さ", &timeScale, 0.0f, 5.0f, "%.2fx"))
     {
-        rendererManager->SetSpriteDrawEnabled(isSpriteDrawEnabled);
+        time->SetTimeScale(timeScale);
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("等倍"))
+    {
+        time->SetTimeScale(1.0f);
     }
 
-    ImGui::Checkbox("GPU 時間", &isGpuProfilerOpen_);
-    ImGui::SameLine();
-    ImGui::Checkbox("バッファビューアー", &isBufferViewerOpen_);
-    ImGui::SameLine();
-    ImGui::Checkbox("描画の統計", &isRenderStatisticsOpen_);
-    ImGui::SameLine();
-    ImGui::Checkbox("ログ", &isLogOpen_);
-    ImGui::SameLine();
-    ImGui::Checkbox("Scene に性能を出す", &isPerformanceOverlayVisible_);
+    ImGui::SeparatorText("ツール");
+    const ToggleItem toolToggles[] = {
+        { "GPU 時間", isGpuProfilerOpen_, [this](bool isOn) { isGpuProfilerOpen_ = isOn; }, "パスごとの GPU 時間を表とグラフで出す" },
+        { "バッファビューアー", isBufferViewerOpen_, [this](bool isOn) { isBufferViewerOpen_ = isOn; }, "深度・法線・影・フロクセル・体の跡を画像で見る" },
+        { "描画の統計", isRenderStatisticsOpen_, [this](bool isOn) { isRenderStatisticsOpen_ = isOn; }, "カリングを止める操作と、カリングの前後の数・三角形の数" },
+        { "ログ", isLogOpen_, [this](bool isOn) { isLogOpen_ = isOn; }, "ログを種類と文字で絞り込んで見る" },
+    };
+    DrawToggleGrid(toolToggles);
 
-    ImGui::Separator();
-
-    if (ImGui::CollapsingHeader("デバッグカメラ設定"))
+    ImGui::Spacing();
+    if (ImGui::CollapsingHeader("デバッグカメラの設定"))
     {
         if (debugCamera_)
         {
             debugCamera_->DebugGui(*engineBinder_);
         }
     }
-    if (ImGui::CollapsingHeader("時間 / パフォーマンス"))
+    if (ImGui::CollapsingHeader("時間の詳細"))
     {
         DrawTimeSettings();
     }
@@ -119,26 +116,64 @@ void DebugGuiManager::Update()
 
 #ifdef ENABLE_IMGUI
 
+void DebugGuiManager::DrawPerformanceSummary()
+{
+    TimeManager& time = TimeManager::GetInstance();
+    const float averageFps = time.GetAverageFPS();
+    const float frameMilliseconds = averageFps > 0.0f ? 1000.0f / averageFps : 0.0f;
+    const float gpuMilliseconds = engine_->GetGpuProfiler()->GetFrameMilliseconds();
+
+    ImGui::Text("%.1f FPS", averageFps);
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    ImGui::Text("フレーム %.2f ms", frameMilliseconds);
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    if (gpuMilliseconds > 0.0f)
+    {
+        ImGui::Text("GPU %.2f ms", gpuMilliseconds);
+    }
+    else
+    {
+        ImGui::TextDisabled("GPU -");
+    }
+}
+
+void DebugGuiManager::DrawToggleGrid(std::span<const ToggleItem> items)
+{
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float itemGap = style.ItemSpacing.x * 2.0f;
+    const float lineRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+
+    ImGui::PushID(items.data());
+    for (size_t itemIndex = 0; itemIndex < items.size(); ++itemIndex)
+    {
+        const ToggleItem& item = items[itemIndex];
+
+        if (itemIndex > 0)
+        {
+            const float itemWidth = ImGui::GetFrameHeight() + style.ItemInnerSpacing.x + ImGui::CalcTextSize(item.label).x;
+            if (ImGui::GetItemRectMax().x + itemGap + itemWidth <= lineRight)
+            {
+                ImGui::SameLine(0.0f, itemGap);
+            }
+        }
+
+        bool isOn = item.isOn;
+        if (ImGui::Checkbox(item.label, &isOn))
+        {
+            item.setOn(isOn);
+        }
+        ImGui::SetItemTooltip("%s", item.tooltip);
+    }
+    ImGui::PopID();
+}
+
 void DebugGuiManager::DrawTimeSettings()
 {
     TimeManager* time = &TimeManager::GetInstance();
-
-    ImGui::SeparatorText("時間制御");
-
-    // タイムスケール操作
-    float timeScale = time->GetTimeScale();
-    if (ImGui::SliderFloat("タイムスケール", &timeScale, 0.0f, 5.0f, "%.2fx"))
-    {
-        time->SetTimeScale(timeScale);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("リセット"))
-    {
-        time->SetTimeScale(1.0f);
-    }
-
-    ImGui::Spacing();
-    ImGui::SeparatorText("詳細統計");
 
     ImGui::Text("瞬間 FPS            : %.1f", time->GetFPS());
     ImGui::Text("DeltaTime (Scaled)  : %.2f ms", time->GetDeltaTime() * 1000.0f);

@@ -354,6 +354,7 @@ void Engine::InitializeResources()
 		GetShadowMap()
 	);
 	rendererManager_->SetRenderStatistics(renderPipeline_->GetRenderStatistics());
+	rendererManager_->SetGpuProfiler(renderPipeline_->GetGpuProfiler());
 
 	// 共通ハンドル初期化
 	TextureManager::GetInstance().LoadAllTextures(this);
