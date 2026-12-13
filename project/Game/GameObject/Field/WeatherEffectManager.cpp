@@ -175,8 +175,10 @@ void WeatherEffectManager::Update()
             Vector3 playerPos = player_->GetTransform().translation_;
 
             std::uniform_real_distribution<float> distAngle(0.0f, Math::PI * 2.0f);
-            std::uniform_real_distribution<float> distRadius(strikeRadiusMin_, strikeRadiusMax_);
-            std::uniform_int_distribution<int> distCount(minStrikeCount_, maxStrikeCount_);
+            const auto [radiusMin, radiusMax] = std::minmax(strikeRadiusMin_, strikeRadiusMax_);
+            const auto [countMin, countMax] = std::minmax(minStrikeCount_, maxStrikeCount_);
+            std::uniform_real_distribution<float> distRadius(radiusMin, radiusMax);
+            std::uniform_int_distribution<int> distCount(countMin, countMax);
 
             // 今回落とす雷の本数を決定
             int strikeCount = distCount(GameRandom::GetEngine());
@@ -234,7 +236,8 @@ void WeatherEffectManager::Update()
             }
 
             // 次の雷までのインターバルを設定
-            std::uniform_real_distribution<float> dist(thunderMinInterval_, thunderMaxInterval_);
+            const auto [intervalMin, intervalMax] = std::minmax(thunderMinInterval_, thunderMaxInterval_);
+            std::uniform_real_distribution<float> dist(intervalMin, intervalMax);
             thunderIntervalTimer_ = dist(GameRandom::GetEngine());
         }
     }

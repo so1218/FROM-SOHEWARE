@@ -46,11 +46,10 @@ PlayScene::PlayScene(Engine* engine)
     objectManager_.Create<Environment>(engine_, stage.GetGroupName("Environment"), stage.GetGroupName("Skydome"));
     auto ground = objectManager_.Create<Ground>(engine_, stage.GetGroupName("Ground"));
     Terrain* terrain = ground->GetTerrain();
-    auto distantMountains = objectManager_.Create<DistantMountains>(engine_, terrain, stage.GetGroupName("DistantMountains"));
+    objectManager_.Create<DistantMountains>(engine_, terrain, stage.GetGroupName("DistantMountains"));
     auto grassField = objectManager_.Create<GrassField>(engine_, terrain, stage.GetGroupName("GrassField"));
     objectManager_.Create<GrassFireEffects>(engine_, terrain);
     auto treeField = objectManager_.Create<TreeField>(engine_, terrain, stage.GetGroupName("TreeField"));
-    treeField->SetDistantMountains(distantMountains);
 
     auto player = objectManager_.Create<Player>(engine_, camera_.get(), terrain, treeField);
     player_ = player;
