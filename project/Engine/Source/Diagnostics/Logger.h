@@ -29,6 +29,9 @@ public:
     // クラッシュ時に呼び出すダンプ出力
     static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
 
+    // これまでのログを、種類と文字で絞り込んで ImGui に出す
+    void DrawGui(bool* isOpen);
+
 private:
     Logger() = default;
     ~Logger() 
@@ -44,7 +47,29 @@ private:
     // ログレベルを文字列に変換
     std::string LevelToString(LogLevel level);
 
+    struct HistoryEntry
+    {
+        LogLevel level = LogLevel::Info;
+        // 起動してからの秒数
+        float seconds = 0.0f;
+        std::string place;
+        std::string message;
+    };
+    // 別のスレッドからも書かれるので、履歴は historyMutex_ で守る
+    void RecordHistory(LogLevel level, std::string place, std::string message);
+
     std::ofstream logStream_;
+
+    // 古いものから捨てる
+    static constexpr size_t kMaxHistoryCount = 2000;
+    std::mutex historyMutex_;
+    std::deque<HistoryEntry> history_;
+    std::chrono::steady_clock::time_point startTime_ = std::chrono::steady_clock::now();
+
+    // ImGui の表示の状態
+    std::array<bool, 3> isLevelShown_ = { true, true, true };
+    bool isAutoScroll_ = true;
+    ImGuiTextFilter filter_;
 };
 
 // Log関数
@@ -79,6 +104,8 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 
     // デバッグ出力
     OutputDebugStringA((logMessage + "\n").c_str());
+
+    RecordHistory(level, std::format("{}:{}", fileName, location.line()), userMessage);
 }
 
 }

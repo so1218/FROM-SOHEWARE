@@ -43,6 +43,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Platform\Window.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\DebugDraw.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\DebugGuiManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\BufferViewer.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugLayerManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugUtils.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Diagnostics\DevError.cpp" />
@@ -66,6 +67,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Animation\AnimationLoader.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Animation\AnimationModel.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\CommandManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\GpuProfiler.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DescriptorHeapManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\GraphicsDevice.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\SwapChain.cpp" />
@@ -94,6 +96,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\ModelRenderer.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\ParticleRenderer.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RendererManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RenderStatistics.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SkyboxRenderer.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SkydomeRenderer.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SpriteRenderer.cpp" />
@@ -210,6 +213,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Platform\Window.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\DebugDraw.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\DebugGuiManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\BufferViewer.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugLayerManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugUtils.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\DevError.h" />
@@ -236,6 +240,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Animation\AnimationModel.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\PIXColors.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\CommandManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\GpuProfiler.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DescriptorHeapManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\GraphicsDevice.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\SwapChain.h" />
@@ -266,6 +271,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\ParticleRenderer.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RenderEnvironment.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RendererManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RenderStatistics.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SkyboxRenderer.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SkydomeRenderer.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SpriteRenderer.h" />
@@ -352,6 +358,10 @@
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\Trail.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\Line.PS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\Line.VS.hlsl" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferView.hlsli" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferView2D.CS.hlsl" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferViewArray.CS.hlsl" />
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferView3D.CS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Lightning.PS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Lightning.VS.hlsl" />
     <None Include="$(MSBuildThisFileDirectory)Shaders\Effects\Particle.PS.hlsl" />

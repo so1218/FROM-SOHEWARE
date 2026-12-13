@@ -78,6 +78,23 @@ public:
     // 高さの霧を沿わせる地形を、このフレームの描画に渡す。毎フレーム呼ぶ (呼ばないフレームは世界の高さだけで決める)
     void SubmitGroundTerrain(const Terrain& terrain);
 
+    // バッファビューアー用
+    enum class DebugFroxelStage
+    {
+        Inject,
+        Filtered,
+        TemporalResolved,
+        Accumulated,
+    };
+    struct DebugFroxel
+    {
+        ID3D12Resource* resource = nullptr;
+        uint32_t srvIndex = 0;
+    };
+    // まだ一度も Execute していなければ resource は null
+    DebugFroxel GetDebugFroxel(DebugFroxelStage stage) const;
+    uint32_t GetFroxelDepth() const { return kFroxelDepth; }
+
 private:
     // フロクセルの数。横と縦は画面の比率に合わせ、奥行きは指数で分ける
     static constexpr uint32_t kFroxelWidth = 160;

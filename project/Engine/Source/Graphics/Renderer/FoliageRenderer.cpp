@@ -10,6 +10,7 @@
 #include "BufferManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
+#include "RenderStatistics.h"
 
 namespace FS
 {
@@ -351,6 +352,16 @@ void FoliageRenderer::Draw(
                 CD3DX12_RESOURCE_BARRIER::Transition(res.appendCounterBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
             };
             cmdList->ResourceBarrier(2, restoreBarriers);
+
+            // 生成した数は Append のカウンター、カリングを通った数は引数の InstanceCount にある
+            if (env.statistics)
+            {
+                env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Foliage, RenderStatistics::CountKind::Candidate,
+                    res.appendCounterBuffer.Get(), 0, 1, sizeof(uint32_t), 0, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+                env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Foliage, RenderStatistics::CountKind::Drawn,
+                    res.indirectArgsBuffer[currentFrameIndex_].Get(), 0, 1, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS),
+                    offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+            }
         }
     }
 }

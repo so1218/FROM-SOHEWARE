@@ -145,6 +145,15 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 		lightManager_->GetDirectionalLightData()[0]);
 
 	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePos);
+	// GPU カリングもカリングを止めた時のカメラで行う
+	globalConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
+
+#ifdef ENABLE_DEBUG_DRAW
+	if (rendererManager_->IsCullingFrozen())
+	{
+		DebugDraw::DrawFrustum(rendererManager_->GetCullingViewProjection(), { 0.3f, 0.9f, 1.0f, 1.0f });
+	}
+#endif
 
 	Vector3 camUp = { camera.view.m[0][1], camera.view.m[1][1], camera.view.m[2][1] };
 	Vector3 camFront = { camera.view.m[0][2], camera.view.m[1][2], camera.view.m[2][2] };
@@ -344,6 +353,7 @@ void Engine::InitializeResources()
 		GetClientHeight(),
 		GetShadowMap()
 	);
+	rendererManager_->SetRenderStatistics(renderPipeline_->GetRenderStatistics());
 
 	// 共通ハンドル初期化
 	TextureManager::GetInstance().LoadAllTextures(this);

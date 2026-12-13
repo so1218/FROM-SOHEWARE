@@ -19,6 +19,9 @@ class DebugGuiManager;
 class FluidSimulationPass;
 class WorldInteractionPass;
 class GrassFirePass;
+class GpuProfiler;
+class BufferViewer;
+class RenderStatistics;
 
 // カメラ情報をまとめる構造体
 struct RenderCameraState 
@@ -49,6 +52,9 @@ public:
     ShadowMap* GetShadowMap() const { return shadowMap_.get(); }
     PostEffectManager* GetPostEffectManager() const { return postEffectManager_.get(); }
     RenderCoordinator* GetRenderCoordinator() const { return renderCoordinator_.get(); }
+    GpuProfiler* GetGpuProfiler() const { return gpuProfiler_.get(); }
+    BufferViewer* GetBufferViewer() const { return bufferViewer_.get(); }
+    RenderStatistics* GetRenderStatistics() const { return renderStatistics_.get(); }
 
     uint32_t GetWorldInteractionSRVIndex() const;
 
@@ -59,6 +65,10 @@ private:
     std::unique_ptr<RenderCoordinator> renderCoordinator_;
     std::unique_ptr<WorldInteractionPass> worldInteractionPass_;
     std::unique_ptr<GrassFirePass> grassFirePass_;
+    std::unique_ptr<GpuProfiler> gpuProfiler_;
+    std::unique_ptr<BufferViewer> bufferViewer_;
+    std::unique_ptr<RenderStatistics> renderStatistics_;
+    uint32_t offscreenDepthSrvIndex_ = 0;
 };
 
 }

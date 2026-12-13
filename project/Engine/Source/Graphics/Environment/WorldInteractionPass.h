@@ -22,6 +22,8 @@ public:
 
     // パラメータアクセス
     float GetWorldSize() const { return constantData_.worldSize; }
+    uint32_t GetWidth() const { return width_; }
+    uint32_t GetHeight() const { return height_; }
     InteractionConstants* GetSettings() { return &constantData_; }
     void SetConstants(const InteractionConstants& constants);
 

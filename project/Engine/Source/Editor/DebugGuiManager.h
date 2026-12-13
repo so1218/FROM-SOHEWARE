@@ -30,6 +30,13 @@ private:
     // フレームの途中で表示が切り替わっても、Begin した回だけ End するために覚えておく
     bool isSceneViewBegun_ = false;
 
+    bool isGpuProfilerOpen_ = false;
+    bool isBufferViewerOpen_ = false;
+    bool isRenderStatisticsOpen_ = false;
+    bool isLogOpen_ = false;
+    bool isPerformanceOverlayVisible_ = true;
+
+
     // エンジン全体のプロパティバインダー
     std::unique_ptr<PropertyBinder> engineBinder_;
 
@@ -40,7 +47,10 @@ private:
 
     void DrawRenderSettings();
     void DrawTimeSettings();
-    void DrawInformationDisplays();  
+    // カリングを止める操作と、描画の統計
+    void DrawRenderStatisticsWindow();
+    // Scene の右上に FPS と GPU の時間を重ねる
+    void DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec2& sceneMax);
 };
 
 }

@@ -20,6 +20,8 @@ public:
         float farClip,
         const DirectionalLight& mainLight
     );
+    // カリングに使う視錐台とカメラの位置を、Update で入れた今のカメラの値から差し替える
+    void SetCullingView(const Matrix4x4& viewProjection, const Vector3& cameraPosition);
 
     // ゲッター
     ID3D12Resource* GetResource() { return constantBuffer_.Get(); }

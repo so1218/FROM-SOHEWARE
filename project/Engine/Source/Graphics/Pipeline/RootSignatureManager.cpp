@@ -2,6 +2,7 @@
 #include "RootSignatureManager.h"
 #include "RootSignatureBuilder.h"
 #include "Logger.h"
+#include "Structures.h"
 
 namespace FS
 {
@@ -736,6 +737,15 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
 
         D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
         return builder.Build(device_, csFlags, name);
+    }
+
+    if (name == "BufferViewerCS")
+    {
+        builder.AddConstants(0, sizeof(BufferViewConstants) / sizeof(uint32_t), D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
     }
 
     // どれにも該当しない

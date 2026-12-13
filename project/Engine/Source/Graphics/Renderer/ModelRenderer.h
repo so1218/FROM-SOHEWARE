@@ -47,6 +47,9 @@ public:
     void PrepareBatches();
 
     uint32_t GetCount() const { return prevCount_; }
+    // このフレームに送られたメッシュのうち、カメラの視錐台で調べた数と通った数
+    uint32_t GetCameraCandidateCount() const { return cameraCandidateCount_; }
+    uint32_t GetCameraVisibleCount() const { return cameraVisibleCount_; }
     uint32_t GetMaxCount() const { return kMaxCount; }
 
 private:
@@ -106,6 +109,8 @@ private:
     std::vector<RenderBatch> batches_;
 
     int totalDrawCalls = 0;
+    uint32_t cameraCandidateCount_ = 0;
+    uint32_t cameraVisibleCount_ = 0;
 
     // 1本のバッファをまとめる
     Microsoft::WRL::ComPtr<ID3D12Resource> perObjectBatchResource_;

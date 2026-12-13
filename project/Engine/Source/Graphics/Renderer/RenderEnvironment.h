@@ -12,6 +12,7 @@ class SRVManager;
 class LightManager;
 class GlobalConstants;
 class PostEffectManager; 
+class RenderStatistics;
 
 struct RenderEnvironment
 {
@@ -24,6 +25,9 @@ struct RenderEnvironment
     LightManager* lightManager = nullptr;
     GlobalConstants* globalConstants = nullptr;
     PostEffectManager* postEffectManager = nullptr;
+    // 描画の数を数える
+    // null なら数えない
+    RenderStatistics* statistics = nullptr;
 };
 
 }

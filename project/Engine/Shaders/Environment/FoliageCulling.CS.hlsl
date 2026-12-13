@@ -23,7 +23,7 @@ bool IsFoliageVisible(float3 rootPosition, float scale)
     if (scale <= kMinValidScale)
         return false;
 
-    float distanceToCamera = distance(rootPosition.xz, gFrameData.cameraWorldPosition.xz);
+    float distanceToCamera = distance(rootPosition.xz, gFrameData.cullingCameraPosition.xz);
     if (distanceToCamera > gCullingData.maxDrawDistance)
         return false;
 

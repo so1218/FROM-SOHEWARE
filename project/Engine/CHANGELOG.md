@@ -139,6 +139,32 @@
   - `FogInteractionData` に `swirlTurbulence`・`carveBreakup`・`turbulenceScale`・`turbulenceSpeed` を足した (`interactionPadding` の前)
   - `VolumetricFogPass::InteractionSettings` に同じ 4 つを足し、`PostEffect/VolumetricFog/Interaction/` に `SwirlTurbulence`・`CarveBreakup`・`TurbulenceScale`・`TurbulenceSpeed` の保存キーを足した。`SwirlTurbulence` と `CarveBreakup` を 0 にすると前と同じ見た目になる
 - `SceneManager::IsTransitioning` を足した。シーンの切り替えを頼まれてから、暗転して明るくなりきるまで true を返す
+- パスごとの GPU 時間を測る `GpuProfiler` を足した。タイムスタンプのクエリで測り、GPU が終えたフレームの値だけを読む。「全体のデバッグ情報・設定」の「GPU 時間」で、表と 1 フレームの推移のグラフを出す
+  - `RenderPipeline` の各パスと、`PostEffectManager` の SSAO・ブルーム・被写界深度・ボリュームフォグ・合成を測る。自分のパスを測るときは `GpuProfileScope` で囲む (名前は文字列リテラル)
+  - `Engine::GetGpuProfiler`・`Engine::GetBufferViewer` を足した
+- 描画の途中のバッファを見る `BufferViewer` を足した。「全体のデバッグ情報・設定」の「バッファビューアー」で開き、開いている間だけ変換する
+  - 深度 (カメラからの距離に直す)・法線・シャドウマップ (カスケードを選ぶ)・ボリュームフォグのフロクセル (段階と奥行きを選び、rgb と a を切り替える) を見られる
+  - 変換は `Debug/BufferView2D.CS`・`BufferViewArray.CS`・`BufferView3D.CS` で行う。ルートシグネチャ `BufferViewerCS` と、PSO の定義 `BufferView2DCS`・`BufferViewArrayCS`・`BufferView3DCS` を足した
+  - `ShaderConstants.hlsli` に `BufferViewConstants` と `BUFFER_VIEW_MODE_*` を足した
+  - `VolumetricFogPass` に、フロクセルを外から読むための `GetDebugFroxel`・`GetFroxelDepth` を足した
+  - 体の跡 (インタラクションマップ) も見られる。値をそのまま出し、a は透明度にする。`WorldInteractionPass::GetWidth`・`GetHeight` と `BUFFER_VIEW_MODE_RAW` を足した
+  - 同じ画像を出していた `WorldInteractionSystem` のウィンドウのプレビューを消した。設定の 2 つは残す
+  - 画像はウィンドウの空いている所に比率を保って収める。横長のウィンドウでは設定を左、画像を右に並べる。画像にカーソルを乗せると、その辺りを拡大し、元のバッファでのピクセルの位置を出す
+- カリングを止める機能を足した。止めている間は、止めた時のカメラでモデル・木・草・Foliage のカリングを続け、描くのは今のカメラで行う。デバッグカメラで動くと、描いている範囲を外から見られる。止めた視錐台は水色の線で出す
+  - `RendererManager::SetCullingFrozen`・`IsCullingFrozen`・`GetCullingViewProjection`・`GetCullingCameraPosition` を足した
+  - `FrameData` の `padding` を `cullingCameraPosition` にした。`frustumPlanes` と合わせて、カリングに使うカメラの値になる。`GlobalConstants::SetCullingView` で差し替える
+  - `GrassCulling.CS`・`FoliageCulling.CS`・`TreeCulling.CS` の距離の判定を `cullingCameraPosition` で行うようにした。`TreeRenderer::SetCameraState` にはカリング用の行列を渡す
+- 描画の統計を出す `RenderStatistics` を足した。「全体のデバッグ情報・設定」の「描画の統計」で、カリングを止める操作と一緒に出す
+  - モデル・木・草・Foliage の、カリングの前と後の数。GPU でカリングするものは、間接描画の引数の `InstanceCount` を読み返して数える
+  - シーンを描く間のパイプライン統計 (入力した三角形・クリップ後の三角形・頂点シェーダーとピクセルシェーダーの実行回数・1 ピクセルあたりのピクセルシェーダーの回数)
+  - `RenderEnvironment` に `statistics` を足した。自分のレンダラーで数えるときは `AddCpuCount`・`CopyGpuCount` を呼ぶ
+  - `ModelRenderer::GetCameraCandidateCount`・`GetCameraVisibleCount`・`Engine::GetRenderStatistics` を足した
+  - スプライト・パーティクル・トレイル・線・モデルの描画枠の、今の数と上限と使っている割合も出す。8 割を超えると赤くする
+  - 同じ数を出していた「全体のデバッグ情報・設定」の「描画リソース情報」と `DebugGuiManager::DrawInformationDisplays` を消した
+- ログの一覧を ImGui で見られるようにした。「全体のデバッグ情報・設定」の「ログ」で開き、情報・警告・エラーの種類と文字で絞り込める。右クリックで 1 行をコピーする
+  - `Logger` が直近 2000 件を覚える。別のスレッドから書かれても壊れないように排他する
+  - `Logger::DrawGui` を足した
+- Scene の右上に、FPS・1 フレームの時間・GPU の時間を重ねて出すようにした。「Scene に性能を出す」で消せる。`GpuProfiler::GetFrameMilliseconds` を足した
 
 ### 対応が必要
 - `FogInteractionData::trailBaseHeight` を使っていたら消す

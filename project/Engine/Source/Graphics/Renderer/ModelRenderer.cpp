@@ -51,6 +51,8 @@ void ModelRenderer::BeginFrame()
 {
     prevCount_ = indexModel_;
     indexModel_ = 0;
+    cameraCandidateCount_ = 0;
+    cameraVisibleCount_ = 0;
     modelSubmissions_.clear();
     currentInstanceLocation_ = 0;
     batches_.clear();
@@ -129,9 +131,11 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 uint8_t viewMask = 0;
 
                 // カメラフラスタム判定
+                ++cameraCandidateCount_;
                 if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
                 {
                     viewMask |= (1 << 0);
+                    ++cameraVisibleCount_;
                 }
 
                 // 影カスケード判定
@@ -289,9 +293,11 @@ void ModelRenderer::SubmitAnimation(
         uint8_t viewMask = 0;
 
         // メインカメラ判定 (Bit 0)
+        ++cameraCandidateCount_;
         if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
         {
             viewMask |= (1 << 0);
+            ++cameraVisibleCount_;
         }
 
         // 影カスケード判定 

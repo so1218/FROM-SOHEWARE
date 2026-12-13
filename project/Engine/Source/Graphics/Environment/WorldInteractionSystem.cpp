@@ -45,23 +45,7 @@ void WorldInteractionSystem::DebugGui()
 
     binder_->Draw("TrailDuration", "足跡の持続時間 (秒)");
     binder_->Draw("WorldSize", "カバーするワールド範囲 (m)");
-
-    ImGui::Separator();
-    ImGui::Text("インタラクションマップ プレビュー");
-
-    // RenderPipeline から最新の SRV インデックスを取得
-    uint32_t srvIndex = engine_->GetRendererManager()->GetWorldInteractionSRVIndex();
-
-    if (srvIndex != 0)
-    {
-        if (engine_->GetSRVManager()->GetSRVHandleGPU(srvIndex).ptr != 0)
-        {
-            ImGui::Image(
-                (ImTextureID)engine_->GetSRVManager()->GetSRVHandleGPU(srvIndex).ptr,
-                ImVec2(256, 256)
-            );
-        }
-    }
+    ImGui::TextDisabled("マップの中身はバッファビューアーの「体の跡」で見る");
 
     ImGui::End();
 

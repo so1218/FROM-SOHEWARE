@@ -25,6 +25,18 @@ void GlobalConstants::Initialize(ID3D12Device* device)
     frameData_->viewProjectionMatrix = Matrix4x4::MakeIdentity();
 }
 
+void GlobalConstants::SetCullingView(const Matrix4x4& viewProjection, const Vector3& cameraPosition)
+{
+    frameData_->cullingCameraPosition = cameraPosition;
+
+    Frustum frustum;
+    frustum.ExtractFromMatrix(viewProjection);
+    for (int i = 0; i < 6; ++i)
+    {
+        frameData_->frustumPlanes[i] = { frustum.planes[i].a, frustum.planes[i].b, frustum.planes[i].c, frustum.planes[i].d };
+    }
+}
+
 void GlobalConstants::Update(
     const Matrix4x4& viewMatrix,
     const Matrix4x4& projectionMatrix,
@@ -48,6 +60,7 @@ void GlobalConstants::Update(
 
     // カメラ情報の転送
     frameData_->cameraWorldPosition = eyePos;
+    frameData_->cullingCameraPosition = eyePos;
     frameData_->viewProjectionMatrix = matViewProjection;
     frameData_->invViewProj = invVP;
     frameData_->invProjMatrix = invProj;

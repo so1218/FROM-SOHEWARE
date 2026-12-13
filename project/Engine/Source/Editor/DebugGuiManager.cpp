@@ -10,6 +10,10 @@
 #include "DebugDraw.h"
 #include "PropertyBinder.h"
 #include "DevError.h"
+#include "GpuProfiler.h"
+#include "BufferViewer.h"
+#include "Logger.h"
+#include "RenderStatistics.h"
 
 namespace FS
 {
@@ -72,6 +76,16 @@ void DebugGuiManager::Update()
         rendererManager->SetSpriteDrawEnabled(isSpriteDrawEnabled);
     }
 
+    ImGui::Checkbox("GPU 時間", &isGpuProfilerOpen_);
+    ImGui::SameLine();
+    ImGui::Checkbox("バッファビューアー", &isBufferViewerOpen_);
+    ImGui::SameLine();
+    ImGui::Checkbox("描画の統計", &isRenderStatisticsOpen_);
+    ImGui::SameLine();
+    ImGui::Checkbox("ログ", &isLogOpen_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Scene に性能を出す", &isPerformanceOverlayVisible_);
+
     ImGui::Separator();
 
     if (ImGui::CollapsingHeader("デバッグカメラ設定"))
@@ -85,12 +99,14 @@ void DebugGuiManager::Update()
     {
         DrawTimeSettings();
     }
-    if (ImGui::CollapsingHeader("描画リソース情報"))
-    {
-        DrawInformationDisplays();
-    }
 
     ImGui::End();
+
+    Logger::GetInstance().DrawGui(&isLogOpen_);
+
+    engine_->GetGpuProfiler()->DebugGui(&isGpuProfilerOpen_);
+    engine_->GetBufferViewer()->DebugGui(&isBufferViewerOpen_);
+    DrawRenderStatisticsWindow();
 
     if (lightManager_)
     {
@@ -130,18 +146,117 @@ void DebugGuiManager::DrawTimeSettings()
     ImGui::Text("総実行時間 (Total)  : %.2f s", time->GetTotalTime());
 }
 
-void DebugGuiManager::DrawInformationDisplays()
+void DebugGuiManager::DrawRenderStatisticsWindow()
 {
-    // オブジェクト数
-    ImGui::Text("Models: %d / %d", engine_->GetRendererManager()->GetModelCount(), engine_->GetRendererManager()->GetMaxModelCount());
-    ImGui::Separator();
-    ImGui::Text("Sprites: %d / %d", engine_->GetRendererManager()->GetSpriteCount(), engine_->GetRendererManager()->GetMaxSpriteCount());
-    ImGui::Separator();
-    ImGui::Text("Lines: %d / %d", engine_->GetRendererManager()->GetLineCount(), engine_->GetRendererManager()->GetMaxLineCount());
-    ImGui::Separator();
-    ImGui::Text("Particles: %d / %d", engine_->GetRendererManager()->GetParticleCount(), engine_->GetRendererManager()->GetMaxParticleCount());
-    ImGui::Separator();
-    ImGui::Text("Trails: %d / %d", engine_->GetRendererManager()->GetTrailCount(), engine_->GetRendererManager()->GetMaxTrailCount());
+    if (!isRenderStatisticsOpen_) return;
+
+    if (!ImGui::Begin(EditorWindowName::kRenderStatistics, &isRenderStatisticsOpen_))
+    {
+        ImGui::End();
+        return;
+    }
+
+    RendererManager* rendererManager = engine_->GetRendererManager();
+
+    ImGui::SeparatorText("カリング");
+    bool isCullingFrozen = rendererManager->IsCullingFrozen();
+    if (ImGui::Checkbox("カリングを止める", &isCullingFrozen))
+    {
+        rendererManager->SetCullingFrozen(isCullingFrozen);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("止めて外から見る"))
+    {
+        rendererManager->SetCullingFrozen(true);
+        engine_->GetDebugCamera()->SetEnabled(true);
+        DebugDraw::SetEnabled(true);
+    }
+    ImGui::TextWrapped("止めた時のカメラで、モデル・木・草・植物のカリングを続ける。デバッグカメラ (Y) で動くと、描いている範囲を外から見られる。止めた視錐台は水色の線で出る (デバッグ描画をオンにする)");
+
+    ImGui::SeparatorText("カリングの前と後の数");
+    engine_->GetRenderStatistics()->DrawGui(Engine::GetClientWidth(), Engine::GetClientHeight());
+
+    // カリングしないものは、上限までどれだけ余裕があるかを見る
+    ImGui::SeparatorText("カリングしない描画の数と上限");
+    struct CapacityRow
+    {
+        const char* name;
+        uint32_t count;
+        uint32_t maxCount;
+    };
+    const CapacityRow capacityRows[] = {
+        { "スプライト", rendererManager->GetSpriteCount(), rendererManager->GetMaxSpriteCount() },
+        { "パーティクル", rendererManager->GetParticleCount(), rendererManager->GetMaxParticleCount() },
+        { "トレイル", rendererManager->GetTrailCount(), rendererManager->GetMaxTrailCount() },
+        { "線 (デバッグ描画)", rendererManager->GetLineCount(), rendererManager->GetMaxLineCount() },
+        { "モデルの描画枠 (影を含む)", rendererManager->GetModelCount(), rendererManager->GetMaxModelCount() },
+    };
+    if (ImGui::BeginTable("CapacityCounts", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp))
+    {
+        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("数 / 上限", ImGuiTableColumnFlags_WidthStretch, 1.6f);
+        ImGui::TableSetupColumn("使っている割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableHeadersRow();
+
+        // 8 割を超えたら上限が近いので色を変える
+        constexpr float kWarningRatio = 0.8f;
+        for (const CapacityRow& row : capacityRows)
+        {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextUnformatted(row.name);
+
+            ImGui::TableSetColumnIndex(1);
+            ImGui::Text("%u / %u", row.count, row.maxCount);
+
+            ImGui::TableSetColumnIndex(2);
+            const float usageRatio = row.maxCount > 0 ? std::clamp(static_cast<float>(row.count) / static_cast<float>(row.maxCount), 0.0f, 1.0f) : 0.0f;
+            const bool isNearLimit = usageRatio >= kWarningRatio;
+            if (isNearLimit)
+            {
+                ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.9f, 0.35f, 0.3f, 1.0f));
+            }
+            char overlay[16];
+            std::snprintf(overlay, sizeof(overlay), "%.0f%%", usageRatio * 100.0f);
+            ImGui::ProgressBar(usageRatio, ImVec2(-FLT_MIN, 0.0f), overlay);
+            if (isNearLimit)
+            {
+                ImGui::PopStyleColor();
+            }
+        }
+        ImGui::EndTable();
+    }
+
+    ImGui::End();
+}
+
+void DebugGuiManager::DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec2& sceneMax)
+{
+    TimeManager& time = TimeManager::GetInstance();
+    const float averageFps = time.GetAverageFPS();
+    const float frameMilliseconds = averageFps > 0.0f ? 1000.0f / averageFps : 0.0f;
+    const float gpuMilliseconds = engine_->GetGpuProfiler()->GetFrameMilliseconds();
+
+    char text[128];
+    if (gpuMilliseconds > 0.0f)
+    {
+        std::snprintf(text, sizeof(text), "FPS %.1f\nフレーム %.2f ms\nGPU %.2f ms", averageFps, frameMilliseconds, gpuMilliseconds);
+    }
+    else
+    {
+        std::snprintf(text, sizeof(text), "FPS %.1f\nフレーム %.2f ms\nGPU -", averageFps, frameMilliseconds);
+    }
+
+    // 絵の上でも読めるように、背景を暗くして右上に重ねる
+    constexpr float kMargin = 8.0f;
+    constexpr float kPadding = 6.0f;
+    const ImVec2 textSize = ImGui::CalcTextSize(text);
+    const ImVec2 boxMin(sceneMax.x - kMargin - textSize.x - kPadding * 2.0f, sceneMin.y + kMargin);
+    const ImVec2 boxMax(sceneMax.x - kMargin, boxMin.y + textSize.y + kPadding * 2.0f);
+
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    drawList->AddRectFilled(boxMin, boxMax, IM_COL32(0, 0, 0, 150), 4.0f);
+    drawList->AddText(ImVec2(boxMin.x + kPadding, boxMin.y + kPadding), IM_COL32(255, 255, 255, 230), text);
 }
 
 void DebugGuiManager::BeginSceneView(
@@ -215,6 +330,11 @@ void DebugGuiManager::BeginSceneView(
         Vector2(vMax.x - vMin.x, vMax.y - vMin.y),
         isHovered
     );
+
+    if (isPerformanceOverlayVisible_)
+    {
+        DrawPerformanceOverlay(vMin, vMax);
+    }
 
 #endif
 }

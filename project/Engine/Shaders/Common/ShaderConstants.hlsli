@@ -92,7 +92,7 @@ struct FrameData
     float3 prevCameraWorldPosition;
     
     float deltaTime;
-    float3 padding;
+    float3 cullingCameraPosition;
     
     float4 frustumPlanes[6];
     
@@ -879,6 +879,28 @@ struct LightningMaterial
     
     float glowPower;
     float emissiveIntensity;
+};
+
+// バッファビューアーの表示のしかた
+#define BUFFER_VIEW_MODE_LINEAR_DEPTH 0
+#define BUFFER_VIEW_MODE_NORMAL 1
+#define BUFFER_VIEW_MODE_RANGE 2
+#define BUFFER_VIEW_MODE_COLOR 3
+#define BUFFER_VIEW_MODE_ALPHA_RANGE 4
+#define BUFFER_VIEW_MODE_RAW 5
+
+// バッファビューアーで、読んだ値を表示用の色に直すときの値
+struct BufferViewConstants
+{
+    uint outputWidth;
+    uint outputHeight;
+    uint mode;
+    uint sliceIndex;
+
+    float rangeMin;
+    float rangeMax;
+    float nearClip;
+    float farClip;
 };
 
 #endif 

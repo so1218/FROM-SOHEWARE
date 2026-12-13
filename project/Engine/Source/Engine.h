@@ -74,6 +74,9 @@ public:
     RendererManager* GetRendererManager() const { return rendererManager_.get(); }
     PostEffectManager* GetPostEffectManager() const { return renderPipeline_->GetPostEffectManager(); }
     ShadowMap* GetShadowMap() const { return renderPipeline_->GetShadowMap(); }
+    GpuProfiler* GetGpuProfiler() const { return renderPipeline_->GetGpuProfiler(); }
+    BufferViewer* GetBufferViewer() const { return renderPipeline_->GetBufferViewer(); }
+    RenderStatistics* GetRenderStatistics() const { return renderPipeline_->GetRenderStatistics(); }
 
     // 描く解像度 (ウィンドウのクライアント領域の大きさ)
     static uint32_t GetClientWidth() { return sClientWidth; }

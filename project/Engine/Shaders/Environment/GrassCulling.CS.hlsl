@@ -25,7 +25,7 @@ bool IsGrassVisible(float3 position, float height)
     if (height <= kMinValidHeight)
         return false;
 
-    float distanceToCameraXZ = distance(position.xz, gFrameData.cameraWorldPosition.xz);
+    float distanceToCameraXZ = distance(position.xz, gFrameData.cullingCameraPosition.xz);
     if (distanceToCameraXZ > gGrassCullingData.maxDrawDistance)
         return false;
 

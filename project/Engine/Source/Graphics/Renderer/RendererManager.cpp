@@ -25,6 +25,7 @@
 #include "TreeRenderer.h"
 #include "PIXColors.h"
 #include "Engine.h"
+#include "RenderStatistics.h"
 
 namespace FS
 {
@@ -133,22 +134,28 @@ void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& pro
 	projectionMatrix_ = projection;
 	viewProjectionMatrix_ = view * projection;
 	cameraPosition_ = cameraPosition;
+	if (!isCullingFrozen_)
+	{
+		cullingViewProjection_ = viewProjectionMatrix_;
+		cullingCameraPosition_ = cameraPosition;
+	}
 
 	if (modelRenderer_)
 	{
 		modelRenderer_->SetCameraState(viewMatrix_, viewProjectionMatrix_);
 	}
 
+	// 木は行列を GPU カリングの視錐台にだけ使う
 	if (treeRenderer_)
 	{
-		treeRenderer_->SetCameraState(viewMatrix_, viewProjectionMatrix_);
+		treeRenderer_->SetCameraState(viewMatrix_, cullingViewProjection_);
 	}
 }
 
 void RendererManager::UpdateCullingFrustums()
 {
 	// カメラのフラスタムを更新
-	cameraFrustum_.ExtractFromMatrix(viewProjectionMatrix_);
+	cameraFrustum_.ExtractFromMatrix(cullingViewProjection_);
 
 	// 影用のフラスタム (カスケードの段の数だけ) を更新
 	shadowFrustums_.resize(MAX_CASCADE_COUNT);
@@ -282,6 +289,12 @@ void RendererManager::Draw3D()
 	if (modelRenderer_)
 	{
 		modelRenderer_->Draw(env_, RenderGroup::Opaque, shadowMap_);
+
+		if (env_.statistics)
+		{
+			env_.statistics->AddCpuCount(RenderStatistics::Category::Model, RenderStatistics::CountKind::Candidate, modelRenderer_->GetCameraCandidateCount());
+			env_.statistics->AddCpuCount(RenderStatistics::Category::Model, RenderStatistics::CountKind::Drawn, modelRenderer_->GetCameraVisibleCount());
+		}
 	}
 
 

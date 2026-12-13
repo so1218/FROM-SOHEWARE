@@ -7,6 +7,7 @@
 #include "SRVManager.h"
 #include "GlobalConstants.h"
 #include "CommandManager.h"
+#include "RenderStatistics.h"
 #include "GraphicsDevice.h"
 #include "EnvironmentManager.h"
 #include "Frustum.h"
@@ -386,6 +387,21 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
             uint32_t argsOffset = static_cast<uint32_t>((batchOffset + i) * sizeof(AlignedDrawIndexedArguments));
             cmdList->ExecuteIndirect(commandSignature_.Get(), 1, curRes.indirectArgsBuffer.Get(), argsOffset, nullptr, 0);
         }
+    }
+
+    // バッチは幹と葉のメッシュごとなので、数もメッシュ単位
+    if (env.statistics)
+    {
+        const uint32_t batchCount = static_cast<uint32_t>((std::min)(batches_.size(), static_cast<size_t>(kMaxBatches)));
+        uint64_t candidateCount = 0;
+        for (uint32_t batchIndex = 0; batchIndex < batchCount; ++batchIndex)
+        {
+            candidateCount += batches_[batchIndex].instanceCount;
+        }
+        env.statistics->AddCpuCount(RenderStatistics::Category::Tree, RenderStatistics::CountKind::Candidate, candidateCount);
+        env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Tree, RenderStatistics::CountKind::Drawn,
+            curRes.indirectArgsBuffer.Get(), static_cast<uint64_t>(batchOffset) * sizeof(AlignedDrawIndexedArguments), batchCount,
+            sizeof(AlignedDrawIndexedArguments), offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
 }
 

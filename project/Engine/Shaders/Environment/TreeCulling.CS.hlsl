@@ -23,7 +23,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     TreeInstanceData tree = gInputTreeData[instanceIndex];
     float3 rootPosition = tree.worldMatrix[3].xyz;
 
-    float distanceToCamera = distance(rootPosition, gFrameData.cameraWorldPosition);
+    float distanceToCamera = distance(rootPosition, gFrameData.cullingCameraPosition);
     bool isVisible = distanceToCamera <= gTreeCullingData.maxDrawDistance;
 
     // 木を、根元から高さの半分の位置を中心とした球で近似して視錐台と判定する

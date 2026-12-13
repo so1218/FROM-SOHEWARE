@@ -10,6 +10,7 @@
 #include "PropertyBinder.h"
 #include "DebugDraw.h"
 #include "Frustum.h"
+#include "GpuProfiler.h"
 
 namespace FS
 {
@@ -387,16 +388,19 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
 
     // エフェクト実行
     const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
+    GpuProfiler* profiler = engine_->GetGpuProfiler();
 
     // SSAO とノイズ除去
     if (compositeSettings->enableSSAO != 0)
     {
+        GpuProfileScope profileScope(profiler, cmdList, "SSAO");
         ssaoPass_->Execute(cmdList, context_);
         ssaoBlurPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
     }
 
     // Bloom
     {
+        GpuProfileScope profileScope(profiler, cmdList, "ブルーム");
         brightPass_->Execute(cmdList, context_);
         bloomPass_->Execute(cmdList, context_, brightPass_->GetSRVHandleGPU());
     }
@@ -404,12 +408,15 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     // Depth of Field
     if (compositeSettings->enableDoF != 0)
     {
+        GpuProfileScope profileScope(profiler, cmdList, "被写界深度");
         dofPass_->Execute(cmdList, context_);
     }
 
     // Volumetric Fog
     if (compositeSettings->enableVolumetricFog != 0)
     {
+        GpuProfileScope profileScope(profiler, cmdList, "ボリュームフォグ");
+
         // 生のフォグを生成
         volumetricFogPass_->Execute(cmdList, context_);
 
@@ -420,6 +427,7 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
 
     // 最終合成
     {
+        GpuProfileScope profileScope(profiler, cmdList, "合成");
         cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
 
         auto GetCPUHandle = [&](uint32_t index) {

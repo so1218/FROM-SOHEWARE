@@ -11,6 +11,7 @@
 #include "PostEffectManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
+#include "RenderStatistics.h"
 
 namespace FS
 {
@@ -40,7 +41,6 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     ReleaseDescriptors(env);
 
     // GPU-Driven Rendering 用リソース
-    // ExecuteIndirectの引数初期値 (頂点数8=ビルボード1枚分。InstanceCountはカリングCS側で動的決定)
     D3D12_DRAW_ARGUMENTS drawArgs = { 8, 0, 0, 0 };
     D3D12_DRAW_ARGUMENTS* mappedArgs = nullptr;
     indirectArgsUploadBuffer_ = BufferManager::CreateMappedBuffer<D3D12_DRAW_ARGUMENTS>(device, 1, &mappedArgs);
@@ -58,7 +58,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     generationDataResource_ = BufferManager::CreateMappedConstantBuffer<GrassGenerationData>(
         device, &mappedGenData_);
 
-    // フレームリソース (Double Buffering)
+    // フレームリソース
     for (int i = 0; i < kFrameCount; ++i)
     {
         // カリングを通過した可視インスタンスのみを格納するバッファ
@@ -289,6 +289,15 @@ void GrassRenderer::Draw(
         cmdList->ExecuteIndirect(commandSignature_.Get(), 1, indirectArgsBuffer_[currentFrameIndex_].Get(), 0, nullptr, 0);
     
         cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    }
+
+    // カリングを通った数は、カリングの CS が引数の InstanceCount に足している
+    if (env.statistics)
+    {
+        env.statistics->AddCpuCount(RenderStatistics::Category::Grass, RenderStatistics::CountKind::Candidate, totalGeneratedCount_);
+        env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Grass, RenderStatistics::CountKind::Drawn,
+            indirectArgsBuffer_[currentFrameIndex_].Get(), 0, 1, sizeof(D3D12_DRAW_ARGUMENTS), offsetof(D3D12_DRAW_ARGUMENTS, InstanceCount),
+            D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
 }
 

@@ -63,6 +63,14 @@ public:
     void SetCameraState(const Matrix4x4& view, const Matrix4x4& projection, const Vector3& cameraPosition);
     void UpdateCullingFrustums();
 
+    // 止めている間は、止めた時のカメラでカリングし続ける
+    // 描くのは今のカメラ
+    void SetCullingFrozen(bool isFrozen) { isCullingFrozen_ = isFrozen; }
+    bool IsCullingFrozen() const { return isCullingFrozen_; }
+    const Matrix4x4& GetCullingViewProjection() const { return cullingViewProjection_; }
+    const Vector3& GetCullingCameraPosition() const { return cullingCameraPosition_; }
+    void SetRenderStatistics(RenderStatistics* statistics) { env_.statistics = statistics; }
+
     // 描画関数
     void SubmitModel(const WorldTransform& worldTransform, const ModelData& modelData,
         const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
@@ -223,6 +231,9 @@ private:
     Matrix4x4 viewMatrix_;
     Matrix4x4 projectionMatrix_;
     Matrix4x4 viewProjectionMatrix_;
+    bool isCullingFrozen_ = false;
+    Matrix4x4 cullingViewProjection_;
+    Vector3 cullingCameraPosition_;
     Vector3 cameraPosition_;
 
     uint32_t grassTextureHandle_ = 0;

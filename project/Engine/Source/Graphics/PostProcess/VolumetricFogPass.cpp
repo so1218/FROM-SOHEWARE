@@ -72,6 +72,24 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     textureResource_->SetName(L"VolumetricFog_ResolveOutput");
 }
 
+VolumetricFogPass::DebugFroxel VolumetricFogPass::GetDebugFroxel(DebugFroxelStage stage) const
+{
+    if (frameCounter_ == 0) return {};
+
+    // Execute の最後で frameCounter_ を進めるので、このフレームに書いた履歴は 1 つ前の番号
+    const uint32_t writtenHistory = (frameCounter_ + 1) % 2;
+    const FroxelTexture* texture = nullptr;
+    switch (stage)
+    {
+    case DebugFroxelStage::Inject: texture = &injectTexture_; break;
+    case DebugFroxelStage::Filtered: texture = &filteredTexture_; break;
+    case DebugFroxelStage::TemporalResolved: texture = &historyTextures_[writtenHistory]; break;
+    case DebugFroxelStage::Accumulated: texture = &accumulateTexture_; break;
+    }
+    if (!texture) return {};
+    return { texture->resource.Get(), texture->srvIndex };
+}
+
 VolumetricFogPass::FroxelTexture VolumetricFogPass::CreateFroxelTexture(ID3D12Device* device, D3D12_RESOURCE_STATES initialState, const wchar_t* name)
 {
     FroxelTexture texture;
