@@ -15,12 +15,12 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // その位置に草が生えているか
+    /// その位置に草が生えているか
     bool IsGrassAt(float worldX, float worldZ) const;
 
 private:
     void GenerateGrass();
-    // 密度マップを CPU でも読めるように持っておく
+    /// 密度マップを CPU でも読めるように持っておく
     void LoadDensityMapForQuery();
     float SampleQueryDensity(float u, float v) const;
 
@@ -42,7 +42,7 @@ private:
     float maxWidth_ = 1.5f;
 
     std::string densityMapName_ = "white1x1";
-    // 密度マップがこの値以上の所に生やす
+    /// 密度マップがこの値以上の所に生やす
     float densityThreshold_ = 0.5f;
     uint32_t densityMapHandle_ = 0;
 
@@ -55,6 +55,6 @@ private:
     std::vector<float> queryDensities_;
     uint32_t queryWidth_ = 0;
     uint32_t queryHeight_ = 0;
-    // 最後に生成したときの地形の形
+    /// 最後に生成したときの地形の形
     uint32_t generatedTerrainVersion_ = 0;
 };

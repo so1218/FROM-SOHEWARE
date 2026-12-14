@@ -35,7 +35,7 @@ void TitleCamera::Initialize()
 
 void TitleCamera::UpdateCamera(Camera* camera)
 {
-    elapsedTime_ += TimeManager::GetInstance()->GetDeltaTime();
+    elapsedTime_ += TimeManager::GetInstance().GetDeltaTime();
 
     if (isTransitioning_)
     {
@@ -57,13 +57,13 @@ void TitleCamera::UpdateTitlePose(Camera* camera)
     const Vector3 swayRotation = { sway.y * 0.5f * kDegToRad, sway.x * 0.5f * kDegToRad, 0.0f };
 
     camera->SetTranslation(position_ + sway);
-    camera->SetRotation(Quaternion::QuaternionFromEuler(rotationDegrees_ * kDegToRad + swayRotation));
+    camera->SetRotation(Quaternion::FromEuler(rotationDegrees_ * kDegToRad + swayRotation));
     camera->SetFov(fov_);
 }
 
 void TitleCamera::UpdateTransition(Camera* camera)
 {
-    transitionTimer_ = std::min(transitionTimer_ + TimeManager::GetInstance()->GetDeltaTime(), transitionTime_);
+    transitionTimer_ = std::min(transitionTimer_ + TimeManager::GetInstance().GetDeltaTime(), transitionTime_);
     const float progress = transitionTimer_ / transitionTime_;
     const float blend = SmootherStep(progress);
 

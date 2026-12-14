@@ -56,9 +56,7 @@ PixelShaderOutput main(TreeFoliagePSInput input, bool isFrontFace : SV_IsFrontFa
     albedoAlpha.rgb *= gMaterial.colorTint;
     float ao = gMaterial.baseAO * input.ao;
 
-    // 雨で濡れると暗く、つるつるになる
-    albedoAlpha.rgb = lerp(albedoAlpha.rgb, albedoAlpha.rgb * 0.45f, gEnvironmentData.wetness);
-    float roughness = lerp(gMaterial.baseRoughness, 0.05f, gEnvironmentData.wetness);
+    float roughness = gMaterial.baseRoughness;
 
     // 両面ポリゴンなので、裏面は法線を反転する
     float faceSign = isFrontFace ? 1.0f : -1.0f;
@@ -91,7 +89,7 @@ PixelShaderOutput main(TreeFoliagePSInput input, bool isFrontFace : SV_IsFrontFa
     float denom = (NdotH * NdotH * (alpha2 - 1.0f) + 1.0f);
     float D = alpha2 / (PI * denom * denom + kEpsilon);
 
-    float3 F0 = lerp(0.04f.xxx, 0.02f.xxx, gEnvironmentData.wetness);
+    float3 F0 = 0.04f.xxx;
     float3 F = F0 + (1.0f.xxx - F0) * Pow5(1.0f - saturate(dot(halfVector, toEye)));
 
     float3 directSpecular = (D * F) * attenuatedLight * NdotL;

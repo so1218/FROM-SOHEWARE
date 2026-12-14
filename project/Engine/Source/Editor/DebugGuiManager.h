@@ -4,11 +4,7 @@
 namespace FS
 {
 
-class Camera;
 class LightManager;
-class MaterialManager;
-class TextureLoader;
-class PostEffectManager;
 class DebugCamera;
 class Engine;
 class SRVManager;
@@ -20,27 +16,27 @@ public:
     DebugGuiManager();
     ~DebugGuiManager(); 
 
-    void Initialize(Engine* engine, LightManager* lightManager, MaterialManager* materialManager, 
-        TextureLoader* textureLoader, PostEffectManager* postEffectManager, DebugCamera* debugCamera);
-    void Update(Camera* targetCamera);
+    void Initialize(Engine* engine, LightManager* lightManager, DebugCamera* debugCamera);
+    void Update();
 
     void BeginSceneView(SRVManager* srvManager, uint32_t srvIndexToShow);
     void EndSceneView();
 
-    void DrawSelectedLightGizmo();
-
 private:
-    Engine* engine_; 
-    LightManager* lightManager_;
-    MaterialManager* materialManager_;
-    TextureLoader* textureLoader_;
-    PostEffectManager* postEffectManager_;
-    DebugCamera* debugCamera_;
+    Engine* engine_ = nullptr;
+    LightManager* lightManager_ = nullptr;
+    DebugCamera* debugCamera_ = nullptr;
 
-    // フレームの途中で表示が切り替わっても、Begin した回だけ End するために覚えておく
+    /// フレームの途中で表示が切り替わっても、Begin した回だけ End するために覚えておく
     bool isSceneViewBegun_ = false;
 
-    // エンジン全体のプロパティバインダー
+    bool isGpuProfilerOpen_ = false;
+    bool isBufferViewerOpen_ = false;
+    bool isRenderStatisticsOpen_ = false;
+    bool isLogOpen_ = false;
+    bool isPerformanceOverlayVisible_ = true;
+
+    /// エンジン全体のプロパティバインダー
     std::unique_ptr<PropertyBinder> engineBinder_;
 
     // 光源設定
@@ -49,8 +45,23 @@ private:
     float directionalLightIntensity_ = 1.0f;
 
     void DrawRenderSettings();
+    /// チェックで切り替える項目
+    struct ToggleItem
+    {
+        const char* label;
+        bool isOn;
+        std::function<void(bool)> setOn;
+        const char* tooltip;
+    };
+    /// FPS・1 フレームの時間・GPU の時間を出す
+    void DrawPerformanceSummary();
+    /// チェックを名前の長さに合わせて横に並べ、入りきらなければ折り返す
+    void DrawToggleGrid(std::span<const ToggleItem> items);
     void DrawTimeSettings();
-    void DrawInformationDisplays();  
+    /// カリングを止める操作と、描画の統計
+    void DrawRenderStatisticsWindow();
+    /// Scene の右上に FPS と GPU の時間を重ねる
+    void DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec2& sceneMax);
 };
 
 }

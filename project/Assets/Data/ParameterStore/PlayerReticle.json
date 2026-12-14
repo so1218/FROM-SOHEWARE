@@ -1,0 +1,64 @@
+{
+    "PlayerReticle": {
+        "AimStartFocus": 1.0,
+        "CenterDotSize": 2.5,
+        "ExpandSpeed": 8.0,
+        "FinalExponent": 3.4000000953674316,
+        "FocusTime": 0.4000000059604645,
+        "Hint_DimOpacity": 0.30000001192092896,
+        "Hint_FadeTime": 0.6000000238418579,
+        "Hint_FontSize": 22.0,
+        "Hint_Gap": 16.0,
+        "Hint_HoldTime": 2.5,
+        "Hint_IconGap": 6.0,
+        "Hint_IconSize": 30.0,
+        "Hint_InactiveOpacity": 0.3499999940395355,
+        "Hint_IncendiaryName": "焼夷弾",
+        "Hint_NameGap": 8.0,
+        "Hint_NormalName": "通常弾",
+        "Hint_OffsetY": 70.0,
+        "Hint_SwitchLabel": "弾の切り替え",
+        "IncendiaryColor": [
+            1.0,
+            0.34117648005485535,
+            0.0,
+            1.0
+        ],
+        "LineLength": 11.0,
+        "LineThickness": 2.5,
+        "MaxGap": 80.19999694824219,
+        "MidRatio": 0.6000000238418579,
+        "MinGap": 10.0,
+        "NormalColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "OnEnemyColor": [
+            0.9378882646560669,
+            1.0,
+            0.0,
+            1.0
+        ],
+        "Pip_AngleStep": 13.0,
+        "Pip_EmptyColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.25
+        ],
+        "Pip_LowAmmoBlinkSpeed": 6.0,
+        "Pip_LowAmmoColor": [
+            1.0,
+            0.25,
+            0.20000000298023224,
+            1.0
+        ],
+        "Pip_LowAmmoRatio": 0.30000001192092896,
+        "Pip_MaxSpread": 110.0,
+        "Pip_Radius": 71.0,
+        "Pip_Size": 10.0,
+        "Threshold": 0.800000011920929
+    }
+}

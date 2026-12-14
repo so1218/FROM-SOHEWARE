@@ -20,7 +20,8 @@ namespace
         return "?";
     }
 
-    // 型も値も同じか。型が違うものは戻せないので、別のものとして扱う
+    // 型も値も同じか
+    // 型が違うものは戻せないので、別のものとして扱う
     bool IsSameAnyValue(const std::any& a, const std::any& b)
     {
         if (a.type() != b.type()) return false;
@@ -34,10 +35,23 @@ namespace
         if (const std::string* text = std::any_cast<std::string>(&a)) return *text == std::any_cast<std::string>(b);
         return false;
     }
+
+    // 終了時、静的変数は作られた逆の順で壊れる
+    bool isRegistryDestroyed = false;
+
+    template<typename T>
+    struct RegistryList
+    {
+        std::vector<T> items;
+        ~RegistryList() { isRegistryDestroyed = true; }
+    };
 }
 
     PropertyBinder::~PropertyBinder()
     {
+        // 一覧がもう壊れていたら、外す先が無い
+        if (isRegistryDestroyed) return;
+
         std::erase(GetInstances(), this);
         // 消えた PropertyBinder の変数には書き込めないので、戻す予定と取り消しからも外す
         auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
@@ -45,29 +59,28 @@ namespace
         std::erase_if(GetBulkUndo(), isMine);
     }
 
-    // 次の 3 つは、終了時にも壊さない (new したまま解放しない)
     std::vector<PropertyBinder*>& PropertyBinder::GetInstances()
     {
-        static auto* instances = new std::vector<PropertyBinder*>();
-        return *instances;
+        static RegistryList<PropertyBinder*> instances;
+        return instances.items;
     }
 
     std::vector<PropertyBinder::SavedValueChange>& PropertyBinder::GetPendingChanges()
     {
-        static auto* pendingChanges = new std::vector<SavedValueChange>();
-        return *pendingChanges;
+        static RegistryList<SavedValueChange> pendingChanges;
+        return pendingChanges.items;
     }
 
     std::vector<PropertyBinder::SavedValueChange>& PropertyBinder::GetBulkUndo()
     {
-        static auto* bulkUndo = new std::vector<SavedValueChange>();
-        return *bulkUndo;
+        static RegistryList<SavedValueChange> bulkUndo;
+        return bulkUndo.items;
     }
 
     std::vector<PropertyBinder::SavedValueChange> PropertyBinder::CollectChangesFromSaved(const std::vector<std::string>& groupPath)
     {
         std::vector<SavedValueChange> changes;
-        auto* gv = GlobalVariables::GetInstance();
+        auto* parameterStore = &ParameterStore::GetInstance();
 
         for (PropertyBinder* binder : GetInstances())
         {
@@ -78,7 +91,7 @@ namespace
                 continue;
             }
 
-            const std::unordered_map<std::string, std::any> savedValues = gv->LoadSavedGroup(binder->groupPath_);
+            const std::unordered_map<std::string, std::any> savedValues = parameterStore->LoadSavedGroup(binder->groupPath_);
             for (const std::string& key : binder->keys_)
             {
                 if (!binder->revertInfos_.contains(key))
@@ -90,7 +103,7 @@ namespace
                 {
                     continue;
                 }
-                std::any currentValue = gv->GetAnyValue(binder->groupPath_, key);
+                std::any currentValue = parameterStore->GetAnyValue(binder->groupPath_, key);
                 // 型が違うものは戻すと読み出しで落ちるので外す
                 if (savedIt->second.type() != currentValue.type() || IsSameAnyValue(savedIt->second, currentValue))
                 {
@@ -213,13 +226,13 @@ namespace
             return;
         }
 
-        auto* gv = GlobalVariables::GetInstance();
+        auto* parameterStore = &ParameterStore::GetInstance();
         if (recordUndo)
         {
-            undoValues_[key] = gv->GetAnyValue(groupPath_, key);
+            undoValues_[key] = parameterStore->GetAnyValue(groupPath_, key);
         }
         // ファイルには書かない
-        gv->SetAnyValue(groupPath_, key, value);
+        parameterStore->SetAnyValue(groupPath_, key, value);
         if (it->second.applyFromStore)
         {
             it->second.applyFromStore();
@@ -247,14 +260,14 @@ namespace
             return false;
         }
 
-        auto* gv = GlobalVariables::GetInstance();
+        auto* parameterStore = &ParameterStore::GetInstance();
         if (ImGui::IsWindowAppearing() || revertMenuKey_ != popupId)
         {
             revertMenuKey_ = popupId;
-            revertMenuSavedValue_ = gv->LoadSavedValue(groupPath_, key);
+            revertMenuSavedValue_ = parameterStore->LoadSavedValue(groupPath_, key);
         }
 
-        const std::any currentValue = gv->GetAnyValue(groupPath_, key);
+        const std::any currentValue = parameterStore->GetAnyValue(groupPath_, key);
         // 型が違う値を入れると読み出しで落ちるので、同じ型のときだけ戻せる
         auto canApply = [&currentValue](const std::any& value)
             {
@@ -312,13 +325,13 @@ namespace
 
     void PropertyBinder::BindBoolInternal(const std::string& key, int32_t* ptr, bool defaultValue)
     {
-        RegisterAndLoad(key, defaultValue ? 1 : 0, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue ? 1 : 0, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetIntValue(path, k);
+            return parameterStore->GetIntValue(path, k);
             });
         RegisterRevert(key, std::any(int32_t(defaultValue ? 1 : 0)), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetIntValue(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -330,7 +343,7 @@ namespace
             if (ImGui::Checkbox(label.c_str(), &isChecked))
             {
                 *ptr = isChecked ? 1 : 0;
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -352,25 +365,25 @@ namespace
     {
         Vector3* euler = &rotationEulers_[key];
         // 保存された値がなければ、今の回転をそのまま使う
-        BindVector3Internal(key, euler, Quaternion::QuaternionToEuler(*rotation), speed, 0.0f, 0.0f,
+        BindVector3Internal(key, euler, Quaternion::ToEuler(*rotation), speed, 0.0f, 0.0f,
             [euler, rotation, onChange]()
             {
-                *rotation = Quaternion::QuaternionFromEuler(*euler);
+                *rotation = Quaternion::FromEuler(*euler);
                 if (onChange) onChange();
             }
         );
         // 保存されていたオイラー角から回転を作る
-        *rotation = Quaternion::QuaternionFromEuler(*euler);
+        *rotation = Quaternion::FromEuler(*euler);
 
 #ifdef ENABLE_IMGUI
         auto drawEuler = items_[key];
         items_[key] = [drawEuler, euler, rotation](const std::string& nameOverride)
             {
-                const Quaternion eulerRotation = Quaternion::QuaternionFromEuler(*euler);
+                const Quaternion eulerRotation = Quaternion::FromEuler(*euler);
                 const bool isSameRotation = std::abs(Quaternion::Dot(eulerRotation, *rotation)) > 0.9999f;
                 if (!isSameRotation)
                 {
-                    *euler = Quaternion::QuaternionToEuler(*rotation);
+                    *euler = Quaternion::ToEuler(*rotation);
                 }
                 return drawEuler(nameOverride);
             };
@@ -389,23 +402,30 @@ namespace
         revertMenuSavedValue_.reset();
         modelBindMap_.clear();
         animationBindMap_.clear();
+        spriteBindMap_.clear();
+        textBindMap_.clear();
+
+        // 消した項目には書き込めないので、戻す予定と取り消しからも外す
+        auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
+        std::erase_if(GetPendingChanges(), isMine);
+        std::erase_if(GetBulkUndo(), isMine);
 
         // JSONのデータも完全に消去
         if (eraseData)
         {
-            GlobalVariables::GetInstance()->ClearGroup(groupPath_);
+            ParameterStore::GetInstance().ClearGroup(groupPath_);
         }
     }
 
     void PropertyBinder::BindCombo(const std::string& key, int32_t* ptr, int32_t defaultValue, const char* items)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k)
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
             {
-            return gv->GetIntValue(path, k);
+            return parameterStore->GetIntValue(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetIntValue(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -415,7 +435,7 @@ namespace
 
             if (ImGui::Combo(label.c_str(), ptr, items)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -425,13 +445,13 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, int32_t* ptr, int32_t defaultValue, float speed, int32_t min, int32_t max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k)
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
             {
-            return gv->GetIntValue(path, k);
+            return parameterStore->GetIntValue(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetIntValue(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -441,7 +461,7 @@ namespace
 
             if (ImGui::DragInt(label.c_str(), ptr, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -452,14 +472,14 @@ namespace
     void PropertyBinder::Bind(const std::string& key, uint32_t* ptr, uint32_t defaultValue, float speed, uint32_t min, uint32_t max)
     {
         // uint32_tとして受け取るため、ラムダ内でキャストして返す
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k)
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
             {
-            return static_cast<uint32_t>(gv->GetIntValue(path, k));
+            return static_cast<uint32_t>(parameterStore->GetIntValue(path, k));
             });
         // 保存すると int32_t で読み込まれるので、初期値も int32_t で持つ
         RegisterRevert(key, std::any(static_cast<int32_t>(defaultValue)), [this, key, ptr]()
             {
-                *ptr = static_cast<uint32_t>(GlobalVariables::GetInstance()->GetIntValue(groupPath_, key));
+                *ptr = static_cast<uint32_t>(ParameterStore::GetInstance().GetIntValue(groupPath_, key));
             });
 
 #ifdef ENABLE_IMGUI
@@ -471,7 +491,7 @@ namespace
             if (ImGui::DragInt(label.c_str(), &val, speed, static_cast<int>(min), static_cast<int>(max)))
             {
                 *ptr = static_cast<uint32_t>(val);
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, val);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, val);
                 return true;
             }
             return false;
@@ -481,13 +501,13 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, float* ptr, float defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetFloatValue(path, k);
+            return parameterStore->GetFloatValue(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetFloatValue(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -497,7 +517,7 @@ namespace
 
             if (ImGui::DragFloat(label.c_str(), ptr, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -507,13 +527,13 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, float* ptr, float defaultValue, float speed, float min, float max, std::function<void()> onChange)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetFloatValue(path, k);
+            return parameterStore->GetFloatValue(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetFloatValue(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
                 if (onChange) onChange();
             });
 
@@ -524,7 +544,7 @@ namespace
 
             if (ImGui::DragFloat(label.c_str(), ptr, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 if (onChange) {
                     onChange();
                 }
@@ -537,13 +557,13 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, bool* ptr, bool defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetBoolValue(path, k);
+            return parameterStore->GetBoolValue(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetBoolValue(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetBoolValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -552,7 +572,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::Checkbox(label.c_str(), ptr)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -562,13 +582,13 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, Vector2* ptr, const Vector2& defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetVector2Value(path, k);
+            return parameterStore->GetVector2Value(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector2Value(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetVector2Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -577,7 +597,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::DragFloat2(label.c_str(), &ptr->x, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -602,13 +622,13 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, Vector4* ptr, const Vector4& defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetVector4Value(path, k);
+            return parameterStore->GetVector4Value(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector4Value(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetVector4Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -617,7 +637,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::DragFloat4(label.c_str(), &ptr->x, speed, min, max))
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -628,13 +648,13 @@ namespace
     // 色用Bind関数
     void PropertyBinder::BindColor(const std::string& key, Vector3* ptr, const Vector3& defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetVector3Value(path, k);
+            return parameterStore->GetVector3Value(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector3Value(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -643,7 +663,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::ColorEdit3(label.c_str(), &ptr->x)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -653,13 +673,13 @@ namespace
 
     void PropertyBinder::BindColor(const std::string& key, Vector4* ptr, const Vector4& defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* gv, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
             {
-            return gv->GetVector4Value(path, k);
+            return parameterStore->GetVector4Value(path, k);
             });
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector4Value(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetVector4Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
@@ -668,7 +688,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::ColorEdit4(label.c_str(), &ptr->x)) 
             {
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
                 return true;
             }
             return false;
@@ -678,20 +698,20 @@ namespace
 
     void PropertyBinder::BindColor(const std::string& key, uint32_t* ptr, uint32_t defaultValue)
     {
-        auto* gv = GlobalVariables::GetInstance();
+        auto* parameterStore = &ParameterStore::GetInstance();
 
         // 未登録なら Vector4 に変換して初期値を登録
         if (items_.find(key) == items_.end()) 
         {
             keys_.push_back(key);
-            gv->AddItem(groupPath_, key, Math::Uint32ToColorVector(defaultValue));
+            parameterStore->AddItem(groupPath_, key, Math::Uint32ToColorVector(defaultValue));
         }
 
         // 読み込み
-        *ptr = Math::ColorVectorToUint32(gv->GetVector4Value(groupPath_, key));
+        *ptr = Math::ColorVectorToUint32(parameterStore->GetVector4Value(groupPath_, key));
         RegisterRevert(key, std::any(Math::Uint32ToColorVector(defaultValue)), [this, key, ptr]()
             {
-                *ptr = Math::ColorVectorToUint32(GlobalVariables::GetInstance()->GetVector4Value(groupPath_, key));
+                *ptr = Math::ColorVectorToUint32(ParameterStore::GetInstance().GetVector4Value(groupPath_, key));
             });
 
 #ifdef ENABLE_IMGUI
@@ -703,7 +723,7 @@ namespace
             if (ImGui::ColorEdit4(label.c_str(), &tempColor.x)) 
             {
                 *ptr = Math::ColorVectorToUint32(tempColor);
-                GlobalVariables::GetInstance()->SetValue(groupPath_, key, tempColor);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, tempColor);
                 return true;
             }
             return false;
@@ -713,14 +733,14 @@ namespace
 
     // 共通処理
     template<typename T>
-    void PropertyBinder::RegisterItem(const std::string& key, const T& defaultValue, T* /*ptr*/)
+    void PropertyBinder::RegisterItem(const std::string& key, const T& defaultValue, T*)
     {
-        auto* gv = GlobalVariables::GetInstance();
+        auto* parameterStore = &ParameterStore::GetInstance();
         // 重複登録防止
         if (items_.find(key) == items_.end())
         {
             keys_.push_back(key); // 順序を記録
-            gv->AddItem(groupPath_, key, defaultValue);
+            parameterStore->AddItem(groupPath_, key, defaultValue);
         }
     }
 
@@ -730,10 +750,10 @@ namespace
         RegisterItem(key, defaultValue, ptr);
 
         // 保存データを反映
-        *ptr = GlobalVariables::GetInstance()->GetVector3Value(groupPath_, key);
+        *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
             {
-                *ptr = GlobalVariables::GetInstance()->GetVector3Value(groupPath_, key);
+                *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
                 if (onChange) onChange();
             });
 
@@ -746,7 +766,7 @@ namespace
                 // 値が変更されたら
                 if (ImGui::DragFloat3(label.c_str(), &ptr->x, speed, min, max))
                 {
-                    GlobalVariables::GetInstance()->SetValue(groupPath_, key, *ptr);
+                    ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
 
                     // コールバックがあれば実行
                     if (onChange)
@@ -831,7 +851,7 @@ namespace
 
     std::string PropertyBinder::DescribeKey(const std::string& key) const
     {
-        std::string place = groupPath_.empty() ? std::string("GlobalVariables") : groupPath_[0] + ".json";
+        std::string place = groupPath_.empty() ? std::string("ParameterStore") : groupPath_[0] + ".json";
         for (size_t i = 1; i < groupPath_.size(); ++i)
         {
             place += " / " + groupPath_[i];

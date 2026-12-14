@@ -5,11 +5,13 @@ ConstantBuffer<FrameData> gFrameData : register(b0);
 ConstantBuffer<FoliageCullingData> gCullingData : register(b1);
 
 StructuredBuffer<FoliageInstanceData> gInputFoliage : register(t0);
-// 生成した数。FoliageGeneration.CS の Append のカウンター
+// 生成した数
+// FoliageGeneration.CS の Append のカウンター
 ByteAddressBuffer gGeneratedCount : register(t1);
 
 RWStructuredBuffer<FoliageInstanceData> gOutputFoliage : register(u0);
-// 描画引数。InstanceCount に見えた数を足していく
+// 描画引数
+// InstanceCount に見えた数を足していく
 RWByteAddressBuffer gIndirectDrawArgs : register(u1);
 
 static const uint kThreadsPerRow = 1024 * 64;
@@ -23,7 +25,7 @@ bool IsFoliageVisible(float3 rootPosition, float scale)
     if (scale <= kMinValidScale)
         return false;
 
-    float distanceToCamera = distance(rootPosition.xz, gFrameData.cameraWorldPosition.xz);
+    float distanceToCamera = distance(rootPosition.xz, gFrameData.cullingCameraPosition.xz);
     if (distanceToCamera > gCullingData.maxDrawDistance)
         return false;
 

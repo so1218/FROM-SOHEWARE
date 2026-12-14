@@ -7,7 +7,7 @@ namespace FS
 
 class Engine;
 
-// 1 文字分の情報
+/// 1 文字分の情報
 struct Glyph
 {
     Vector4 uvRect = { 0.0f, 0.0f, 0.0f, 0.0f }; // アトラス上の位置 (u0, v0, u1, v1)
@@ -16,7 +16,7 @@ struct Glyph
     float advance = 0.0f;                        // 次の文字までの距離
 };
 
-// フォントファイルから SDF の文字アトラスを作る
+/// フォントファイルから SDF の文字アトラスを作る
 class Font
 {
 public:
@@ -29,13 +29,14 @@ public:
     float GetPixelHeight() const { return pixelHeight_; }
     float GetLineHeight() const { return lineHeight_; }
     float GetAscent() const { return ascent_; }
-    // 全角 1 文字分の大きさと、その上端からベースラインまでの距離 (縦書き用)
+    /// 全角 1 文字分の大きさと、その上端からベースラインまでの距離 (縦書き用)
     float GetEmSize() const { return emSize_; }
     float GetEmAscent() const { return emAscent_; }
 
-    // 文字の外側に持つ距離の幅。縁取りの太さの上限
+    /// 文字の外側に持つ距離の幅
+    /// 縁取りの太さの上限
     static constexpr int kSdfPadding = 10;
-    // アトラス 1 ピクセルあたりの距離の変化
+    /// アトラス 1 ピクセルあたりの距離の変化
     static constexpr float kSdfDistancePerPixel = (128.0f / kSdfPadding) / 255.0f;
 
 private:
@@ -43,11 +44,11 @@ private:
     static constexpr int kGlyphSpacing = 2;        // アトラス上の文字同士のすき間
     static constexpr uint32_t kCacheVersion = 1;   // キャッシュの形を変えたら上げる
 
-    // フォントファイルから距離のアトラスを作る
+    /// フォントファイルから距離のアトラスを作る
     bool BuildAtlas(const std::string& fontPath, const std::u32string& characters,
         std::vector<unsigned char>& distanceField);
 
-    // 作ったアトラスをファイルに保存し、次回からはそれを読む
+    /// 作ったアトラスをファイルに保存し、次回からはそれを読む
     bool LoadCache(const std::string& cachePath, uint64_t cacheKey, std::vector<unsigned char>& distanceField);
     void SaveCache(const std::string& cachePath, uint64_t cacheKey, const std::vector<unsigned char>& distanceField) const;
 

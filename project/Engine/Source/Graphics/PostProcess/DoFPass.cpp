@@ -17,8 +17,6 @@ void DoFPass::Initialize(Engine* engine,
     PSOManager* psoManager)
 {
     InitializeBase(engine, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
-
-    engine_ = engine;
     psoManager_ = psoManager;
 
     // DoF設定用定数バッファ

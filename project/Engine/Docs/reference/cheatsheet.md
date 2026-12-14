@@ -24,8 +24,8 @@
 
 | やりたいこと | 書き方 | ガイド |
 | :--- | :--- | :--- |
-| 前のフレームからの秒数 | `TimeManager::GetInstance()->GetDeltaTime()` | |
-| 時間をゆっくりにする・止める | `TimeManager::GetInstance()->SetTimeScale(0.5f)` | |
+| 前のフレームからの秒数 | `TimeManager::GetInstance().GetDeltaTime()` | |
+| 時間をゆっくりにする・止める | `TimeManager::GetInstance().SetTimeScale(0.5f)` | |
 | 操作を押した瞬間 | `GameInput::IsTriggered(GameAction::Jump)` | [入力](../guides/input.md) |
 | 操作を押している間 | `GameInput::IsPressed(GameAction::Jump)` | [入力](../guides/input.md) |
 | 移動の入力 | `GameInput::GetMoveAxis()` (x が右、y が奥) | [入力](../guides/input.md) |
@@ -100,4 +100,4 @@
 | 操作と割り当て | `Game/Global/GameInput.h` / `GameInput.cpp` |
 | 当たり判定のレイヤー | `Game/Global/CollisionConfig.h` |
 | シーンの登録 | `Game/Game.cpp` |
-| 保存した値 | `Assets/Data/GlobalVariables/*.json` |
+| 保存した値 | `Assets/Data/ParameterStore/*.json` |

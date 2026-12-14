@@ -101,7 +101,7 @@ void Gem::Initialize()
 
 void Gem::Update()
 {
-    angle_ += 2.0f * TimeManager::GetInstance()->GetDeltaTime();
+    angle_ += 2.0f * TimeManager::GetInstance().GetDeltaTime();
 
     model_->GetTransform().translation_ = GetTransform().translation_;
     model_->GetTransform().rotation_ = Quaternion::FromAxisAngle(Vector3::Up(), angle_);

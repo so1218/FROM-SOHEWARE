@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ShaderManager.h"
 #include "Logger.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -8,8 +9,9 @@ namespace FS
 namespace
 {
 
-// Debug は最適化せず、シェーダーのデバッガーで 1 行ずつ追えるようにする。
-// Development は最適化してコンパイルし、Release はその結果を読む。保存先を分けて、Release が最適化していないものを使わないようにする
+// Debug は最適化せず、シェーダーのデバッガーで 1 行ずつ追えるようにする
+// Development は最適化してコンパイルし、Release はその結果を読む
+// 保存先を分けて、Release が最適化していないものを使わないようにする
 #ifdef _DEBUG
 const fs::path kShaderCacheDirectory = L"Cache/ShadersDebug";
 const wchar_t* const kOptimizationArgument = L"-Od";
@@ -18,7 +20,8 @@ const fs::path kShaderCacheDirectory = L"Cache/Shaders";
 const wchar_t* const kOptimizationArgument = L"-O3";
 #endif
 
-// コンパイルの設定を変えたら書き換える。保存してある設定と違えば、古いキャッシュを消してコンパイルし直す
+// コンパイルの設定を変えたら書き換える
+// 保存してある設定と違えば、古いキャッシュを消してコンパイルし直す
 #ifdef _DEBUG
 const std::string kCompileSettings = "-Zpr -Zi -Qembed_debug -Od";
 #else
@@ -60,7 +63,8 @@ void ShaderManager::Initialize()
     assert(SUCCEEDED(hr));
 
 #ifdef ENABLE_DEV_TOOLS
-    // .cso は元のファイルより新しければ使い回すので、設定を変えただけでは作り直されない。設定が違うキャッシュは消す
+    // .cso は元のファイルより新しければ使い回すので、設定を変えただけでは作り直されない
+    // 設定が違うキャッシュは消す
     const fs::path settingsPath = kShaderCacheDirectory / L"CompileSettings.txt";
     std::string savedSettings;
     if (std::ifstream settingsFile(settingsPath); settingsFile)
@@ -99,8 +103,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     // 製品ビルド 直接 Cache を読み込む
     auto csoBlob = LoadBlobFromFile(csoPath, dxcUtils_.Get());
     if (!csoBlob) {
-        MessageBoxW(nullptr, L"シェーダーキャッシュ(.cso)が見つかりません。先に Development で一度起動してください。", L"Fatal Error", MB_OK | MB_ICONERROR);
-        exit(1);
+        DevError::Fatal(std::format("シェーダーのキャッシュが無いので、起動できない: {}\n先に Development で一度起動して、Cache にシェーダーを作っておく", csoPath.generic_string()));
     }
     return csoBlob;
 #else
@@ -124,6 +127,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         }
     }
 
+    LOG_INFO("シェーダーをコンパイルする: {}", StringUtils::ConvertString(filePath));
     // DXC によるコンパイル実行
     std::wstring absoluteShaderDir = fs::absolute(L"Engine/Shaders").wstring();
     std::vector<LPCWSTR> arguments = {
@@ -139,7 +143,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     Microsoft::WRL::ComPtr<IDxcBlobEncoding> shaderSource;
     if (FAILED(dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource)))
     {
-        LOG_ERROR("Shader file not found: {}", StringUtils::ConvertString(filePath));
+        DevError::Report(std::format("シェーダーのファイルを開けないので、前回のキャッシュがあれば使う: {}\nEngine/Shaders にそのファイルがあるか確認する", StringUtils::ConvertString(filePath)));
         return LoadBlobFromFile(csoPath, dxcUtils_.Get()); // ロード失敗時は過去のキャッシュにフォールバック
     }
 
@@ -157,22 +161,27 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         includeHandler_.Get(),
         IID_PPV_ARGS(&shaderResult));
 
+    // DXC 自体を呼べなかったときは結果が無いので、前回のキャッシュがあればそれを使う
+    if (FAILED(hr) || !shaderResult)
+    {
+        LOG_ERROR("DXC を呼べなかったので、前回のキャッシュがあれば使う: {}", StringUtils::ConvertString(filePath));
+        return LoadBlobFromFile(csoPath, dxcUtils_.Get());
+    }
+
     // エラーチェック
     if (SUCCEEDED(hr)) {
         Microsoft::WRL::ComPtr<IDxcBlobUtf8> shaderError;
         shaderResult->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&shaderError), nullptr);
         if (shaderError && shaderError->GetStringLength() != 0)
         {
-            LOG_ERROR("Shader Compile Error in [{}]:\n{}",
-                StringUtils::ConvertString(filePath),
-                shaderError->GetStringPointer());
-
-            // コンパイルエラー時: 前回成功した CSO キャッシュがあれば使用
+            const std::string shaderPath = StringUtils::ConvertString(filePath);
             if (fs::exists(csoPath)) {
-                LOG_ERROR("コンパイル失敗。前回の正常なキャッシュを使用します。");
+                DevError::Report(std::format("シェーダーをコンパイルできなかったので、前回コンパイルできたキャッシュを使う: {}\n{}",
+                    shaderPath, shaderError->GetStringPointer()));
                 MessageBeep(MB_ICONERROR);
                 return LoadBlobFromFile(csoPath, dxcUtils_.Get());
             }
+            DevError::Report(std::format("シェーダーをコンパイルできなかった: {}\n{}", shaderPath, shaderError->GetStringPointer()));
             return nullptr;
         }
     }

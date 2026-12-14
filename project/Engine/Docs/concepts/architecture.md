@@ -76,14 +76,14 @@ Player::Player(Engine* engine) : engine_(engine)
 | 機能 | 使い方 |
 | :--- | :--- |
 | 入力 | `Input::GetInstance()` (ゲームの操作は `GameInput` を使う) |
-| 時間 | `TimeManager::GetInstance()->GetDeltaTime()` |
+| 時間 | `TimeManager::GetInstance().GetDeltaTime()` |
 | 音 | `AudioPlayer::GetInstance()` |
 | 時間帯と天気 | `EnvironmentManager::GetInstance()` |
 | ログ | `LOG_INFO(...)` などのマクロ |
 | 開発用のエラー | `DevError::Report(...)` |
 | デバッグ描画 | `DebugDraw::DrawLine(...)` など |
 
-`GetInstance()` が参照を返すもの (`Input`、`AudioPlayer`) は `.`、ポインタを返すもの (`TimeManager`、`EnvironmentManager`) は `->` で使います。
+`GetInstance()` はどれも参照を返すので、`.` で使います。
 
 ## ビルド構成ごとの違い
 

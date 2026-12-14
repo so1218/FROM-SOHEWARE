@@ -6,18 +6,20 @@
 namespace FS
 {
 
+/// Camera に ICameraController を 1 つつなぎ、差し替えることで動かし方を切り替える
 class CameraManager
 {
 public:
     CameraManager(Camera* camera);
 
-    // コントローラーを切り替える
+    /// controller は持たないので、使っている間は呼ぶ側で生かしておく
+    /// Reset は呼ばないので、補間の途中の値を捨てたいときは自分で呼ぶ
     void ChangeController(ICameraController* newController);
 
-    // 更新処理
+    /// コントローラーでカメラを動かしてから、揺れを足す
     void Update();
 
-    // カメラを揺らす関数
+    /// 位置を軸ごとに最大 intensity ずらし、duration 秒かけて 0 まで弱める
     void RequestShake(float duration, float intensity);
     void DebugGui();
     void Draw();
@@ -27,9 +29,6 @@ public:
 private:
     Camera* mainCamera_ = nullptr;
     ICameraController* currentController_ = nullptr;
-
-    // 普段のカメラを記憶しておくポインタ
-    ICameraController* defaultController_ = nullptr;
 
     ShakeEffect shake_;
 };

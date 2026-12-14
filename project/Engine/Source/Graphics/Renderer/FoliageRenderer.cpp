@@ -10,14 +10,37 @@
 #include "BufferManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
+#include "RenderStatistics.h"
 
 namespace FS
 {
+
+void FoliageRenderer::ReleaseDescriptors(const RenderEnvironment& env)
+{
+    SRVManager* srvManager = env.srvManager;
+    for (TypeResource& res : types_)
+    {
+        srvManager->FreeSRV(res.generatedSrvIndex);
+        srvManager->FreeSRV(res.generatedUavIndex);
+        srvManager->FreeSRV(res.counterSrvIndex);
+        res.generatedSrvIndex = 0;
+        res.generatedUavIndex = 0;
+        res.counterSrvIndex = 0;
+        for (int i = 0; i < kFrameCount; ++i)
+        {
+            srvManager->FreeSRV(res.outputUavIndex[i]);
+            srvManager->FreeSRV(res.indirectUavIndex[i]);
+            res.outputUavIndex[i] = 0;
+            res.indirectUavIndex[i] = 0;
+        }
+    }
+}
 
 void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector<FoliageTypeConfig>& configs)
 {
     if (configs.empty()) return;
 
+    ReleaseDescriptors(env);
     isGenerated_ = false;
 
     ID3D12Device* device = env.device->GetDevice();
@@ -172,7 +195,8 @@ void FoliageRenderer::GenerateFoliage(
         cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(res.config.densityMapSrvHandle));
         cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(res.generatedUavIndex));
 
-        // 1 グループ 64 スレッドで、X は 1024 グループまで。シェーダーの kThreadsPerRow と合わせる
+        // 1 グループ 64 スレッドで、X は 1024 グループまで
+        // シェーダーの kThreadsPerRow と合わせる
         uint32_t groupCount = (generationData.maxInstanceCount + 63) / 64;
         uint32_t groupCountX = std::min(groupCount, 1024u);
         uint32_t groupCountY = (groupCount + 1023) / 1024;
@@ -191,7 +215,6 @@ void FoliageRenderer::GenerateFoliage(
 
     isGenerated_ = true;
 }
-
 
 void FoliageRenderer::Draw(
     const RenderEnvironment& env,
@@ -274,7 +297,6 @@ void FoliageRenderer::Draw(
         }
     }
 
-
     // カリング済みのバッファを参照し、CPUを介さずにGPU上で描画コマンドを発行
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Foliage Indirect Draw Pass");
@@ -288,7 +310,7 @@ void FoliageRenderer::Draw(
 
         cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
         cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(2, EnvironmentManager::GetInstance()->GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+        cmdList->SetGraphicsRootConstantBufferView(2, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
         cmdList->SetGraphicsRootConstantBufferView(4, interactionCBAddress);
 
         if (shadowMap)
@@ -329,6 +351,16 @@ void FoliageRenderer::Draw(
                 CD3DX12_RESOURCE_BARRIER::Transition(res.appendCounterBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
             };
             cmdList->ResourceBarrier(2, restoreBarriers);
+
+            // 生成した数は Append のカウンター、カリングを通った数は引数の InstanceCount にある
+            if (env.statistics)
+            {
+                env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Foliage, RenderStatistics::CountKind::Candidate,
+                    res.appendCounterBuffer.Get(), 0, 1, sizeof(uint32_t), 0, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+                env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Foliage, RenderStatistics::CountKind::Drawn,
+                    res.indirectArgsBuffer[currentFrameIndex_].Get(), 0, 1, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS),
+                    offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+            }
         }
     }
 }

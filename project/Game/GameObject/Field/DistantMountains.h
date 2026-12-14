@@ -14,9 +14,9 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // 遠景の地面の高さ
+    /// 遠景の地面の高さ
     float GetHeight(float worldX, float worldZ) const;
-    // 作り直すたびに増える
+    /// 作り直すたびに増える
     uint32_t GetShapeVersion() const { return shapeVersion_; }
 
 private:
@@ -39,7 +39,7 @@ private:
     int seed_ = 1;
 
     bool needsRegenerate_ = true;
-    // 最後に作ったときの、歩ける地形の形
+    /// 最後に作ったときの、歩ける地形の形
     uint32_t generatedTerrainVersion_ = 0;
     bool isGenerated_ = false;
     uint32_t shapeVersion_ = 0;

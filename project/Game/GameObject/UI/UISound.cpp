@@ -33,4 +33,14 @@ void PlayCursor() { Play("uiCursor"); }
 void PlayPauseOpen() { Play("uiPauseOpen"); }
 void PlayPauseClose() { Play("uiPauseClose"); }
 
+void PlayIfLoaded(const std::string& name, float volume)
+{
+    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+    if (audioPlayer.HasSound(name))
+    {
+        // 隠れているときもこもらせない
+        audioPlayer.PlayUI(name, volume);
+    }
+}
+
 }

@@ -12,10 +12,9 @@ public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    // ラインの登録
+    /// ラインの登録
     void Submit(const Vector3& start, const Vector3& end, uint32_t color);
 
-    // 描画実行
     void Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection);
 
     uint32_t GetCount() const { return prevCount_; }

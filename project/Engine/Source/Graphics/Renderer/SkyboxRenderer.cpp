@@ -10,7 +10,7 @@
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "ShapeGenerator.h"
-#include "MaterialManager.h"
+#include "Material.h"
 #include "PIXColors.h"
 
 namespace FS
@@ -30,7 +30,7 @@ void SkyboxRenderer::Initialize(const RenderEnvironment& env)
     skyboxWvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedSkyboxWvp_));
 
     // マテリアルバッファを作成
-    skyboxMaterialHandle_ = env.materialManager->CreateMaterial(env.device->GetDevice());
+    skyboxMaterialHandle_ = CreateMaterial(env.device->GetDevice());
     skyboxMaterialHandle_.materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 }
 

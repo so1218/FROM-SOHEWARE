@@ -72,7 +72,6 @@ Vector3 Vector3::operator/(float scalar) const
     return (scalar != 0.0f && std::fabs(scalar) > 1e-6f) ? Vector3(x / scalar, y / scalar, z / scalar) : Vector3(0, 0, 0);
 }
 
-// 単項マイナス演算子
 Vector3 Vector3::operator-() const
 {
     return Vector3(-x, -y, -z);

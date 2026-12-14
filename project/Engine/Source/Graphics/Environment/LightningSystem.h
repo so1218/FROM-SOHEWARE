@@ -8,7 +8,7 @@ namespace FS
 class Engine;
 class PropertyBinder;
 
-// 落雷を管理
+/// 落雷を管理
 class LightningSystem
 {
 public:
@@ -31,7 +31,7 @@ private:
         float flickerPhase = 0.0f;       
     };
 
-    // 中点を少しずつずらして分割し、ジグザグの線と枝を作る
+    /// 中点を少しずつずらして分割し、ジグザグの線と枝を作る
     void GenerateFractalPath(Strike& strike, std::vector<Vector3>& points,
         const Vector3& start, const Vector3& end, int depth, float displacement, float thicknessScale);
 

@@ -2,6 +2,8 @@
 #include "RootSignatureManager.h"
 #include "RootSignatureBuilder.h"
 #include "Logger.h"
+#include "DevError.h"
+#include "Structures.h"
 
 namespace FS
 {
@@ -9,7 +11,6 @@ namespace FS
 void RootSignatureManager::Initialize(ID3D12Device* device)
 {
     device_ = device;
-    LOG_INFO("RootSignatureManager Initialized.");
 }
 
 ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& name)
@@ -21,7 +22,7 @@ ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& n
     }
 
     // なければ生成
-    LOG_INFO("Creating RootSignature: {}", name);
+    LOG_INFO("ルートシグネチャを作る: {}", name);
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSig = CreateRootSignature(name);
     assert(rootSig != nullptr);
 
@@ -69,6 +70,8 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
             builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
         }
 
+        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_PIXEL);
+
         builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
             D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
         builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
@@ -104,8 +107,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
     }
     if (name == "Line")
     {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
+        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
         return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
     }
     if (name == "Particle")
@@ -622,8 +624,9 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
 
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 3, D3D12_SHADER_VISIBILITY_ALL);
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        // 地形の高さの地図 (t3)
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_ALL);
 
         builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
         builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL, D3D12_COMPARISON_FUNC_LESS_EQUAL);
@@ -653,6 +656,9 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
 
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_ALL);
 
         builder.AddStaticSampler(
             0,                                   
@@ -733,10 +739,17 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
         return builder.Build(device_, csFlags, name);
     }
 
+    if (name == "BufferViewerCS")
+    {
+        builder.AddConstants(0, sizeof(BufferViewConstants) / sizeof(uint32_t), D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
+    }
+
     // どれにも該当しない
-    LOG_ERROR("Unknown RootSignature: {}", name);
-    assert(false && "Unknown RootSignature name.");
-    return nullptr;
+    DevError::Fatal(std::format("ルートシグネチャ \"{}\" は定義されていない\nRootSignatureManager::CreateRootSignature に定義を足す", name));
 }
 
 }

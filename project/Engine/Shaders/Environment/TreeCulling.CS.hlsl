@@ -23,7 +23,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     TreeInstanceData tree = gInputTreeData[instanceIndex];
     float3 rootPosition = tree.worldMatrix[3].xyz;
 
-    float distanceToCamera = distance(rootPosition, gFrameData.cameraWorldPosition);
+    float distanceToCamera = distance(rootPosition, gFrameData.cullingCameraPosition);
     bool isVisible = distanceToCamera <= gTreeCullingData.maxDrawDistance;
 
     // 木を、根元から高さの半分の位置を中心とした球で近似して視錐台と判定する
@@ -52,7 +52,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
         tree.lodFade = saturate(1.0f - (distanceToCamera - fadeStart) / fadeRange);
     }
 
-    // 見える木だけを出力に詰める。
+    // 見える木だけを出力に詰める
     // アトミック加算は Wave (同時に動くスレッドのまとまり) ごとに 1 回だけ行う
     uint visibleCountInWave = WaveActiveCountBits(isVisible);
     uint waveOffset = 0;

@@ -5,7 +5,7 @@
 namespace FS::UI
 {
 
-// 画面上の位置
+/// 画面上の位置
 inline Vector2 ResolveScreenPosition(const Vector2& screenAnchor, const Vector2& offset)
 {
     return Vector2(
@@ -13,7 +13,7 @@ inline Vector2 ResolveScreenPosition(const Vector2& screenAnchor, const Vector2&
         screenAnchor.y * Engine::GetUIHeight() + offset.y);
 }
 
-// UTF-8 を 1 文字ずつに分解
+/// UTF-8 を 1 文字ずつに分解
 inline std::u32string DecodeUtf8(std::string_view utf8Text)
 {
     std::u32string codepoints;
@@ -57,6 +57,5 @@ inline std::u32string DecodeUtf8(std::string_view utf8Text)
     }
     return codepoints;
 }
-
 
 }

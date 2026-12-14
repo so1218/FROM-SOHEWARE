@@ -14,7 +14,8 @@ static const float kSpiralTurns = 7.0f;
 // 深度バッファは遠いほど粗くなるので、遮っているとみなす高さを距離に比例して増やす
 static const float kDistanceBiasScale = 0.001f;
 
-// 4x4 のピクセルで回転をずらす。後のぼかしで平均されて模様が消える
+// 4x4 のピクセルで回転をずらす
+// 後のぼかしで平均されて模様が消える
 static const float kRotationPattern[16] =
 {
      0.0f,  8.0f,  2.0f, 10.0f,
@@ -42,7 +43,8 @@ float4 main(VSOutput input) : SV_TARGET
     float3 viewNormal = normalize(mul(worldNormal, (float3x3) gFrameData.viewMatrix));
     float heightBias = gSSAOSettings.bias + viewPosition.z * kDistanceBiasScale;
 
-    // 法線を Z にした半球の向き。法線が Z とほぼ同じ向きのときは cross が 0 になるので X を使う
+    // 法線を Z にした半球の向き
+    // 法線が Z とほぼ同じ向きのときは cross が 0 になるので X を使う
     float3 reference = abs(viewNormal.z) < 0.999f ? float3(0.0f, 0.0f, 1.0f) : float3(1.0f, 0.0f, 0.0f);
     float3 tangent = normalize(cross(reference, viewNormal));
     float3 bitangent = cross(viewNormal, tangent);

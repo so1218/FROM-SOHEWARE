@@ -119,5 +119,4 @@ void ShapeGenerator::SkydomeGenerator(
     }
 }
 
-
 }

@@ -6,18 +6,18 @@ namespace FS
 {
 class WorldTransform;
 
-// 視界を構成する平面
+/// 視界を構成する平面
 struct Plane
 {
     float a, b, c, d;
 };
 
-// 視界錐台
+/// 視界錐台
 struct Frustum
 {
     Plane planes[6];
 
-    // ビュープロジェクション行列からフラスタムを抽出
+    /// ビュープロジェクション行列からフラスタムを抽出
     void ExtractFromMatrix(const Matrix4x4& vp)
     {
         // 左
@@ -44,7 +44,7 @@ struct Frustum
         }
     }
 
-    // AABB が視界に入っているか判定
+    /// AABB が視界に入っているか判定
     bool IntersectsAABB(const Vector3& min, const Vector3& max) const
     {
         for (int i = 0; i < 6; ++i) 

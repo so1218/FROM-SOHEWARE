@@ -52,7 +52,8 @@ Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to
     // 完全に反対方向 (-1.0)
     if (dot <= -1.0f + kEpsilon)
     {
-        // 180度回転。回転軸はv0に垂直な任意のベクトルが必要
+        // 180度回転
+        // 回転軸はv0に垂直な任意のベクトルが必要
         Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(v0);
 
         // もしX軸と平行で外積が0に近いなら、Y軸を試す
@@ -95,16 +96,16 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         float invS = 1.0f / s;
 
         q.w = 0.25f * s;
-        q.x = (m.m[2][1] - m.m[1][2]) * invS;
-        q.y = (m.m[0][2] - m.m[2][0]) * invS;
-        q.z = (m.m[1][0] - m.m[0][1]) * invS;
+        q.x = (m.m[1][2] - m.m[2][1]) * invS;
+        q.y = (m.m[2][0] - m.m[0][2]) * invS;
+        q.z = (m.m[0][1] - m.m[1][0]) * invS;
     }
     else if ((m.m[0][0] > m.m[1][1]) && (m.m[0][0] > m.m[2][2])) {
         float s = std::sqrt(1.0f + m.m[0][0] - m.m[1][1] - m.m[2][2]) * 2.0f;
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
 
-        q.w = (m.m[2][1] - m.m[1][2]) * invS;
+        q.w = (m.m[1][2] - m.m[2][1]) * invS;
         q.x = 0.25f * s;
         q.y = (m.m[0][1] + m.m[1][0]) * invS;
         q.z = (m.m[0][2] + m.m[2][0]) * invS;
@@ -114,7 +115,7 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
 
-        q.w = (m.m[0][2] - m.m[2][0]) * invS;
+        q.w = (m.m[2][0] - m.m[0][2]) * invS;
         q.x = (m.m[0][1] + m.m[1][0]) * invS;
         q.y = 0.25f * s;
         q.z = (m.m[1][2] + m.m[2][1]) * invS;
@@ -124,7 +125,7 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
 
-        q.w = (m.m[1][0] - m.m[0][1]) * invS;
+        q.w = (m.m[0][1] - m.m[1][0]) * invS;
         q.x = (m.m[0][2] + m.m[2][0]) * invS;
         q.y = (m.m[1][2] + m.m[2][1]) * invS;
         q.z = 0.25f * s;
@@ -134,7 +135,7 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
 }
 
 // クォータニオンからオイラー角
-Vector3 Quaternion::QuaternionToEuler(const Quaternion& q)
+Vector3 Quaternion::ToEuler(const Quaternion& q)
 {
     // 計算精度向上のため、処理前に正規化したコピーを使う
     Quaternion nq = q.Normalize();
@@ -269,7 +270,7 @@ float Quaternion::Dot(const Quaternion& q1, const Quaternion& q2)
     return q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w;
 }
 
-Quaternion Quaternion::QuaternionFromEuler(const Vector3& euler)
+Quaternion Quaternion::FromEuler(const Vector3& euler)
 {
     // FromAxisAngleが安全になったので、そのまま使用可能
     Quaternion qx = Quaternion::FromAxisAngle({ 1,0,0 }, euler.x);
@@ -328,15 +329,15 @@ Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
 
     r = r.Normalize();
 
-    // 正しいUpベクトルを再計算 (直交化)
-    Vector3 newUp = f.Cross(r); // 正規化された同士の直交ベクトルなので正規化済み
+    // 正しいUpベクトルを再計算
+    Vector3 newUp = f.Cross(r);
 
-    // 行列成分の設定
+    // FromMatrix に合わせて、上の 3 行に右・上・前の軸を入れる
     Matrix4x4 mat;
-    mat.m[0][0] = r.x;     mat.m[1][0] = r.y;     mat.m[2][0] = r.z;     mat.m[3][0] = 0.0f;
-    mat.m[0][1] = newUp.x; mat.m[1][1] = newUp.y; mat.m[2][1] = newUp.z; mat.m[3][1] = 0.0f;
-    mat.m[0][2] = f.x;     mat.m[1][2] = f.y;     mat.m[2][2] = f.z;     mat.m[3][2] = 0.0f;
-    mat.m[0][3] = 0.0f;    mat.m[1][3] = 0.0f;    mat.m[2][3] = 0.0f;    mat.m[3][3] = 1.0f;
+    mat.m[0][0] = r.x;     mat.m[0][1] = r.y;     mat.m[0][2] = r.z;     mat.m[0][3] = 0.0f;
+    mat.m[1][0] = newUp.x; mat.m[1][1] = newUp.y; mat.m[1][2] = newUp.z; mat.m[1][3] = 0.0f;
+    mat.m[2][0] = f.x;     mat.m[2][1] = f.y;     mat.m[2][2] = f.z;     mat.m[2][3] = 0.0f;
+    mat.m[3][0] = 0.0f;    mat.m[3][1] = 0.0f;    mat.m[3][2] = 0.0f;    mat.m[3][3] = 1.0f;
 
     return Quaternion::FromMatrix(mat);
 }

@@ -3,6 +3,7 @@
 namespace FS
 {
 
+/// XAudio2 と、音の出力先を持つ
 class AudioDevice
 {
 public:
@@ -21,7 +22,7 @@ public:
     const X3DAUDIO_HANDLE& GetX3DInstance() const { return x3dInstance_; }
     uint32_t GetMasterChannels() const { return masterChannels_; }
     uint32_t GetMasterSampleRate() const { return masterSampleRate_; }
-    // ゲームの世界の音をまとめて通す
+    /// UI 以外の音が通る所で、音量とこもり具合をまとめて変える
     IXAudio2SubmixVoice* GetWorldSubmix() const { return worldSubmix_; }
 
 private:
@@ -39,6 +40,9 @@ private:
     X3DAUDIO_HANDLE x3dInstance_ = {};
     uint32_t masterChannels_ = 0;
     uint32_t masterSampleRate_ = 48000;
+
+    /// MFShutdown を呼ぶのは、MFStartup が成功したときだけ
+    bool isMediaFoundationStarted_ = false;
 };
 
 }

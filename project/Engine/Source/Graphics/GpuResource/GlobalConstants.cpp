@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "GlobalConstants.h"
 #include "BufferManager.h" 
-#include "Camera.h"        
+#include "Frustum.h"
 #include "TimeManager.h"
 #include "Engine.h"
 
@@ -16,13 +16,24 @@ void GlobalConstants::Initialize(ID3D12Device* device)
     // マッピング
     constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&frameData_));
 
-    // 初期化
     memset(frameData_, 0, sizeof(FrameData));
 
     // デフォルト値
     frameData_->nearClip = 0.1f;
     frameData_->farClip = 1000.0f;
     frameData_->viewProjectionMatrix = Matrix4x4::MakeIdentity();
+}
+
+void GlobalConstants::SetCullingView(const Matrix4x4& viewProjection, const Vector3& cameraPosition)
+{
+    frameData_->cullingCameraPosition = cameraPosition;
+
+    Frustum frustum;
+    frustum.ExtractFromMatrix(viewProjection);
+    for (int i = 0; i < 6; ++i)
+    {
+        frameData_->frustumPlanes[i] = { frustum.planes[i].a, frustum.planes[i].b, frustum.planes[i].c, frustum.planes[i].d };
+    }
 }
 
 void GlobalConstants::Update(
@@ -48,6 +59,7 @@ void GlobalConstants::Update(
 
     // カメラ情報の転送
     frameData_->cameraWorldPosition = eyePos;
+    frameData_->cullingCameraPosition = eyePos;
     frameData_->viewProjectionMatrix = matViewProjection;
     frameData_->invViewProj = invVP;
     frameData_->invProjMatrix = invProj;
@@ -90,8 +102,8 @@ void GlobalConstants::Update(
 
     // カメラ以外のデータも更新
     frameData_->prevTime = frameData_->time;
-    frameData_->time = TimeManager::GetInstance()->GetTotalTime();
-    frameData_->deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    frameData_->time = TimeManager::GetInstance().GetTotalTime();
+    frameData_->deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     frameData_->iResolution = Vector2(1, 1);
     frameData_->screenResolution = Vector2(static_cast<float>(Engine::GetClientWidth()), static_cast<float>(Engine::GetClientHeight()));

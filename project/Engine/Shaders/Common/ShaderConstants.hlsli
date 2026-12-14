@@ -92,7 +92,7 @@ struct FrameData
     float3 prevCameraWorldPosition;
     
     float deltaTime;
-    float3 padding;
+    float3 cullingCameraPosition;
     
     float4 frustumPlanes[6];
     
@@ -161,7 +161,12 @@ struct MaterialData
     float outlineWidth;
     int enableOutline;
     float shadowNormalBias;
-    float padding;
+    int dissolveMode;          
+
+    float dissolveHeightMin;    
+    float dissolveHeightMax;
+    int enableWetness;
+    float wetnessPadding;
 };
 
 // スプライトや文字 1 枚分 
@@ -220,6 +225,12 @@ struct GlobalEnvironmentData
     float2 windOffset;
     
     float windTime;
+    // モデルや木の幹の濡れ具合 (0 ~ 1)
+    // 地面より早く濡れきる
+    float surfaceWetness;
+    // 濡れきったときの粗さと、色の暗さ (掛ける値)
+    float wetRoughness;
+    float wetDarkening;
 };
 
 // 空と雲
@@ -321,6 +332,8 @@ struct ParticleInstanceData
     uint textureAndFlags; 
 
     float4 color;
+
+    float4 rotation;    // ビルボードでないときの向き (クォータニオン)
 };
 
 // 画面演出
@@ -527,7 +540,7 @@ struct GrassFireConstants
     float deltaTime;
     float burnDuration;      
     float spreadRate;        
-    float windSpreadBias;    
+    float rainSpreadDistanceRate;  
 
     float rainSuppression;   
     float densityThreshold;  
@@ -543,7 +556,7 @@ struct GrassFireConstants
     float groundScorchDarkness; 
 
     float3 charColor;       
-    float rainSpreadDistanceRate;  
+    float charColorPadding;
 
     GrassFireIgnition ignitions[MAX_GRASS_FIRE_IGNITIONS];
 };
@@ -755,6 +768,34 @@ struct FogVolume
     float pad;
 };
 
+// 霧の押しのけ
+struct FogInteractionData
+{
+    float2 trailCenter;         
+    float trailWorldSize;       
+    uint hasTrailMap;
+
+    float trailThreshold;       
+    float trailCarve;           
+    float trailWarp;            
+    float trailSwirl;           
+
+    float trailHeight;          
+    float rimBoost;             
+    float trailResponseWeight;  
+    // 渦の乱れ
+    // 回転角に足すノイズの強さ (ラジアン)
+    float swirlTurbulence;
+
+    // 削る境目をノイズで崩す量 (跡の強さ 0 ~ 1 に足す)
+    float carveBreakup;
+    // 乱れの模様の細かさ (1/m)
+    float turbulenceScale;
+    // 乱れの模様が変わる速さ
+    float turbulenceSpeed;
+    float interactionPadding;
+};
+
 // 形と範囲を決めた霧の一覧 
 struct FogVolumeBuffer
 {
@@ -840,6 +881,28 @@ struct LightningMaterial
     
     float glowPower;
     float emissiveIntensity;
+};
+
+// バッファビューアーの表示のしかた
+#define BUFFER_VIEW_MODE_LINEAR_DEPTH 0
+#define BUFFER_VIEW_MODE_NORMAL 1
+#define BUFFER_VIEW_MODE_RANGE 2
+#define BUFFER_VIEW_MODE_COLOR 3
+#define BUFFER_VIEW_MODE_ALPHA_RANGE 4
+#define BUFFER_VIEW_MODE_RAW 5
+
+// バッファビューアーで、読んだ値を表示用の色に直すときの値
+struct BufferViewConstants
+{
+    uint outputWidth;
+    uint outputHeight;
+    uint mode;
+    uint sliceIndex;
+
+    float rangeMin;
+    float rangeMax;
+    float nearClip;
+    float farClip;
 };
 
 #endif 

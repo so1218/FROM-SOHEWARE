@@ -12,7 +12,6 @@ class Matrix4x4
 public:
     float m[4][4];
 
-    // コンストラクタ
     Matrix4x4();
     Matrix4x4(float values[4][4]);
 
@@ -20,12 +19,11 @@ public:
     Matrix4x4 operator+(const Matrix4x4& other) const;
     Matrix4x4 operator*(const Matrix4x4& other) const;
 
-    // メンバ関数
     Matrix4x4 Transpose() const;
-    Vector3 Transform(const Vector3& vec) const;
     Vector4 Transform(const Vector4& vec) const;
-    Vector3 TransformNormal(const Vector3& v) const;
+    /// 位置を変える
     Vector3 TransformPoint(const Vector3& point) const;
+    /// 方向を変える
     Vector3 TransformVector(const Vector3& v) const;
   
     // 静的メンバ関数

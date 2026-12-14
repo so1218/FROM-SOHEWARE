@@ -35,9 +35,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     binder_->Bind("SunsetHour", &sunsetHour_, 18.0f, 0.05f, 12.0f, 24.0f);
     binder_->Bind("NightHour", &nightHour_, 19.0f, 0.05f, 12.0f, 24.0f);
 
-    // -------------------------------------------------------------
     // 時間帯プロファイル
-    // -------------------------------------------------------------
     binder_->BindColor("Night_ZenithColor", &profileNight_.zenithColor, { 0.05f, 0.15f, 0.4f });
     binder_->BindColor("Night_HorizonColor", &profileNight_.horizonColor, { 0.4f, 0.6f, 0.8f });
     binder_->Bind("Night_AtmoGlow", &profileNight_.sunAtmosphereGlow, 0.5f, 0.01f, 0.0f, 2.0f);
@@ -70,9 +68,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     binder_->BindColor("Sunset_AmbientSky", &profileSunset_.ambientSkyColor, { 0.2f, 0.14f, 0.13f });
     binder_->BindColor("Sunset_AmbientGround", &profileSunset_.ambientGroundColor, { 0.06f, 0.04f, 0.03f });
 
-    // -------------------------------------------------------------
     // 天候プロファイル
-    // -------------------------------------------------------------
     binder_->Bind("Sunny_TransitionSpeed", &profileSunny_.transitionSpeed, 0.1f, 0.005f, 0.001f, 2.0f);
     binder_->Bind("Sunny_CloudMin", &profileSunny_.cloudThreshold, 0.35f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("Sunny_CloudShadow", &profileSunny_.cloudShadowBrightness, 0.60f, 0.01f, 0.0f, 1.0f);
@@ -128,7 +124,8 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
 
         };
 
-    // 霧。初期値は defaults から取る
+    // 霧
+    // 初期値は defaults から取る
     auto bindFog = [&](const std::string& p, FogProfile& fog, const FogProfile& defaults)
         {
             binder_->Bind((p + "_V_FogNoiseScale").c_str(), &fog.noiseScale, defaults.noiseScale, 0.001f, 0.001f, 1.0f);
@@ -161,6 +158,14 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     currentWeather_ = static_cast<WeatherState>(weatherIndex);
     targetWeather_ = currentWeather_;
     weatherTransitionT_ = 1.0f;
+
+    // 濡れ具合
+    binder_->Bind("WettingTime", &wettingTime_, 20.0f, 0.5f, 0.1f, 600.0f);
+    binder_->Bind("DryingTime", &dryingTime_, 120.0f, 0.5f, 0.1f, 600.0f);
+    binder_->Bind("SurfaceWetFullLevel", &surfaceWetFullLevel_, 0.5f, 0.01f, 0.01f, 1.0f);
+    binder_->Bind("WetRoughness", &wetRoughness_, 0.2f, 0.01f, 0.05f, 1.0f);
+    binder_->Bind("WetDarkening", &wetDarkening_, 0.55f, 0.01f, 0.0f, 1.0f);
+    wetness_ = GetWeatherProfile(currentWeather_).wetness;
 }
 
 inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float t)
@@ -178,7 +183,8 @@ inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float
     return res;
 }
 
-// 昼の霧をどれだけ使うか。空の色と同じく 5 ~ 7 時で夜から昼へ、17 ~ 19 時で昼から夜へ移る
+// 昼の霧をどれだけ使うか
+// 空の色と同じく 5 ~ 7 時で夜から昼へ、17 ~ 19 時で昼から夜へ移る
 inline float CalculateDayFogRatio(float timeOfDay)
 {
     auto smooth = [](float value)
@@ -240,7 +246,7 @@ float EnvironmentManager::CalculateVisualTime(float time) const
 
 void EnvironmentManager::Update(LightManager* lightManager)
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // 時間の進行と太陽・月のベクトル計算、基本時間帯プロファイルのブレンド
     if (isTimeFlowEnabled_)
@@ -296,11 +302,12 @@ void EnvironmentManager::Update(LightManager* lightManager)
         {
             weatherTransitionT_ = 1.0f;
             currentWeather_ = targetWeather_;
+            hasTransitionFrom_ = false;
         }
     }
 
-    WeatherProfile currentW = GetWeatherProfile(currentWeather_);
-    WeatherProfile targetW = GetWeatherProfile(targetWeather_);
+    const WeatherProfile& currentW = hasTransitionFrom_ ? transitionFrom_ : GetWeatherProfile(currentWeather_);
+    const WeatherProfile& targetW = GetWeatherProfile(targetWeather_);
 
     // 天候パラメータのLerp
     currentWeatherProfile_.cloudThreshold = FS::Math::Lerp(currentW.cloudThreshold, targetW.cloudThreshold, weatherTransitionT_);
@@ -323,7 +330,9 @@ void EnvironmentManager::Update(LightManager* lightManager)
         {
             return (state == WeatherState::Sunny) ? timeOfDayFog : profile.visual.fog;
         };
-    currentVisualParams_.fog = LerpFogProfile(GetWeatherFog(currentWeather_, currentW), GetWeatherFog(targetWeather_, targetW), weatherTransitionT_);
+    // 途中から切り替えたときは、その時点の霧から混ぜる
+    const FogProfile& fromFog = hasTransitionFrom_ ? transitionFrom_.visual.fog : GetWeatherFog(currentWeather_, currentW);
+    currentVisualParams_.fog = LerpFogProfile(fromFog, GetWeatherFog(targetWeather_, targetW), weatherTransitionT_);
 
     // 現在の風向きと目標の風向きを角度(ラジアン)に変換
     float currentAngle = std::atan2(currentW.windDirection.y, currentW.windDirection.x);
@@ -337,8 +346,16 @@ void EnvironmentManager::Update(LightManager* lightManager)
     // 角度を線形補間
     float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 
-    // 補間された角度から新しい方向ベクトルを作成（すでに長さは1になります）
+    // 補間した角度から方向ベクトルを作る (長さはすでに 1)
     currentWeatherProfile_.windDirection = { std::cos(lerpedAngle), std::sin(lerpedAngle) };
+
+    // 濡れ具合は天候の遷移とは別に、濡れるときは早く、乾くときはゆっくり変える
+    const float targetWetness = currentWeatherProfile_.wetness;
+    const float wetChangeTime = (targetWetness > wetness_) ? wettingTime_ : dryingTime_;
+    const float wetStep = deltaTime / (std::max)(wetChangeTime, 0.1f);
+    wetness_ = (targetWetness > wetness_)
+        ? (std::min)(wetness_ + wetStep, targetWetness)
+        : (std::max)(wetness_ - wetStep, targetWetness);
 
     // 時間帯 × 天候 の最終合成
     float finalLightIntensity = currentProfile_.directionalLightIntensity * currentWeatherProfile_.lightDimmer;
@@ -370,7 +387,10 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     if (cbData_)
     {
-       /* cbData_->wetness = currentWeatherProfile_.wetness;*/
+        cbData_->wetness = wetness_;
+        cbData_->surfaceWetness = std::clamp(wetness_ / (std::max)(surfaceWetFullLevel_, 0.01f), 0.0f, 1.0f);
+        cbData_->wetRoughness = wetRoughness_;
+        cbData_->wetDarkening = wetDarkening_;
         cbData_->rainIntensity = currentWeatherProfile_.rainIntensity;
         cbData_->windDirection = currentWeatherProfile_.windDirection;
         cbData_->windSpeed = currentWeatherProfile_.windSpeed;
@@ -486,6 +506,14 @@ void EnvironmentManager::DebugGui()
 
         binder_->Draw("StartWeather", "始まりの天気");
 
+        ImGui::SeparatorText("濡れ具合");
+        ImGui::Text("現在の濡れ具合: %.2f", wetness_);
+        binder_->Draw("WettingTime", "0 から 1 まで濡れる秒数");
+        binder_->Draw("DryingTime", "1 から 0 まで乾く秒数");
+        binder_->Draw("SurfaceWetFullLevel", "モデルと木の幹が濡れきる濡れ具合");
+        binder_->Draw("WetRoughness", "濡れきったときの粗さ");
+        binder_->Draw("WetDarkening", "濡れきったときの色の暗さ (掛ける値)");
+
         ImGui::SeparatorText("天候ごとの設定");
 
         int editingIndex = static_cast<int>(editingWeather_);
@@ -505,7 +533,7 @@ void EnvironmentManager::DebugGui()
             binder_->Draw((p + "_CloudShadow").c_str(), "雲の陰の明るさ");
             binder_->Draw((p + "_LightDim").c_str(), "太陽/月光の遮蔽率");
             binder_->Draw((p + "_AtmoDim").c_str(), "大気散乱の減衰率");
-            binder_->Draw((p + "_Wetness").c_str(), "地面の濡れ率");
+            binder_->Draw((p + "_Wetness").c_str(), "濡れ率 (地面・モデル・木の幹)");
             binder_->Draw((p + "_SkyZenith").c_str(), "天頂の色");
             binder_->Draw((p + "_SkyHorizon").c_str(), "地平線の色");
             binder_->Draw((p + "_SkyBlendWeight").c_str(), "天候カラー強制補間率");
@@ -571,6 +599,20 @@ void EnvironmentManager::Finalize()
 
 void EnvironmentManager::RequestWeatherChange(WeatherState nextWeather)
 {
+    // 向かっている天候と同じなら、切り替えをやり直さない
+    if (nextWeather == targetWeather_)
+    {
+        return;
+    }
+
+    // 切り替えの途中なら、今の見た目を元にして、元の天候へ一瞬で戻らないようにする
+    if (weatherTransitionT_ < 1.0f)
+    {
+        transitionFrom_ = currentWeatherProfile_;
+        transitionFrom_.visual = currentVisualParams_;
+        hasTransitionFrom_ = true;
+    }
+
     targetWeather_ = nextWeather;
     weatherTransitionT_ = 0.0f; // 遷移開始
 }
@@ -580,9 +622,11 @@ void EnvironmentManager::SetWeatherImmediately(WeatherState weather)
     currentWeather_ = weather;
     targetWeather_ = weather;
     weatherTransitionT_ = 1.0f;
+    hasTransitionFrom_ = false;
+    wetness_ = GetWeatherProfile(weather).wetness;
 }
 
-WeatherProfile EnvironmentManager::GetWeatherProfile(WeatherState state) const
+const WeatherProfile& EnvironmentManager::GetWeatherProfile(WeatherState state) const
 {
     switch (state) {
     case WeatherState::Sunny:        return profileSunny_;
@@ -595,10 +639,8 @@ WeatherProfile EnvironmentManager::GetWeatherProfile(WeatherState state) const
 float EnvironmentManager::GetCurrentTransitionSpeed() const
 {
     // 遷移先の天候プロファイルを取得
-    WeatherProfile targetW = GetWeatherProfile(targetWeather_);
-
     // 遷移先の天候のスピードを返す
-    return targetW.transitionSpeed;
+    return GetWeatherProfile(targetWeather_).transitionSpeed;
 }
 
 }

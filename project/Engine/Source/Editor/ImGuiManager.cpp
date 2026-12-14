@@ -47,7 +47,8 @@ void ImGuiManager::Initialize(
 
     // フォント設定
     std::string fontPath = "Engine/Assets/Fonts/NotoSansJP-Bold.ttf";
-    // Windows の拡大率 (125% なら 1.25)。最初から大きな文字で作るので、拡大してもぼやけない
+    // Windows の拡大率 (125% なら 1.25)
+    // 最初から大きな文字で作るので、拡大してもぼやけない
     const float dpiScale = static_cast<float>(GetDpiForWindow(hwnd)) / USER_DEFAULT_SCREEN_DPI;
     float fontSize = 16.0f * dpiScale;
 
@@ -61,7 +62,7 @@ void ImGuiManager::Initialize(
         0x2190, 0x21FF,   // 矢印 (→ ← など)
         0x25A0, 0x25FF,   // 図形 (◆ ● ■ など)
         0x2600, 0x26FF,   // その他の記号 (★ ☆ など)
-        0x3000, 0x303F,   // 和文の記号 (「」『』、。〜 など)
+        0x3000, 0x303F,   // 和文の記号 (「」『』、、〜 など)
         0x3040, 0x309F,   // ひらがな
         0x30A0, 0x30FF,   // カタカナ
         0x4E00, 0x9FFF,   // 漢字
@@ -82,9 +83,7 @@ void ImGuiManager::Initialize(
     // ベーススタイルをクリア
     ImGui::StyleColorsDark();
 
-    // =========================================================
     // カラーパレット
-    // =========================================================
     const ImVec4 bgDark = ImVec4(0.03f, 0.03f, 0.03f, 0.95f); 
     const ImVec4 bgPanel = ImVec4(0.05f, 0.05f, 0.05f, 0.85f); 
     const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f); 
@@ -99,7 +98,8 @@ void ImGuiManager::Initialize(
     style.Colors[ImGuiCol_WindowBg] = bgDark;
     style.Colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     style.Colors[ImGuiCol_PopupBg] = ImVec4(0.04f, 0.04f, 0.04f, 0.96f);
-    // 確認のポップアップを出している間に後ろへかぶせる色。ポップアップに目が行くよう、後ろを暗く沈める
+    // 確認のポップアップを出している間に後ろへかぶせる色
+    // ポップアップに目が行くよう、後ろを暗く沈める
     style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.6f);
     style.Colors[ImGuiCol_Border] = navyBorder;
     style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
@@ -261,7 +261,7 @@ void ImGuiManager::BeginFrame()
         ImGui::DockBuilderDockWindow(EditorWindowName::kGlobalDebug, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kScene, dock_main_id);
         ImGui::DockBuilderDockWindow(EditorWindowName::kParticleEditor, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kGlobalVariables, dock_id_down);
+        ImGui::DockBuilderDockWindow(EditorWindowName::kParameterStore, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kSceneSelect, dock_id_down);
 
         ImGui::DockBuilderFinish(dockspace_id);
@@ -359,27 +359,40 @@ void ImGuiManager::Finalize()
 #endif
 }
 
-void ImGuiManager::DrawGizmo(WorldTransform& transform)
+void ImGuiManager::UpdateGizmoOperation()
 {
 #ifdef ENABLE_IMGUI
-    // 操作モードの切り替え
     if (ImGui::IsKeyPressed(ImGuiKey_1)) gizmoOperation_ = ImGuizmo::TRANSLATE;
     if (ImGui::IsKeyPressed(ImGuiKey_2)) gizmoOperation_ = ImGuizmo::ROTATE;
     if (ImGui::IsKeyPressed(ImGuiKey_3)) gizmoOperation_ = ImGuizmo::SCALE;
+#endif
+}
 
+void ImGuiManager::MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection)
+{
     // 左手系を右手系にするため、View行列のZ列を反転
-    Matrix4x4 rhViewMatrix = gizmoViewMatrix_;
-    rhViewMatrix.m[0][2] = -rhViewMatrix.m[0][2];
-    rhViewMatrix.m[1][2] = -rhViewMatrix.m[1][2];
-    rhViewMatrix.m[2][2] = -rhViewMatrix.m[2][2];
-    rhViewMatrix.m[3][2] = -rhViewMatrix.m[3][2];
+    outView = gizmoViewMatrix_;
+    outView.m[0][2] = -outView.m[0][2];
+    outView.m[1][2] = -outView.m[1][2];
+    outView.m[2][2] = -outView.m[2][2];
+    outView.m[3][2] = -outView.m[3][2];
 
     // 左手系を右手系にするため、Proj行列のZ列を反転
-    Matrix4x4 rhProjMatrix = gizmoProjMatrix_;
-    rhProjMatrix.m[2][0] = -rhProjMatrix.m[2][0];
-    rhProjMatrix.m[2][1] = -rhProjMatrix.m[2][1];
-    rhProjMatrix.m[2][2] = -rhProjMatrix.m[2][2];
-    rhProjMatrix.m[2][3] = -rhProjMatrix.m[2][3];
+    outProjection = gizmoProjMatrix_;
+    outProjection.m[2][0] = -outProjection.m[2][0];
+    outProjection.m[2][1] = -outProjection.m[2][1];
+    outProjection.m[2][2] = -outProjection.m[2][2];
+    outProjection.m[2][3] = -outProjection.m[2][3];
+}
+
+void ImGuiManager::DrawGizmo(WorldTransform& transform)
+{
+#ifdef ENABLE_IMGUI
+    UpdateGizmoOperation();
+
+    Matrix4x4 rhViewMatrix;
+    Matrix4x4 rhProjMatrix;
+    MakeRightHandedCamera(rhViewMatrix, rhProjMatrix);
 
     // Transform -> Matrix
     Matrix4x4 worldMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, transform.translation_);
@@ -425,24 +438,11 @@ void ImGuiManager::DrawGizmo(WorldTransform& transform)
 bool ImGuiManager::DrawGizmoMatrix(Matrix4x4& worldMatrix)
 {
 #ifdef ENABLE_IMGUI
-    // 操作モードの切り替え
-    if (ImGui::IsKeyPressed(ImGuiKey_1)) gizmoOperation_ = ImGuizmo::TRANSLATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_2)) gizmoOperation_ = ImGuizmo::ROTATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_3)) gizmoOperation_ = ImGuizmo::SCALE;
+    UpdateGizmoOperation();
 
-    // 左手系を右手系にするため、View行列のZ列を反転
-    Matrix4x4 rhViewMatrix = gizmoViewMatrix_;
-    rhViewMatrix.m[0][2] = -rhViewMatrix.m[0][2];
-    rhViewMatrix.m[1][2] = -rhViewMatrix.m[1][2];
-    rhViewMatrix.m[2][2] = -rhViewMatrix.m[2][2];
-    rhViewMatrix.m[3][2] = -rhViewMatrix.m[3][2];
-
-    // 左手系を右手系にするため、Proj行列のZ列を反転
-    Matrix4x4 rhProjMatrix = gizmoProjMatrix_;
-    rhProjMatrix.m[2][0] = -rhProjMatrix.m[2][0];
-    rhProjMatrix.m[2][1] = -rhProjMatrix.m[2][1];
-    rhProjMatrix.m[2][2] = -rhProjMatrix.m[2][2];
-    rhProjMatrix.m[2][3] = -rhProjMatrix.m[2][3];
+    Matrix4x4 rhViewMatrix;
+    Matrix4x4 rhProjMatrix;
+    MakeRightHandedCamera(rhViewMatrix, rhProjMatrix);
 
     bool isEdited = false;
     ImGuizmo::Manipulate(

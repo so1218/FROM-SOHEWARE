@@ -8,7 +8,7 @@ namespace FS
 class Engine;
 class OffscreenRTVManager;
 
-// ポストエフェクト基底クラス
+/// ポストエフェクト基底クラス
 class IPostEffect
 {
 protected:
@@ -18,7 +18,7 @@ protected:
     uint32_t srvIndex_ = 0;
     uint32_t uavIndex_ = 0; // CS用にUAVインデックス保持
 
-    // 内部的なリソース状態管理用
+    /// 内部的なリソース状態管理用
     D3D12_RESOURCE_STATES currentState_ = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 
     // 描画設定
@@ -30,7 +30,7 @@ protected:
 public:
     virtual ~IPostEffect();
 
-    // 共通初期化
+    /// 共通初期化
     void InitializeBase(
         Engine* engine,
         uint32_t width,
@@ -39,7 +39,7 @@ public:
         bool isCompute = false 
     );
 
-    // ポストエフェクト実行
+    /// ポストエフェクト実行
     virtual void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context, 
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) = 0;
 
@@ -47,7 +47,7 @@ public:
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU();
     uint32_t GetSRVIndex() const { return srvIndex_; }
 
-    // CS用バリア：SRV -> UAV
+    /// CS用バリア：SRV -> UAV
     void PreCompute(ID3D12GraphicsCommandList* cmdList) {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             textureResource_.Get(),
@@ -56,7 +56,7 @@ public:
         cmdList->ResourceBarrier(1, &barrier);
     }
 
-    // CS用バリア：UAV -> SRV
+    /// CS用バリア：UAV -> SRV
     void PostCompute(ID3D12GraphicsCommandList* cmdList) {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             textureResource_.Get(),
@@ -68,10 +68,10 @@ public:
     ID3D12Resource* GetResource() const { return textureResource_.Get(); }
 
 protected:
-    // 描画開始処理
+    /// 描画開始処理
     void PreDraw(ID3D12GraphicsCommandList* cmdList);
 
-    // 描画終了処理
+    /// 描画終了処理
     void PostDraw(ID3D12GraphicsCommandList* cmdList);
 };
 

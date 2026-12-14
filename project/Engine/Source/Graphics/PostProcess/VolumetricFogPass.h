@@ -15,12 +15,33 @@ public:
     void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) override;
 
-    // 置いた霧の数を 0 に戻す
+    /// 置いた霧の数を 0 に戻す
     void BeginFrame();
 
     VolumetricFogSettings* GetSettings() { return settings_; }
 
-    // エディタで編集する、置いた霧の設定
+    /// 霧の押しのけの設定
+    struct InteractionSettings
+    {
+        bool isEnabled = true;
+        // プレイヤーなどの通った跡 
+        float trailThreshold = 0.85f;
+        float trailCarve = 0.9f;
+        float trailWarp = 1.5f;
+        float trailSwirl = 2.0f;
+        float trailHeight = 2.5f;
+        float rimBoost = 0.3f;
+        /// 跡のある所だけ、前のフレームと混ぜるときの今のフレームの重みを上げる
+        float trailResponseWeight = 0.35f;
+        // 渦の乱れ
+        float swirlTurbulence = 1.5f;
+        float carveBreakup = 0.35f;
+        float turbulenceScale = 0.35f;
+        float turbulenceSpeed = 0.4f;
+    };
+    InteractionSettings& GetInteractionSettings() { return interactionSettings_; }
+
+    /// エディタで編集する、置いた霧の設定
     struct FogVolumeData
     {
         int type = 0;
@@ -49,21 +70,41 @@ public:
         bool isVisible = true;
     };
 
-    // 置いた霧を、このフレームの描画に加える。上限を超えたら false
+    /// 置いた霧を、このフレームの描画に加える
+    /// 上限を超えたら false
     bool SubmitFogVolume(const FogVolumeData& volumeData);
 
     std::vector<FogVolumeData>& GetFogVolumesData() { return editorVolumes_; }
 
-    // 高さの霧を沿わせる地形を、このフレームの描画に渡す。毎フレーム呼ぶ (呼ばないフレームは世界の高さだけで決める)
+    /// 高さの霧を沿わせる地形を、このフレームの描画に渡す
+    /// 毎フレーム呼ぶ (呼ばないフレームは世界の高さだけで決める)
     void SubmitGroundTerrain(const Terrain& terrain);
 
+    /// バッファビューアー用
+    enum class DebugFroxelStage
+    {
+        Inject,
+        Filtered,
+        TemporalResolved,
+        Accumulated,
+    };
+    struct DebugFroxel
+    {
+        ID3D12Resource* resource = nullptr;
+        uint32_t srvIndex = 0;
+    };
+    /// まだ一度も Execute していなければ resource は null
+    DebugFroxel GetDebugFroxel(DebugFroxelStage stage) const;
+    uint32_t GetFroxelDepth() const { return kFroxelDepth; }
+
 private:
-    // フロクセルの数。横と縦は画面の比率に合わせ、奥行きは指数で分ける
+    /// フロクセルの数
+    /// 横と縦は画面の比率に合わせ、奥行きは指数で分ける
     static constexpr uint32_t kFroxelWidth = 160;
     static constexpr uint32_t kFroxelHeight = 90;
     static constexpr uint32_t kFroxelDepth = 64;
 
-    // 霧の濃淡に使う3Dノイズの1辺の大きさ
+    /// 霧の濃淡に使う3Dノイズの1辺の大きさ
     static constexpr uint32_t kNoiseResolution = 64;
 
     struct FroxelTexture
@@ -94,8 +135,15 @@ private:
     FogVolumeBuffer* volumeBuffer_ = nullptr;
     std::vector<FogVolumeData> editorVolumes_;
 
-    // SubmitGroundTerrain で渡された地形の高さの地図
+    /// SubmitGroundTerrain で渡された地形の高さの地図
     uint32_t terrainHeightMapSrvIndex_ = 0;
+
+    /// 霧の押しのけの値を GPU に渡す
+    void UpdateInteractionData();
+
+    InteractionSettings interactionSettings_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> interactionConstantBuffer_;
+    FogInteractionData* interactionData_ = nullptr;
 };
 
 }

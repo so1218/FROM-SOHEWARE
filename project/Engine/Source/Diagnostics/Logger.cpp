@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "Logger.h"
+#include "EditorWindowName.h"
+#include "StringUtils.h"
 #include <strsafe.h>
 #include <DbgHelp.h>
 
@@ -10,41 +12,142 @@ namespace FS
 
 void Logger::Initialize()
 {
-    // 未処理例外のハンドラを登録
+    // 落ちたときにダンプを書く
     SetUnhandledExceptionFilter(Logger::ExportDump);
 
-    LOG_INFO("Logger::Initialize started. Setting unhandled exception filter.");
-
-    // ログディレクトリを作成
     try {
         std::filesystem::create_directory("logs");
     }
     catch (const std::filesystem::filesystem_error& e)
     {
-        // デバッグ出力にのみ記録
-        LOG_ERROR("Failed to create 'logs' directory: {}", e.what());
+        // まだファイルを開いていないので、ファイルには残らない
+        LOG_ERROR("logs フォルダを作れなかったので、ログをファイルに残さない: {}", e.what());
     }
 
-    // 現在時刻からログファイル名を生成
-    auto now = std::chrono::system_clock::now();
-    std::string dateString = std::format("logs/{:%Y%m%d_%H%M%S}.log", now);
+    // 起動するたびに別のファイルにする
+    SYSTEMTIME localTime;
+    GetLocalTime(&localTime);
+    const std::string dateString = std::format("logs/{:04}{:02}{:02}_{:02}{:02}{:02}.log",
+        localTime.wYear, localTime.wMonth, localTime.wDay, localTime.wHour, localTime.wMinute, localTime.wSecond);
 
-    // ファイルを開く
     logStream_.open(dateString);
 
-    if (logStream_.is_open())
+    if (!logStream_.is_open())
     {
-        LOG_INFO("------------------------------------------------------------");
-        LOG_INFO("Logger successfully initialized. Log file opened: {}", dateString);
-        LOG_INFO("------------------------------------------------------------");
-    }
-    else 
-    {
-        LOG_ERROR("FATAL: Logger failed to open log file: {}", dateString);
+        LOG_ERROR("ログのファイルを開けなかったので、ログをファイルに残さない: {}", dateString);
     }
 }
 
-// ログレベルを文字列に変換
+void Logger::Write(LogLevel level, std::string_view fileName, uint32_t line, std::string message)
+{
+    // ダンプのファイル名と同じく、PC の時刻で書く
+    SYSTEMTIME localTime;
+    GetLocalTime(&localTime);
+    const std::string logMessage = std::format("[{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}] [{}] [{}:{}] {}",
+        localTime.wYear, localTime.wMonth, localTime.wDay,
+        localTime.wHour, localTime.wMinute, localTime.wSecond, localTime.wMilliseconds,
+        LevelToString(level), fileName, line, message);
+
+    // OutputDebugStringA は Shift-JIS として読むので、UTF-8 の日本語が化ける
+    OutputDebugStringW(StringUtils::ConvertString(logMessage + "\n").c_str());
+
+    const float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - startTime_).count();
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (logStream_.is_open())
+    {
+        logStream_ << logMessage << std::endl;
+    }
+    history_.push_back({ level, seconds, std::format("{}:{}", fileName, line), std::move(message) });
+    if (history_.size() > kMaxHistoryCount)
+    {
+        history_.pop_front();
+    }
+}
+
+void Logger::DrawGui(bool* isOpen)
+{
+    if (!isOpen || !*isOpen) return;
+
+    if (!ImGui::Begin(EditorWindowName::kLog, isOpen))
+    {
+        ImGui::End();
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    std::array<int, 3> levelCounts{};
+    for (const HistoryEntry& entry : history_)
+    {
+        ++levelCounts[static_cast<size_t>(entry.level)];
+    }
+
+    constexpr const char* kLevelNames[] = { "情報", "警告", "エラー" };
+    const ImVec4 levelColors[] = { ImVec4(0.85f, 0.85f, 0.85f, 1.0f), ImVec4(1.0f, 0.8f, 0.3f, 1.0f), ImVec4(1.0f, 0.45f, 0.4f, 1.0f) };
+    for (size_t levelIndex = 0; levelIndex < isLevelShown_.size(); ++levelIndex)
+    {
+        if (levelIndex > 0) ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, levelColors[levelIndex]);
+        const std::string label = std::format("{} ({})", kLevelNames[levelIndex], levelCounts[levelIndex]);
+        ImGui::Checkbox(label.c_str(), &isLevelShown_[levelIndex]);
+        ImGui::PopStyleColor();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("クリア"))
+    {
+        history_.clear();
+    }
+    ImGui::SameLine();
+    ImGui::Checkbox("自動で下へ", &isAutoScroll_);
+
+    filter_.Draw("絞り込み (- で除外)", ImGui::GetFontSize() * 16.0f);
+    ImGui::Separator();
+
+    // 絞り込んだ行だけを並べ、見えている行だけを描く
+    std::vector<size_t> shownIndices;
+    shownIndices.reserve(history_.size());
+    for (size_t entryIndex = 0; entryIndex < history_.size(); ++entryIndex)
+    {
+        const HistoryEntry& entry = history_[entryIndex];
+        if (!isLevelShown_[static_cast<size_t>(entry.level)]) continue;
+        if (!filter_.PassFilter(entry.message.c_str()) && !filter_.PassFilter(entry.place.c_str())) continue;
+        shownIndices.push_back(entryIndex);
+    }
+
+    ImGui::BeginChild("LogLines", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGuiListClipper clipper;
+    clipper.Begin(static_cast<int>(shownIndices.size()));
+    while (clipper.Step())
+    {
+        for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
+        {
+            const HistoryEntry& entry = history_[shownIndices[static_cast<size_t>(row)]];
+            ImGui::PushID(row);
+            ImGui::TextDisabled("%8.2f", entry.seconds);
+            ImGui::SameLine();
+            ImGui::TextColored(levelColors[static_cast<size_t>(entry.level)], "%s", entry.message.c_str());
+            // 右クリックで 1 行をコピーする
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
+            {
+                ImGui::SetClipboardText(std::format("{} ({})", entry.message, entry.place).c_str());
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", entry.place.c_str());
+            ImGui::PopID();
+        }
+    }
+    clipper.End();
+
+    if (isAutoScroll_ && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+    {
+        ImGui::SetScrollHereY(1.0f);
+    }
+    ImGui::EndChild();
+
+    ImGui::End();
+}
+
 std::string Logger::LevelToString(LogLevel level)
 {
     switch (level) 
@@ -52,33 +155,10 @@ std::string Logger::LevelToString(LogLevel level)
     case LogLevel::Info:    return "INFO";
     case LogLevel::Warning: return "WARN";
     case LogLevel::Error:   return "ERROR";
-    case LogLevel::Debug:   return "DEBUG";
     default:                return "UNKNOWN";
     }
 }
 
-// コンソールの文字色を変更 (Windows APIを使用)
-void Logger::SetConsoleColor(LogLevel level)
-{
-    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-    switch (level)
-    {
-    case LogLevel::Info:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE); // 白
-        break;
-    case LogLevel::Warning:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_RED | FOREGROUND_GREEN); // 黄色
-        break;
-    case LogLevel::Error:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_RED); // 赤
-        break;
-    case LogLevel::Debug:
-        SetConsoleTextAttribute(hConsole, FOREGROUND_GREEN | FOREGROUND_BLUE); // シアン
-        break;
-    }
-}
-
-// クラッシュダンプ機能 
 LONG WINAPI Logger::ExportDump(EXCEPTION_POINTERS* exception)
 {
     SYSTEMTIME time;
@@ -124,18 +204,6 @@ LONG WINAPI Logger::ExportDump(EXCEPTION_POINTERS* exception)
     );
 
     return EXCEPTION_EXECUTE_HANDLER;
-}
-
-std::string Logger::GetAnsiColorCode(LogLevel level)
-{
-    switch (level)
-    {
-    case LogLevel::Info:    return "\x1B[37m"; // 白
-    case LogLevel::Warning: return "\x1B[93m"; // 明るい黄色
-    case LogLevel::Error:   return "\x1B[91m"; // 明るい赤
-    case LogLevel::Debug:   return "\x1B[96m"; // 明るいシアン
-    default:                return "\x1B[37m"; // デフォルト (白)
-    }
 }
 
 }

@@ -31,9 +31,6 @@
     <Filter Include="Game\Global">
       <UniqueIdentifier>{ffddfb9c-c984-4f95-a608-5967d4428273}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\TestScene">
-      <UniqueIdentifier>{4b65fcc4-b840-4ae6-bc08-58c323c4b9e4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game\Scene">
       <UniqueIdentifier>{970b018d-0b5a-4994-9771-ff1f73000083}</UniqueIdentifier>
     </Filter>
@@ -156,6 +153,9 @@
     <ClCompile Include="Game\GameObject\UI\UISound.cpp">
       <Filter>Game\GameObject\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Game\GameObject\UI\ScreenFader.cpp">
+      <Filter>Game\GameObject\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Game\GameObject\UI\RadioSubtitle.cpp">
       <Filter>Game\GameObject\UI</Filter>
     </ClCompile>
@@ -182,9 +182,6 @@
     </ClCompile>
     <ClCompile Include="Game\GameObject\Field\WeatherEffectManager.cpp">
       <Filter>Game\GameObject\Field</Filter>
-    </ClCompile>
-    <ClCompile Include="Game\Scene\TestScene\TestScene.cpp">
-      <Filter>Game\Scene\TestScene</Filter>
     </ClCompile>
     <ClCompile Include="Game\Scene\PlayScene.cpp">
       <Filter>Game\Scene</Filter>
@@ -220,6 +217,9 @@
       <Filter>Game\GameObject\Character\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObject\Character\Enemy\IEnemyBehavior.h">
+      <Filter>Game\GameObject\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\GameObject\Character\Enemy\FieldPoint.h">
       <Filter>Game\GameObject\Character\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObject\Character\Player\Player.h">
@@ -312,10 +312,16 @@
     <ClInclude Include="Game\GameObject\UI\UISound.h">
       <Filter>Game\GameObject\UI</Filter>
     </ClInclude>
+    <ClInclude Include="Game\GameObject\UI\ScreenFader.h">
+      <Filter>Game\GameObject\UI</Filter>
+    </ClInclude>
     <ClInclude Include="Game\GameObject\UI\RadioSubtitle.h">
       <Filter>Game\GameObject\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObject\UI\UITextStyle.h">
+      <Filter>Game\GameObject\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\GameObject\UI\UIEase.h">
       <Filter>Game\GameObject\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObject\UI\PauseMenu.h">
@@ -353,9 +359,6 @@
     </ClInclude>
     <ClInclude Include="Game\Global\GameRecords.h">
       <Filter>Game\Global</Filter>
-    </ClInclude>
-    <ClInclude Include="Game\Scene\TestScene\TestScene.h">
-      <Filter>Game\Scene\TestScene</Filter>
     </ClInclude>
     <ClInclude Include="Game\Scene\PlayScene.h">
       <Filter>Game\Scene</Filter>

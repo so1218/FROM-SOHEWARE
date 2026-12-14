@@ -6,7 +6,8 @@
 #include "TextureManager.h" 
 #include "Engine.h" 
 #include "GraphicsDevice.h"
-#include "MaterialManager.h"
+#include "Material.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -14,6 +15,7 @@ namespace FS
 void ModelManager::LoadAllModels(Engine* engine)
 {
     engine_ = engine;
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
 
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf", ".obj" }))
     {
@@ -22,27 +24,33 @@ void ModelManager::LoadAllModels(Engine* engine)
 
         Load(GetAssetName(path), path.generic_string());
     }
+
+    LOG_INFO("モデルを {} 個読んだ: {:.2f} 秒", models_.size(), SecondsSince(startTime));
 }
 
 void ModelManager::Load(const std::string& name, const std::string& path)
 {
     if (models_.contains(name))
     {
-        std::cerr << "[ModelManager] Duplicate model name, skipped: " << path << std::endl;
+        DevError::Report(std::format("モデルの名前 \"{}\" が重なっているので、{} は読まなかった\nファイルの名前を変える", name, path));
         return;
     }
 
+    LOG_INFO("モデルを読む: {}", path);
     ModelLoader loader;
-
-    // ModelLoaderの実装に合わせて呼び出し
     ModelData data = loader.LoadModel(path.c_str());
 
-    // ロードした直後に、1回だけマテリアルを作ってキャッシュしておく
+    // 読めなかったときは ModelLoader が知らせているので、登録しない
+    if (data.meshes.empty())
+    {
+        return;
+    }
+
+    // Model が最初に使うマテリアルを、メッシュごとに作っておく
     auto& texManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {
-        // 1回だけ作成
-        MaterialHandle defMat = engine_->GetMaterialManager()->CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle defMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         defMat.textureHandle = texManager.Get("white1x1");
         defMat.envMapHandle = texManager.Get("pureSky");
@@ -58,7 +66,6 @@ void ModelManager::Load(const std::string& name, const std::string& path)
         data.defaultMaterials.push_back(defMat);
     }
 
-    // 所有権をunique_ptrに移譲して登録
     models_[name] = std::make_unique<ModelData>(std::move(data));
 }
 
@@ -76,7 +83,6 @@ const ModelData* ModelManager::Get(const std::string& name, std::source_location
 std::vector<std::string> ModelManager::GetLoadedModelNames() const
 {
     std::vector<std::string> names;
-    // unordered_mapからキー（名前）だけを抽出
     for (const auto& pair : models_)
     {
         names.push_back(pair.first);

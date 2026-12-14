@@ -7,7 +7,8 @@ ConstantBuffer<GrassCullingData> gGrassCullingData : register(b1);
 StructuredBuffer<GrassInstanceData> gInputGrassData : register(t0);
 RWStructuredBuffer<GrassInstanceData> gOutputGrassData : register(u0);
 
-// 描画引数。InstanceCount に見えた本数を足していく
+// 描画引数
+// InstanceCount に見えた本数を足していく
 RWByteAddressBuffer gIndirectDrawArgs : register(u1);
 
 // Dispatch の X は 65535 までなので、Y に折り返している
@@ -25,7 +26,7 @@ bool IsGrassVisible(float3 position, float height)
     if (height <= kMinValidHeight)
         return false;
 
-    float distanceToCameraXZ = distance(position.xz, gFrameData.cameraWorldPosition.xz);
+    float distanceToCameraXZ = distance(position.xz, gFrameData.cullingCameraPosition.xz);
     if (distanceToCameraXZ > gGrassCullingData.maxDrawDistance)
         return false;
 
@@ -38,7 +39,8 @@ bool IsGrassVisible(float3 position, float height)
             return false;
     }
 
-    // 遠くほど間引く。描画側では間引いた分だけ幅を広げている
+    // 遠くほど間引く
+    // 描画側では間引いた分だけ幅を広げている
     float thinRange = max(1.0f, gGrassCullingData.maxDrawDistance - gGrassCullingData.thinStartDistance);
     float thinRatio = saturate((distanceToCameraXZ - gGrassCullingData.thinStartDistance) / thinRange);
     return Hash12(position.xz) >= thinRatio * gGrassCullingData.maxThinningRate;

@@ -6,7 +6,7 @@
 namespace FS
 {
 
-// 空と太陽の光
+/// 空と太陽の光
 class Environment : public GameObject
 {
 public:

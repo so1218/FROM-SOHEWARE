@@ -10,32 +10,30 @@ class ShadowMap
 {
 public:
 
-    // カスケード数を定義
+    /// カスケード数を定義
     static const uint32_t kNumCascades = MAX_CASCADE_COUNT;
 
-    // 初期化
     void Initialize(ID3D12Device* device, SRVManager* srvManager);
 
-    // SRV用（メイン描画パスでテクスチャとして使うとき）
+    /// SRV用（メイン描画パスでテクスチャとして使うとき）
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandle() const;
 
-    // パス用のヒープにコピーするためのCPUハンドル取得
+    /// パス用のヒープにコピーするためのCPUハンドル取得
     D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU() const;
 
-    // DSV用（シャドウ生成パスで書き込み先として使うとき）
+    /// DSV用（シャドウ生成パスで書き込み先として使うとき）
     D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle(uint32_t cascadeIndex) const;
 
-    // SRVのインデックス自体が必要になった時用
+    /// SRVのインデックス自体が必要になった時用
     uint32_t GetSRVIndex() const { return srvIndex_; }
 
-    // リソースバリア（書き込みモード ⇄ 読み取りモード）
+    /// リソースバリア（書き込みモード ⇄ 読み取りモード）
     void TransitionToDepthWrite(ID3D12GraphicsCommandList* commandList);
     void TransitionToRead(ID3D12GraphicsCommandList* commandList);
 
     void BeginPass(ID3D12GraphicsCommandList* commandList, uint32_t cascadeIndex);
 
     ID3D12Resource* GetResource() const { return shadowResource_.Get(); }
-
 
 private:
     Microsoft::WRL::ComPtr<ID3D12Resource> shadowResource_;

@@ -14,7 +14,7 @@ public:
 
     void Submit(const WorldTransform& worldTransform, uint32_t color, uint32_t cubeTextureSrvIndex);
 
-    // 描画時にカメラ行列を渡す
+    /// 描画時にカメラ行列を渡す
     void Draw(const RenderEnvironment& env, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix);
 
 private:

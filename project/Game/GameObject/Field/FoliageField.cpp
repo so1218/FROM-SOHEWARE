@@ -39,9 +39,7 @@ void FoliageField::Initialize()
         {
             const auto& meshPart = modelData->meshes[0];
 
-            // ==========================================
             // メッシュのAABBからカリングサイズを計算
-            // ==========================================
             FS::Vector3 minPos = meshPart.localAABB.min;
             FS::Vector3 maxPos = meshPart.localAABB.max;
 

@@ -5,6 +5,7 @@
 #include "Common/LightingUtils.hlsli"
 #include "Common/NormalUtils.hlsli"
 #include "Common/PBRUtils.hlsli"
+#include "Common/DissolveUtils.hlsli"
 
 ConstantBuffer<FrameData> gFrameData : register(b0);
 cbuffer DirectionalLights : register(b1)
@@ -19,6 +20,7 @@ cbuffer SpotLights : register(b3)
 {
     SpotLight gSpotLights[MAX_SPOT_LIGHTS];
 };
+ConstantBuffer<GlobalEnvironmentData> gEnvironmentData : register(b4);
 ConstantBuffer<MaterialData> gMaterial : register(b5);
 ConstantBuffer<ShadowData> gShadowData : register(b8);
 
@@ -42,9 +44,7 @@ PixelShaderOutput main(PixelShaderInput input)
     float2 finalUV = transformedUV.xy;
     float3 normalizedInputNormal = normalize(input.normal);
     
-    // --------------------------------------------------------
     // Albedo & Alpha Test
-    // --------------------------------------------------------
     float3 worldNormal = normalizedInputNormal;
     float4 textureColor = gTexture.Sample(gSampler, finalUV);
         
@@ -54,13 +54,13 @@ PixelShaderOutput main(PixelShaderInput input)
     
     float3 baseColor = textureColor.rgb;
 
-    // --------------------------------------------------------
     // Dissolve エフェクト
-    // --------------------------------------------------------
     float3 dissolveEdgeEmission = 0.0f.xxx;
     if (gMaterial.enableDissolve != 0)
     {
         float noiseValue = gDissolveTexture.Sample(gSampler, finalUV).r;
+        noiseValue = CalculateDissolveValue(noiseValue, input.worldPosition.y, gMaterial.dissolveMode,
+            gMaterial.dissolveHeightMin, gMaterial.dissolveHeightMax);
         if (noiseValue <= gMaterial.dissolveThreshold)
             discard;
 
@@ -72,9 +72,7 @@ PixelShaderOutput main(PixelShaderInput input)
         }
     }
 
-    // --------------------------------------------------------
     // Debug Grid
-    // --------------------------------------------------------
     if (gMaterial.isArtGrid)
     {
         if (ShouldDiscardArtGrid(input.texcoord))
@@ -86,9 +84,7 @@ PixelShaderOutput main(PixelShaderInput input)
         return output;
     }
     
-    // --------------------------------------------------------
     // Shadow & Normal
-    // --------------------------------------------------------
     float shadowFactor = 1.0f;
     if (gDirectionalLights[0].enable && gMaterial.addShadow != 0)
     {
@@ -111,6 +107,11 @@ PixelShaderOutput main(PixelShaderInput input)
     
     float currentRoughness = clamp(gMaterial.roughness, 0.05f, 1.0f);
     float currentMetalness = saturate(gMaterial.metalness);
+
+    // 雨で濡れると暗く、つるつるになる
+    float wetness = (gMaterial.enableWetness != 0) ? gEnvironmentData.surfaceWetness : 0.0f;
+    baseColor *= lerp(1.0f, gEnvironmentData.wetDarkening, wetness);
+    currentRoughness = min(currentRoughness, lerp(currentRoughness, gEnvironmentData.wetRoughness, wetness));
     
     // SurfaceData の構築
     SurfaceData surface;
@@ -124,9 +125,7 @@ PixelShaderOutput main(PixelShaderInput input)
     surface.diffuseReflection = gMaterial.diffuseReflection;
     surface.lightMode = gMaterial.lightMode;
 
-    // --------------------------------------------------------
     // Lighting & IBL
-    // --------------------------------------------------------
     float3 finalColor = 0.0f.xxx;
     
     if (gMaterial.enableLighting != 0)
@@ -159,9 +158,7 @@ PixelShaderOutput main(PixelShaderInput input)
     finalColor *= gMaterial.emissiveIntensity;
     finalColor += dissolveEdgeEmission;
 
-    // --------------------------------------------------------
     // G-Buffer Output
-    // --------------------------------------------------------
     output.color.rgb = finalColor;
     output.color.a = textureColor.a * gMaterial.color.a;
     output.normal = float4(normal, 1.0f);

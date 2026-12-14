@@ -83,7 +83,7 @@ void GameUI::Initialize()
 
 void GameUI::Update()
 {
-    const float unscaledDeltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float unscaledDeltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     clockFlashTimer_ += unscaledDeltaTime;
     objectiveIntroTimer_ += unscaledDeltaTime;
 
@@ -93,7 +93,7 @@ void GameUI::Update()
         : std::max(objectiveVisibility_ - fadeStep, 0.0f);
 
     // ゲームの中の時刻 (0 ~ 24 時間)
-    const float timeOfDay = EnvironmentManager::GetInstance()->GetTimeOfDay();
+    const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
     const int totalMinutes = static_cast<int>(timeOfDay * 60.0f) % (24 * 60);
     const int hours = totalMinutes / 60;
     const int step = std::max(minuteStep_, 1);
@@ -171,7 +171,7 @@ void GameUI::DrawObjective()
 
     // 始まりから終わりまでの線
     const float totalHours = std::max(endHour_ - startHour_, 0.001f);
-    const float timeOfDay = EnvironmentManager::GetInstance()->GetTimeOfDay();
+    const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
     const float elapsedRatio = std::clamp((timeOfDay - startHour_) / totalHours, 0.0f, 1.0f);
     const float stormStartRatio = std::clamp((stormHour_ - startHour_) / totalHours, 0.0f, 1.0f);
 

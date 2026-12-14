@@ -14,7 +14,8 @@ static const uint kThreadsPerRow = 1024 * 64;
 // 斜面にそのまま沿わせると寝てしまうので、この割合だけ傾ける
 static const float kSlopeAlignment = 0.3f;
 
-// 生やす範囲の中での UV。密度マップはこの範囲に貼られている
+// 生やす範囲の中での UV
+// 密度マップはこの範囲に貼られている
 float2 CalculateAreaUV(float2 worldXZ)
 {
     float2 areaSize = float2(gGenerationData.terrainWidth, gGenerationData.terrainDepth);
@@ -37,7 +38,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (instanceIndex >= gGenerationData.maxInstanceCount)
         return;
 
-    // 格子に並べ、格子の中でずらして規則的に見えないようにする。
+    // 格子に並べ、格子の中でずらして規則的に見えないようにする
     // 格子は gridSpacing の倍数にそろえて、範囲を動かしても生える位置が変わらないようにする
     float gridSpacing = gGenerationData.gridSpacing;
     float2 areaSize = float2(gGenerationData.terrainWidth, gGenerationData.terrainDepth);
@@ -53,7 +54,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (gDensityMap.SampleLevel(gLinearSampler, areaUV, 0) < 0.5f)
         return;
 
-    // 地面の傾きに少し合わせてから、Y 軸まわりにばらばらに回す。
+    // 地面の傾きに少し合わせてから、Y 軸まわりにばらばらに回す
     // 真上から少し傾けるだけなので、真上と逆向きになることはない
     float3 up = float3(0.0f, 1.0f, 0.0f);
     float3 alignedUp = normalize(lerp(up, CalculateTerrainNormal(GetNearestTerrainTexel(worldXZ)), kSlopeAlignment));

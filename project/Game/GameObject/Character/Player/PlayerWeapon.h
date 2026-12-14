@@ -8,6 +8,8 @@ namespace FS
 {
 class CollisionManager;
 class Terrain;
+class GameObject;
+class Collider;
 }
 
 class TreeField;
@@ -15,14 +17,14 @@ class TreeField;
 class PlayerWeapon
 {
 public:
-    // 弾の種類
+    /// 弾の種類
     enum class AmmoType
     {
         Normal,
-        Incendiary,  // 当たった所の草に火をつける
+        Incendiary,  
     };
 
-    // 銃から飛び出す物の出方
+    /// 銃から飛び出す物の出方
     struct EjectSettings
     {
         FS::Vector3 offset = { 0.0f, 0.0f, 0.0f };
@@ -33,7 +35,6 @@ public:
         float spinSpeed = 7.0f;    
         float gravity = 30.0f;
         float lifeTime = 1.0f;     
-        float shrinkTime = 0.2f;  
     };
 
     struct Config
@@ -50,7 +51,7 @@ public:
         float shotBoomVolume = 0.8f;        
         float shotTrailVolume = 0.15f;       
         float shotIncendiaryVolume = 0.6f;  
-        // 弾を切り替えたときの音
+        /// 弾を切り替えたときの音
         float ammoSwitchVolume = 0.6f;
 
         int baseDamage = 20;
@@ -84,45 +85,66 @@ public:
     };
 
     PlayerWeapon(FS::Engine* engine);
-    ~PlayerWeapon();
 
     void Initialize();
     void Update(const FS::Matrix4x4& handWorldMatrix, FS::Camera* camera);
     void Draw();
     void DebugGui(); 
 
-    // terrain を渡すと、弾が地面で止まる
+    /// terrain を渡すと、弾が地面で止まる
     bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* colManager,
         TreeField* treeField, const FS::Terrain* terrain);
+
+    /// レティクルの真ん中から撃ったら敵に当たるか
+    bool IsEnemyAtCenter(const FS::Camera* camera, FS::CollisionManager* colManager, const TreeField* treeField, const FS::Terrain* terrain) const;
 
     void ToggleAmmoType();
     AmmoType GetAmmoType() const { return ammoType_; }
     FS::Vector3 GetMuzzleWorldPosition() const;
 
-    // 撃てる状態か 
+    /// 撃てる状態か 
     bool CanFire() const { return !IsReloading() && fireCooldown_ <= 0.0f && GetAmmo() > 0; }
-    // 弾が満タンでなく、リロード中でもなければリロードを始める
+    /// 弾が満タンでなく、リロード中でもなければリロードを始める
     void StartReload();
     // リロードを途中でやめる
     void CancelReload() { reloadTimer_ = 0.0f; }
     void Refill();
-    // 弾の種類を普通の弾に戻す
+    /// 弾の種類を普通の弾に戻す
     void ResetAmmoType() { ammoType_ = AmmoType::Normal; }
-    // 今の弾の種類の弾倉
+    /// 今の弾の種類の弾倉
     int& GetCurrentAmmo() { return ammoType_ == AmmoType::Incendiary ? incendiaryAmmoInMagazine_ : ammoInMagazine_; }
 
-    // 今の弾の種類の残弾と装弾数
+    /// 今の弾の種類の残弾と装弾数
     int GetAmmo() const { return ammoType_ == AmmoType::Incendiary ? incendiaryAmmoInMagazine_ : ammoInMagazine_; }
     int GetMagazineSize() const { return ammoType_ == AmmoType::Incendiary ? config_.incendiaryMagazineSize : config_.magazineSize; }
     bool IsReloading() const { return reloadTimer_ > 0.0f; }
     float GetReloadProgress() const { return 1.0f - reloadTimer_ / config_.reloadTime; }
     int GetReloadCount() const { return reloadCount_; }
-    // 焼夷弾で草に火をつけた回数
+    /// 焼夷弾で草に火をつけた回数
     int GetIgniteCount() const { return igniteCount_; }
 
-
 private:
-    // 銃から飛び出した物
+    /// 弾が最初に当たる物
+    struct ShotTrace
+    {
+        enum class Kind
+        {
+            None,
+            Terrain,
+            Tree,
+            Collider,
+        };
+        Kind kind = Kind::None;
+        FS::Vector3 point = { 0.0f, 0.0f, 0.0f };
+        FS::Vector3 normal = { 0.0f, 0.0f, 1.0f };
+        FS::GameObject* hitObject = nullptr;
+        FS::Collider* hitCollider = nullptr;
+    };
+    /// 撃つときとレティクルの判定で、当たる物の決め方をそろえる
+    ShotTrace TraceShot(const FS::Vector3& rayStart, const FS::Vector3& direction, FS::CollisionManager* colManager,
+        const TreeField* treeField, const FS::Terrain* terrain) const;
+
+    /// 銃から飛び出した物
     struct EjectedObject
     {
         std::unique_ptr<FS::Model> model;
@@ -134,9 +156,7 @@ private:
     };
 
     float CalculateReloadTilt() const;
-    // 地面に当たる所を探す。当たらなければ false
-    static bool RaycastTerrain(const FS::Terrain* terrain, const FS::Vector3& start, const FS::Vector3& direction, float maxDistance, FS::Vector3& outPoint);
-    // 焼夷弾が当たった所の真下の草に火をつける
+    /// 焼夷弾が当たった所の真下の草に火をつける
     void IgniteAt(const FS::Terrain* terrain, const FS::Vector3& hitPoint);
     void DropMagazine();
     void Eject(const EjectSettings& settings, const std::string& modelName, const FS::Model* materialSource);
@@ -159,13 +179,12 @@ private:
     FS::WorldTransform handTransform_;
     FS::WorldTransform reloadTiltTransform_;   
 
-    // 落とすマガジンのマテリアルの共有元
+    /// 落とすマガジンのマテリアルの共有元
     std::unique_ptr<FS::Model> magazineModel_;
     std::unique_ptr<FS::Model> casingModel_;   
     std::vector<EjectedObject> ejectedObjects_;
 
     Config config_;
-    FS::Matrix4x4 currentHandMatrix_;
     float muzzleFlashTimer_ = 0.0f;
 
     int ammoInMagazine_ = 10;

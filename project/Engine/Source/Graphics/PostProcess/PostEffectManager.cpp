@@ -10,6 +10,7 @@
 #include "PropertyBinder.h"
 #include "DebugDraw.h"
 #include "Frustum.h"
+#include "GpuProfiler.h"
 
 namespace FS
 {
@@ -44,9 +45,9 @@ void PostEffectManager::Initialize(
     bloomPass_ = std::make_unique<BloomPass>();
     bloomPass_->Initialize(engine, width, height, psoManager);
 
-    // DOF(Bokeh)の初期化
-    uint32_t halfW = Math::MyMax(1u, width / 2);
-    uint32_t halfH = Math::MyMax(1u, height / 2);
+    // DOF の初期化
+    uint32_t halfW = std::max(1u, width / 2);
+    uint32_t halfH = std::max(1u, height / 2);
 
     dofPass_ = std::make_unique<DoFPass>();
     dofPass_->Initialize(engine, halfW, halfH, psoManager);
@@ -59,19 +60,13 @@ void PostEffectManager::Initialize(
     ssaoPass_ = std::make_unique<SSAOPass>();
     ssaoPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // BilateralBlur初期化 (横)
-    horizontalBilateralPass_ = std::make_unique<BilateralBlurPass>();
-    horizontalBilateralPass_->Initialize(engine, halfW, halfH, psoManager);
-    horizontalBilateralPass_->GetSettings()->direction = { 1.0f, 0.0f };
-
-    // BilateralBlur初期化 (縦)
-    verticalBilateralPass_ = std::make_unique<BilateralBlurPass>();
-    verticalBilateralPass_->Initialize(engine, halfW, halfH, psoManager);
-    verticalBilateralPass_->GetSettings()->direction = { 0.0f, 1.0f };
+    // SSAO のノイズ除去
+    ssaoBlurPass_ = std::make_unique<BilateralBlurPass>();
+    ssaoBlurPass_->Initialize(engine, halfW, halfH, psoManager);
 
     // VolumetricFog初期化
-    uint32_t volFogW = Math::MyMax(1u, width / 2);
-    uint32_t volFogH = Math::MyMax(1u, height / 2);
+    uint32_t volFogW = std::max(1u, width / 2);
+    uint32_t volFogH = std::max(1u, height / 2);
     volumetricFogPass_ = std::make_unique<VolumetricFogPass>();
     volumetricFogPass_->Initialize(engine, volFogW, volFogH, psoManager);
 
@@ -285,7 +280,7 @@ void PostEffectManager::ComposeScreenEffects()
     // シーンの設定を土台にする
     const ScreenEffectSettings& settings = screenEffectSettings_;
     PostEffectData data = {};
-    data.totalTime = static_cast<float>(TimeManager::GetInstance()->GetTotalTime());
+    data.totalTime = static_cast<float>(TimeManager::GetInstance().GetTotalTime());
     data.screenResolution = screenResolution_;
     data.vignetteAmount = settings.vignetteAmount;
     data.vignetteRadius = settings.vignetteRadius;
@@ -331,7 +326,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
 {
     // 重ねている画面演出の時間を進め、消えきったものを外す
     {
-        TimeManager* timeManager = TimeManager::GetInstance();
+        TimeManager* timeManager = &TimeManager::GetInstance();
         const float deltaTime = timeManager->GetDeltaTime();
         const float unscaledDeltaTime = timeManager->GetUnscaledDeltaTime();
         for (ActiveScreenEffect& effect : activeScreenEffects_)
@@ -346,7 +341,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
     {
         volumetricFogPass_->BeginFrame();
 
-        // 映っていない置いた霧は送らない。
+        // 映っていない置いた霧は送らない
         constexpr float kSelfShadowReach = 15.0f;
         Frustum frustum;
         frustum.ExtractFromMatrix(viewMatrix * projectionMatrix);
@@ -372,16 +367,6 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
             volumetricFogPass_->SubmitFogVolume(volume);
         }
     }
-
-    // バイラテラルブラーのパラメータ同期
-    if (horizontalBilateralPass_ && verticalBilateralPass_)
-    {
-        auto* hSettings = horizontalBilateralPass_->GetSettings();
-        auto* vSettings = verticalBilateralPass_->GetSettings();
-
-        vSettings->depthTolerance = hSettings->depthTolerance;
-        vSettings->normalTolerance = hSettings->normalTolerance;
-    }
 }
 
 void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
@@ -402,29 +387,36 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     cmdList->SetDescriptorHeaps(1, heaps);
 
     // エフェクト実行
+    const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
+    GpuProfiler* profiler = engine_->GetGpuProfiler();
 
-    // SSAO & Bilateral Blur
+    // SSAO とノイズ除去
+    if (compositeSettings->enableSSAO != 0)
     {
+        GpuProfileScope profileScope(profiler, cmdList, "SSAO");
         ssaoPass_->Execute(cmdList, context_);
-
-        // 横ブラー → 縦ブラー の順で適用
-        horizontalBilateralPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
-        verticalBilateralPass_->Execute(cmdList, context_, horizontalBilateralPass_->GetSRVHandleGPU());
+        ssaoBlurPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
     }
 
     // Bloom
     {
+        GpuProfileScope profileScope(profiler, cmdList, "ブルーム");
         brightPass_->Execute(cmdList, context_);
         bloomPass_->Execute(cmdList, context_, brightPass_->GetSRVHandleGPU());
     }
 
     // Depth of Field
+    if (compositeSettings->enableDoF != 0)
     {
+        GpuProfileScope profileScope(profiler, cmdList, "被写界深度");
         dofPass_->Execute(cmdList, context_);
     }
 
     // Volumetric Fog
+    if (compositeSettings->enableVolumetricFog != 0)
     {
+        GpuProfileScope profileScope(profiler, cmdList, "ボリュームフォグ");
+
         // 生のフォグを生成
         volumetricFogPass_->Execute(cmdList, context_);
 
@@ -435,6 +427,7 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
 
     // 最終合成
     {
+        GpuProfileScope profileScope(profiler, cmdList, "合成");
         cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
 
         auto GetCPUHandle = [&](uint32_t index) {
@@ -448,7 +441,7 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
             GetCPUHandle(dofPass_->GetSRVIndex()),
             GetCPUHandle(sceneDepthIndex_),
             GetCPUHandle(volumetricFogBilateralPass_->GetSRVIndex()),
-            GetCPUHandle(verticalBilateralPass_->GetSRVIndex())
+            GetCPUHandle(ssaoBlurPass_->GetSRVIndex())
         );
 
         compositePass_->Execute(cmdList, context_);
@@ -523,7 +516,6 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     binder.Bind(p + "ScreenNoise/Amount", &screen.noiseAmount, 0.0f, 0.01f, 0.0f, 1.0f);
     binder.Bind(p + "ScreenNoise/Speed", &screen.noiseSpeed, 1.0f, 0.1f, 0.0f, 10.0f);
     binder.Bind(p + "ScreenNoise/Scale", &screen.noiseScale, 0.5f, 0.01f, 0.0f, 1.0f);
-
 
     if (compositeSettings && ssaoSettings)
     {
@@ -600,11 +592,31 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
             binder.Bind(p + "VolumetricFog/BilateralDepthSigma", &fogBilateralSettings->depthSigma, 0.001f, 0.0001f, 0.00001f, 0.1f);
         }
 
+        if (volumetricFogPass_)
+        {
+            VolumetricFogPass::InteractionSettings& interaction = volumetricFogPass_->GetInteractionSettings();
+            const VolumetricFogPass::InteractionSettings defaults;
+            const std::string key = p + "VolumetricFog/Interaction/";
+            binder.Bind(key + "Enable", &interaction.isEnabled, defaults.isEnabled);
+            binder.Bind(key + "TrailThreshold", &interaction.trailThreshold, defaults.trailThreshold, 0.01f, 0.0f, 0.99f);
+            binder.Bind(key + "TrailCarve", &interaction.trailCarve, defaults.trailCarve, 0.01f, 0.0f, 1.0f);
+            binder.Bind(key + "TrailWarp", &interaction.trailWarp, defaults.trailWarp, 0.05f, 0.0f, 10.0f);
+            binder.Bind(key + "TrailSwirl", &interaction.trailSwirl, defaults.trailSwirl, 0.05f, 0.0f, 6.3f);
+            binder.Bind(key + "TrailHeight", &interaction.trailHeight, defaults.trailHeight, 0.05f, 0.1f, 20.0f);
+            binder.Bind(key + "RimBoost", &interaction.rimBoost, defaults.rimBoost, 0.01f, 0.0f, 2.0f);
+            binder.Bind(key + "TrailResponse", &interaction.trailResponseWeight, defaults.trailResponseWeight, 0.01f, 0.0f, 1.0f);
+            binder.Bind(key + "SwirlTurbulence", &interaction.swirlTurbulence, defaults.swirlTurbulence, 0.05f, 0.0f, 6.3f);
+            binder.Bind(key + "CarveBreakup", &interaction.carveBreakup, defaults.carveBreakup, 0.01f, 0.0f, 1.0f);
+            binder.Bind(key + "TurbulenceScale", &interaction.turbulenceScale, defaults.turbulenceScale, 0.01f, 0.01f, 5.0f);
+            binder.Bind(key + "TurbulenceSpeed", &interaction.turbulenceSpeed, defaults.turbulenceSpeed, 0.01f, 0.0f, 5.0f);
+        }
+
         BindFogVolumes(binder);
     }
 }
 
-// 配置式フォグの項目。ボリュームを足したり消したりしたら、要素の場所が変わるので登録し直す
+// 配置式フォグの項目
+// ボリュームを足したり消したりしたら、要素の場所が変わるので登録し直す
 void PostEffectManager::BindFogVolumes(PropertyBinder& binder)
 {
     if (!volumetricFogPass_) return;
@@ -785,6 +797,20 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
             binder.Draw(p + "VolumetricFog/BilateralSpatialSigma", "ノイズ除去 Spatial Sigma");
             binder.Draw(p + "VolumetricFog/BilateralDepthSigma", "ノイズ除去 Depth Sigma");
 
+            ImGui::SeparatorText("霧の押しのけ");
+            binder.Draw(p + "VolumetricFog/Interaction/Enable", "体で霧を押しのける");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailThreshold", "通った跡のうち削る所 (大きいほど体の近くだけ)");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailCarve", "通った跡で地面の霧を削る割合");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailWarp", "通った跡から霧の模様を押しやる距離 (m)");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailSwirl", "跡が薄れるときに霧が巻く角度 (ラジアン)");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailHeight", "通った跡が効く高さ (m)");
+            binder.Draw(p + "VolumetricFog/Interaction/RimBoost", "押しのけた縁で霧を濃くする割合");
+            binder.Draw(p + "VolumetricFog/Interaction/TrailResponse", "押しのけている所の反応の速さ (TAA蓄積ウェイトをこの値まで上げる)");
+            binder.Draw(p + "VolumetricFog/Interaction/SwirlTurbulence", "巻く角度の乱れ (ラジアン)");
+            binder.Draw(p + "VolumetricFog/Interaction/CarveBreakup", "削る境目の崩れ");
+            binder.Draw(p + "VolumetricFog/Interaction/TurbulenceScale", "乱れの模様の細かさ (1/m)");
+            binder.Draw(p + "VolumetricFog/Interaction/TurbulenceSpeed", "乱れの模様が変わる速さ");
+
             if (volumetricFogPass_)
             {
                 auto& volumes = volumetricFogPass_->GetFogVolumesData();
@@ -798,7 +824,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                     volumes.push_back(VolumetricFogPass::FogVolumeData());
                     int newCount = static_cast<int>(volumes.size());
 
-                    GlobalVariables::GetInstance()->SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
+                    ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                     BindFogVolumes(binder);
                 }
                 ImGui::PopStyleColor(2);
@@ -819,7 +845,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                         volumes.erase(volumes.begin() + i);
                         int newCount = static_cast<int>(volumes.size());
 
-                        GlobalVariables::GetInstance()->SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
+                        ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                         isErased = true;
                         ImGui::PopStyleColor(2);
                         if (nodeOpen) ImGui::TreePop();
@@ -895,6 +921,5 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         }
     }
 }
-
 
 }

@@ -1,13 +1,13 @@
 {
     "EmitterConfig": {
-        "amount": 3,
+        "amount": 6,
         "duration": 0.05000000074505806,
         "followOffset": [
             0.0,
             0.0,
             0.0
         ],
-        "lifetime": 0.23999999463558197,
+        "lifetime": 0.33000001311302185,
         "looping": false,
         "playOnAwake": false,
         "position": [
@@ -35,13 +35,13 @@
         "blendMode": 2,
         "colorOverLifetimeModule": {
             "enabled": true,
-            "endColor": 186187520,
+            "endColor": 4279505920,
             "endColor2": 1351417600,
             "mode": 0,
-            "startColor": 124780543,
+            "startColor": 4279308799,
             "startColor2": 3370254335
         },
-        "intensity": 11.800000190734863,
+        "intensity": 9.199999809265137,
         "noiseModule": {
             "enabled": false,
             "frequency": 1.0,
@@ -64,7 +64,7 @@
         "rotationModule": {
             "enabled": true,
             "isBillboard": true,
-            "maxAngularVelocity2D": 0.0,
+            "maxAngularVelocity2D": 475.0,
             "maxAngularVelocity3D": [
                 0.0,
                 0.0,
@@ -75,7 +75,7 @@
                 0.0,
                 360.0
             ],
-            "minAngularVelocity2D": 0.0,
+            "minAngularVelocity2D": -386.0,
             "minAngularVelocity3D": [
                 0.0,
                 0.0,
@@ -105,21 +105,21 @@
         "sizeOverLifetimeModule": {
             "enabled": true,
             "endScale": [
-                3.0,
-                3.0,
+                0.0,
+                0.0,
                 0.0
             ],
             "frequency": 1.0,
             "oscillate": false,
             "startScale": [
-                0.0,
-                0.0,
+                15.0,
+                15.0,
                 1.0
             ]
         },
         "textureSheetModule": {
             "enabled": false,
-            "textureName": "magic_04"
+            "textureName": "star_08"
         },
         "trailModule": {
             "alignment": 0,

@@ -4,24 +4,22 @@
 namespace FS
 {
 
+/// 読み込んだアニメーションを、ファイル名で引けるように持つ
 class AnimationManager
 {
 public:
-    // シングルトン取得
-    static AnimationManager* GetInstance();
+    static AnimationManager& GetInstance();
 
-    // コピー禁止
     AnimationManager(const AnimationManager&) = delete;
     AnimationManager& operator=(const AnimationManager&) = delete;
 
-    // フォルダ内の、メッシュを持たない glTF をすべて読み込む。名前は拡張子を除いたファイル名
-    // Engine/Assets/Models と Assets/Models のアニメーションをすべて読む
+    /// Engine/Assets/Models と Assets/Models から、メッシュを持たない glTF をすべて読む
     void LoadAllAnimations();
 
-    // 単体ロード
+    /// 同じ名前がもうあるときは、読まずにエラーを出す
     void Load(const std::string& name, const std::string& path);
 
-    // 取得関数
+    /// 見つからないときは nullptr を返す
     const Animation* Get(const std::string& name);
 
 private:

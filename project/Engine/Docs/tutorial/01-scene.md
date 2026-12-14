@@ -84,8 +84,8 @@ Game::Game()
     : Application(MakeConfig())
 {
     // シーンを足したら、ここで登録する
-    GetSceneManager().RegisterScene(std::make_unique<MainScene>(GetEngine()));
-    GetSceneManager().RegisterScene(std::make_unique<SampleScene>(GetEngine()));   // 追加
+    GetSceneManager().RegisterScene<MainScene>(SceneName::Main);
+    GetSceneManager().RegisterScene<SampleScene>(SceneName::Sample);   // 追加
 
     // 起動したときに最初に開くシーン。作っている間は、作っているシーンにしておくと楽
     GetSceneManager().SetInitialScene(SceneName::Sample);   // Main から変える

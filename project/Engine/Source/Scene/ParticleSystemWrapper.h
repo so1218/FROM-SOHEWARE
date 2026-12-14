@@ -1,18 +1,21 @@
 #pragma once
 #include "GameObject.h"
 #include "Engine.h" 
-#include "Camera.h" 
 
-class ParticleSystemWrapper : public FS::GameObject
+namespace FS
+{
+
+class ParticleSystemWrapper : public GameObject
 {
 public:
-    ParticleSystemWrapper(FS::Engine* engine);
+    ParticleSystemWrapper(Engine* engine);
 
     void Update() override;
-
     void Draw() override;
     void DebugGui() override;
 
 private:
-    FS::Engine* engine_;
+    Engine* engine_;
 };
+
+}

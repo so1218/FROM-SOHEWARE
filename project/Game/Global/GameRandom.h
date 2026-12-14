@@ -1,6 +1,6 @@
 #pragma once
 
-// ゲーム全体で使う乱数
+/// ゲーム全体で使う乱数
 namespace GameRandom
 {
 
@@ -10,7 +10,7 @@ inline std::mt19937& GetEngine()
     return engine;
 }
 
-// min 以上 max 以下の値
+/// min 以上 max 以下の値
 inline float Range(float min, float max)
 {
     if (min > max)

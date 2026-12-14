@@ -11,8 +11,9 @@ class TextureLoader;
 class SRVManager;
 class LightManager;
 class GlobalConstants;
-class MaterialManager;
 class PostEffectManager; 
+class RenderStatistics;
+class GpuProfiler;
 
 struct RenderEnvironment
 {
@@ -24,8 +25,11 @@ struct RenderEnvironment
     SRVManager* srvManager = nullptr;
     LightManager* lightManager = nullptr;
     GlobalConstants* globalConstants = nullptr;
-    MaterialManager* materialManager = nullptr;
     PostEffectManager* postEffectManager = nullptr;
+    /// 描画の数の記録先
+    RenderStatistics* statistics = nullptr;
+    /// パスの中の GPU 時間の記録先
+    GpuProfiler* gpuProfiler = nullptr;
 };
 
 }

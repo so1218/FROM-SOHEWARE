@@ -14,12 +14,12 @@ struct PostEffectContext
     SRVManager* srvManager = nullptr;
     RootSignatureManager* rootSigManager = nullptr;
 
-    // G-Buffer等のSRVインデックス
+    /// G-Buffer等のSRVインデックス
     uint32_t sceneColorSrvIndex = 0;
     uint32_t sceneDepthSrvIndex = 0;
     uint32_t normalSrvIndex = 0;
 
-    // CPUハンドルの取得
+    /// CPUハンドルの取得
     D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(uint32_t index) const {
         return srvManager->GetSRVHandleCPU_ForCopying(index);
     }

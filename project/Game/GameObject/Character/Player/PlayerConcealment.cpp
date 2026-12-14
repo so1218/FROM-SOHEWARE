@@ -56,7 +56,7 @@ void PlayerConcealment::Update(const Vector3& footPosition, const Vector3& bodyC
     isHidden_ = isControllable && ((isCrawling && isInGrass_) || isInFogVolume_);
 
     // 入った瞬間ははっきり、出たときはゆっくり戻す
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     if (isHidden_)
     {
         effectRatio_ = std::min(effectRatio_ + deltaTime / fadeInTime_, 1.0f);
@@ -74,7 +74,7 @@ void PlayerConcealment::Update(const Vector3& footPosition, const Vector3& bodyC
     }
 
     // 周りの音を小さくこもらせる
-    const float unscaledDeltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float unscaledDeltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     if (isHidden_ || isWorldSoundMuffled_)
     {
         soundRatio_ = std::min(soundRatio_ + unscaledDeltaTime / fadeInTime_, 1.0f);

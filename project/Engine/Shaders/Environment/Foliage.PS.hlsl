@@ -51,7 +51,8 @@ PixelShaderOutput main(FoliagePSInput input, bool isFrontFace : SV_IsFrontFace)
     // Half-Lambert で光の裏側も少し明るくする
     float3 diffuse = albedo * lightColor * saturate(dot(normal, lightDirection) * 0.5f + 0.5f);
 
-    // 空と地面の色による環境光。影の中が真っ黒にならないようにする
+    // 空と地面の色による環境光
+    // 影の中が真っ黒にならないようにする
     float skyWeight = saturate(normal.y * 0.5f + 0.5f);
     float3 ambient = albedo * lerp(gEnvironmentData.ambientGroundColor.rgb, gEnvironmentData.ambientSkyColor.rgb, skyWeight);
 

@@ -6,7 +6,7 @@ namespace FS
 class BufferManager
 {
 public:
-    // 指定されたサイズのバッファリソースを作成
+    /// 指定されたサイズのバッファリソースを作成
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(
         ID3D12Device* device,
         size_t sizeInBytes,
@@ -17,7 +17,7 @@ public:
 
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateUAVBufferResource(ID3D12Device* device, size_t size);
 
-    // 汎用バッファ（頂点バッファ・インデックスバッファなど）の作成とマップを同時に行う
+    /// 汎用バッファ（頂点バッファ・インデックスバッファなど）の作成とマップを同時に行う
     template <typename T>
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedBuffer(
         ID3D12Device* device,
@@ -32,7 +32,7 @@ public:
         return buffer;
     }
 
-    // 定数バッファ専用の作成とマップ（256バイトアライメントを自動計算）
+    /// 定数バッファ専用の作成とマップ（256バイトアライメントを自動計算）
     template <typename T>
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedConstantBuffer(
         ID3D12Device* device,
@@ -46,7 +46,7 @@ public:
         return buffer;
     }
 
-    // 定数バッファの配列を作成しマップ（1要素ごとに256バイトアライメント）
+    /// 定数バッファの配列を作成しマップ（1要素ごとに256バイトアライメント）
     template <typename T>
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedConstantBufferArray(
         ID3D12Device* device,
@@ -59,25 +59,6 @@ public:
         size_t totalSizeInBytes = alignedSizePerElement * elementCount;
 
         auto buffer = CreateBufferResource(device, totalSizeInBytes);
-
-        // マップ
-        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedPtr));
-        return buffer;
-    }
-
-    // cbuffer内の配列用：要素間は詰めつつ、全体サイズを256バイトアライメントして作成・マップ
-    template <typename T>
-    static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedConstantBufferArrayPacked(
-        ID3D12Device* device,
-        size_t elementCount,
-        T** outMappedPtr)
-    {
-        // 配列全体のデータサイズを計算
-        size_t totalSize = sizeof(T) * elementCount;
-        // バッファ全体のサイズを256バイトの倍数に切り上げ 
-        size_t alignedTotalSize = (totalSize + 255) & ~255;
-
-        auto buffer = CreateBufferResource(device, alignedTotalSize);
 
         // マップ
         buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedPtr));

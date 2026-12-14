@@ -10,14 +10,15 @@
 namespace FS
 {
 
-// モデルの種類。スキニングするモデルは骨の行列を使うので、まとめて描くときに分ける
+/// モデルの種類
+/// スキニングするモデルは骨の行列を使うので、まとめて描くときに分ける
 enum class RenderType
 {
     Model,
     Skinning,
 };
 
-// 描画グループ（描画順の優先度や用途で分類）
+/// 描画グループ（描画順の優先度や用途で分類）
 enum class RenderGroup
 {
     Background = 0,   
@@ -31,7 +32,7 @@ enum class RenderGroup
     UI                
 };
 
-// 描画要求情報（レンダリング用の1オブジェクト単位データ）
+/// 描画要求情報（レンダリング用の1オブジェクト単位データ）
 struct ModelSubmission
 {
     const ModelData* modelData;     
@@ -92,37 +93,37 @@ struct RenderSettings
 namespace RenderingPreset
 {
 
-// 通常 (不透明・裏面カリング・Z書き込み)
+/// 通常 (不透明・裏面カリング・Z書き込み)
 static const RenderSettings Standard =
 {
     BlendMode::kBlendModeNone, CullMode::Back, DepthMode::Write, RenderGroup::Opaque
 };
 
-// 草 (不透明・両面)
+/// 草 (不透明・両面)
 static const RenderSettings StandardNoCull =
 {
     BlendMode::kBlendModeNone, CullMode::None, DepthMode::Write, RenderGroup::Opaque
 };
 
-// ガラス (半透明・裏面カリング)
+/// ガラス (半透明・裏面カリング)
 static const RenderSettings Transparent =
 {
     BlendMode::kBlendModeNormal, CullMode::Back, DepthMode::ReadOnly, RenderGroup::Transparent
 };
 
-// 爆発 (加算・両面・Z書き込みなし)
+/// 爆発 (加算・両面・Z書き込みなし)
 static const RenderSettings AddNoCull =
 {
     BlendMode::kBlendModeAdd, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent
 };
 
-// UI (カリングなし・深度無視)
+/// UI (カリングなし・深度無視)
 static const RenderSettings UI =
 {
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::None, RenderGroup::Transparent
 };
 
-// グリッド用 
+/// グリッド用 
 static const RenderSettings Grid =
 {
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent

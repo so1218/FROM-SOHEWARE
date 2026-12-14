@@ -8,6 +8,7 @@
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
 #include "Terrain.h"
+#include "RendererManager.h"
 
 namespace FS
 {
@@ -45,6 +46,9 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     volumeConstantBuffer_ = BufferManager::CreateMappedConstantBuffer(device, &volumeBuffer_);
     memset(volumeBuffer_, 0, sizeof(FogVolumeBuffer));
 
+    interactionConstantBuffer_ = BufferManager::CreateMappedConstantBuffer(device, &interactionData_);
+    memset(interactionData_, 0, sizeof(FogInteractionData));
+
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 16;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -66,6 +70,24 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
 
     // 画面に戻した結果は、InitializeBase が作った画面の半分の大きさのテクスチャに書く
     textureResource_->SetName(L"VolumetricFog_ResolveOutput");
+}
+
+VolumetricFogPass::DebugFroxel VolumetricFogPass::GetDebugFroxel(DebugFroxelStage stage) const
+{
+    if (frameCounter_ == 0) return {};
+
+    // Execute の最後で frameCounter_ を進めるので、このフレームに書いた履歴は 1 つ前の番号
+    const uint32_t writtenHistory = (frameCounter_ + 1) % 2;
+    const FroxelTexture* texture = nullptr;
+    switch (stage)
+    {
+    case DebugFroxelStage::Inject: texture = &injectTexture_; break;
+    case DebugFroxelStage::Filtered: texture = &filteredTexture_; break;
+    case DebugFroxelStage::TemporalResolved: texture = &historyTextures_[writtenHistory]; break;
+    case DebugFroxelStage::Accumulated: texture = &accumulateTexture_; break;
+    }
+    if (!texture) return {};
+    return { texture->resource.Get(), texture->srvIndex };
 }
 
 VolumetricFogPass::FroxelTexture VolumetricFogPass::CreateFroxelTexture(ID3D12Device* device, D3D12_RESOURCE_STATES initialState, const wchar_t* name)
@@ -168,16 +190,24 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         CopyToHeap(14, settings_->hasTerrain != 0
             ? srvManager->GetSRVHandleCPU_ForCopying(terrainHeightMapSrvIndex_)
             : context.GetCPUHandle(context.sceneDepthSrvIndex));
+        // 跡の地図が無いシーンも、何かの 2D テクスチャをつないでおく (シェーダーは読まない)
+        UpdateInteractionData();
+        const uint32_t trailMapSrvIndex = engine_->GetRendererManager()->GetWorldInteractionData().srvIndex;
+        CopyToHeap(15, interactionData_->hasTrailMap != 0
+            ? srvManager->GetSRVHandleCPU_ForCopying(trailMapSrvIndex)
+            : context.GetCPUHandle(context.sceneDepthSrvIndex));
 
         BindCommonConstants("VolumetricFogInjectionCS");
         cmdList->SetComputeRootConstantBufferView(2, engine_->GetLightManager()->GetPointLightResource()->GetGPUVirtualAddress());
         cmdList->SetComputeRootConstantBufferView(3, engine_->GetLightManager()->GetSpotLightResource()->GetGPUVirtualAddress());
         cmdList->SetComputeRootConstantBufferView(4, volumeConstantBuffer_->GetGPUVirtualAddress());
         cmdList->SetComputeRootConstantBufferView(5, engine_->GetLightManager()->GetShadowDataResource()->GetGPUVirtualAddress());
-        cmdList->SetComputeRootConstantBufferView(6, EnvironmentManager::GetInstance()->GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+        cmdList->SetComputeRootConstantBufferView(6, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
         cmdList->SetComputeRootDescriptorTable(7, HeapGPU(0));
         cmdList->SetComputeRootDescriptorTable(8, HeapGPU(3));
         cmdList->SetComputeRootDescriptorTable(9, HeapGPU(14));
+        cmdList->SetComputeRootConstantBufferView(10, interactionConstantBuffer_->GetGPUVirtualAddress());
+        cmdList->SetComputeRootDescriptorTable(11, HeapGPU(15));
         cmdList->Dispatch(groupCountX, groupCountY, groupCountZ);
 
         ToShaderResource(injectTexture_.resource.Get());
@@ -213,6 +243,9 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         BindCommonConstants("VoxelTemporalResolveCS");
         cmdList->SetComputeRootDescriptorTable(2, HeapGPU(6));
         cmdList->SetComputeRootDescriptorTable(3, HeapGPU(8));
+        cmdList->SetComputeRootConstantBufferView(4, interactionConstantBuffer_->GetGPUVirtualAddress());
+        cmdList->SetComputeRootDescriptorTable(5, HeapGPU(15));
+        cmdList->SetComputeRootDescriptorTable(6, HeapGPU(14));
         cmdList->Dispatch(groupCountX, groupCountY, groupCountZ);
 
         ToShaderResource(historyTextures_[currentHistory].resource.Get());
@@ -251,7 +284,8 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         cmdList->Dispatch((outputWidth + 7) / 8, (outputHeight + 7) / 8, 1);
     }
 
-    // 次のフレームでまた書き込めるように戻す。影はピクセルシェーダー用に戻す
+    // 次のフレームでまた書き込めるように戻す
+    // 影はピクセルシェーダー用に戻す
     D3D12_RESOURCE_BARRIER endBarriers[6] = {
         CD3DX12_RESOURCE_BARRIER::Transition(injectTexture_.resource.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
         CD3DX12_RESOURCE_BARRIER::Transition(filteredTexture_.resource.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
@@ -263,6 +297,28 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     cmdList->ResourceBarrier(_countof(endBarriers), endBarriers);
 
     frameCounter_++;
+}
+
+void VolumetricFogPass::UpdateInteractionData()
+{
+    const InteractionSettings& settings = interactionSettings_;
+
+    const WorldInteractionData& trail = engine_->GetRendererManager()->GetWorldInteractionData();
+    FogInteractionData& data = *interactionData_;
+    data.trailCenter = trail.centerWorldPos;
+    data.trailWorldSize = std::max(trail.worldSize, 1.0f);
+    data.hasTrailMap = (settings.isEnabled && trail.srvIndex != 0) ? 1u : 0u;
+    data.trailThreshold = std::clamp(settings.trailThreshold, 0.0f, 0.99f);
+    data.trailCarve = settings.trailCarve;
+    data.trailWarp = settings.trailWarp;
+    data.trailSwirl = settings.trailSwirl;
+    data.trailHeight = std::max(settings.trailHeight, 0.01f);
+    data.rimBoost = settings.rimBoost;
+    data.trailResponseWeight = std::clamp(settings.trailResponseWeight, 0.0f, 1.0f);
+    data.swirlTurbulence = settings.swirlTurbulence;
+    data.carveBreakup = settings.carveBreakup;
+    data.turbulenceScale = std::max(settings.turbulenceScale, 0.001f);
+    data.turbulenceSpeed = settings.turbulenceSpeed;
 }
 
 void VolumetricFogPass::BeginFrame()

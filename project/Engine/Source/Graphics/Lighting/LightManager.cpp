@@ -134,38 +134,6 @@ void LightManager::SetDirectionalLight(
     directionalLightData_[index].volumetricScatteringIntensity = volumetricScatteringIntensity;
 }
 
-void LightManager::UpdateDirectionalLightShadowMatrix(int index, const Matrix4x4& viewProjection)
-{
-    if (index < 0 || index >= directionalLightCount_) return;
-    directionalLightData_[index].viewProj = viewProjection;
-}
-
-void LightManager::UpdateShadowMatrix(int lightIndex, const Vector3& shadowTarget)
-{
-    if (lightIndex < 0 || lightIndex >= MAX_DIRECTIONAL_LIGHTS) return;
-
-    auto dirLights = GetDirectionalLightData();
-    if (!dirLights || !dirLights[lightIndex].enable) return;
-
-    Vector3 lightDir = dirLights[lightIndex].direction.Normalize();
-
-    float distance = 100.0f;
-    Vector3 lightPos = shadowTarget - (lightDir * distance);
-
-    Vector3 up = { 0.0f, 1.0f, 0.0f };
-    if (std::abs(lightDir.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
-
-    Matrix4x4 lightView = Matrix4x4::MakeLookAt(lightPos, shadowTarget, up);
-
-    float size = 100.0f;
-    float nearZ = -100.0f;
-    float farZ = 200.0f;
-    Matrix4x4 lightProj = Matrix4x4::MakeOrthographic(size, size, nearZ, farZ);
-
-    Matrix4x4 lightViewProj = lightView * lightProj;
-    UpdateDirectionalLightShadowMatrix(lightIndex, lightViewProj);
-}
-
 void LightManager::UpdateCascadedShadows(
     const Vector3& lightDir,
     const Matrix4x4& cameraView,
@@ -276,8 +244,8 @@ void LightManager::DrawDebugLights()
         // 座標軸の作成
         Vector3 up = { 0.0f, 1.0f, 0.0f };
         if (fabsf(dir.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
-        Vector3 right = Math::CrossProduct(up, dir);
-        up = Math::CrossProduct(dir, right).Normalize();
+        Vector3 right = up.Cross(dir);
+        up = dir.Cross(right).Normalize();
 
         // 描画パラメータ
         float sunRadius = 0.5f;   // 中心の球の大きさ
@@ -354,8 +322,8 @@ void LightManager::DrawDebugLights()
         // 底面の円を描くための軸作成
         Vector3 up = { 0, 1, 0 };
         if (fabsf(dir.y) > 0.99f) up = { 1, 0, 0 }; 
-        Vector3 right = Math::CrossProduct(up, dir); 
-        up = Math::CrossProduct(dir, right).Normalize();
+        Vector3 right = up.Cross(dir); 
+        up = dir.Cross(right).Normalize();
 
         // 円を描画
         const int segments = 16;

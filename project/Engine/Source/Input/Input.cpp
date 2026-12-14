@@ -61,7 +61,8 @@ void Input::Initialize(HINSTANCE hInstance, HWND hwnd)
     assert(SUCCEEDED(hr));
     hr = mouse_->SetDataFormat(&c_dfDIMouse);
     assert(SUCCEEDED(hr));
-    hr = mouse_->SetCooperativeLevel(hwnd_, DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
+    // ほかのアプリを操作しているときのクリックを、ゲームの入力として数えない
+    hr = mouse_->SetCooperativeLevel(hwnd_, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     assert(SUCCEEDED(hr));
 
     // 起動時にパッドがつながっていれば、パッドで遊ぶものとして始める
@@ -77,15 +78,22 @@ void Input::Update()
     memcpy(prevKeys_, keys_, sizeof(keys_));
     prevMouseState_ = mouseState_;
 
+    // ウィンドウが裏にあると読めない
     if (keyboard_)
     {
         keyboard_->Acquire();
-        keyboard_->GetDeviceState(sizeof(keys_), keys_);
+        if (FAILED(keyboard_->GetDeviceState(sizeof(keys_), keys_)))
+        {
+            memset(keys_, 0, sizeof(keys_));
+        }
     }
     if (mouse_)
     {
         mouse_->Acquire();
-        mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_);
+        if (FAILED(mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_)))
+        {
+            mouseState_ = {};
+        }
     }
 
     GetCursorPos(&mousePosition_);
@@ -108,7 +116,7 @@ void Input::Finalize()
 
 void Input::UpdatePads()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
 
     // つながっていない番号への問い合わせは遅いので、1 秒に 1 回だけ調べる
     constexpr float kDisconnectedPadPollInterval = 1.0f;
@@ -159,8 +167,9 @@ void Input::UpdateCursorLock()
 {
     wasCursorLocked_ = isCursorLocked_;
 
-    // 別のウィンドウに切り替えたら、カーソルを返す
-    const bool shouldLock = isCursorLockRequested_ && GetForegroundWindow() == hwnd_;
+    // 別のウィンドウに切り替えたときと、カーソルを放すキーを押している間は、カーソルを返す
+    const bool isReleaseKeyHeld = cursorReleaseKey_ != 0 && IsKeyPressed(cursorReleaseKey_);
+    const bool shouldLock = isCursorLockRequested_ && !isReleaseKeyHeld && GetForegroundWindow() == hwnd_;
     if (shouldLock != isCursorLocked_)
     {
         ApplyCursorLock(shouldLock);

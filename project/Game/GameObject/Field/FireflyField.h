@@ -15,7 +15,7 @@ public:
     void DebugGui() override;
 
 private:
-    // 蛍の集まる場所
+    /// 蛍の集まる場所
     struct Cluster
     {
         FS::Vector3 center;   
@@ -23,12 +23,12 @@ private:
         float blinkPhase = 0.0f;
     };
 
-    // 夜ほど 1、昼と雨では 0
+    /// 夜ほど 1、昼と雨では 0
     float CalculateActivity() const;
     void CollectClusters(const FS::Vector3& playerPosition);
     void SubmitFireflies(const FS::Vector3& playerPosition, float activity);
     void SubmitClusterLights(const FS::Vector3& playerPosition, float activity);
-    // プレイヤーを中心に、近いマスから順に並べたマスのずれ
+    /// プレイヤーを中心に、近いマスから順に並べたマスのずれ
     void RebuildCellOffsets();
 
     FS::Engine* engine_ = nullptr;

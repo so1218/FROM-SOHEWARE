@@ -13,7 +13,7 @@ void GraphicsDevice::Initialize()
     // 最適なアダプターを選定
     SelectAdapter();
     CreateDevice();
-    EnableDebugLayer();
+    ConfigureInfoQueue();
 }
 
 // DXGIファクトリーの生成
@@ -25,7 +25,8 @@ void GraphicsDevice::CreateFactory()
 // 最適なアダプターを選定
 void GraphicsDevice::SelectAdapter()
 {
-    // 使用するアダプタ用の変数。最初にnullptrを入れておく
+    // 使用するアダプタ用の変数
+    // 最初にnullptrを入れておく
    
     // いい順にアダプタを頼む
     for (uint32_t i = 0; dxgiFactory_->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&useAdapter_)) != DXGI_ERROR_NOT_FOUND; i++)
@@ -37,8 +38,8 @@ void GraphicsDevice::SelectAdapter()
         // ソフトウェアアダプタでなければ採用
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE))
         {
-            // 採用したアダプタの情報をログに出力。
-            LOG_INFO("Use Adapter: {}", StringUtils::ConvertString(adapterDesc.Description));
+            // 採用したアダプタの情報をログに出力
+            LOG_INFO("使う GPU: {}、VRAM {} MB", StringUtils::ConvertString(adapterDesc.Description), adapterDesc.DedicatedVideoMemory / (1024 * 1024));
             break;
         }
         // ソフトウェアアダプタの場合は見なかったことにする
@@ -73,14 +74,14 @@ void GraphicsDevice::CreateDevice()
         if (SUCCEEDED(hr))
         {
             // 生成できたのでログ出力を行ってループを抜ける
-            LOG_INFO("Feature Level : {}", featureLevelStrings[i]);
+            LOG_INFO("機能レベル: {}", featureLevelStrings[i]);
             break;
         }
     }
     // デバイスの生成がうまくいかなかったので起動できない
     assert(device_ != nullptr);
 }
-void GraphicsDevice::EnableDebugLayer()
+void GraphicsDevice::ConfigureInfoQueue()
 {
 #ifdef _DEBUG
     if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue_))))
@@ -90,7 +91,6 @@ void GraphicsDevice::EnableDebugLayer()
         // エラー時に止まる
         infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
         // 警告時に止まる
-    /*	infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);*/
         // 抑制するメッセージのID
         D3D12_MESSAGE_ID denyIds[] =
         {

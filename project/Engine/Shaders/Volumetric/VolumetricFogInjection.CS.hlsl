@@ -7,6 +7,9 @@ Texture2DArray<float> gShadowMap : register(t1);
 Texture3D<float4> gNoiseVolume : register(t2);
 // 地形の高さの地図
 Texture2D<float> gTerrainHeightMap : register(t3);
+// プレイヤーなどの通った跡の地図
+// a が跡の強さ
+Texture2D<float4> gTrailMap : register(t4);
 SamplerState gSampler : register(s0);
 SamplerComparisonState gShadowSampler : register(s1);
 SamplerState gClampSampler : register(s2);
@@ -29,6 +32,7 @@ cbuffer SpotLights : register(b4)
 ConstantBuffer<FogVolumeBuffer> gFogVolumeBuffer : register(b5);
 ConstantBuffer<ShadowData> gShadowData : register(b6);
 ConstantBuffer<GlobalEnvironmentData> gEnvironmentData : register(b7);
+ConstantBuffer<FogInteractionData> gFogInteraction : register(b8);
 
 // カメラのすぐ前の霧は消す
 static const float kCameraNearFadeStart = 0.5f;
@@ -70,7 +74,8 @@ float TemporalInterleavedGradientNoise(float2 pixelCoord, uint frameIndex)
     return frac(52.9829189f * frac(dot(pixelCoord, float2(0.06711056f, 0.00583715f))));
 }
 
-// 霧のむら。全体の霧と置いた霧で同じ式
+// 霧のむら
+// 全体の霧と置いた霧で同じ式
 float CalculateNoiseShape(float4 noise, float coverage, float softness, float erosion)
 {
     // パーリンをウォーリーで持ち上げて塊に
@@ -85,7 +90,8 @@ float CalculateNoiseShape(float4 noise, float coverage, float softness, float er
     return smoothstep(coverageStart, coverageStart + max(softness, kMinSafeDistance), shape) * shape;
 }
 
-// 置いた霧の内側なら 1、外側なら 0。端は blendDistance でぼかす
+// 置いた霧の内側なら 1、外側なら 0
+// 端は blendDistance でぼかす
 float CalculateVolumeMask(FogVolume volume, float3 localPosition)
 {
     if (volume.type == 1) // 箱
@@ -107,24 +113,86 @@ float CalculateVolumeMask(FogVolume volume, float3 localPosition)
 // 高さの霧が一番濃い高さ
 float CalculateFogReferenceHeight(float3 position)
 {
-    float referenceHeight = gFogSettings.baseHeight;
-    if (gFogSettings.hasTerrain == 0 || gFogSettings.terrainFollow <= 0.0f)
+    return EvaluateFogReferenceHeight(position, gFogSettings.baseHeight, gFogSettings.hasTerrain, gFogSettings.terrainFollow,
+        gFogSettings.terrainTexcoordOrigin, gFogSettings.terrainTexcoordScale, gFogSettings.terrainBaseY, gFogSettings.terrainMaxHeight,
+        gFogSettings.terrainFogOffset, gTerrainHeightMap, gClampSampler);
+}
+
+// 霧の押しのけ
+struct FogInteraction
+{
+    float groundScale; // 地面近くの霧に掛ける
+    float3 warp; // 模様を読む位置のずれ
+};
+
+float2 Rotate2D(float2 value, float angle)
+{
+    float s = sin(angle);
+    float c = cos(angle);
+    return float2(value.x * c - value.y * s, value.x * s + value.y * c);
+}
+
+// 跡の強さを、体の近くだけに絞った 0 ~ 1 にする
+float SampleTrail(float2 uv)
+{
+    return NormalizeTrailStrength(gTrailMap.SampleLevel(gClampSampler, uv, 0).a, gFogInteraction.trailThreshold);
+}
+
+// isDetailed が false (自分の影を調べるとき) は、模様のずれを省いて安くする
+FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
+{
+    FogInteraction result;
+    result.groundScale = 1.0f;
+    result.warp = float3(0.0f, 0.0f, 0.0f);
+
+    // 通った跡
+    // 地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
+    if (gFogInteraction.hasTrailMap != 0 && gFogInteraction.trailCarve > 0.0f)
     {
-        return referenceHeight;
+        float2 uv = CalculateTrailUV(position, gFogInteraction.trailCenter, gFogInteraction.trailWorldSize);
+        float heightAboveGround = position.y - CalculateFogReferenceHeight(position);
+        float heightMask = 1.0f - smoothstep(gFogInteraction.trailHeight * 0.5f, gFogInteraction.trailHeight, heightAboveGround);
+
+        if (all(uv > 0.0f) && all(uv < 1.0f) && heightMask > 0.0f)
+        {
+            float trail = SampleTrail(uv);
+            if (trail > 0.0f)
+            {
+                // 場所と時間で変わる乱れ
+                float3 turbulencePosition = position * gFogInteraction.turbulenceScale + float3(0.0f, gFrameData.time * gFogInteraction.turbulenceSpeed, 0.0f);
+                float2 turbulence = gNoiseVolume.SampleLevel(gSampler, turbulencePosition, 0).rg * 2.0f - 1.0f;
+
+                // 跡の強さの傾きは跡の中心を向く
+                // その向きに読む位置をずらすと、模様は外へ押しやられて見える
+                if (isDetailed)
+                {
+                    uint mapWidth, mapHeight;
+                    gTrailMap.GetDimensions(mapWidth, mapHeight);
+                    float2 texel = 1.0f / float2(mapWidth, mapHeight);
+                    float2 gradient = float2(
+                        SampleTrail(uv + float2(texel.x, 0.0f)) - SampleTrail(uv - float2(texel.x, 0.0f)),
+                        SampleTrail(uv + float2(0.0f, texel.y)) - SampleTrail(uv - float2(0.0f, texel.y)));
+                    float gradientLength = length(gradient);
+                    if (gradientLength > 1e-4f)
+                    {
+                        // 跡が薄れるほど向きを回し、押しのけた霧が巻きながら戻るように見せる
+                        // 回転角を場所ごとにばらつかせ、一様にずれるだけの見た目を崩す
+                        float swirlAngle = gFogInteraction.trailSwirl * (1.0f - trail) + turbulence.x * gFogInteraction.swirlTurbulence;
+                        float2 direction = Rotate2D(gradient / gradientLength, swirlAngle);
+                        result.warp.xz += direction * trail * gFogInteraction.trailWarp * heightMask;
+                    }
+                }
+
+                // 中心は削り、縁は押しやられた分だけ少し濃くする
+                // 境目をノイズでずらし、溝の縁をぎざぎざにする
+                float carveTrail = saturate(trail + turbulence.y * gFogInteraction.carveBreakup);
+                float rim = 4.0f * carveTrail * (1.0f - carveTrail) * gFogInteraction.rimBoost;
+                result.groundScale = lerp(1.0f, saturate(1.0f - carveTrail * gFogInteraction.trailCarve) + rim, heightMask);
+            }
+        }
     }
 
-    float2 terrainUV = (position.xz - gFogSettings.terrainTexcoordOrigin) * gFogSettings.terrainTexcoordScale;
-    // 地形の外では、端へ向かって世界の高さの霧に戻す
-    float2 distanceToEdge = min(terrainUV, 1.0f - terrainUV);
-    float insideRatio = saturate(min(distanceToEdge.x, distanceToEdge.y) * 20.0f);
-    if (insideRatio <= 0.0f)
-    {
-        return referenceHeight;
-    }
-
-    float heightRatio = gTerrainHeightMap.SampleLevel(gClampSampler, terrainUV, 0);
-    float groundHeight = gFogSettings.terrainBaseY + (heightRatio - 0.5f) * gFogSettings.terrainMaxHeight;
-    return lerp(referenceHeight, groundHeight + gFogSettings.terrainFogOffset, saturate(gFogSettings.terrainFollow) * insideRatio);
+    return result;
 }
 
 // detailRatio が 0 に近いほど細かい模様を省く
@@ -140,12 +208,13 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
     {
         heightFactor = exp(-max(position.y - CalculateFogReferenceHeight(position), 0.0f) * gFogSettings.heightFalloff);
     }
-    float globalDensity = gFogSettings.extinction + gFogSettings.heightDensity * heightFactor;
+    FogInteraction interaction = EvaluateFogInteraction(position, isDetailed);
+    float globalDensity = gFogSettings.extinction + gFogSettings.heightDensity * heightFactor * interaction.groundScale;
 
     if (gFogSettings.noiseIntensity > 0.0f)
     {
         float3 windOffset = float3(gEnvironmentData.windOffset.x, 0.0f, gEnvironmentData.windOffset.y) * gFogSettings.windSpeedMultiplier;
-        float3 noisePosition = position;
+        float3 noisePosition = position + interaction.warp;
         if (isDetailed)
         {
             float3 warp = gNoiseVolume.SampleLevel(gSampler, position * (gFogSettings.noiseScale * 0.43f) - windOffset * 0.35f, 0).rgb;
@@ -175,7 +244,7 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
             volume.windDirection.y * gEnvironmentData.windTime,
             gEnvironmentData.windOffset.y + volume.windDirection.z * gEnvironmentData.windTime) * volume.windSpeed;
 
-        float3 noisePosition = position * volume.noiseScale - volumeWind;
+        float3 noisePosition = (position + interaction.warp) * volume.noiseScale - volumeWind;
         if (isDetailed)
         {
             float3 warp = gNoiseVolume.SampleLevel(gSampler, position * volume.noiseScale * 0.4f - volumeWind * 0.5f, 0).rgb;
@@ -253,13 +322,14 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 rayDirection = GetViewRayDirection(screenUV, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
     float sceneDepth = gDepthTexture.SampleLevel(gSampler, screenUV, 0).r;
-    float4 sceneWorld = mul(float4(screenUV.x * 2.0f - 1.0f, (1.0f - screenUV.y) * 2.0f - 1.0f, sceneDepth, 1.0f), gFrameData.invViewProj);
-    float sceneDistance = length(sceneWorld.xyz / sceneWorld.w - gFrameData.cameraWorldPosition);
+    float sceneDistance = CalculateSceneDistance(screenUV, sceneDepth, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
-    // スライス内の1点だけ調べる。位置は毎フレーム変えて、TemporalResolve で平均する
+    // スライス内の1点だけ調べる
+    // 位置は毎フレーム変えて、TemporalResolve で平均する
     float sampleDistance = sliceStart + sliceThickness * TemporalInterleavedGradientNoise(dispatchThreadId.xy, gFrameData.frameIndex);
 
-    // 物より奥には霧を置かない。境目はスライス1枚分でぼかす
+    // 物より奥には霧を置かない
+    // 境目はスライス1枚分でぼかす
     float edgeFadeRange = max(sliceThickness, 0.1f);
     if (sampleDistance > sceneDistance + edgeFadeRange)
     {

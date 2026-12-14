@@ -2,7 +2,6 @@
 #include "Game.h"
 #include "GameDefine.h"
 #include "PlayScene.h"
-#include "TestScene.h"
 #include "ProjectConfig.h"
 
 using namespace FS;
@@ -18,7 +17,7 @@ ProjectConfig MakeConfig()
     config.height = 720;
     config.targetFPS = 60;
 
-    // Release
+    // 配布用のビルドだけ全画面
 #ifndef ENABLE_DEV_TOOLS
     config.isFullscreen = true;
 #endif
@@ -31,12 +30,6 @@ ProjectConfig MakeConfig()
 Game::Game()
     : Application(MakeConfig())
 {
-    // シーンの生成と登録
-    // プレイシーンは、タイトルでステージを切り替えたときに作り直す
-    Engine* engine = GetEngine();
-    GetSceneManager().RegisterScene([engine]() { return std::make_unique<PlayScene>(engine); });
-    GetSceneManager().RegisterScene(std::make_unique<TestScene>(GetEngine()));
-
-    // 初期シーンを設定
+    GetSceneManager().RegisterScene<PlayScene>(SceneName::Play);
     GetSceneManager().SetInitialScene(SceneName::Play);
 }

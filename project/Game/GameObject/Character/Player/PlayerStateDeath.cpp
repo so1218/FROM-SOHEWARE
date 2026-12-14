@@ -13,7 +13,7 @@ constexpr float kBlendTime = 0.15f;
 
 void PlayerStateDeath::Enter(Player* player)
 {
-    if (AnimationManager::GetInstance()->Get(kDeathAnimation))
+    if (AnimationManager::GetInstance().Get(kDeathAnimation))
     {
         player->PlayAnimation(kDeathAnimation, false, 1.0f, kBlendTime);
     }

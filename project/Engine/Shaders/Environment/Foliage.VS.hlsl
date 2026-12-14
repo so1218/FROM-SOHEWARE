@@ -38,7 +38,8 @@ float3 CalculateWindOffset(float3 rootPosition, float heightRatio)
     float windLength = length(gEnvironmentData.windDirection);
     float2 windDirection = (windLength > kEpsilon) ? gEnvironmentData.windDirection / windLength : float2(0.0f, 1.0f);
 
-    // 場所ごとに揺れのタイミングをずらす。風向きを掛けると、天候が変わって向きが回るあいだ位相が急に動く
+    // 場所ごとに揺れのタイミングをずらす
+    // 風向きを掛けると、天候が変わって向きが回るあいだ位相が急に動く
     float phase = dot(rootPosition.xz, float2(0.15f, 0.11f));
     float time = gEnvironmentData.windTime;
 
@@ -62,7 +63,8 @@ FoliageVSOutput main(FoliageVSInput input)
     float3 rotatedPosition = RotateVectorByQuat(input.position.xyz * scale, instance.rotationQuat);
     float3 offset = CalculateWindOffset(rootPosition, heightRatio);
 
-    // プレイヤーなどに押されて倒れる。インタラクションの範囲の端では効果を弱める
+    // プレイヤーなどに押されて倒れる
+    // インタラクションの範囲の端では効果を弱める
     float2 interactionUV = (rootPosition.xz - gInteractionData.centerWorldPos) / gInteractionData.worldSize + 0.5f;
     float2 edgeFade = smoothstep(0.0f, 0.1f, interactionUV) * smoothstep(1.0f, 0.9f, interactionUV);
     float edgeWeight = edgeFade.x * edgeFade.y;

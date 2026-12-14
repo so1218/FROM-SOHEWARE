@@ -6,7 +6,7 @@
 namespace FS
 {
 
-// テクスチャの UV をずらす・回す・伸ばすための値
+/// テクスチャの UV をずらす・回す・伸ばすための値
 struct UVTransform
 {
     Vector3 scale = { 1.0f, 1.0f, 1.0f };
@@ -15,7 +15,7 @@ struct UVTransform
 
     Matrix4x4 MakeMatrix() const
     {
-        return Matrix4x4::MakeAffine(scale, Quaternion::QuaternionFromEuler(rotation), translation);
+        return Matrix4x4::MakeAffine(scale, Quaternion::FromEuler(rotation), translation);
     }
 };
 

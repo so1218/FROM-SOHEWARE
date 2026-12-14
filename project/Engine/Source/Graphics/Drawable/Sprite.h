@@ -25,7 +25,6 @@ public:
     Sprite(Engine* engine);
     void Draw();
 
-    // セッター
     void SetTexture(const std::string& textureName);
     void SetTextureHandle(uint32_t textureHandle) { textureHandle_ = textureHandle; }
     void SetDissolveTexture(const std::string& textureName);
@@ -36,10 +35,10 @@ public:
     void SetRotation(float rotation) { rotation_ = rotation; }
     void SetAnchorPoint(const Vector2& anchorPoint) { anchorPoint_ = anchorPoint; }
 
-    // 画面の基準点
+    /// 画面の基準点
     void SetScreenAnchor(const Vector2& screenAnchor) { screenAnchor_ = screenAnchor; }
 
-    // 画面基準と基準点を同じ位置にそろえる
+    /// 画面基準と基準点を同じ位置にそろえる
     void SetAnchor(UIAnchor anchor)
     {
         screenAnchor_ = ToAnchorVector(anchor);
@@ -50,18 +49,16 @@ public:
     void SetIsVisible(bool isVisible) { isVisible_ = isVisible; }
     void SetUVTransform(const UVTransform& uvTransform) { uvTransform_ = uvTransform; }
 
-    // テクスチャの一部だけを描く
+    /// テクスチャの一部だけを描く
     void SetUVRect(const Vector4& uvRect) { uvRect_ = uvRect; }
-    const Vector4& GetUVRect() const { return uvRect_; }
 
-    // 色の直接代入
+    /// 色の直接代入
     void SetColor(uint32_t color) { color_ = color; }
 
     void SetEnableDissolve(bool enable) { material_.enableDissolve = enable ? 1 : 0; }
     SpriteMaterial* GetMaterial() { return &material_; }
     const SpriteMaterial* GetMaterial() const { return &material_; }
 
-    // ゲッター 
     Vector2& GetPosition() { return position_; }
     const Vector2& GetPosition() const { return position_; }
 
@@ -102,7 +99,7 @@ private:
 
     uint32_t color_ = 0xFFFFFFFF;
 
-    // テクスチャハンドル (描画用)
+    /// テクスチャハンドル (描画用)
     uint32_t textureHandle_ = 0;
     uint32_t dissolveTextureHandle_ = 0;
 

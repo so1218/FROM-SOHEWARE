@@ -24,12 +24,12 @@ namespace
         { "Step1", "ダッシュ", "keyboard_shift", "xbox_stick_l_press" },
         { "Step2", "回避", "keyboard_ctrl", "xbox_button_b" },
         { "Step3", "ジャンプ", "keyboard_space", "xbox_button_a" },
-        { "StepCrawl", "這う", "keyboard_c", "xbox_stick_r_press" },
-        { "StepHide", "草むらで這うか霧の中に入ると、敵から隠れられる", "", "" },
+        { "StepCrawl", "這う", "keyboard_c", "xbox_button_x" },
+        { "StepHide", "草むらで這う、または濃い霧に入ると、敵に見つかりにくくなる", "", "" },
         { "Step4", "エイム", "mouse_right", "xbox_lt" },
         { "Step5", "エイム中に射撃", "mouse_left", "xbox_rt" },
-        { "Step6", "リロード", "keyboard_r", "xbox_button_x" },
-        { "StepSwitchAmmo", "弾を切り替える", "keyboard_q", "xbox_button_y" },
+        { "Step6", "構えていないときに撃つボタンでリロード", "mouse_left", "xbox_rt" },
+        { "StepSwitchAmmo", "通常弾と焼夷弾を切り替える", "keyboard_q", "xbox_button_y" },
         { "StepIgnite", "焼夷弾で草を撃つと燃やせる", "mouse_left", "xbox_rt" },
         { "StepBurnZombie", "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる", "", "" },
         { "Step7", "準備完了だ！！", "", "" },
@@ -59,7 +59,8 @@ Tutorial::Tutorial(Engine* engine, Player* player)
     messageText_ = std::make_unique<Text>(engine_, "Maru");
     UITextStyle::ApplyMaruShadow(*messageText_);
 
-    // 右下に置く。右端から左へ、文字・画像の順に並べる
+    // 右下に置く
+    // 右端から左へ、文字・画像の順に並べる
     skipText_ = std::make_unique<Text>(engine_, "Maru");
     UITextStyle::ApplyMaruShadow(*skipText_);
     skipText_->SetScreenAnchor({ 1.0f, 1.0f });
@@ -75,6 +76,8 @@ Tutorial::Tutorial(Engine* engine, Player* player)
         sprite->SetLayerOrder(21);
     }
 
+    // 説明の表は Step と同じ順・同じ数で並べる
+    static_assert(std::size(kDefaultStepContents) == static_cast<size_t>(Step::Finished));
     for (const auto& defaultContent : kDefaultStepContents)
     {
         stepContents_.push_back({ defaultContent[0], defaultContent[1], defaultContent[2], defaultContent[3] });
@@ -316,7 +319,7 @@ void Tutorial::ApplyIcons()
 
 bool Tutorial::IsStepCleared()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     const StateMachine<Player>* playerStateMachine = player_->GetStateMachine();
 
     switch (currentStep_)
@@ -406,7 +409,7 @@ void Tutorial::Update()
 
     UpdateInputDevice();
 
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     if (UpdateSkip(deltaTime))
     {
         return;

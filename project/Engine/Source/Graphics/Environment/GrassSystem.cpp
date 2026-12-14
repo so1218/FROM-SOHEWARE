@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "GrassSystem.h"
 #include "Engine.h"
-#include "ModelManager.h"
+#include "TextureManager.h"
 
 namespace FS
 {
@@ -11,11 +11,6 @@ GrassSystem::GrassSystem(Engine* engine, const std::string& windMapTextureName)
 {
     engine_->GetRendererManager()->InitializeGrass();
     SetWindMapTexture(windMapTextureName);
-}
-
-GrassSystem::~GrassSystem()
-{
-
 }
 
 // GPUでの草一括生成を呼び出す

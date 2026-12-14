@@ -1,0 +1,13 @@
+{
+    "Stages/Stage3/DistantMountains": {
+        "CellSize": 4.0,
+        "Enable": true,
+        "Extent": 1000.0,
+        "FlatWidth": 80.0,
+        "MountainHeight": 110.0,
+        "NoiseScale": 0.0024999999441206455,
+        "RidgeSharpness": 1.0,
+        "RiseLength": 450.0,
+        "Seed": 7
+    }
+}

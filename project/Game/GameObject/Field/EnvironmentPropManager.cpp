@@ -1,7 +1,29 @@
 #include "pch.h"
 #include "EnvironmentPropManager.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "ImGuiManager.h"
+
+namespace
+{
+// 保存データのグループの値を、別のグループへ丸ごと写す
+void CopySavedGroup(const std::vector<std::string>& sourcePath, const std::vector<std::string>& destinationPath)
+{
+    auto& parameterStore = FS::ParameterStore::GetInstance();
+    const FS::ParameterStore::Group* source = parameterStore.FindGroup(sourcePath);
+    if (!source)
+    {
+        return;
+    }
+
+    // 写す先は空にしてから入れるので、元の値は先に取っておく
+    const auto items = source->items;
+    parameterStore.ClearGroup(destinationPath);
+    for (const auto& [key, value] : items)
+    {
+        parameterStore.SetAnyValue(destinationPath, key, value);
+    }
+}
+}
 
 EnvironmentPropManager::EnvironmentPropManager(FS::Engine* engine, const std::string& groupName)
     : engine_(engine), managerGroupName_(groupName)
@@ -12,12 +34,11 @@ void EnvironmentPropManager::Initialize()
     // シーンに入り直したときは前回のプロップが残っているので、作り直す前に消す
     groups_.clear();
     selectedProp_ = nullptr;
-    selectedPropIndex_ = -1;
 
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, managerGroupName_);
     binder_->Bind("PropCount", &propCount_, 0);
 
-    auto* gv = FS::GlobalVariables::GetInstance();
+    auto* parameterStore = &FS::ParameterStore::GetInstance();
 
     // 保存してあるプロップを作り直す
     for (int i = 0; i < propCount_; ++i)
@@ -25,12 +46,12 @@ void EnvironmentPropManager::Initialize()
         const std::string childGroupName = "Prop_" + std::to_string(i);
 
         // どのプレハブか
-        std::string prefabName = gv->GetStringValue({ managerGroupName_, childGroupName }, "PrefabName");
+        std::string prefabName = parameterStore->GetStringValue({ managerGroupName_, childGroupName }, "PrefabName");
         std::string fallbackModel = prefabName;
 
         if (prefabName.empty())
         {
-            prefabName = gv->GetStringValue({ managerGroupName_, childGroupName }, "ModelName");
+            prefabName = parameterStore->GetStringValue({ managerGroupName_, childGroupName }, "ModelName");
             if (prefabName.empty()) prefabName = "cube";
             fallbackModel = prefabName;
         }
@@ -41,7 +62,7 @@ void EnvironmentPropManager::Initialize()
         auto prop = std::make_unique<EnvironmentProp>(engine_, i, managerGroupName_);
         prop->SetPrefabName(prefabName);
         prop->SetMasterModel(groups_[prefabName].masterModel.get());
-        prop->AttachToManager(GetManager(), 0); 
+        prop->AttachAsChild(*this);
         prop->Initialize();
 
         groups_[prefabName].instances.push_back(std::move(prop));
@@ -56,10 +77,10 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     newGroup.prefabName = prefabName;
 
     const std::string masterGroupName = "Master_" + prefabName;
-    auto* gv = FS::GlobalVariables::GetInstance();
+    auto* parameterStore = &FS::ParameterStore::GetInstance();
 
     // このグループで使うモデル名を読む
-    std::string loadedModel = gv->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
+    std::string loadedModel = parameterStore->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
     if (!loadedModel.empty())
     {
         newGroup.modelName = loadedModel;
@@ -67,20 +88,27 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     else
     {
         newGroup.modelName = fallbackModelName;
-        gv->SetValue({ managerGroupName_, masterGroupName }, "ModelName", newGroup.modelName);
+        parameterStore->SetValue({ managerGroupName_, masterGroupName }, "ModelName", newGroup.modelName);
     }
 
     newGroup.masterModel = std::make_unique<FS::Model>(engine_, newGroup.modelName);
     newGroup.binder = std::make_unique<FS::PropertyBinder>(engine_, managerGroupName_, masterGroupName);
+    BindGroup(newGroup);
+}
+
+void EnvironmentPropManager::BindGroup(PropGroup& group)
+{
+    // モデルを作り直したときに古いモデルを指したままにならないよう、いったん全部外してから結び付ける
+    group.binder->Clear();
 
     // ImGui の描画中にモデルを作り直すと表示が崩れるので、ここでは覚えておくだけにする
-    newGroup.binder->BindModelName("ModelName", &newGroup.modelName, newGroup.modelName,
-        [this, prefabName](const std::string& newName) {
+    group.binder->BindModelName("ModelName", &group.modelName, group.modelName,
+        [this, prefabName = group.prefabName](const std::string& newName) {
             this->pendingModelChangePrefab_ = prefabName;
             this->pendingModelChangeNewName_ = newName;
         });
 
-    newGroup.binder->BindModel("MasterModel", newGroup.masterModel.get());
+    group.binder->BindModel("MasterModel", group.masterModel.get());
 }
 
 void EnvironmentPropManager::Update()
@@ -134,70 +162,74 @@ void EnvironmentPropManager::AddPropToGroup(const std::string& prefabName)
     auto newProp = std::make_unique<EnvironmentProp>(engine_, newIndex, managerGroupName_);
     newProp->SetPrefabName(prefabName);
     newProp->SetMasterModel(groups_[prefabName].masterModel.get());
-    newProp->AttachToManager(GetManager(), 0); 
+    newProp->AttachAsChild(*this);
     newProp->Initialize();
 
     // 保存データにも足しておく
-    FS::GlobalVariables::GetInstance()->SetValue(
+    FS::ParameterStore::GetInstance().SetValue(
         { managerGroupName_, "Prop_" + std::to_string(newIndex) }, "PrefabName", prefabName
     );
 
     groups_[prefabName].instances.push_back(std::move(newProp));
 
     propCount_++;
-    FS::GlobalVariables::GetInstance()->SetValue({ managerGroupName_ }, "PropCount", propCount_);
+    FS::ParameterStore::GetInstance().SetValue({ managerGroupName_ }, "PropCount", propCount_);
 }
 
 void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
 {
-    // 番号を詰めると最後の番号が空くので、その保存データを消す
-    const int lastIndex = propCount_ - 1;
-    const std::string lastGroupName = "Prop_" + std::to_string(lastIndex);
-    FS::GlobalVariables::GetInstance()->ClearGroup({ managerGroupName_, lastGroupName });
+    // 選んでいたプロップを消すなら、先に選択を外す
+    // 消したあとで番号を読むと、消えたメモリを触る
+    if (selectedProp_ != nullptr && selectedProp_->GetID() == targetId)
+    {
+        selectedProp_ = nullptr;
+    }
 
     // 指定した番号のプロップを消す
     for (auto& [prefabName, group] : groups_)
     {
-        auto it = std::remove_if(group.instances.begin(), group.instances.end(),
+        auto it = std::find_if(group.instances.begin(), group.instances.end(),
             [targetId](const std::unique_ptr<EnvironmentProp>& p) { return p->GetID() == targetId; });
 
         if (it != group.instances.end())
         {
-            for (auto removed = it; removed != group.instances.end(); ++removed)
-            {
-                (*removed)->ReleaseEmitters();
-            }
-            group.instances.erase(it, group.instances.end());
+            (*it)->ReleaseEmitters();
+            group.instances.erase(it);
             break;
         }
     }
 
-    // 後ろのプロップの番号を 1 つずつ詰め、保存データも合わせる
+    // 後ろのプロップの番号を、小さい順に 1 つずつ詰める
+    std::vector<std::pair<EnvironmentProp*, std::string>> shiftedProps;
     for (auto& [prefabName, group] : groups_)
     {
         for (auto& prop : group.instances)
         {
             if (prop->GetID() > targetId)
             {
-                prop->ReassignID(prop->GetID() - 1);
-
-                FS::GlobalVariables::GetInstance()->SetValue(
-                    { managerGroupName_, "Prop_" + std::to_string(prop->GetID()) },
-                    "PrefabName",
-                    prefabName
-                );
+                shiftedProps.emplace_back(prop.get(), prefabName);
             }
         }
     }
+    std::sort(shiftedProps.begin(), shiftedProps.end(),
+        [](const auto& a, const auto& b) { return a.first->GetID() < b.first->GetID(); });
+
+    auto& parameterStore = FS::ParameterStore::GetInstance();
+    for (const auto& [prop, prefabName] : shiftedProps)
+    {
+        const int newId = prop->GetID() - 1;
+
+        // 新しい番号の保存先には 1 つ前のプロップの値が残っている
+        CopySavedGroup({ managerGroupName_, "Prop_" + std::to_string(prop->GetID()) }, { managerGroupName_, "Prop_" + std::to_string(newId) });
+        prop->ReassignID(newId);
+        parameterStore.SetValue({ managerGroupName_, "Prop_" + std::to_string(newId) }, "PrefabName", prefabName);
+    }
+
+    // 番号を詰めると最後の番号が空くので、その保存データを消す
+    parameterStore.ClearGroup({ managerGroupName_, "Prop_" + std::to_string(propCount_ - 1) });
 
     propCount_--;
-    FS::GlobalVariables::GetInstance()->SetValue({ managerGroupName_ }, "PropCount", propCount_);
-
-    // 選んでいたプロップを消したら、選択を外す
-    if (selectedProp_ != nullptr && selectedProp_->GetID() == targetId)
-    {
-        selectedProp_ = nullptr;
-    }
+    parameterStore.SetValue({ managerGroupName_ }, "PropCount", propCount_);
 }
 
 void EnvironmentPropManager::ExecutePrefabModelChange()
@@ -210,8 +242,9 @@ void EnvironmentPropManager::ExecutePrefabModelChange()
         auto& group = it->second;
         group.modelName = pendingModelChangeNewName_;
 
-        // 元のモデルを作り直し、同じグループの全プロップにもう一度渡す
+        // 元のモデルを作り直し、PropertyBinder を新しいモデルに付け直してから、同じグループの全プロップにもう一度渡す
         group.masterModel = std::make_unique<FS::Model>(engine_, group.modelName);
+        BindGroup(group);
         for (auto& prop : group.instances)
         {
             prop->ChangeMasterModel(group.masterModel.get());
@@ -347,96 +380,18 @@ void EnvironmentPropManager::DebugGui()
             std::abs(FS::Quaternion::Dot(oldRotation, targetTransform.rotation_)) < 0.99999f ||
             oldScale != targetTransform.scale_)
         {
-            auto* gv = FS::GlobalVariables::GetInstance();
+            auto* parameterStore = &FS::ParameterStore::GetInstance();
             const std::vector<std::string> groupPath = { managerGroupName_, "Prop_" + std::to_string(selectedProp_->GetID()) };
 
-            gv->SetValue(groupPath, "Position", targetTransform.translation_);
-            gv->SetValue(groupPath, "Rotation", targetTransform.GetRotationEuler());
-            gv->SetValue(groupPath, "Scale", targetTransform.scale_);
+            parameterStore->SetValue(groupPath, "Position", targetTransform.translation_);
+            parameterStore->SetValue(groupPath, "Rotation", targetTransform.GetRotationEuler());
+            parameterStore->SetValue(groupPath, "Scale", targetTransform.scale_);
         }
     }
 
     // ImGui で選ばれたモデルに差し替える
     ExecutePrefabModelChange();
 }
-
-void EnvironmentProp::SyncMaterialsToJSON()
-{
-    auto* gv = FS::GlobalVariables::GetInstance();
-    const std::vector<std::string>& groupPath = binder_->GetGroupPath();
-    const std::string prefix = "Model_";
-
-    const size_t count = model_->GetMaterialCount();
-    for (size_t i = 0; i < count; ++i)
-    {
-        // マテリアルが複数あるときは、保存のキーに番号を付けて分ける
-        const std::string matPrefix = (count == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-
-        FS::MaterialHandle* handle = model_->GetMaterialHandle(i);
-        MaterialData* matData = model_->GetMaterialData(i);
-
-        if (!handle || !matData) continue;
-
-        // テクスチャ
-        gv->SetValue(groupPath, matPrefix + "AlbedoMap", handle->textureName);
-        gv->SetValue(groupPath, matPrefix + "EnvMapTex", handle->envMapName);
-        gv->SetValue(groupPath, matPrefix + "NormalMapTex", handle->normalMapName);
-        gv->SetValue(groupPath, matPrefix + "DissolveTex", handle->dissolveMapName);
-        gv->SetValue(groupPath, matPrefix + "ToonRampTex", handle->toonRampName);
-
-        // UV の移動・回転・拡大
-        gv->SetValue(groupPath, matPrefix + "UVTrans", handle->uvTransformData.translation);
-        gv->SetValue(groupPath, matPrefix + "UVRot", handle->uvTransformData.rotation);
-        gv->SetValue(groupPath, matPrefix + "UVScale", handle->uvTransformData.scale);
-
-        // 色とライティング
-        gv->SetValue(groupPath, matPrefix + "Color", matData->color);
-        gv->SetValue(groupPath, matPrefix + "Lighting", matData->enableLighting);
-        gv->SetValue(groupPath, matPrefix + "LightMode", matData->lightMode);
-        gv->SetValue(groupPath, matPrefix + "DiffuseRef", matData->diffuseReflection);
-        gv->SetValue(groupPath, matPrefix + "Shininess", matData->shininess);
-        gv->SetValue(groupPath, matPrefix + "EnvMapInt", matData->environmentMapIntensity);
-
-        // PBR と発光
-        gv->SetValue(groupPath, matPrefix + "Roughness", matData->roughness);
-        gv->SetValue(groupPath, matPrefix + "Metalness", matData->metalness);
-        gv->SetValue(groupPath, matPrefix + "SpecColor", matData->specularColor);
-        gv->SetValue(groupPath, matPrefix + "Emissive", matData->emissiveIntensity);
-        gv->SetValue(groupPath, matPrefix + "AlphaThres", matData->alphaTestThreshold);
-
-        // 影
-        gv->SetValue(groupPath, matPrefix + "AddShadow", matData->addShadow);
-        gv->SetValue(groupPath, matPrefix + "ShadowBias", matData->shadowBias);
-        gv->SetValue(groupPath, matPrefix + "ShadowDens", matData->shadowDensity);
-        gv->SetValue(groupPath, matPrefix + "ShadowEnv", matData->shadowEnvStrength);
-        gv->SetValue(groupPath, matPrefix + "ShadowSoft", matData->shadowSoftness);
-
-        // リムライト
-        gv->SetValue(groupPath, matPrefix + "RimEnable", matData->enableRim);
-        gv->SetValue(groupPath, matPrefix + "RimUseDir", matData->rimUseLightDir);
-        gv->SetValue(groupPath, matPrefix + "RimPower", matData->rimPower);
-        gv->SetValue(groupPath, matPrefix + "RimInten", matData->rimIntensity);
-        gv->SetValue(groupPath, matPrefix + "RimColor", matData->rimColor);
-
-        // ディゾルブ
-        gv->SetValue(groupPath, matPrefix + "DisEnable", matData->enableDissolve);
-        gv->SetValue(groupPath, matPrefix + "DisThres", matData->dissolveThreshold);
-        gv->SetValue(groupPath, matPrefix + "EdgeWidth", matData->edgeWidth);
-        gv->SetValue(groupPath, matPrefix + "EdgeInten", matData->edgeIntensity);
-        gv->SetValue(groupPath, matPrefix + "EdgeColor", matData->edgeColor);
-
-        // 法線マップ
-        gv->SetValue(groupPath, matPrefix + "NormEnable", matData->enableNormalMap);
-        gv->SetValue(groupPath, matPrefix + "NormTile", matData->normalTiling);
-        gv->SetValue(groupPath, matPrefix + "NormInten", matData->normalIntensity);
-
-        // 輪郭線
-        gv->SetValue(groupPath, matPrefix + "OutlineEnable", matData->enableOutline);
-        gv->SetValue(groupPath, matPrefix + "OutlineWidth", matData->outlineWidth);
-        gv->SetValue(groupPath, matPrefix + "OutlineColor", matData->outlineColor);
-    }
-}
-
 
 void EnvironmentProp::ChangeMasterModel(FS::Model* newMaster)
 {
@@ -449,8 +404,7 @@ void EnvironmentProp::ChangeMasterModel(FS::Model* newMaster)
     modelName_ = masterModel_->GetName();
     model_ = std::make_unique<FS::Model>(engine_, modelName_);
 
-    // 形とマテリアルを借りる
-    model_->ShareModelDataFrom(masterModel_);
+    // マテリアルを借りる
     model_->ShareMaterialsFrom(masterModel_);
 
     // 覚えておいた位置に戻す

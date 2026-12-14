@@ -203,7 +203,8 @@ void RadioSubtitle::Update(float deltaTime)
 
 void RadioSubtitle::BuildRevealTimes()
 {
-    // 1 文字ずつの出る時刻を先に決めておく。句読点のあとは少し間を空けて、話している息づかいを出す
+    // 1 文字ずつの出る時刻を先に決めておく
+    // 句読点のあとは少し間を空けて、話している息づかいを出す
     const float interval = 1.0f / std::max(charactersPerSecond_, 0.1f);
     float time = 0.0f;
     bool hasPreviousLine = false;

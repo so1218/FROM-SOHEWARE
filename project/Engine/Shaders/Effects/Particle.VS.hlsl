@@ -51,7 +51,11 @@ ParticleVSOutput main(uint vID : SV_VertexID, uint instID : SV_InstanceID)
     }
     else
     {
-        worldPos = inst.position + float3(rotatedX * inst.scale.x, rotatedY * inst.scale.y, 0.0f);
+        // 板を XY 平面に置き、回転モジュールの向きへ回す
+        float3 local = float3(localPos.x * inst.scale.x, localPos.y * inst.scale.y, 0.0f);
+        float3 axis = inst.rotation.xyz;
+        local += 2.0f * cross(axis, cross(axis, local) + inst.rotation.w * local);
+        worldPos = inst.position + local;
     }
 
     vout.svpos = mul(float4(worldPos, 1.0f), gFrameData.viewProjectionMatrix);

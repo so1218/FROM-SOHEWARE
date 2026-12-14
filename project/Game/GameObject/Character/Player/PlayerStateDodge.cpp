@@ -2,10 +2,11 @@
 #include "PlayerStateDodge.h"
 #include "PlayerStateNormal.h"
 #include "PlayerStateSprint.h"
-#include "PlayerStateJump.h"
 #include "PlayerStamina.h"
+#include "PlayerStateJump.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
+#include "AnimationManager.h"
 
 using namespace FS;
 
@@ -17,10 +18,16 @@ void PlayerStateDodge::Enter(Player* player)
 
     // 回避の向きへ体を向ける
     const float angleY = std::atan2(direction_.x, direction_.z);
-    player->GetTransform().rotation_ = Quaternion::QuaternionFromEuler({ 0.0f, angleY, 0.0f });
+    player->GetTransform().rotation_ = Quaternion::FromEuler({ 0.0f, angleY, 0.0f });
 
     // 回避用のアニメーション
-    player->PlayAnimation("humanRoll", true, player->config.dodgeAnimSpeed, 0.05f);
+    constexpr const char* kRollAnimation = "humanRoll";
+    const float dodgeDuration = std::max(player->config.dodgeDuration, 0.01f);
+    const Animation* rollAnimation = AnimationManager::GetInstance().Get(kRollAnimation);
+    const float rollSpeed = (rollAnimation && rollAnimation->duration > 0.0f)
+        ? rollAnimation->duration / dodgeDuration * player->config.dodgeAnimSpeed
+        : player->config.dodgeAnimSpeed;
+    player->PlayAnimation(kRollAnimation, false, rollSpeed, 0.05f);
 
     AudioPlayer::GetInstance().Play("playerDodge", 0.3f);
 }
@@ -28,7 +35,7 @@ void PlayerStateDodge::Enter(Player* player)
 void PlayerStateDodge::Update(Player* player)
 {
     const float duration = std::max(player->config.dodgeDuration, 0.01f);
-    elapsedTime_ += TimeManager::GetInstance()->GetDeltaTime();
+    elapsedTime_ += TimeManager::GetInstance().GetDeltaTime();
     const float progress = std::min(elapsedTime_ / duration, 1.0f);
 
     // 出だしが一番速く、最後に止まる

@@ -9,7 +9,7 @@ namespace FS
 class RendererManager;
 class Camera;
 
-// デバッグ描画
+/// デバッグ描画
 class DebugDraw
 {
 public:
@@ -32,7 +32,7 @@ public:
     static inline void DrawFrustum(const Matrix4x4&, const Vector4&) {}
 #endif
 
-    // デバッグ描画全体のオン/オフ制御
+    /// デバッグ描画全体のオン/オフ制御
     static void SetEnabled(bool enabled) { enabled_ = enabled; }
     static bool IsEnabled() { return enabled_; }
 

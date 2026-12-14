@@ -6,8 +6,9 @@
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "MaterialManager.h"
+#include "Material.h"
 #include "SRVManager.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -16,7 +17,7 @@ AnimationModel::AnimationModel(Engine* engine, const std::string& modelName, con
     std::source_location location)
     : AnimationModel(engine,
         ModelManager::GetInstance().Get(modelName, location),
-        AnimationManager::GetInstance()->Get(animationName))
+        AnimationManager::GetInstance().Get(animationName))
 {
 }
 
@@ -35,7 +36,7 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
     materials_.reserve(animeModelData_.modelData->meshes.size());
     for (const auto& mesh : animeModelData_.modelData->meshes)
     {
-        MaterialHandle newMaterial = engine_->GetMaterialManager()->CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         auto& texManager = TextureManager::GetInstance();
 
@@ -80,80 +81,85 @@ AnimationModel::~AnimationModel()
 
 void AnimationModel::Update()
 {
-    if (!animeModelData_.currentAnimation || animeModelData_.currentAnimation->duration <= 0.0f)
-    {
-        UpdateSkeleton(skeleton_);
-        UpdateSkinCluster(skinCluster_, skeleton_);
-        return;
-    }
+    const Animation* animation = animeModelData_.currentAnimation;
+    const bool hasDuration = (animation != nullptr) && (animation->duration > 0.0f);
 
-    if (isPlaying_ && !isFinished_)
+    if (isPlaying_)
     {
-        // 実際の時間と、アニメーション用の時間を分ける
-        float realDeltaTime = TimeManager::GetInstance()->GetDeltaTime();
-        float animDeltaTime = realDeltaTime * speedScale_;
+        // ブレンドの長さは再生速度によらず秒で数え、アニメーションの時間にだけ再生速度を掛ける
+        const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+        const float animationDeltaTime = deltaTime * speedScale_;
 
         // 新しいアニメーションの時間を進める
-        float duration = animeModelData_.currentAnimation->duration;
-        animationTime_ += animDeltaTime; 
-
-        float rawT = animationTime_ / duration;
-        if (isLoop_)
+        if (hasDuration && !isFinished_)
         {
-            rawT = std::fmod(rawT, 1.0f);
-            if (rawT < 0.0f) rawT += 1.0f;
-            animationTime_ = rawT * duration;
-        }
-        else if (rawT >= 1.0f)
-        {
-            rawT = 1.0f;
-            animationTime_ = duration;
-            isFinished_ = true;
+            const float duration = animation->duration;
+            animationTime_ += animationDeltaTime;
+            if (isLoop_)
+            {
+                animationTime_ = std::fmod(animationTime_, duration);
+                if (animationTime_ < 0.0f) animationTime_ += duration;
+            }
+            else if (animationTime_ >= duration)
+            {
+                animationTime_ = duration;
+                isFinished_ = true;
+            }
         }
 
-        float easedT = Easing::Evaluate(easingType_, rawT);
-        float playbackTime = easedT * duration;
-
-        // ブレンド中の処理
+        // 前のアニメーションも流し続け、ブレンドの時間が過ぎたら切り替えを終える
         if (isBlending_ && prevAnimation_)
         {
-            // ブレンドタイマーに realDeltaTime を足す
-            blendTimer_ += realDeltaTime;
-            float blendFactor = blendTimer_ / blendDuration_;
-
-            // 旧アニメーションの時間更新
-            prevAnimationTime_ += animDeltaTime;
+            blendTimer_ += deltaTime;
+            prevAnimationTime_ += deltaTime * prevSpeedScale_;
             if (prevAnimation_->duration > 0.0f)
             {
-                prevAnimationTime_ = std::fmod(prevAnimationTime_, prevAnimation_->duration);
+                // ループしないアニメーションは最後の姿勢で止める
+                prevAnimationTime_ = prevIsLoop_
+                    ? std::fmod(prevAnimationTime_, prevAnimation_->duration)
+                    : (std::min)(prevAnimationTime_, prevAnimation_->duration);
             }
-
-            if (blendFactor >= 1.0f)
+            if (blendTimer_ >= blendDuration_)
             {
-                // ブレンド完了
                 isBlending_ = false;
                 prevAnimation_ = nullptr;
             }
-            else
-            {
-                // ブレンド中
-                ApplyBlendAnimation(
-                    skeleton_,
-                    *prevAnimation_, prevAnimationTime_,
-                    *animeModelData_.currentAnimation, playbackTime,
-                    blendFactor
-                );
-            }
-        }
-
-        // 通常時
-        if (!isBlending_)
-        {
-            ApplyAnimation(skeleton_, *animeModelData_.currentAnimation, playbackTime);
         }
     }
 
-    // 行列更新とスキニング更新はそのまま実行
+    // 止まっている間も毎フレーム初期姿勢から作り直す
+    if (animation == nullptr)
+    {
+        for (Joint& joint : skeleton_.joints)
+        {
+            joint.transform = joint.initialTransform;
+        }
+    }
+    else
+    {
+        // 再生位置にイージングをかける
+        const float playbackTime = hasDuration
+            ? Easing::Evaluate(easingType_, animationTime_ / animation->duration) * animation->duration
+            : 0.0f;
+
+        if (isBlending_ && prevAnimation_)
+        {
+            ApplyBlendAnimation(
+                skeleton_,
+                *prevAnimation_, prevAnimationTime_,
+                *animation, playbackTime,
+                blendTimer_ / blendDuration_
+            );
+        }
+        else
+        {
+            ApplyAnimation(skeleton_, *animation, playbackTime);
+        }
+    }
+
+    ApplyInPlace();
+
+    // 行列更新とスキニング更新
     UpdateSkeleton(skeleton_);
     UpdateSkinCluster(skinCluster_, skeleton_);
 }
@@ -176,13 +182,11 @@ void AnimationModel::Draw()
     );
 }
 
-// ========================================================================
 // アニメーション制御
-// ========================================================================
 
 void AnimationModel::Play(const std::string& animationName, bool isLoop, float speedScale, float blendTime)
 {
-    const Animation* anim = AnimationManager::GetInstance()->Get(animationName);
+    const Animation* anim = AnimationManager::GetInstance().Get(animationName);
     if (anim)
     {
         Play(anim, isLoop, speedScale, blendTime);
@@ -207,6 +211,9 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
     {
         prevAnimation_ = animeModelData_.currentAnimation;
         prevAnimationTime_ = animationTime_; // 遷移開始時点の時間を保持
+        // 前のアニメーションは、前の再生のしかたのまま流す
+        prevIsLoop_ = isLoop_;
+        prevSpeedScale_ = speedScale_;
         blendDuration_ = blendTime;
         blendTimer_ = 0.0f;
         isBlending_ = true;
@@ -227,7 +234,7 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
 void AnimationModel::SetAnimation(const std::string& animationName)
 {
     // Managerから検索
-    const Animation* anim = AnimationManager::GetInstance()->Get(animationName);
+    const Animation* anim = AnimationManager::GetInstance().Get(animationName);
 
     // 見つかればセット
     if (anim)
@@ -271,9 +278,58 @@ void AnimationModel::PostUpdateSkeleton()
     UpdateSkinCluster(skinCluster_, skeleton_);
 }
 
-// ========================================================================
+void AnimationModel::SetInPlaceJoint(const std::string& jointName)
+{
+    auto it = skeleton_.jointMap.find(jointName);
+    if (it == skeleton_.jointMap.end())
+    {
+        DevError::Report(std::format("その場で動かす骨 \"{}\" がモデルに無いので、その場で動かす処理をしない\nモデルの骨の名前と合っているか確認する", jointName));
+        inPlaceJointIndex_.reset();
+        return;
+    }
+    inPlaceJointIndex_ = it->second;
+
+    // 親までの初期姿勢をかけ合わせ、親の座標からモデルの座標への向きを求める
+    inPlaceParentMatrix_ = Matrix4x4::MakeIdentity();
+    for (std::optional<int32_t> parent = skeleton_.joints[it->second].parent; parent; parent = skeleton_.joints[*parent].parent)
+    {
+        const WorldTransform& initial = skeleton_.joints[*parent].initialTransform;
+        inPlaceParentMatrix_ = inPlaceParentMatrix_ * Matrix4x4::MakeAffine(initial.scale_, initial.rotation_, initial.translation_);
+    }
+    inPlaceParentInverse_ = Matrix4x4::Inverse(inPlaceParentMatrix_);
+}
+
+void AnimationModel::ApplyInPlace()
+{
+    if (!inPlaceJointIndex_)
+    {
+        return;
+    }
+
+    // 初期姿勢からの動きをモデルの座標に直し、水平の成分だけ消して親の座標に戻す
+    Joint& joint = skeleton_.joints[*inPlaceJointIndex_];
+    const Vector3 localMove = joint.transform.translation_ - joint.initialTransform.translation_;
+    Vector3 modelMove = inPlaceParentMatrix_.TransformVector(localMove);
+    modelMove.x = 0.0f;
+    modelMove.z = 0.0f;
+    joint.transform.translation_ = joint.initialTransform.translation_ + inPlaceParentInverse_.TransformVector(modelMove);
+}
+
+std::string AnimationModel::FindJointName(std::string_view boneName) const
+{
+    for (const auto& [name, index] : skeleton_.jointMap)
+    {
+        const size_t separator = name.rfind(':');
+        const std::string_view shortName = (separator == std::string::npos) ? std::string_view(name) : std::string_view(name).substr(separator + 1);
+        if (shortName == boneName)
+        {
+            return name;
+        }
+    }
+    return {};
+}
+
 // マテリアル一括設定
-// ========================================================================
 
 void AnimationModel::SetUVTransform(const UVTransform& uvTransform)
 {
@@ -387,9 +443,7 @@ void AnimationModel::UpdateUV()
     }
 }
 
-// ========================================================================
 // マテリアル個別設定・ゲッター
-// ========================================================================
 
 void AnimationModel::ShareMaterialsFrom(const AnimationModel* sourceModel)
 {
@@ -397,6 +451,33 @@ void AnimationModel::ShareMaterialsFrom(const AnimationModel* sourceModel)
     if (!sourceModel || sourceModel == this || sourceModel->materials_.size() != materials_.size()) return;
 
     materials_ = sourceModel->materials_;
+}
+
+void AnimationModel::CopyMaterialsFrom(const AnimationModel* sourceModel)
+{
+    if (!sourceModel || sourceModel == this || sourceModel->materials_.size() != materials_.size()) return;
+
+    for (size_t i = 0; i < materials_.size(); ++i)
+    {
+        const MaterialHandle& source = sourceModel->materials_[i];
+        if (!source.materialData) continue;
+
+        MaterialHandle& material = materials_[i];
+        // ShareMaterialsFrom で共有していたら、書き換えると相手も変わるので作り直す
+        if (!material.materialData || material.resource == source.resource)
+        {
+            MaterialHandle created = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+            material.resource = created.resource;
+            material.materialData = created.materialData;
+        }
+
+        Microsoft::WRL::ComPtr<ID3D12Resource> resource = material.resource;
+        MaterialData* materialData = material.materialData;
+        material = source;
+        material.resource = resource;
+        material.materialData = materialData;
+        *materialData = *source.materialData;
+    }
 }
 
 void AnimationModel::SetMaterialColor(size_t index, const Vector4& color)

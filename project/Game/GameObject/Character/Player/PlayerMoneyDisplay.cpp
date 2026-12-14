@@ -38,6 +38,8 @@ void PlayerMoneyDisplay::BindProperties(PropertyBinder& binder)
     binder.BindColor("Money_IconColor", &iconColor_, iconColor_);
     binder.Bind("Money_IconPopScale", &iconPopScale_, iconPopScale_, 0.01f, 1.0f, 5.0f);
     binder.Bind("Money_IconPopTime", &iconPopTime_, iconPopTime_, 0.01f, 0.05f, 3.0f);
+
+    binder.Bind("Money_CountUpTime", &countUpTime_, countUpTime_, 0.01f, 0.0f, 5.0f);
 }
 
 void PlayerMoneyDisplay::DrawProperties(PropertyBinder& binder)
@@ -55,6 +57,8 @@ void PlayerMoneyDisplay::DrawProperties(PropertyBinder& binder)
     binder.Draw("Money_IconColor", "色");
     binder.Draw("Money_IconPopScale", "拾ったときの大きさ (倍)");
     binder.Draw("Money_IconPopTime", "拾ってから元の大きさに戻るまで (秒)");
+
+    binder.Draw("Money_CountUpTime", "拾ったときに数え上げる時間 (秒)");
 }
 
 void PlayerMoneyDisplay::Reset()
@@ -66,11 +70,35 @@ void PlayerMoneyDisplay::OnGain(int)
 {
     // 続けて拾ったときは、その度に弾ませ直す
     popTimer_ = 0.0f;
+
+    // 今出している金額から数え上げ直す
+    countUpStartMoney_ = displayedMoney_;
 }
 
 void PlayerMoneyDisplay::Draw(int money)
 {
-    moneyText_->SetText(std::to_string(money));
+    // 増えたときだけ数え上げ、減ったときはすぐ合わせる
+    if (money != countUpTargetMoney_)
+    {
+        if (money < displayedMoney_)
+        {
+            displayedMoney_ = static_cast<float>(money);
+        }
+        countUpStartMoney_ = displayedMoney_;
+        countUpTargetMoney_ = money;
+    }
+    const float target = static_cast<float>(money);
+    if (countUpTime_ <= 0.0f)
+    {
+        displayedMoney_ = target;
+    }
+    else if (displayedMoney_ < target)
+    {
+        const float speed = std::max(target - countUpStartMoney_, 1.0f) / countUpTime_;
+        displayedMoney_ = std::min(displayedMoney_ + speed * TimeManager::GetInstance().GetDeltaTime(), target);
+    }
+
+    moneyText_->SetText(std::to_string(static_cast<int>(displayedMoney_)));
     moneyText_->SetPosition(moneyOffset_);
     moneyText_->SetFontSize(moneyFontSize_);
     moneyText_->SetColor(moneyColor_);
@@ -78,7 +106,7 @@ void PlayerMoneyDisplay::Draw(int money)
     // アイコンは数字の左に、数字の高さの真ん中にそろえて置く
     const Vector2 textSize = moneyText_->MeasureSize();
     // 拾った瞬間にすばやく膨らみ、ゆっくり元の大きさに戻る
-    popTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+    popTimer_ += TimeManager::GetInstance().GetDeltaTime();
     const float popRatio = std::clamp(popTimer_ / std::max(iconPopTime_, 0.001f), 0.0f, 1.0f);
     constexpr float kGrowRatio = 0.2f;
     const float growRatio = std::min(popRatio / kGrowRatio, 1.0f);

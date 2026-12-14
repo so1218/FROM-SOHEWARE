@@ -8,7 +8,7 @@ namespace FS
 
 class ShadowMap;
 
-// 地形1つを描くのに必要なもの
+/// 地形1つを描くのに必要なもの
 struct TerrainDrawData
 {
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
@@ -19,7 +19,7 @@ struct TerrainDrawData
     TerrainSettings settings{};
 };
 
-// 地形を、見えているチャンクの数だけインスタンス描画
+/// 地形を、見えているチャンクの数だけインスタンス描画
 class TerrainRenderer
 {
 public:
@@ -27,20 +27,20 @@ public:
     void BeginFrame();
 
     void Submit(const TerrainDrawData& drawData, const std::vector<TerrainChunkData>& visibleChunks);
-    // 遠景の地形
+    /// 遠景の地形
     void SubmitVista(const TerrainDrawData& drawData, const std::vector<TerrainChunkData>& visibleChunks);
 
-    // 焼け跡を描くため、草の燃え具合の地図と、その範囲と燃え方を受け取る
+    /// 焼け跡を描くため、草の燃え具合の地図と、その範囲と燃え方を受け取る
     void Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint32_t fireMapSrvIndex, D3D12_GPU_VIRTUAL_ADDRESS fireCBAddress);
     void DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex);
 
-    // 草や植物の生成でも、地形と同じ高さを求めるのに使う
+    /// 草や植物の生成でも、地形と同じ高さを求めるのに使う
     ID3D12Resource* GetSettingsBuffer() const { return main_.settingsBuffer.Get(); }
 
 private:
     static constexpr uint32_t kMaxChunkCount = 4096;
 
-    // 1 つの地形を描くのに使うバッファ
+    /// 1 つの地形を描くのに使うバッファ
     struct Batch
     {
         bool isSubmitted = false;

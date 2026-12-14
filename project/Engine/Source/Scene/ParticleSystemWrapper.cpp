@@ -1,7 +1,8 @@
 #include "pch.h"
 #include "ParticleSystemWrapper.h" 
 
-using namespace FS;
+namespace FS
+{
 
 ParticleSystemWrapper::ParticleSystemWrapper(Engine* engine)
 {
@@ -21,4 +22,6 @@ void ParticleSystemWrapper::Draw()
 void ParticleSystemWrapper::DebugGui()
 {
     engine_->GetParticleSystem()->DebugGui();
+}
+
 }

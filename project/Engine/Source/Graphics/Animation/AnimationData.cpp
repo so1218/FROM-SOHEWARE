@@ -9,7 +9,22 @@
 namespace FS
 {
 
-Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time)
+namespace
+{
+// キーとキーの間の補間
+// 回転は球面線形補間
+Vector3 Interpolate(const Vector3& start, const Vector3& end, float t)
+{
+	return Math::Lerp(start, end, t);
+}
+
+Quaternion Interpolate(const Quaternion& start, const Quaternion& end, float t)
+{
+	return Quaternion::Slerp(start, end, t);
+}
+
+template<typename tValue>
+tValue CalculateValue(const std::vector<Keyframe<tValue>>& keyframes, float time)
 {
 	assert(!keyframes.empty()); // キーが無いものは返す値がわからないのでダメ
 	if (keyframes.size() == 1 || time <= keyframes[0].time)// キーが1つか、時刻がキーフレーム前なら最初の値とする
@@ -23,37 +38,16 @@ Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time
 		// indexとnextIndexの2つのkeyframeを取得して範囲内に時刻があるかを判定
 		if (keyframes[index].time <= time && time <= keyframes[nextIndex].time)
 		{
-			// 範囲内を保管する
+			// 範囲内を補間する
 			float t = (time - keyframes[index].time) / (keyframes[nextIndex].time - keyframes[index].time);
-			return Math::Lerp(keyframes[index].value, keyframes[nextIndex].value, t);
+			return Interpolate(keyframes[index].value, keyframes[nextIndex].value, t);
 		}
 	}
 
 	// ここまできた場合は一番後の時刻よりも後ろなので最後の値を返すことにする
-	return (*keyframes.rbegin()).value;
-}
-
-Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& keyframes, float time)
-{
-	assert(!keyframes.empty());
-	if (keyframes.size() == 1 || time <= keyframes[0].time)
-	{
-		return keyframes[0].value;
-	}
-
-	for (size_t index = 0; index < keyframes.size() - 1; ++index)
-	{
-		size_t nextIndex = index + 1;
-		if (keyframes[index].time <= time && time <= keyframes[nextIndex].time)
-		{
-			float t = (time - keyframes[index].time) / (keyframes[nextIndex].time - keyframes[index].time);
-			return Quaternion::Slerp(keyframes[index].value, keyframes[nextIndex].value, t);
-		}
-	}
-
 	return keyframes.back().value;
 }
-
+}
 
 int32_t CreateJoint(const Node& node, std::optional<int32_t> parentIndex, std::vector<Joint>& joints)
 {
@@ -76,7 +70,6 @@ int32_t CreateJoint(const Node& node, std::optional<int32_t> parentIndex, std::v
 	return joint.index;
 }
 
-
 Skeleton CreateSkeleton(const Node& rootNode)
 {
 	Skeleton skeleton;
@@ -91,22 +84,41 @@ Skeleton CreateSkeleton(const Node& rootNode)
 	return skeleton;
 }
 
+namespace
+{
+// 初期姿勢から始めて、アニメーションにキーがある成分だけ上書きした姿勢
+WorldTransform EvaluateJoint(const Joint& joint, const Animation& animation, float animationTime)
+{
+	WorldTransform transform = joint.initialTransform;
+	auto it = animation.nodeAnimations.find(joint.name);
+	if (it == animation.nodeAnimations.end())
+	{
+		return transform;
+	}
+
+	// キーが 1 つも無い成分を CalculateValue に渡すと範囲外を読むので、初期姿勢のままにする
+	const NodeAnimation& nodeAnimation = it->second;
+	if (!nodeAnimation.translate.keyframes.empty())
+	{
+		transform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, animationTime);
+	}
+	if (!nodeAnimation.rotate.keyframes.empty())
+	{
+		transform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, animationTime);
+	}
+	if (!nodeAnimation.scale.keyframes.empty())
+	{
+		transform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, animationTime);
+	}
+	return transform;
+}
+}
+
 void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animationTime)
 {
 	for (Joint& joint : skeleton.joints)
 	{
-		// 初期姿勢にリセット
-		joint.transform = joint.initialTransform; 
-
-		// アニメーションデータが存在すれば上書き
-		if (auto it = animation.nodeAnimations.find(joint.name); it != animation.nodeAnimations.end())
-		{
-			const NodeAnimation& nodeAnimation = it->second;
-
-			joint.transform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, animationTime);
-			joint.transform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, animationTime);
-			joint.transform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, animationTime);
-		}
+		joint.transform = EvaluateJoint(joint, animation, animationTime);
 	}
 }
 
@@ -119,23 +131,8 @@ void ApplyBlendAnimation(
 	for (Joint& joint : skeleton.joints)
 	{
 		// 初期値は前フレームの値ではなく、初期姿勢にしておく
-		WorldTransform prevTransform = joint.initialTransform;
-		if (auto it = prevAnimation.nodeAnimations.find(joint.name); it != prevAnimation.nodeAnimations.end())
-		{
-			const NodeAnimation& nodeAnimation = it->second;
-			prevTransform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, prevTime);
-			prevTransform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, prevTime);
-			prevTransform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, prevTime);
-		}
-
-		WorldTransform currentTransform = joint.initialTransform;
-		if (auto it = currentAnimation.nodeAnimations.find(joint.name); it != currentAnimation.nodeAnimations.end())
-		{
-			const NodeAnimation& nodeAnimation = it->second;
-			currentTransform.translation_ = CalculateValue(nodeAnimation.translate.keyframes, currentTime);
-			currentTransform.rotation_ = CalculateValue(nodeAnimation.rotate.keyframes, currentTime);
-			currentTransform.scale_ = CalculateValue(nodeAnimation.scale.keyframes, currentTime);
-		}
+		const WorldTransform prevTransform = EvaluateJoint(joint, prevAnimation, prevTime);
+		const WorldTransform currentTransform = EvaluateJoint(joint, currentAnimation, currentTime);
 
 		joint.transform.translation_ = Math::Lerp(prevTransform.translation_, currentTransform.translation_, blendFactor);
 		joint.transform.rotation_ = Quaternion::Slerp(prevTransform.rotation_, currentTransform.rotation_, blendFactor);
@@ -145,7 +142,8 @@ void ApplyBlendAnimation(
 
 void UpdateSkeleton(Skeleton& skeleton)
 {
-	// 全てのJointを更新。親が若いので通常ループで処理可能になっている
+	// 全てのJointを更新
+	// 親が若いので通常ループで処理可能になっている
 	for (Joint& joint : skeleton.joints)
 	{
 		joint.localMatrix = Matrix4x4::MakeAffine(joint.transform.scale_, joint.transform.rotation_, joint.transform.translation_);

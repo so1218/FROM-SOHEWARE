@@ -162,7 +162,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
     // GPU が描き終わるのを毎フレーム待っているので、ここで直接書き換える
     GrassFireConstants& constants = *mappedConstants_;
     constants = settings;
-    constants.deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    constants.deltaTime = TimeManager::GetInstance().GetDeltaTime();
     constants.resetRequested = isReset ? 1 : 0;
     constants.isActive = hasArea ? 1 : 0;
     constants.ignitionCount = static_cast<uint32_t>(std::min<size_t>(ignitions.size(), MAX_GRASS_FIRE_IGNITIONS));
@@ -200,7 +200,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
     cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("GrassFireCS"));
     cmdList->SetPipelineState(psoManager_->GetPSO("GrassFireCS"));
     cmdList->SetComputeRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
-    cmdList->SetComputeRootConstantBufferView(1, EnvironmentManager::GetInstance()->GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+    cmdList->SetComputeRootConstantBufferView(1, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
     cmdList->SetComputeRootDescriptorTable(2, HeapGPU(kSlotPreviousFireMap));
     cmdList->SetComputeRootDescriptorTable(3, HeapGPU(kSlotFireMapUav));
     cmdList->Dispatch((kMapResolution + 7) / 8, (kMapResolution + 7) / 8, 1);

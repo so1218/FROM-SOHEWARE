@@ -30,13 +30,13 @@ struct LineVertexData
     Vector4 color;
 };
 
-// チャンクの中で何番目の頂点か。位置と高さはシェーダーで決める
+/// チャンクの中で何番目の頂点か
+/// 位置と高さはシェーダーで決める
 struct TerrainVertexData
 {
     uint32_t gridX;
     uint32_t gridZ;
 };
-
 
 struct LightningVertexData
 {
@@ -68,18 +68,19 @@ struct MaterialHandle
     std::string dissolveMapName = "white1x1";      
     std::string toonRampName = "toonRamp_01";      
 
-    // マテリアルごとのテクスチャハンドル
+    /// マテリアルごとのテクスチャハンドル
     uint32_t textureHandle = 0;     
     uint32_t envMapHandle = 0;      
     uint32_t normalMapHandle = 0;  
     uint32_t dissolveMapHandle = 0; 
     uint32_t toonRampHandle = 0;    
 
-    // エディタ編集用UVデータ
+    /// エディタ編集用UVデータ
     UVTransform uvTransformData;
 };
 
-// 地形専用のマテリアル。MaterialHandle と違い、地形が使う値とテクスチャだけを持つ
+/// 地形専用のマテリアル
+/// MaterialHandle と違い、地形が使う値とテクスチャだけを持つ
 struct TerrainMaterial
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -107,6 +108,9 @@ struct TreeMaterialHandle
     uint32_t trunkTextureHandle = 0;       
     uint32_t trunkNormalMapHandle = 0;    
     uint32_t leafTextureHandle = 0;       
+
+    /// false のときは葉を描かない 
+    bool isLeafVisible = true;
 };
 
 struct VertexWeightData
@@ -136,11 +140,11 @@ struct MeshData
     std::vector<VertexData> vertices;
     std::vector<uint32_t> indices;
 
-    // マテリアル・テクスチャ情報（パーツごとに異なるため）
+    /// マテリアル・テクスチャ情報（パーツごとに異なるため）
     MaterialHandle materialHandle;
     TextureData textureData;
 
-    // スキニング情報（このメッシュの頂点に対するウェイト）
+    /// スキニング情報（このメッシュの頂点に対するウェイト）
     std::map<std::string, JointWeightData> skinClusterData;
 
     AABB localAABB;
@@ -148,13 +152,13 @@ struct MeshData
 
 struct ModelData
 {
-    // 複数のメッシュを持つリストに変更
+    /// 複数のメッシュを持つリストに変更
     std::vector<MeshData> meshes;
 
-    // デフォルトの共有マテリアル
+    /// デフォルトの共有マテリアル
     std::vector<MaterialHandle> defaultMaterials;
 
-    // スケルトン階層はモデル全体で1つ共有
+    /// スケルトン階層はモデル全体で1つ共有
     Node rootNode;
 };
 
@@ -172,7 +176,7 @@ enum class DepthMode
     None        // テストも書き込みもなし (UI・常に最前面)
 };
 
-// 雷の見た目・形・寿命・光の設定
+/// 雷の見た目・形・寿命・光の設定
 struct LightningConfig
 {
     // 見た目
@@ -205,7 +209,8 @@ struct LightningConfig
     float volumetricScattering = 5.0f;
 };
 
-// 雷の1本の線。幹と枝それぞれが1本ずつ
+/// 雷の1本の線
+/// 幹と枝それぞれが1本ずつ
 struct LightningPath
 {
     std::vector<Vector3> points;
@@ -226,7 +231,8 @@ struct FoliageLayer
     FoliageMaterialData material{};
     FoliageGenerationData genData{};
 
-    // エディターで決める上限。実際の数は範囲を埋めるのに必要な数と比べて小さいほう
+    /// エディターで決める上限
+    /// 実際の数は範囲を埋めるのに必要な数と比べて小さいほう
     int uiMaxInstances = 50000;
 };
 

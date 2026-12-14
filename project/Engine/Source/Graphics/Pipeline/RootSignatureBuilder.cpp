@@ -100,7 +100,9 @@ void RootSignatureBuilder::AddStaticSampler(
     sampler.MaxLOD = maxLod;
     sampler.ShaderRegister = shaderRegister;
     sampler.ShaderVisibility = visibility;
-    sampler.MaxAnisotropy = 1;
+    // 異方性フィルタは MaxAnisotropy が 1 だと線形と変わらないので、異方性のときだけ上げる
+    const bool isAnisotropic = (filter == D3D12_FILTER_ANISOTROPIC || filter == D3D12_FILTER_COMPARISON_ANISOTROPIC);
+    sampler.MaxAnisotropy = isAnisotropic ? kMaxAnisotropy : 1;
 
     // シャドウマップの場合、枠外は白（影なし）にしないと、マップ外が全部影になる可能性がある
     if (filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR ||
@@ -138,7 +140,7 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
 
     if (FAILED(hr))
     {
-        std::string errorMsg = "Failed to serialize " + nameForLogging + " root signature.";
+        std::string errorMsg = "ルートシグネチャ \"" + nameForLogging + "\" をシリアライズできなかった";
         if (errorBlob)
         {
             errorMsg += "\n" + std::string(reinterpret_cast<const char*>(errorBlob->GetBufferPointer()));
@@ -155,7 +157,7 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
 
     if (FAILED(hr))
     {
-        LOG_ERROR("Failed to create {} root signature. HRESULT: {:#x}", nameForLogging, hr);
+        LOG_ERROR("ルートシグネチャ \"{}\" を作れなかった: HRESULT {:#x}", nameForLogging, hr);
         return nullptr;
     }
 

@@ -1,0 +1,4 @@
+{
+  "RootSignature": "BufferViewerCS",
+  "ComputeShader": "Debug/BufferView3D.CS.hlsl"
+}

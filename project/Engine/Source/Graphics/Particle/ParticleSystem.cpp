@@ -48,9 +48,7 @@ void ParticleSystem::SpawnParticle(
     const WorldTransform& transform,
     const std::string& presetName,
     float lifetime,
-    const WorldTransform* attractionTarget,
-    const ModelData* emitterModelData,
-    const AnimationModel* emitterAnimModel)
+    const WorldTransform* attractionTarget)
 {
     if (particles_.size() >= engine_->GetRendererManager()->GetMaxParticleCount()) return;
 
@@ -72,7 +70,7 @@ void ParticleSystem::SpawnParticle(
     particle.config = &config; 
 
     // Shape オフセット計算
-    Vector3 localOffset = config.shape.GetInitialPositionOffset(emitterModelData, emitterAnimModel);
+    Vector3 localOffset = config.shape.GetInitialPositionOffset();
     Matrix4x4 transformMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, { 0.0f, 0.0f, 0.0f });
     Vector3 worldOffset = transformMatrix.TransformVector(localOffset);
 
@@ -113,6 +111,8 @@ void ParticleSystem::SpawnParticle(
         }
         else
         {
+            // 最初のフレームから初期角度の向きで描く
+            particle.transform.rotation_ = Quaternion::FromEuler(particle.rotation);
             particle.currentAngularVelocity = {
                 Math::RandomFloat(rotConfig.minAngularVelocity3D.x, rotConfig.maxAngularVelocity3D.x),
                 Math::RandomFloat(rotConfig.minAngularVelocity3D.y, rotConfig.maxAngularVelocity3D.y),
@@ -152,40 +152,32 @@ std::unique_ptr<ParticleEmitter> ParticleSystem::CreateEmitter(const std::string
 
 void ParticleSystem::Update()
 {
-    // ---------------------------------------------------------
     // エミッター更新
-    // ---------------------------------------------------------
     auto it = emitters_.begin();
     while (it != emitters_.end())
     {
         auto& emitter = *it;
         if (emitter->isDead_)
         {
-            std::string name = emitter->presetName_;
             it = emitters_.erase(it);
-            namedEmitters_.erase(name);
             continue;
         }
         emitter->Update(*this);
         ++it;
     }
 
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
-    float totalTime = TimeManager::GetInstance()->GetTotalTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    float totalTime = TimeManager::GetInstance().GetTotalTime();
 
-    // ---------------------------------------------------------
     // 風・ノイズパラメータの事前計算
-    // ---------------------------------------------------------
-    auto envManager = EnvironmentManager::GetInstance();
+    auto envManager = &EnvironmentManager::GetInstance();
     Vector2 globalWindDir = envManager->GetWindDirection();
     float globalWindSpeed = envManager->GetWindSpeed();
     Vector3 baseWindVelocity = { globalWindDir.x * globalWindSpeed, 0.0f, globalWindDir.y * globalWindSpeed };
 
     gNoiseGen.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 
-    // ---------------------------------------------------------
     // パーティクル更新 ＆ GPU送信
-    // ---------------------------------------------------------
     for (size_t i = 0; i < particles_.size(); )
     {
         ParticleState& particleState = particles_[i];
@@ -310,7 +302,7 @@ void ParticleSystem::Update()
                     particleState.rotation += velocityRadians * deltaTime;
 
                     // クォータニオン変換
-                    particleState.transform.rotation_ = Quaternion::QuaternionFromEuler(particleState.rotation);
+                    particleState.transform.rotation_ = Quaternion::FromEuler(particleState.rotation);
                 }
             }
 
@@ -386,10 +378,6 @@ ParticleEmitter* ParticleSystem::SpawnEmitter(const std::string& presetName, std
 
 void ParticleSystem::AddEmitter(std::unique_ptr<ParticleEmitter> emitter)
 {
-    const std::string& name = emitter->presetName_;
-
-    namedEmitters_[name] = emitter.get();
-
     emitters_.push_back(std::move(emitter));
 }
 
@@ -446,9 +434,6 @@ void ParticleSystem::Clear()
 
     // すべてのエミッターを削除
     emitters_.clear();
-
-    // 名前付きエミッターのマップをクリア
-    namedEmitters_.clear();
 
     // エディターのプレビューも一緒に消えたので、覚えているポインターを捨てる
     editor_->OnEmittersCleared();

@@ -12,6 +12,8 @@
 #include "CollisionConfig.h"
 #include "RendererManager.h"
 #include "TreeField.h"
+#include "FieldPoint.h"
+#include "ParameterStore.h"
 
 using namespace FS;
 
@@ -51,7 +53,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
     // マテリアルは全機で共有する
     for (std::unique_ptr<Model>& model : thrusterModels_)
     {
-        model = std::make_unique<Model>(engine_, "enemyThruster");
+        model = std::make_unique<Model>(engine_, "floatingThruster");
         model->ShareMaterialsFrom(thrusterSourceModel_);
     }
     RepairThrusters();
@@ -96,7 +98,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
 
 void FloatingBehavior::Update(Enemy* owner)
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
     stateTimer_ += deltaTime;
     propellerAngle_ = std::fmod(propellerAngle_ + config_.propellerSpeed * deltaTime, Math::PI * 2.0f);
@@ -145,7 +147,8 @@ void FloatingBehavior::Update(Enemy* owner)
         AudioPlayer::GetInstance().SetEmitterPosition(soundHandleID_, position);
     }
 
-    // ライトの色で状態を伝える。巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
+    // ライトの色で状態を伝える
+    // 巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
     const bool isAiming = state_ == State::LockOn || state_ == State::Fire;
     Vector4 targetSpotColor = config_.spotColor;
     if (isAiming)
@@ -161,7 +164,8 @@ void FloatingBehavior::Update(Enemy* owner)
     currentSpotColor_ = currentSpotColor_ + (targetSpotColor - currentSpotColor_) * spotBlend;
     currentSpotAngleDeg_ += (targetSpotAngleDeg - currentSpotAngleDeg_) * spotBlend;
 
-    // 普段は機体の向きについてくる。狙っている間は狙いの向きへ当てる
+    // 普段は機体の向きについてくる
+    // 狙っている間は狙いの向きへ当てる
     const Vector3 spotDirection = isAiming
         ? aimDirection_
         : owner->GetTransform().rotation_.RotateVector(config_.spotLocalDirection).Normalize();
@@ -201,7 +205,8 @@ void FloatingBehavior::UpdatePatrol(Enemy* owner, float deltaTime)
         ChooseWanderTarget(position);
     }
 
-    // 地形の起伏に沿って、今いる所の地面から一定の高さを飛ぶ。上空から入ってきたときは、ここへ降りてくる
+    // 地形の起伏に沿って、今いる所の地面から一定の高さを飛ぶ
+    // 上空から入ってきたときは、ここへ降りてくる
     const float cruiseHeight = GetGroundHeight(position.x, position.z) + config_.wanderHeight;
 
     if (wanderPauseTimer_ > 0.0f)
@@ -267,34 +272,19 @@ void FloatingBehavior::ChooseWanderTarget(const Vector3& position)
         return;
     }
 
-    const Vector2 center = terrain_->GetCenterXZ();
-    const Vector2 halfSize = terrain_->GetSizeXZ() * 0.5f - Vector2(kFieldEdgeMargin, kFieldEdgeMargin);
-    const float minStep = std::min(config_.wanderMinStep, config_.wanderMaxStep);
-    const float maxStep = std::max(config_.wanderMinStep, config_.wanderMaxStep);
-    for (int attempt = 0; attempt < kAttemptCount; ++attempt)
+    if (FieldPoint::PickAround(terrain_, origin, config_.wanderMinStep, config_.wanderMaxStep, kFieldEdgeMargin, kAttemptCount, wanderTarget_))
     {
-        const float angle = GameRandom::Range(0.0f, Math::PI * 2.0f);
-        const float step = GameRandom::Range(minStep, maxStep);
-        const Vector3 candidate = { origin.x + std::cos(angle) * step, 0.0f, origin.z + std::sin(angle) * step };
-        if (std::abs(candidate.x - center.x) <= halfSize.x && std::abs(candidate.z - center.y) <= halfSize.y)
-        {
-            wanderTarget_ = candidate;
-            return;
-        }
+        return;
     }
 
     // 端に追い詰められて見つからなければ、フィールドの中央へ向かう
+    const Vector2 center = terrain_->GetCenterXZ();
     wanderTarget_ = { center.x, 0.0f, center.y };
 }
 
 float FloatingBehavior::GetGroundHeight(float x, float z) const
 {
-    float groundHeight = 0.0f;
-    if (terrain_ && terrain_->GetHeightAt(x, z, groundHeight))
-    {
-        return groundHeight;
-    }
-    return 0.0f;
+    return terrain_ ? terrain_->GetHeight(x, z) : 0.0f;
 }
 
 void FloatingBehavior::UpdateChase(Enemy* owner, float deltaTime)
@@ -394,33 +384,6 @@ void FloatingBehavior::StartLockOn(Enemy* owner)
         chargeEmitterPtr_->SetEmissionRateMultiplier(config_.chargeRateStart);
         chargeEmitterPtr_->Play();
     }
-}
-
-bool FloatingBehavior::FindGroundHit(const Vector3& start, const Vector3& direction, float maxDistance, Vector3& outPoint) const
-{
-    if (!terrain_)
-    {
-        return false;
-    }
-
-    // 1m ずつ進めて地面の下に入った所を探し、前の点との間を割合で詰める
-    constexpr float kStep = 1.0f;
-    float previousDistance = 0.0f;
-    float previousHeightAbove = start.y - GetGroundHeight(start.x, start.z);
-    for (float distance = kStep; distance <= maxDistance; distance += kStep)
-    {
-        const Vector3 point = start + direction * distance;
-        const float heightAbove = point.y - GetGroundHeight(point.x, point.z);
-        if (heightAbove <= 0.0f)
-        {
-            const float ratio = previousHeightAbove / std::max(previousHeightAbove - heightAbove, 0.0001f);
-            outPoint = start + direction * (previousDistance + (distance - previousDistance) * ratio);
-            return true;
-        }
-        previousDistance = distance;
-        previousHeightAbove = heightAbove;
-    }
-    return false;
 }
 
 void FloatingBehavior::PlayIfLoaded3D(const std::string& name, const Vector3& position, float volume) const
@@ -614,18 +577,20 @@ void FloatingBehavior::FireShot(Enemy* owner)
         {
             shotEnd = closestPoint;
             hasHitPlayer = true;
-            player_->TakeDamage(config_.damagePerShot);
+            // のけぞって弾の向きへ押される
+            player_->TakeHit(config_.damagePerShot, shotDirection);
         }
     }
 
     // 外れた弾は地面で止める
     Vector3 groundHit;
-    if (!hasHitPlayer && FindGroundHit(muzzle, shotDirection, shotDistance, groundHit))
+    if (!hasHitPlayer && terrain_ && terrain_->Raycast(muzzle, shotDirection, shotDistance, groundHit))
     {
         shotEnd = groundHit;
     }
 
-    // 光る弾の筋。弾が止まる所で消えるよう寿命を決める
+    // 光る弾の筋
+    // 弾が止まる所で消えるよう寿命を決める
     const Quaternion shotRotation = Quaternion::LookRotation(shotDirection, { 0.0f, 1.0f, 0.0f });
     if (tracerEmitterPtr_)
     {
@@ -677,7 +642,9 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         {
             DestroyThruster(owner, thrusterIndex);
         }
-        return damage;
+        // スラスターへのダメージは本体の HP には入れない
+        // 落とすにはスラスターを壊す
+        return 0;
     }
 
     return static_cast<int>(static_cast<float>(damage) * config_.bodyDamageRate);
@@ -829,7 +796,20 @@ void FloatingBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hit
     // 距離に関係なく同じ大きさで鳴らす
     if (wasThrusterHit_)
     {
-        AudioPlayer::GetInstance().Play("floatingThrusterHit", config_.thrusterHitSoundVolume);
+        // 弱点に当てた手応えをそろえるため、ゾンビの頭に当てたときと同じ音を、同じ大きさで鳴らす
+        const auto getZombieVolume = [](const std::string& key, float defaultVolume)
+            {
+                const std::any savedVolume = ParameterStore::GetInstance().GetAnyValue({ "ZombieEnemy" }, key);
+                const float* volume = std::any_cast<float>(&savedVolume);
+                return volume ? *volume : defaultVolume;
+            };
+        AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
+        audioPlayer.Play("zombieDamaged", getZombieVolume("DamagedSoundVolume", 0.6f));
+        audioPlayer.Play("zombieSpark", getZombieVolume("SparkSoundVolume", 0.5f));
+        if (audioPlayer.HasSound("zombieHeadshot"))
+        {
+            audioPlayer.Play("zombieHeadshot", getZombieVolume("HeadshotSoundVolume", 0.8f));
+        }
     }
     else
     {
@@ -981,7 +961,6 @@ void FloatingEnemyConfig::Bind(PropertyBinder& binder)
     binder.Bind("LockOnSoundVolume", &lockOnSoundVolume, 0.5f, 0.01f, 0.0f, 2.0f);
     binder.Bind("ThrusterExplosionVolume", &thrusterExplosionVolume, 0.3f, 0.01f, 0.0f, 2.0f);
     binder.Bind("BodyHitSoundVolume", &bodyHitSoundVolume, 0.5f, 0.01f, 0.0f, 2.0f);
-    binder.Bind("ThrusterHitSoundVolume", &thrusterHitSoundVolume, 0.7f, 0.01f, 0.0f, 2.0f);
 
     binder.Bind("ThrusterOffset", &thrusterOffset, { 1.0f, 1.0f, 1.0f });
     binder.Bind("ThrusterScale", &thrusterScale, { 0.5f, 0.5f, 0.5f });
@@ -1094,7 +1073,6 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("LockOnSoundVolume", "狙い始めの音 (floatingLockOn) の大きさ");
         binder.Draw("ThrusterExplosionVolume", "スラスターが壊れたときの爆発音 (floatingThrusterExplosion。無ければ floatingEnemyExplosion) の大きさ");
         binder.Draw("BodyHitSoundVolume", "本体に当たったときの音 (floatingBodyHit) の大きさ");
-        binder.Draw("ThrusterHitSoundVolume", "スラスターに当たったときの音 (floatingThrusterHit) の大きさ");
         ImGui::TreePop();
     }
 

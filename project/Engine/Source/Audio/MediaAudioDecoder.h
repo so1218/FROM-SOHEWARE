@@ -4,15 +4,12 @@
 namespace FS
 {
 
+/// Media Foundation で、mp3 なども PCM の波形に変える
 class MediaAudioDecoder
 {
 public:
-    static AudioData DecodeAudioFile(const std::wstring& filePath);
-
-private:
-    Microsoft::WRL::ComPtr<IMFSourceReader> sourceReader_;
-    WAVEFORMATEX waveFormat_;
+    /// 読めなかったときは std::nullopt を返す
+    static std::optional<AudioData> DecodeAudioFile(const std::wstring& filePath);
 };
 
 }
-

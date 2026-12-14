@@ -13,7 +13,6 @@
 #include "ShaderManager.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
-#include "MaterialManager.h"
 #include "DebugCamera.h"
 #include "DebugGuiManager.h"
 #include "AudioDevice.h"
@@ -28,7 +27,7 @@
 #include "TextureManager.h"
 #include "AudioManager.h"
 #include "AnimationManager.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "DebugDraw.h"
 #include "SRVManager.h"
 #include "EnvironmentManager.h"
@@ -37,11 +36,9 @@
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
-#pragma comment(lib, "Dbghelp.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dxcompiler.lib")
 #pragma comment(lib, "xaudio2.lib")
-#pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "winmm.lib")
 
 namespace FS
@@ -61,13 +58,14 @@ void Engine::Finalize()
 {
 	if (isFinalized_ || !commandManager_) return;
 	isFinalized_ = true;
+	LOG_INFO("エンジンを終了する");
 
 	// GPU が使い終わるのを待ってから片付ける
 	commandManager_->WaitForGPU();
 
 	ModelManager::GetInstance().Clear();
 	FontManager::GetInstance().Clear();
-	EnvironmentManager::GetInstance()->Finalize();
+	EnvironmentManager::GetInstance().Finalize();
 	ImGuiManager::Finalize();
 	Input::GetInstance().Finalize();
 	AudioDevice::GetInstance().Finalize();
@@ -75,12 +73,18 @@ void Engine::Finalize()
 	frameLimiter_->Finalize();
 	rendererManager_->Finalize();
 
-	CloseWindow(window_->GetHwnd());
+	// CloseWindow は最小化するだけなので、DestroyWindow で閉じる
+	if (IsWindow(window_->GetHwnd()))
+	{
+		DestroyWindow(window_->GetHwnd());
+	}
 	CoUninitialize();
 }
 
 void Engine::Initialize(const ProjectConfig& config)
 {
+	[[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
+
 	InitializePlatform(config);
 	InitializeGraphics();
 	InitializeRenderer();
@@ -89,7 +93,9 @@ void Engine::Initialize(const ProjectConfig& config)
 	InitializeDevelopmentTools();
 
 	// 時間帯と天気
-	EnvironmentManager::GetInstance()->Initialize(this);
+	EnvironmentManager::GetInstance().Initialize(this);
+
+	LOG_INFO("エンジンを起動した: {:.2f} 秒", SecondsSince(startTime));
 }
 
 void Engine::SetSceneCamera(Camera* sceneCamera)
@@ -103,7 +109,8 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 	};
 
 #ifdef ENABLE_DEBUG_CAMERA
-	// デバッグカメラはエディター表示のときだけ使う。ゲーム画面では必ずシーンのカメラ
+	// デバッグカメラはエディター表示のときだけ使う
+	// ゲーム画面では必ずシーンのカメラ
 	if (!ImGuiManager::IsGuiVisible())
 	{
 		debugCamera_->SetEnabled(false);
@@ -127,7 +134,7 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 #endif
 
 #ifdef ENABLE_IMGUI
-	debugGuiManager_->Update(sceneCamera);
+	debugGuiManager_->Update();
 	// ギズモは実際に描いているカメラに合わせる
 	ImGuiManager::SetGizmoCamera(camera.view, camera.projection);
 #endif
@@ -144,6 +151,15 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 		lightManager_->GetDirectionalLightData()[0]);
 
 	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePos);
+	// GPU カリングもカリングを止めた時のカメラで行う
+	globalConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
+
+#ifdef ENABLE_DEBUG_DRAW
+	if (rendererManager_->IsCullingFrozen())
+	{
+		DebugDraw::DrawFrustum(rendererManager_->GetCullingViewProjection(), { 0.3f, 0.9f, 1.0f, 1.0f });
+	}
+#endif
 
 	Vector3 camUp = { camera.view.m[0][1], camera.view.m[1][1], camera.view.m[2][1] };
 	Vector3 camFront = { camera.view.m[0][2], camera.view.m[1][2], camera.view.m[2][2] };
@@ -152,11 +168,14 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 
 void Engine::BeginFrame()
 {
+	TimeManager::GetInstance().Update();
+	Input::GetInstance().Update();
+
 	// ImGuiのフレーム開始
 	ImGuiManager::BeginFrame();
 
 #ifdef ENABLE_IMGUI
-	GlobalVariables::GetInstance()->Update();
+	ParameterStore::GetInstance().Update();
 #endif
 
 	// ライトのカウントをリセット
@@ -164,9 +183,6 @@ void Engine::BeginFrame()
 
 	// デバッグカメラ更新
 	debugCamera_->Update();
-
-	// 時間の更新
-	TimeManager::GetInstance()->Update();
 
 	// 全3D音源の音量と左右バランスを自動計算
 	AudioPlayer::GetInstance().Update();
@@ -193,31 +209,30 @@ void Engine::EndFrame()
 
 	// アップロードリソース管理
 	textureLoader_->OnFrameEnd(
-		renderPipeline_->GetRenderCoordinator()->GetFenceValue(),
+		commandManager_->GetLastSignaledFenceValue(),
 		commandManager_->GetCompletedFenceValue());
 }
-
-
-
 
 void Engine::InitializePlatform(const ProjectConfig& config)
 {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
-	Logger::Instance().Initialize();
-	GlobalVariables::GetInstance()->LoadFiles();
+	Logger::GetInstance().Initialize();
+	ParameterStore::GetInstance().LoadFiles();
 
-	// DPI を自分で扱う。Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため
+	// DPI を自分で扱う
+	// Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	DecideClientSize(config);
 
 	window_ = std::make_unique<Window>(GetClientWidth(), GetClientHeight());
 	window_->Create(config.windowTitle, config.isFullscreen);
+	LOG_INFO("画面の大きさ: {}x{}、{}", GetClientWidth(), GetClientHeight(), config.isFullscreen ? "フルスクリーン" : "ウィンドウ");
 
 	Input::GetInstance().Initialize(window_->GetHInstance(), window_->GetHwnd());
-	TimeManager::GetInstance()->Initialize();
+	TimeManager::GetInstance().Initialize();
 
 	frameLimiter_ = std::make_unique<FrameLimiter>(config.targetFPS);
-	frameLimiter_->Initialize();
+	frameLimiter_->Initialize(window_->GetHwnd());
 }
 
 void Engine::DecideClientSize(const ProjectConfig& config)
@@ -243,7 +258,7 @@ void Engine::InitializeGraphics()
 {
 	// デバッグレイヤーの初期化（デバッグビルド時のみ有効）
 #ifdef _DEBUG
-	DebugLayerManager::Instance().Initialize();
+	DebugLayerManager::GetInstance().Initialize();
 #endif
 
 	// GPUアダプタの選択とD3D12デバイスの作成
@@ -259,6 +274,7 @@ void Engine::InitializeGraphics()
 	// スワップチェーンは実際のウィンドウの大きさ (フルスクリーンならモニターの解像度) で作る
 	swapChain_->Initialize(window_->GetHwnd(), commandManager_->GetCommandQueue(),
 		window_->GetClientWidth(), window_->GetClientHeight(), graphicsDevice_->GetDXGIFactory());
+	swapChain_->SetSyncInterval(frameLimiter_->GetSyncInterval());
 
 	// ディスクリプタヒープマネージャの作成
 	descriptorManager_ = std::make_unique<DescriptorHeapManager>();
@@ -283,7 +299,7 @@ void Engine::InitializeGraphics()
 	lightManager_ = std::make_unique<LightManager>();
 	lightManager_->Initialize(graphicsDevice_->GetDevice());
 
-	// カメラマネージャの初期化
+	// 全シェーダーで共通の定数の初期化
 	globalConstants_ = std::make_unique<GlobalConstants>();
 	globalConstants_->Initialize(graphicsDevice_->GetDevice());
 }
@@ -309,9 +325,6 @@ void Engine::InitializeRenderer()
 		shaderManager_.get(),
 		rootSignatureManager_.get()
 	);
-
-	// モデルやポストエフェクトのマテリアルは、ここで作る定数バッファを使う
-	materialManager_ = std::make_unique<MaterialManager>();
 
 	// RenderPipelineを作成、初期化
 	renderPipeline_ = std::make_unique<RenderPipeline>();
@@ -339,18 +352,19 @@ void Engine::InitializeResources()
 		srvManager_.get(),
 		lightManager_.get(),
 		globalConstants_.get(),
-		materialManager_.get(),
 		GetPostEffectManager(),
 		renderPipeline_->GetRenderCoordinator(),
 		GetClientWidth(),
 		GetClientHeight(),
 		GetShadowMap()
 	);
+	rendererManager_->SetRenderStatistics(renderPipeline_->GetRenderStatistics());
+	rendererManager_->SetGpuProfiler(renderPipeline_->GetGpuProfiler());
 
 	// 共通ハンドル初期化
 	TextureManager::GetInstance().LoadAllTextures(this);
 	ModelManager::GetInstance().LoadAllModels(this);
-	AnimationManager::GetInstance()->LoadAllAnimations();
+	AnimationManager::GetInstance().LoadAllAnimations();
 
 	FontManager::GetInstance().LoadFromCSV(this);
 
@@ -376,7 +390,7 @@ void Engine::InitializeDevelopmentTools()
 	debugCamera_->Initialize();
 
 	debugGuiManager_ = std::make_unique<DebugGuiManager>();
-	debugGuiManager_->Initialize(this, lightManager_.get(), materialManager_.get(), textureLoader_.get(), GetPostEffectManager(), debugCamera_.get());
+	debugGuiManager_->Initialize(this, lightManager_.get(), debugCamera_.get());
 }
 
 void Engine::InitializeAudio()

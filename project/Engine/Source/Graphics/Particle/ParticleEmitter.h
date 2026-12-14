@@ -15,7 +15,7 @@ public:
 
     void Update(ParticleSystem& particleSystem);
 
-    // Emitterの位置設定
+    /// Emitterの位置設定
     void SetTargetToFollow(WorldTransform* target);
 
     void SetFollowOffset(const Vector3& offset) { followOffset_ = offset; }
@@ -28,17 +28,19 @@ public:
     void Stop(); // エミッターの再生を停止
 
     void Destroy();
-    // 今の再生が終わったら自動で消す。再生していないとき・ループするとき・長さが決まっていないときはすぐ消す
-    // 出た粒は ParticleSystem が持っているので、エミッターが消えても寿命まで残る。呼んだあとはポインターを使わないこと
+    /// 今の再生が終わったら自動で消す
+    /// 再生していないとき・ループするとき・長さが決まっていないときはすぐ消す
+    /// 出た粒は ParticleSystem が持っているので、エミッターが消えても寿命まで残る
+    /// 呼んだあとはポインターを使わないこと
     void DestroyWhenFinished();
 
     void SetFollowAxes(bool x, bool y, bool z);
-    // 発生量の倍率を設定
+    /// 発生量の倍率を設定
     void SetEmissionRateMultiplier(float multiplier);
 
+    /// モデルの位置と向きについていく
     void SetTargetModel(const Model* model)
     {
-        targetModel_ = model;
         if (model)
         {
             SetTargetToFollow(const_cast<WorldTransform*>(&model->GetTransform()));
@@ -47,7 +49,6 @@ public:
 
     void SetTargetAnimationModel(const AnimationModel* animModel)
     {
-        targetAnimModel_ = animModel;
         if (animModel)
         {
             SetTargetToFollow(const_cast<WorldTransform*>(&animModel->GetTransform()));
@@ -75,9 +76,6 @@ public:
     EmitterConfig emitterConfig_;
     ParticleConfig particleConfig_;
 
-    const Model* targetModel_ = nullptr;
-    const AnimationModel* targetAnimModel_ = nullptr;
-
     bool isDead_ = false;
     bool isDestroyedWhenFinished_ = false;
 
@@ -87,5 +85,3 @@ public:
 };
 
 }
-
-

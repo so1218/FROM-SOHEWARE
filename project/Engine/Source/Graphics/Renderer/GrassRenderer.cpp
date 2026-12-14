@@ -11,17 +11,36 @@
 #include "PostEffectManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
+#include "RenderStatistics.h"
 
 namespace FS
 {
+
+void GrassRenderer::ReleaseDescriptors(const RenderEnvironment& env)
+{
+    SRVManager* srvManager = env.srvManager;
+    srvManager->FreeSRV(generatedSrvIndex_);
+    srvManager->FreeSRV(generatedUavIndex_);
+    generatedSrvIndex_ = 0;
+    generatedUavIndex_ = 0;
+    for (int i = 0; i < kFrameCount; ++i)
+    {
+        srvManager->FreeSRV(outputUavIndex_[i]);
+        srvManager->FreeSRV(outputSrvIndex_[i]);
+        srvManager->FreeSRV(indirectUavIndex_[i]);
+        outputUavIndex_[i] = 0;
+        outputSrvIndex_[i] = 0;
+        indirectUavIndex_[i] = 0;
+    }
+}
 
 void GrassRenderer::Initialize(const RenderEnvironment& env)
 {
     ID3D12Device* device = env.device->GetDevice();
     auto* srvManager = env.srvManager;
+    ReleaseDescriptors(env);
 
     // GPU-Driven Rendering 用リソース
-    // ExecuteIndirectの引数初期値 (頂点数8=ビルボード1枚分。InstanceCountはカリングCS側で動的決定)
     D3D12_DRAW_ARGUMENTS drawArgs = { 8, 0, 0, 0 };
     D3D12_DRAW_ARGUMENTS* mappedArgs = nullptr;
     indirectArgsUploadBuffer_ = BufferManager::CreateMappedBuffer<D3D12_DRAW_ARGUMENTS>(device, 1, &mappedArgs);
@@ -39,7 +58,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     generationDataResource_ = BufferManager::CreateMappedConstantBuffer<GrassGenerationData>(
         device, &mappedGenData_);
 
-    // フレームリソース (Double Buffering)
+    // フレームリソース
     for (int i = 0; i < kFrameCount; ++i)
     {
         // カリングを通過した可視インスタンスのみを格納するバッファ
@@ -121,7 +140,8 @@ void GrassRenderer::GenerateGrass(
     cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(densityMapSrvHandle));
     cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(generatedUavIndex_));
 
-    // 1 グループ 64 スレッドで、X は 1024 グループまで。シェーダーの kThreadsPerRow と合わせる
+    // 1 グループ 64 スレッドで、X は 1024 グループまで
+    // シェーダーの kThreadsPerRow と合わせる
     uint32_t groupCount = (generationData.maxGrassCount + 63) / 64;
     uint32_t groupCountX = std::min(groupCount, 1024u);
     uint32_t groupCountY = (groupCount + 1023) / 1024;
@@ -252,7 +272,7 @@ void GrassRenderer::Draw(
         cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
         cmdList->SetGraphicsRootConstantBufferView(2, materialResource_[currentFrameIndex_]->GetGPUVirtualAddress());
         cmdList->SetGraphicsRootConstantBufferView(3, cullingDataResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(4, EnvironmentManager::GetInstance()->GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+        cmdList->SetGraphicsRootConstantBufferView(4, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
         cmdList->SetGraphicsRootConstantBufferView(5, interactionCBAddress);
 
         if (shadowMap)
@@ -270,6 +290,15 @@ void GrassRenderer::Draw(
         cmdList->ExecuteIndirect(commandSignature_.Get(), 1, indirectArgsBuffer_[currentFrameIndex_].Get(), 0, nullptr, 0);
     
         cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    }
+
+    // カリングを通った数は、カリングの CS が引数の InstanceCount に足している
+    if (env.statistics)
+    {
+        env.statistics->AddCpuCount(RenderStatistics::Category::Grass, RenderStatistics::CountKind::Candidate, totalGeneratedCount_);
+        env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Grass, RenderStatistics::CountKind::Drawn,
+            indirectArgsBuffer_[currentFrameIndex_].Get(), 0, 1, sizeof(D3D12_DRAW_ARGUMENTS), offsetof(D3D12_DRAW_ARGUMENTS, InstanceCount),
+            D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
 }
 

@@ -8,7 +8,7 @@ namespace FS
 
 class Engine;
 
-// ハイトマップの1ピクセルを1頂点とした地形
+/// ハイトマップの1ピクセルを1頂点とした地形
 class Terrain
 {
 public:
@@ -19,32 +19,36 @@ public:
     };
 
     Terrain(Engine* engine);
+    /// 地形はステージごとに作り直されるので、自分で確保した SRV を返す
+    ~Terrain();
 
     void Draw();
 
     bool LoadFromHeightmap(const std::string& heightmapTextureName, float cellSize);
 
-    // CPU で作った高さから作る
+    /// CPU で作った高さから作る
     bool LoadFromHeightRatios(const std::vector<float>& heightRatios, uint32_t width, uint32_t height, float cellSize, float maxHeight);
 
-    // 遠景の地形として描く
+    /// 遠景の地形として描く
     void SetDrawAsVista(bool isVista) { isVista_ = isVista; }
-    // 質感と模様の位置を、つながる先の地形にそろえる
+    /// 質感と模様の位置を、つながる先の地形にそろえる
     void ShareMaterialFrom(const Terrain* source) { materialSource_ = source; }
-    // XZ がこの範囲に収まるチャンクは描かない
+    /// XZ がこの範囲に収まるチャンクは描かない
     void SetHiddenArea(const Vector2& min, const Vector2& max);
 
-    // 地形の中心の位置
+    /// 地形の中心の位置
     Vector3& GetPosition() { return position_; }
 
-    // 位置や高さ、ハイトマップが変わるたびに増える
+    /// 位置や高さ、ハイトマップが変わるたびに増える
     uint32_t GetShapeVersion() const { return shapeVersion_; }
     void MarkShapeChanged() { ++shapeVersion_; }
 
-    // 地面の高さ
+    /// 地面の高さ
     bool GetHeightAt(float worldX, float worldZ, float& outHeight) const;
-    // 地形の外なら 0
+    /// 地形の外なら 0
     float GetHeight(float worldX, float worldZ) const;
+    /// origin から direction へ maxDistance まで進め、最初に地面の下へ入る所を返す
+    bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance, Vector3& outPoint) const;
 
     Parameters& GetParams() { return params_; }
     const Parameters& GetParams() const { return params_; }
@@ -60,10 +64,10 @@ public:
 
     TerrainMaterial& GetMaterial() { return material_; }
 
-    // 高さの地図の SRV の番号
+    /// 高さの地図の SRV の番号
     uint32_t GetHeightmapHandle() const { return heightMapHandle_; }
     bool HasHeightData() const { return !heightRatios_.empty(); }
-    // ワールドの XZ から高さの地図の UV にする変換
+    /// ワールドの XZ から高さの地図の UV にする変換
     void GetTexcoordTransform(Vector2& outOrigin, Vector2& outScale) const;
 
 private:
@@ -78,7 +82,7 @@ private:
 
     static constexpr uint32_t kChunkCellCount = 64;
 
-    // heightRatios_ と大きさを入れたあとに呼び、チャンクとメッシュを作り直す
+    /// heightRatios_ と大きさを入れたあとに呼び、チャンクとメッシュを作り直す
     void RebuildFromHeights(uint32_t width, uint32_t height, float cellSize);
     void UploadOwnedHeightMap();
 
@@ -87,7 +91,7 @@ private:
     TerrainDrawData CreateDrawData() const;
 
     float GetHeightRatio(uint32_t x, uint32_t z) const { return heightRatios_[z * heightMapWidth_ + x]; }
-    // ハイトマップの (0, 0) のピクセルにあたる頂点の、高さ 0 での位置
+    /// ハイトマップの (0, 0) のピクセルにあたる頂点の、高さ 0 での位置
     Vector3 GetOrigin() const;
 
     Engine* engine_ = nullptr;
@@ -114,7 +118,7 @@ private:
     Vector2 hiddenAreaMin_ = { 0.0f, 0.0f };
     Vector2 hiddenAreaMax_ = { 0.0f, 0.0f };
 
-    // LoadFromHeightRatios で作る高さのテクスチャ
+    /// LoadFromHeightRatios で作る高さのテクスチャ
     Microsoft::WRL::ComPtr<ID3D12Resource> ownedHeightMap_;
     uint32_t ownedHeightMapSrvIndex_ = 0;
     bool hasOwnedHeightMapSrv_ = false;

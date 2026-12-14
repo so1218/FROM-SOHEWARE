@@ -1,0 +1,51 @@
+#pragma once
+#include "Engine.h"
+
+namespace FS
+{
+
+class Sprite;
+class PropertyBinder;
+
+class Fade
+{
+public:
+    enum class Status
+    {
+        None,
+        FadeIn,
+        FadeOut,
+    };
+
+    explicit Fade(Engine* engine);
+    ~Fade();
+
+    void Initialize();
+    void Update();
+    void Draw();
+    void DebugGui();
+
+    void Start(Status status);
+    void Stop();
+    bool IsFinished() const;
+
+private:
+    Engine* engine_ = nullptr;
+    std::unique_ptr<Sprite> sprite_;
+    std::unique_ptr<PropertyBinder> binder_;
+
+    Vector2 spritePos_ = { 0.0f, 0.0f };
+    Vector2 spriteSize_ = { 0.0f, 0.0f };
+
+    bool useAlphaFade_ = true;
+    bool useDissolve_ = false;
+    float edgeWidth_ = 0.0f;
+    float edgeIntensity_ = 0.0f;
+    Vector3 edgeColor_ = { 1.0f, 1.0f, 1.0f };
+
+    Status status_ = Status::None;
+    float duration_ = 1.0f;
+    float counter_ = 0.0f;
+};
+
+}

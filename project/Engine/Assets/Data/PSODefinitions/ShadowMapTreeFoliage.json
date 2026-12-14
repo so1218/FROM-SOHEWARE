@@ -4,7 +4,7 @@
   "PixelShader": "Shadow/ShadowMapTreeFoliage.PS.hlsl",
   "InputLayout": "Tree",
   "BlendState": "Opaque",
-  "RasterizerState": "NoneCullSolid",
+  "RasterizerState": "NoCullSolid",
   "DepthStencilState": "Default",
   "Topology": "Triangle",
   "RTVFormats": [

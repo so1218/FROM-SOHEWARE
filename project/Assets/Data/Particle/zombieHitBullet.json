@@ -1,6 +1,6 @@
 {
     "EmitterConfig": {
-        "amount": 2,
+        "amount": 4,
         "duration": 0.30000001192092896,
         "followOffset": [
             0.0,
@@ -41,7 +41,7 @@
             "startColor": 4294967295,
             "startColor2": 4294967295
         },
-        "intensity": 3.5,
+        "intensity": 6.199999809265137,
         "noiseModule": {
             "enabled": false,
             "frequency": 0.5400000214576721,
@@ -126,9 +126,9 @@
             "emissiveIntensity": 4.800000190734863,
             "enabled": true,
             "endColor": [
-                0.5652170181274414,
-                0.0,
                 1.0,
+                0.0,
+                0.0,
                 1.0
             ],
             "headWidthScale": 0.4000000059604645,
@@ -140,9 +140,9 @@
             "lifetime": 0.30000001192092896,
             "minVertexDistance": 0.10000000149011612,
             "startColor": [
-                0.6242366433143616,
-                0.09704643487930298,
                 1.0,
+                0.09704643487930298,
+                0.09704643487930298,
                 1.0
             ],
             "tailWidthScale": 0.4000000059604645,
@@ -158,7 +158,7 @@
             ],
             "enabled": true,
             "randomDirection": true,
-            "speed": 2.0999999046325684
+            "speed": 4.050000190734863
         }
     }
 }

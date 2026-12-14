@@ -7,9 +7,6 @@
     <Filter Include="Scene">
       <UniqueIdentifier>{dfc17cf1-153c-4d12-8801-b125c4838084}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Scene\Transition">
-      <UniqueIdentifier>{2118b66a-94df-43cf-bb82-ba075841135f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Audio">
       <UniqueIdentifier>{fdcd1b1f-5f9c-480d-8672-ffa9651d255b}</UniqueIdentifier>
     </Filter>
@@ -150,7 +147,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Core\FrameLimiter.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\GlobalVariables.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\ParameterStore.cpp">
       <Filter>Parameter</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Input\Input.cpp">
@@ -175,6 +172,9 @@
       <Filter>Editor</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\DebugGuiManager.cpp">
+      <Filter>Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\BufferViewer.cpp">
       <Filter>Editor</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugLayerManager.cpp">
@@ -212,23 +212,17 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Environment.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\Fade.cpp">
-      <Filter>Scene\Transition</Filter>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Fade.cpp">
+      <Filter>Scene</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeInState.cpp">
-      <Filter>Scene\Transition</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeOutState.cpp">
-      <Filter>Scene\Transition</Filter>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\BaseScene.cpp">
+      <Filter>Scene</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObject.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.cpp">
       <Filter>Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\NormalState.cpp">
-      <Filter>Scene\Transition</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.cpp">
       <Filter>Scene</Filter>
@@ -246,6 +240,9 @@
       <Filter>Graphics\Animation</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\CommandManager.cpp">
+      <Filter>Graphics\Device</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\GpuProfiler.cpp">
       <Filter>Graphics\Device</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DescriptorHeapManager.cpp">
@@ -332,6 +329,9 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RendererManager.cpp">
       <Filter>Graphics\Renderer</Filter>
     </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RenderStatistics.cpp">
+      <Filter>Graphics\Renderer</Filter>
+    </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SkyboxRenderer.cpp">
       <Filter>Graphics\Renderer</Filter>
     </ClCompile>
@@ -361,9 +361,6 @@
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\LightningSystem.cpp">
       <Filter>Graphics\Environment</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Line.cpp">
-      <Filter>Graphics\Drawable</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Model.cpp">
       <Filter>Graphics\Drawable</Filter>
@@ -407,7 +404,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialManager.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RTVManager.cpp">
@@ -433,9 +430,6 @@
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Text.cpp">
       <Filter>Graphics\UI</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\BlendMode.cpp">
-      <Filter>Graphics\Pipeline</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.cpp">
       <Filter>Graphics\GpuResource</Filter>
@@ -548,13 +542,16 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Collision\CollisionManager.h">
       <Filter>Collision</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Collision\CollisionMath.h">
+      <Filter>Collision</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Math\Frustum.h">
       <Filter>Math</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Core\FrameLimiter.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\GlobalVariables.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\ParameterStore.h">
       <Filter>Parameter</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Input\Input.h">
@@ -585,6 +582,9 @@
       <Filter>Editor</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\DebugGuiManager.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\BufferViewer.h">
       <Filter>Editor</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugLayerManager.h">
@@ -628,26 +628,14 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Environment.h">
       <Filter>Scene</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\Fade.h">
-      <Filter>Scene\Transition</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeInState.h">
-      <Filter>Scene\Transition</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\FadeOutState.h">
-      <Filter>Scene\Transition</Filter>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Fade.h">
+      <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObject.h">
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.h">
       <Filter>Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\ISceneTransitionState.h">
-      <Filter>Scene\Transition</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\Transition\NormalState.h">
-      <Filter>Scene\Transition</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.h">
       <Filter>Scene</Filter>
@@ -671,6 +659,9 @@
       <Filter>Graphics\Utility</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\CommandManager.h">
+      <Filter>Graphics\Device</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\GpuProfiler.h">
       <Filter>Graphics\Device</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DescriptorHeapManager.h">
@@ -763,6 +754,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RendererManager.h">
       <Filter>Graphics\Renderer</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\RenderStatistics.h">
+      <Filter>Graphics\Renderer</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Renderer\SkyboxRenderer.h">
       <Filter>Graphics\Renderer</Filter>
     </ClInclude>
@@ -792,9 +786,6 @@
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Environment\LightningSystem.h">
       <Filter>Graphics\Environment</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Line.h">
-      <Filter>Graphics\Drawable</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Drawable\Model.h">
       <Filter>Graphics\Drawable</Filter>
@@ -841,7 +832,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialManager.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RTVManager.h">
@@ -981,6 +972,9 @@
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\FullScreenQuad.hlsli">
       <Filter>Shaders\Common</Filter>
     </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Common\DissolveUtils.hlsli">
+      <Filter>Shaders\Common</Filter>
+    </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Common\GridUtils.hlsli">
       <Filter>Shaders\Common</Filter>
     </None>
@@ -1015,6 +1009,18 @@
       <Filter>Shaders\Debug</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\Line.VS.hlsl">
+      <Filter>Shaders\Debug</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferView.hlsli">
+      <Filter>Shaders\Debug</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferView2D.CS.hlsl">
+      <Filter>Shaders\Debug</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferViewArray.CS.hlsl">
+      <Filter>Shaders\Debug</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Debug\BufferView3D.CS.hlsl">
       <Filter>Shaders\Debug</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Lightning.PS.hlsl">
@@ -1078,6 +1084,9 @@
       <Filter>Shaders\Environment</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TerrainCommon.hlsli">
+      <Filter>Shaders\Environment</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\TreeWind.hlsli">
       <Filter>Shaders\Environment</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Environment\Tree.VS.hlsl">
@@ -1153,6 +1162,9 @@
       <Filter>Shaders\PostProcess</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMap.PS.hlsl">
+      <Filter>Shaders\Shadow</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowCommon.hlsli">
       <Filter>Shaders\Shadow</Filter>
     </None>
     <None Include="$(MSBuildThisFileDirectory)Shaders\Shadow\ShadowMapInstanced.VS.hlsl">

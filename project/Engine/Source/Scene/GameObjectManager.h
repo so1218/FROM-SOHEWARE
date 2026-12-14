@@ -16,7 +16,7 @@ public:
 
     void AddObject(std::unique_ptr<GameObject> obj);
 
-    // 生成関数
+    /// 生成関数
     template <typename T, typename... Args>
     T* Create(Args&&... args)
     {
@@ -30,14 +30,14 @@ public:
     GameObject* FindObjectWithTag(uint32_t tag);
     std::vector<GameObject*> FindObjectsWithTag(uint32_t tag);
 
-    // タグで探して、型付きで返す
+    /// タグで探して、型付きで返す
     template <typename T>
     T* FindObjectWithTag(uint32_t tag)
     {
         return dynamic_cast<T*>(FindObjectWithTag(tag));
     }
 
-    // 型で探す 
+    /// 型で探す 
     template <typename T>
     T* FindObject()
     {
@@ -61,7 +61,7 @@ public:
         return result;
     }
 
-    // ID から取得
+    /// ID から取得
     template <typename T = GameObject>
     T* Get(uint64_t id) const
     {
@@ -87,7 +87,9 @@ private:
     std::unordered_map<uint64_t, GameObject*> idMap_;           // IDからオブジェクト
     uint64_t nextId_ = 1;                              
 
-    bool isUpdating_ = false;     // 現在 Update ループ中か
+    /// Update・Draw・DebugGui で objects_ を回している間は true
+    /// その間に作られた物は pendingObjects_ に入れる
+    bool isIterating_ = false;
     bool isSortNeeded_ = false;   // 次の Update で並べ替えるか
     bool isInitialized_ = false;  // シーンの Initialize が済んだか
     CollisionManager* collisionManager_ = nullptr;

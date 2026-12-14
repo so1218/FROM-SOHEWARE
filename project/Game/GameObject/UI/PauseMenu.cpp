@@ -67,7 +67,7 @@ void PauseMenu::Initialize()
 
 void PauseMenu::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     openAmount_ = std::clamp(openAmount_ + (isOpen_ ? deltaTime : -deltaTime) / fadeTime_, 0.0f, 1.0f);
 
     if (GameInput::IsTriggered(GameAction::Pause))

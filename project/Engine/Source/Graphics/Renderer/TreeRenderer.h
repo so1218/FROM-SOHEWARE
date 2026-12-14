@@ -13,14 +13,14 @@ public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    // 描画リクエストの蓄積
+    /// 描画リクエストの蓄積
     void Submit(
         const WorldTransform& worldTransform,
         const ModelData& modelData,
         const TreeMaterialHandle& treeMaterial
     );
 
-    // 蓄積された Submission を評価し、Instancing 可能なバッチに結合
+    /// 蓄積された Submission を評価し、Instancing 可能なバッチに結合
     void PrepareBatches();
 
     void Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint32_t windMapSrvIndex);
@@ -58,7 +58,7 @@ private:
         uint32_t meshIndex = 0;
         TreeMaterialHandle treeMaterial;
 
-        // 幹と葉でPSOが異なるため保持
+        /// 幹と葉でPSOが異なるため保持
         bool isLeaf = false;
 
         Matrix4x4 worldMatrix;
@@ -80,7 +80,7 @@ private:
         std::vector<Mesh> meshes;
     };
 
-    // ExecuteIndirect用
+    /// ExecuteIndirect用
     struct AlignedDrawIndexedArguments
     {
         D3D12_DRAW_INDEXED_ARGUMENTS args;
@@ -92,7 +92,7 @@ private:
 private:
     static constexpr uint32_t kMaxInstances = 8000;
     static constexpr uint32_t kMaxBatches = 256;
-    // CPU/GPUの非同期実行時のリソース競合を防ぐためのマルチバッファリング数
+    /// CPU/GPUの非同期実行時のリソース競合を防ぐためのマルチバッファリング数
     static constexpr uint32_t kFrameCount = 2;
     static constexpr uint32_t kMaxPasses = 5;
 
@@ -106,7 +106,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> commandSignature_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> cullingHeap_;
 
-    // CPUから毎フレーム書き換えるリソースはフレーム単位で独立
+    /// CPUから毎フレーム書き換えるリソースはフレーム単位で独立
     struct FrameResource
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> indirectArgsBuffer;

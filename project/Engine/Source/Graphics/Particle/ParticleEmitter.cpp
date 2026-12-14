@@ -5,6 +5,12 @@
 namespace FS
 {
 
+namespace
+{
+// 発生間隔の下限
+constexpr float kMinSpawnInterval = 0.001f;
+}
+
 void ParticleEmitter::Initialize(const EmitterConfig& config)
 {
     emitterConfig_ = config;
@@ -35,7 +41,7 @@ void ParticleEmitter::SetTargetToFollow(WorldTransform* target)
 
 void ParticleEmitter::Update(ParticleSystem& particleSystem)
 {
-    // 再生中でなければ何もしない。終わったら消す指定のものは、途中で止められたときもここで消す
+    // 再生中でなければ何もしない
     if (!isPlaying_)
     {
         if (isDestroyedWhenFinished_)
@@ -60,7 +66,7 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
 
         Vector3 rotatedOffset = targetMatrix.TransformVector(finalOffset);
 
-        Vector3 targetPos = targetToFollow_->translation_ + followOffset_;
+        Vector3 targetPos = targetToFollow_->translation_ + rotatedOffset;
 
         if (followX_) position_.x = targetPos.x;
         if (followY_) position_.y = targetPos.y;
@@ -69,7 +75,7 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
     }
 
     // 経過時間を更新
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     elapsedTime_ += deltaTime;
 
     // Durationを超えたかチェック
@@ -91,23 +97,18 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
     timeSinceLastSpawn_ += deltaTime;
 
     // 定期的にパーティクルを生成
-    while (timeSinceLastSpawn_ >= spawnInterval_)
+    const float spawnInterval = (std::max)(spawnInterval_, kMinSpawnInterval);
+    while (timeSinceLastSpawn_ >= spawnInterval)
     {
         for (int i = 0; i < amount_; ++i)
         {
             WorldTransform spawnTransform;
             spawnTransform.translation_ = position_;
-            const ModelData* currentModelData = nullptr;
 
             if (targetToFollow_)
             {
                 spawnTransform.scale_ = targetToFollow_->scale_;
                 spawnTransform.rotation_ = targetToFollow_->rotation_;
-
-                if (targetModel_)
-                {
-                    currentModelData = targetModel_->GetModelData();
-                }
             }
             else
             {
@@ -116,11 +117,10 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
                 spawnTransform.rotation_ = rotation_;
             }
 
-            particleSystem.SpawnParticle(spawnTransform, presetName_, lifetime_, attractionTarget_,
-                currentModelData, targetAnimModel_);
+            particleSystem.SpawnParticle(spawnTransform, presetName_, lifetime_, attractionTarget_);
         }
 
-        timeSinceLastSpawn_ -= spawnInterval_;
+        timeSinceLastSpawn_ -= spawnInterval;
     }
 }
 

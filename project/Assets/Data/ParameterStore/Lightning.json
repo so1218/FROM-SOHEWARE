@@ -1,0 +1,38 @@
+{
+    "Lightning": {
+        "BranchLengthScale": 0.30000001192092896,
+        "BranchProbability": 0.25,
+        "CoreColor": [
+            0.8677042722702026,
+            0.8965314626693726,
+            1.0
+        ],
+        "CorePower": 11.800000190734863,
+        "CoreThickness": 0.6800000071525574,
+        "Displacement": 100.0,
+        "DurationMax": 1.0,
+        "DurationMin": 0.699999988079071,
+        "EmissiveIntensity": 7.0,
+        "FlickerMax": 1.149999976158142,
+        "FlickerMin": 0.30000001192092896,
+        "FlickerSpeed": 33.0,
+        "FractalDepth": 6,
+        "FringeColor": [
+            0.24124515056610107,
+            0.5482902526855469,
+            1.0
+        ],
+        "GlowPower": 9.800000190734863,
+        "LightColor": [
+            0.6964980363845825,
+            0.819316029548645,
+            1.0,
+            1.0
+        ],
+        "LightHeightOffset": 18.5,
+        "LightIntensityMax": 1.5,
+        "LightRadius": 500.0,
+        "Thickness": 4.0,
+        "VolumetricScattering": 6.800000190734863
+    }
+}

@@ -22,10 +22,15 @@
 #include "PlayerStateCrawl.h"
 #include "PlayerStateDeath.h"
 #include "PlayerStateHurt.h"
+#include "PlayerStateAiming.h"
 #include "PlayerConcealment.h"
 #include "PlayerBurn.h"
 #include "Enemy.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
+#include "Camera.h"
+#include "FollowCamera.h"
+#include "TreeField.h"
+#include "Terrain.h"
 
 using namespace FS;
 
@@ -35,6 +40,13 @@ engine_(engine), camera_(camera), terrain_(terrain), treeField_(treeField)
     SetTag(ObjectTag::Player);
 
     animationModel_ = std::make_unique<AnimationModel>(engine_, "humanMesh", "humanRun");
+
+    spine1JointName_ = animationModel_->FindJointName("Spine1");
+    spine2JointName_ = animationModel_->FindJointName("Spine2");
+    neckJointName_ = animationModel_->FindJointName("Neck");
+    rightHandJointName_ = animationModel_->FindJointName("RightHand");
+
+    animationModel_->SetInPlaceJoint(animationModel_->FindJointName("Hips"));
 
     weapon_ = std::make_unique<PlayerWeapon>(engine_);
     ammoDisplay_ = std::make_unique<PlayerAmmoDisplay>(engine_);
@@ -95,10 +107,11 @@ void Player::Initialize()
     binder_->Bind("SprintSpeedRate", &config.sprintSpeedRate, 1.5f, 0.01f, 1.0f, 5.0f);
     binder_->Bind("SprintAnimSpeed", &config.sprintAnimSpeed, 1.3f, 0.01f, 0.1f, 5.0f);
     binder_->Bind("SprintStaminaPerSecond", &config.sprintStaminaPerSecond, 20.0f, 0.5f, 0.0f, 500.0f);
+    binder_->Bind("SprintRampTime", &config.sprintRampTime, 0.4f, 0.01f, 0.0f, 5.0f);
     binder_->Bind("DodgeDistance", &config.dodgeDistance, 12.0f, 0.1f, 0.0f, 100.0f);
     binder_->Bind("DodgeDuration", &config.dodgeDuration, 0.4f, 0.01f, 0.05f, 3.0f);
     binder_->Bind("DodgeStaminaCost", &config.dodgeStaminaCost, 30.0f, 0.5f, 0.0f, 500.0f);
-    binder_->Bind("DodgeAnimSpeed", &config.dodgeAnimSpeed, 1.6f, 0.01f, 0.1f, 5.0f);
+    binder_->Bind("DodgeAnimSpeed", &config.dodgeAnimSpeed, 1.0f, 0.01f, 0.1f, 5.0f);
 
     binder_->Bind("HitKnockbackDistance", &config.hitKnockbackDistance, 3.0f, 0.1f, 0.0f, 50.0f);
     binder_->Bind("HitKnockbackTime", &config.hitKnockbackTime, 0.25f, 0.01f, 0.01f, 2.0f);
@@ -130,10 +143,9 @@ void Player::Initialize()
     reticle_->Initialize();
 }
 
-// 更新処理
 void Player::Update()
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     UpdateHitStop();
     invulnerableTimer_ = std::max(invulnerableTimer_ - deltaTime, 0.0f);
@@ -207,18 +219,18 @@ void Player::Update()
 
     if (isAiming && std::abs(cameraPitch) > 0.001f)
     {
-        Quaternion pitchOffset = Quaternion::QuaternionFromEuler({ -cameraPitch * 0.5f, 0.0f, 0.0f });
-        Quaternion neckOffset = Quaternion::QuaternionFromEuler({ -cameraPitch * 0.3f, 0.0f, 0.0f });
+        Quaternion pitchOffset = Quaternion::FromEuler({ -cameraPitch * 0.5f, 0.0f, 0.0f });
+        Quaternion neckOffset = Quaternion::FromEuler({ -cameraPitch * 0.3f, 0.0f, 0.0f });
 
-        animationModel_->AddJointRotationOffset("mixamorig1:Spine1", pitchOffset);
-        animationModel_->AddJointRotationOffset("mixamorig1:Spine2", pitchOffset);
-        animationModel_->AddJointRotationOffset("mixamorig1:Neck", neckOffset);
+        animationModel_->AddJointRotationOffset(spine1JointName_, pitchOffset);
+        animationModel_->AddJointRotationOffset(spine2JointName_, pitchOffset);
+        animationModel_->AddJointRotationOffset(neckJointName_, neckOffset);
 
         animationModel_->PostUpdateSkeleton();
     }
 
     // 武器の更新
-    Matrix4x4 rightHandMatrix = animationModel_->GetJointWorldMatrix("mixamorig1:RightHand");
+    Matrix4x4 rightHandMatrix = animationModel_->GetJointWorldMatrix(rightHandJointName_);
     if (weapon_)
     {
         weapon_->Update(rightHandMatrix, camera_);
@@ -229,6 +241,18 @@ void Player::Update()
     if (reticle_)
     {
         reticle_->Update(isMoving, isAiming);
+    }
+
+    // 真ん中が敵に乗っている間は、レティクルの色を変え、スティックで回す速さを落とす
+    CollisionManager* aimCollisionManager = GetManager() ? GetManager()->GetCollisionManager() : nullptr;
+    const bool isEnemyAtCenter = isAiming && weapon_ && weapon_->IsEnemyAtCenter(camera_, aimCollisionManager, treeField_, terrain_);
+    if (reticle_)
+    {
+        reticle_->SetEnemyAtCenter(isEnemyAtCenter);
+    }
+    if (followCamera_)
+    {
+        followCamera_->SetEnemyAtCenter(isEnemyAtCenter);
     }
 
     // インタラクションデータの送信
@@ -283,7 +307,7 @@ Vector3 Player::ReadMoveInput() const
 
 void Player::UpdateRotation(const Vector3& moveDir)
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     if (moveDir.Length() > 0.0f) 
     {
         lastMoveDirection_ = moveDir;
@@ -292,22 +316,22 @@ void Player::UpdateRotation(const Vector3& moveDir)
     if (lastMoveDirection_.Length() > 0.001f)
     {
         float targetAngleY = std::atan2(lastMoveDirection_.x, lastMoveDirection_.z);
-        Quaternion targetRotation = Quaternion::QuaternionFromEuler({ 0.0f, targetAngleY, 0.0f });
+        Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
         Quaternion currentRotation = GetTransform().rotation_;
-        float slerpFactor = Math::Clamp(config.rotationSpeed * deltaTime, 0.0f, 1.0f);
+        float slerpFactor = std::clamp(config.rotationSpeed * deltaTime, 0.0f, 1.0f);
         GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, slerpFactor);
     }
 }
 
 void Player::ApplyHorizontalMovement(const Vector3& moveDir, float speed)
 {
-    GetTransform().translation_ += moveDir * speed * TimeManager::GetInstance()->GetDeltaTime();
+    GetTransform().translation_ += moveDir * speed * TimeManager::GetInstance().GetDeltaTime();
 }
 
 void Player::ApplyGravity()
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     velocityY_ -= config.gravity * deltaTime;
     GetTransform().translation_.y += velocityY_ * deltaTime;
 }
@@ -350,7 +374,7 @@ bool Player::IsGrounded() const
 
 void Player::UpdateAimRotation()
 {
-    float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // カメラの前方ベクトル
     Vector3 cameraForward = camera_->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
@@ -360,11 +384,12 @@ void Player::UpdateAimRotation()
     {
         cameraForward = cameraForward.Normalize();
         float targetAngleY = std::atan2(cameraForward.x, cameraForward.z);
-        Quaternion targetRotation = Quaternion::QuaternionFromEuler({ 0.0f, targetAngleY, 0.0f });
+        Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
         // カメラの向きに補間
+        // フレームレートによらず同じ速さで向き、重いフレームでも行き過ぎない
         Quaternion currentRotation = GetTransform().rotation_;
-        GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, 15.0f * deltaTime);
+        GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, 1.0f - std::exp(-15.0f * deltaTime));
     }
 }
 
@@ -401,24 +426,6 @@ void Player::FireWeapon()
         GameInput::StartVibration(0.6f, 0.6f, 0.25f);
         ++shotCount_;
     }
-}
-
-void Player::TakeDamage(int damage)
-{
-    if (!isDamageEnabled_ || IsDead() || stateMachine_->IsCurrentState<PlayerStateDodge>())
-    {
-        return;
-    }
-
-    health_->TakeDamage(damage);
-    GameInput::StartVibration(0.5f, 0.5f, 0.15f);
-
-    if (health_->IsDead())
-    {
-        StartDeath();
-        return;
-    }
-    PlayDamagedSound();
 }
 
 void Player::PlayDamagedSound()
@@ -492,7 +499,7 @@ void Player::TakeHit(int damage, const Vector3& knockbackDirection)
 
 void Player::StartHitStop()
 {
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     // ポーズ中や、もう止めているときは重ねない
     if (isHitStopActive_ || config.hitStopTime <= 0.0f || timeManager->GetTimeScale() <= 0.0f)
     {
@@ -507,7 +514,7 @@ void Player::StartHitStop()
 
 void Player::UpdateHitStop()
 {
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     // ポーズで止まっている間は数えない
     if (!isHitStopActive_ || timeManager->GetTimeScale() <= 0.0f)
     {
@@ -527,7 +534,7 @@ void Player::EndHitStop()
     {
         return;
     }
-    TimeManager::GetInstance()->SetTimeScale(timeScaleBeforeHitStop_);
+    TimeManager::GetInstance().SetTimeScale(timeScaleBeforeHitStop_);
     isHitStopActive_ = false;
 }
 
@@ -538,6 +545,7 @@ bool Player::IsDead() const
 
 void Player::StartDeath()
 {
+    EndHitStop();
     if (followCamera_)
     {
         followCamera_->SetAiming(false);
@@ -602,8 +610,8 @@ void Player::PlaceAtSpawn()
     const float yaw = spawnRotationY_ * Math::PI / 180.0f;
 
     GetTransform().translation_ = spawnPosition_;
-    GetTransform().SetRotation(Quaternion::QuaternionFromEuler({ 0.0f, yaw, 0.0f }));
-    // 止まっている間も最後に動いた方向へ向き直るので、そちらも合わせる
+    GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, yaw, 0.0f }));
+    // 止まっている間も最後に動いた方向へ向き直るので、合わせる
     lastMoveDirection_ = { std::sin(yaw), 0.0f, std::cos(yaw) };
     prevPosition_ = spawnPosition_;
 }
@@ -659,6 +667,7 @@ void Player::UpdateSprintInput()
 {
     const bool isSprintTriggered = GameInput::IsTriggered(GameAction::Sprint);
 
+    // パッドは押すたびに切り替え、止まったら解除する
     if (isSprintTriggered && GameInput::IsUsingController())
     {
         isControllerSprintLatched_ = !isControllerSprintLatched_;
@@ -676,6 +685,16 @@ void Player::UpdateSprintInput()
 
     isSprintInputActive_ = isControllable_ && !isSprintRepressRequired_
         && (GameInput::IsPressed(GameAction::Sprint) || isControllerSprintLatched_);
+    sprintTimer_ = (isSprintInputActive_ && IsMoving()) ? sprintTimer_ + TimeManager::GetInstance().GetDeltaTime() : 0.0f;
+}
+
+float Player::GetSprintRatio() const
+{
+    if (config.sprintRampTime <= 0.0f)
+    {
+        return 1.0f;
+    }
+    return std::clamp(sprintTimer_ / config.sprintRampTime, 0.0f, 1.0f);
 }
 
 void Player::CancelSprintInput()
@@ -683,12 +702,18 @@ void Player::CancelSprintInput()
     isControllerSprintLatched_ = false;
     isSprintRepressRequired_ = true;
     isSprintInputActive_ = false;
+    sprintTimer_ = 0.0f;
 }
 
 bool Player::TryStartDodge()
 {
-    if (!IsDodgeInputTriggered() || !stamina_->TryConsume(config.dodgeStaminaCost))
+    if (!IsDodgeInputTriggered())
         return false;
+    if (!stamina_->TryConsume(config.dodgeStaminaCost))
+    {
+        stamina_->NotifyInsufficient();
+        return false;
+    }
 
     stateMachine_->ChangeState<PlayerStateDodge>();
     return true;
@@ -723,8 +748,9 @@ bool Player::IsJumpInputTriggered() const
 
 bool Player::IsReloadInputTriggered() const
 {
-    // よろけている間はリロードできない
-    return isControllable_ && !stateMachine_->IsCurrentState<PlayerStateHurt>() && GameInput::IsTriggered(GameAction::Reload);
+    // 構えていないときの撃つボタンでリロード
+    return isControllable_ && !IsAimInputActive() && !stateMachine_->IsCurrentState<PlayerStateAiming>()
+        && !stateMachine_->IsCurrentState<PlayerStateHurt>() && GameInput::IsTriggered(GameAction::Shoot);
 }
 
 bool Player::IsCrawlInputTriggered() const
@@ -779,25 +805,19 @@ bool Player::IsShootInputTriggered() const
     return isControllable_ && GameInput::IsTriggered(GameAction::Shoot);
 }
 
-void Player::OnCollisionEnter(Collider* mine, Collider* other)
-{
-
-}
-
 void Player::Draw()
 {
-    animationModel_->GetTransform().translation_ = GetTransform().translation_;
-
     animationModel_->Draw();
 
     weapon_->Draw();
 
     if (isControllable_)
     {
+        reticle_->SetAmmoState(weapon_->GetAmmo(), weapon_->GetMagazineSize(), weapon_->IsReloading(), weapon_->GetReloadProgress());
         reticle_->Draw(weapon_->GetAmmoType() == PlayerWeapon::AmmoType::Incendiary);
         ammoDisplay_->Draw(*weapon_);
         moneyDisplay_->Draw(money_);
-        stamina_->DrawGauge(health_->GetGaugeOffset(), health_->GetGaugeSize());
+        stamina_->DrawWheel(camera_, GetTransform().translation_);
         health_->DrawHUD();
     }
 }
@@ -837,6 +857,7 @@ void Player::DebugGui()
         binder_->Draw("SprintSpeedRate", "速さの倍率 (走りに対して)");
         binder_->Draw("SprintAnimSpeed", "アニメ速度");
         binder_->Draw("SprintStaminaPerSecond", "1 秒あたりのスタミナ消費");
+        binder_->Draw("SprintRampTime", "走りの速さになるまで (秒)");
     }
 
     if (ImGui::CollapsingHeader("這う・隠れる"))
@@ -859,7 +880,7 @@ void Player::DebugGui()
         binder_->Draw("DodgeDistance", "移動距離");
         binder_->Draw("DodgeDuration", "かかる時間 (秒)");
         binder_->Draw("DodgeStaminaCost", "スタミナ消費");
-        binder_->Draw("DodgeAnimSpeed", "アニメ速度");
+        binder_->Draw("DodgeAnimSpeed", "アニメ速度 (1 で回避の時間に転がり切る)");
     }
 
     if (ImGui::CollapsingHeader("殴られたとき"))
@@ -885,9 +906,9 @@ void Player::DebugGui()
             spawnRotationY_ = std::atan2(forward.x, forward.z) * 180.0f / Math::PI;
 
             // ボタンで変えた値は保存対象に書き込まないと残らない
-            GlobalVariables* globalVariables = GlobalVariables::GetInstance();
-            globalVariables->SetValue(binder_->GetGroupPath(), "SpawnPosition", spawnPosition_);
-            globalVariables->SetValue(binder_->GetGroupPath(), "SpawnRotationY", spawnRotationY_);
+            ParameterStore* parameterStore = &ParameterStore::GetInstance();
+            parameterStore->SetValue(binder_->GetGroupPath(), "SpawnPosition", spawnPosition_);
+            parameterStore->SetValue(binder_->GetGroupPath(), "SpawnRotationY", spawnRotationY_);
         }
         ImGui::SameLine();
         if (ImGui::Button("初期位置に戻す"))

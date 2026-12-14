@@ -1,6 +1,6 @@
 #pragma once
 
-// 状態の基底クラス
+/// 状態の基底クラス
 template <class T>
 class State
 {
@@ -13,12 +13,14 @@ public:
     virtual const char* GetName() const = 0;
 };
 
+/// owner の状態を 1 つ持ち、切り替えるときに Exit と Enter を呼ぶ
 template <class T>
 class StateMachine
 {
 public:
     explicit StateMachine(T* owner) : owner_(owner) {}
 
+    /// 状態の Update の中から呼べるように、その場では切り替えず Update の中で切り替える
     template <class StateType, class... Arguments>
     void ChangeState(Arguments&&... arguments)
     {

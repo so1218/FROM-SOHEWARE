@@ -27,7 +27,6 @@ class RenderContext;
 class ShaderManager;
 class RootSignatureManager;
 class PSOManager;
-class MaterialManager;
 class TextureLoader;
 class DebugCamera;
 class DebugGuiManager;
@@ -41,7 +40,7 @@ public:
     void Initialize(const ProjectConfig& config);
     void Finalize();
 
-    // 毎フレーム、シーンの更新のあとに呼ぶ
+    /// 毎フレーム、シーンの更新のあとに呼ぶ
     void SetSceneCamera(Camera* sceneCamera);
     void SetCameraState(const RenderCameraState& camera);
 
@@ -49,21 +48,21 @@ public:
     void BeginFrame();
     void EndFrame();
 
-    // ゲームを終える。今のフレームを最後まで処理してから、メインループを抜ける
+    /// ゲームを終える
+    /// 今のフレームを最後まで処理してから、メインループを抜ける
     void RequestQuit() { isQuitRequested_ = true; }
     bool IsQuitRequested() const { return isQuitRequested_; }
 
-    // ゲッター
     // システム関連マネージャー
     GraphicsDevice* GetGraphicsDevice() const { return graphicsDevice_.get(); }
     CommandManager* GetCommandManager() const { return commandManager_.get(); }
     SwapChain* GetSwapChain() const { return swapChain_.get(); }
+    Window* GetWindow() const { return window_.get(); }
     RTVManager* GetRTVManager() const { return rtvManager_.get(); }
     OffscreenRTVManager* GetOffscreenRTVManager() const { return offscreenRTVManager_.get(); }
     RenderContext* GetRenderContext() const { return renderContext_.get(); }
     RootSignatureManager* GetRootSignatureManager() const { return rootSignatureManager_.get(); }
     PSOManager* GetPSOManager() const { return psoManager_.get(); }
-    MaterialManager* GetMaterialManager() const { return materialManager_.get(); }
     TextureLoader* GetTextureLoader() const { return textureLoader_.get(); }
     SRVManager* GetSRVManager() const { return srvManager_.get(); }
     DSVManager* GetDSVManager() const { return dsvManager_.get(); }
@@ -75,15 +74,18 @@ public:
     RendererManager* GetRendererManager() const { return rendererManager_.get(); }
     PostEffectManager* GetPostEffectManager() const { return renderPipeline_->GetPostEffectManager(); }
     ShadowMap* GetShadowMap() const { return renderPipeline_->GetShadowMap(); }
+    GpuProfiler* GetGpuProfiler() const { return renderPipeline_->GetGpuProfiler(); }
+    BufferViewer* GetBufferViewer() const { return renderPipeline_->GetBufferViewer(); }
+    RenderStatistics* GetRenderStatistics() const { return renderPipeline_->GetRenderStatistics(); }
 
-    // 描く解像度 (ウィンドウのクライアント領域の大きさ)
+    /// 描く解像度 (ウィンドウのクライアント領域の大きさ)
     static uint32_t GetClientWidth() { return sClientWidth; }
     static uint32_t GetClientHeight() { return sClientHeight; }
 
-    // UI は高さ 720 の画面を基準に作り、実際の解像度に合わせてこの倍率で拡大して描く
+    /// UI は高さ 720 の画面を基準に作り、実際の解像度に合わせてこの倍率で拡大して描く
     static constexpr float kUIReferenceHeight = 720.0f;
     static float GetUIScale() { return static_cast<float>(sClientHeight) / kUIReferenceHeight; }
-    // UI を置くときの画面の大きさ
+    /// UI を置くときの画面の大きさ
     static float GetUIWidth() { return static_cast<float>(sClientWidth) / GetUIScale(); }
     static float GetUIHeight() { return kUIReferenceHeight; }
     const Matrix4x4& GetViewMatrix() const { return camera_.view; }
@@ -102,7 +104,7 @@ private:
     static uint32_t sClientWidth;
     static uint32_t sClientHeight;
 
-    // 現在設定されているカメラ
+    /// 現在設定されているカメラ
     RenderCameraState camera_{};
 
     bool isFinalized_ = false;
@@ -125,7 +127,6 @@ private:
     std::unique_ptr<ShaderManager> shaderManager_;
     std::unique_ptr<RootSignatureManager> rootSignatureManager_;
     std::unique_ptr<PSOManager> psoManager_;
-    std::unique_ptr<MaterialManager> materialManager_;
     std::unique_ptr<RenderPipeline> renderPipeline_;
     std::unique_ptr<TextureLoader> textureLoader_;
     std::unique_ptr<RendererManager> rendererManager_;

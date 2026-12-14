@@ -5,7 +5,7 @@
 
 class PlayerWeapon;
 
-// 残弾表示
+/// 残弾表示
 class PlayerAmmoDisplay
 {
 public:
@@ -17,17 +17,15 @@ public:
     void Draw(const PlayerWeapon& weapon);
 
 private:
-    void DrawRounds(const PlayerWeapon& weapon);
     void DrawReloadPrompt(const PlayerWeapon& weapon);
     void DrawReloadProgress(const PlayerWeapon& weapon);
 
     FS::Engine* engine_ = nullptr;
     std::unique_ptr<FS::Text> ammoText_;
     std::unique_ptr<FS::Text> magazineText_;
+    std::unique_ptr<FS::Text> captionText_;
     std::unique_ptr<FS::Text> promptText_;
     std::unique_ptr<FS::Text> reloadText_;
-    std::unique_ptr<FS::Text> ammoTypeText_;
-    std::unique_ptr<FS::Sprite> roundSprite_;
     std::unique_ptr<FS::Sprite> promptIcon_;
     std::unique_ptr<FS::Sprite> reloadBarBack_;
     std::unique_ptr<FS::Sprite> reloadBarFill_;
@@ -35,15 +33,16 @@ private:
 
     // パラメータ
     FS::Vector2 ammoTextOffset_ = { 75.0f, -45.0f };
-    float ammoFontSize_ = 56.0f;
-    FS::Vector2 magazineTextOffset_ = { 125.0f, -55.0f };
-    float magazineFontSize_ = 26.0f;
+    float ammoFontSize_ = 40.0f;
+    FS::Vector2 magazineTextOffset_ = { 108.0f, -51.0f };
+    float magazineFontSize_ = 21.0f;
+    std::string normalAmmoName_ = "通常弾";
+    std::string incendiaryAmmoName_ = "焼夷弾";
+    FS::Vector4 incendiaryColor_ = { 1.0f, 0.55f, 0.15f, 0.95f };
+    FS::Vector2 captionOffset_ = { 28.0f, -88.0f };
+    float captionFontSize_ = 18.0f;
 
-    FS::Vector2 roundsOffset_ = { 35.5f, -111.0f };
-    FS::Vector2 roundSize_ = { 6.0f, 18.0f };
-    float roundSpacing_ = 4.0f;
-
-    // 弾切れの表示は、リロードのゲージと同じ画面中央の下に出す
+    /// 弾切れの表示は、リロードのゲージと同じ画面中央の下に出す
     FS::Vector2 promptOffset_ = { 0.0f, 90.0f };
     float promptFontSize_ = 24.0f;
     float promptIconSize_ = 36.0f;
@@ -57,11 +56,7 @@ private:
 
     FS::Vector4 normalColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
     FS::Vector4 lowAmmoColor_ = { 1.0f, 0.35f, 0.25f, 0.95f };
+    // リロードのゲージの背景
     FS::Vector4 emptyRoundColor_ = { 1.0f, 1.0f, 1.0f, 0.2f };
     float lowAmmoRatio_ = 0.3f;  
-
-    // 弾の種類
-    FS::Vector2 ammoTypeTextOffset_ = { 208.0f, -59.0f };
-    float ammoTypeFontSize_ = 22.0f;
-    FS::Vector4 incendiaryColor_ = { 1.0f, 0.55f, 0.15f, 0.95f };
 };

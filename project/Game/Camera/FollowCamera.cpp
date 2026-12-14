@@ -1,7 +1,8 @@
 #include "pch.h"
 #include "FollowCamera.h"
 #include "GameRandom.h"
-#include "Player.h"
+#include "CollisionConfig.h"
+#include "CollisionManager.h"
 #include "GameInput.h"
 #include "ImGuiManager.h"
 #include "MathUtils.h"
@@ -11,9 +12,8 @@
 using namespace FS;
 
 FollowCamera::FollowCamera(Engine* engine, const WorldTransform* target, Terrain* terrain)
-    : target_(target), terrain_(terrain)
+    : engine_(engine), target_(target), terrain_(terrain)
 {
-    engine_ = engine;
 }
 
 void FollowCamera::Initialize()
@@ -33,6 +33,10 @@ void FollowCamera::Initialize()
     binder_->Bind("Aim Transition Time", &aimTransitionSmoothTime_, 0.12f, 0.01f, 0.01f, 1.0f);
     binder_->Bind("Aim Deadzone", &aimDeadzone_, 0.08f, 0.005f, 0.0f, 0.9f);
     binder_->Bind("Aim Sens Multiplier", &aimRotateSpeedMultiplier_, 0.6f, 0.05f, 0.1f, 2.0f);
+    binder_->Bind("Aim Assist Enable", &isAimAssistEnabled_, true);
+    binder_->Bind("Aim Assist Slowdown", &aimAssistSlowdown_, 0.5f, 0.05f, 0.0f, 1.0f);
+    binder_->Bind("Aim Assist Enter Time", &aimAssistEnterTime_, 0.06f, 0.01f, 0.0f, 1.0f);
+    binder_->Bind("Aim Assist Exit Time", &aimAssistExitTime_, 0.15f, 0.01f, 0.0f, 1.0f);
 
     binder_->Bind("Death Distance", &deathDistance_, 30.0f, 0.1f, 1.0f, 200.0f);
     binder_->Bind("Death LookAt Offset", &deathLookAtOffset_, { 0.0f, 0.5f, 0.0f });
@@ -55,6 +59,11 @@ void FollowCamera::Initialize()
     binder_->Bind("Min Ground Offset", &minGroundOffset_, 0.8f, 0.05f, 0.0f, 5.0f);
     binder_->Bind("Ground Check Radius", &groundCheckRadius_, 0.4f, 0.05f, 0.1f, 2.0f);
 
+    binder_->Bind("Prop Collision Enable", &isPropCollisionEnabled_, true);
+    binder_->Bind("Prop Collision Radius", &propCollisionRadius_, 0.5f, 0.05f, 0.0f, 5.0f);
+    binder_->Bind("Prop Collision Min Distance", &propCollisionMinDistance_, 2.0f, 0.1f, 0.0f, 20.0f);
+    binder_->Bind("Prop Collision Return Time", &propCollisionReturnTime_, 0.35f, 0.01f, 0.01f, 3.0f);
+
     // 初期状態の設定
     distance_ = normalDistance_;
     currentFov_ = normalFov_;
@@ -75,7 +84,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
 {
     if (!target_ || !camera) return;
 
-    float dt = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    float dt = TimeManager::GetInstance().GetUnscaledDeltaTime();
 
     // エイム状態に応じた目標値の設定
     const bool isAimView = isAiming_ && !isDeathFocus_;
@@ -86,8 +95,8 @@ void FollowCamera::UpdateCamera(Camera* camera)
     const float transitionTime = isDeathFocus_ ? deathTransitionTime_ : aimTransitionSmoothTime_;
 
     // 目標値へスムーズ補間
-    targetDistance_ = std::clamp(activeTargetDistance, minDistance_, maxDistance_);
-    distance_ = SmoothDamp(distance_, targetDistance_, distanceVelocity_, transitionTime, dt);
+    const float targetDistance = std::clamp(activeTargetDistance, minDistance_, maxDistance_);
+    distance_ = SmoothDamp(distance_, targetDistance, distanceVelocity_, transitionTime, dt);
 
     currentShoulderOffset_.x = SmoothDamp(currentShoulderOffset_.x, activeTargetShoulder.x, shoulderOffsetVelocity_.x, transitionTime, dt);
     currentShoulderOffset_.y = SmoothDamp(currentShoulderOffset_.y, activeTargetShoulder.y, shoulderOffsetVelocity_.y, transitionTime, dt);
@@ -105,9 +114,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
     dofStrength_ = std::clamp(SmoothDamp(dofStrength_, targetDofStrength, dofStrengthVelocity_, transitionTime, dt), 0.0f, 1.0f);
     engine_->GetPostEffectManager()->GetCompositeSettings()->dofStrength = dofStrength_;
 
-    // ---------------------------------------------------------
     // 入力によるカメラ回転処理
-    // ---------------------------------------------------------
     // バインドされたデッドゾーンを使用
     const float currentDeadzone = isAiming_ ? aimDeadzone_ : normalDeadzone_;
     // 倒れている間と、回せなくしている間は回せない
@@ -120,7 +127,17 @@ void FollowCamera::UpdateCamera(Camera* camera)
     float currentRotateSpeedYaw = isAiming_ ? rotateSpeedYaw_ * aimRotateSpeedMultiplier_ : rotateSpeedYaw_;
     float currentRotateSpeedPitch = isAiming_ ? rotateSpeedPitch_ * aimRotateSpeedMultiplier_ : rotateSpeedPitch_;
 
-    // 角度ではなく回す速さを滑らかにする。角度を追いかけると、離したあとも遅れた分だけ回り続けてしまう
+    // エイムアシスト
+    const bool isAssisting = isAimAssistEnabled_ && isAiming_ && isEnemyAtCenter_;
+    const float assistTime = isAssisting ? aimAssistEnterTime_ : aimAssistExitTime_;
+    const float assistStep = assistTime > 0.0f ? dt / assistTime : 1.0f;
+    aimAssistRatio_ = isAssisting ? (std::min)(aimAssistRatio_ + assistStep, 1.0f) : (std::max)(aimAssistRatio_ - assistStep, 0.0f);
+    const float assistMultiplier = 1.0f + (aimAssistSlowdown_ - 1.0f) * aimAssistRatio_;
+    currentRotateSpeedYaw *= assistMultiplier;
+    currentRotateSpeedPitch *= assistMultiplier;
+
+    // 角度ではなく回す速さを滑らかにする
+    // 角度を追いかけると、離したあとも遅れた分だけ回り続けてしまう
     yawRate_ = ApproachRotationRate(yawRate_, rx * currentRotateSpeedYaw, currentRotateSpeedYaw, dt);
     pitchRate_ = ApproachRotationRate(pitchRate_, -ry * currentRotateSpeedPitch, currentRotateSpeedPitch, dt);
 
@@ -149,23 +166,21 @@ void FollowCamera::UpdateCamera(Camera* camera)
         pitchRate_ = 0.0f;
     }
 
-    // ---------------------------------------------------------
     // 反動オフセットの復元
-    // ---------------------------------------------------------
-    recoilPitch_ = Math::Lerp(recoilPitch_, 0.0f, recoilRecoverySpeed_ * dt);
-    recoilYaw_ = Math::Lerp(recoilYaw_, 0.0f, recoilRecoverySpeed_ * dt);
+    // フレームレートによらず同じ速さで戻し、重いフレームでも 0 を通り過ぎない
+    const float recoilBlend = 1.0f - std::exp(-recoilRecoverySpeed_ * dt);
+    recoilPitch_ = Math::Lerp(recoilPitch_, 0.0f, recoilBlend);
+    recoilYaw_ = Math::Lerp(recoilYaw_, 0.0f, recoilBlend);
 
     float finalYaw = currentYaw_ + recoilYaw_;
     float finalPitch = currentPitch_ + recoilPitch_;
 
-    // ---------------------------------------------------------
     // ワールド座標計算
-    // ---------------------------------------------------------
     Vector3 actualPlayerPos = target_->translation_;
-    float posEffectiveSpeed = Math::MyMin<float>(1.0f, positionLerpSpeed_ * dt);
-    smoothedTargetPos_ = Vector3::Lerp(smoothedTargetPos_, actualPlayerPos, posEffectiveSpeed);
+    const float positionBlend = 1.0f - std::exp(-positionLerpSpeed_ * dt);
+    smoothedTargetPos_ = Vector3::Lerp(smoothedTargetPos_, actualPlayerPos, positionBlend);
 
-    Quaternion yawRotation = Quaternion::QuaternionFromEuler({ 0.0f, finalYaw, 0.0f });
+    Quaternion yawRotation = Quaternion::FromEuler({ 0.0f, finalYaw, 0.0f });
     Vector3 rotatedShoulderOffset = yawRotation.RotateVector(currentShoulderOffset_);
 
     float horizontalDistance = std::cos(finalPitch) * distance_;
@@ -177,8 +192,19 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
     Vector3 centerPos = smoothedTargetPos_ + currentLookAtOffset_;
 
-    Vector3 desiredCameraTarget = centerPos + rotatedShoulderOffset;
-    Vector3 finalCameraPos = centerPos + sphereOffset + rotatedShoulderOffset;
+    // 岩や建物があれば、肩越しのずれと距離を縮めてプレイヤー側へ寄せる
+    const float shoulderLength = rotatedShoulderOffset.Length();
+    UpdateCollisionPull(shoulderPull_, shoulderPullVelocity_, shoulderLength - CastPropDistance(centerPos, rotatedShoulderOffset), dt);
+    const float shoulderScale = (shoulderLength > 0.0001f) ? std::max(0.0f, shoulderLength - shoulderPull_) / shoulderLength : 1.0f;
+    const Vector3 desiredCameraTarget = centerPos + rotatedShoulderOffset * shoulderScale;
+
+    // 近すぎるとプレイヤーに埋まるので、最低限の距離は残す
+    const float minCameraDistance = std::min(propCollisionMinDistance_, distance_);
+    const float allowedDistance = std::max(CastPropDistance(desiredCameraTarget, sphereOffset), minCameraDistance);
+    UpdateCollisionPull(distancePull_, distancePullVelocity_, distance_ - allowedDistance, dt);
+    const float cameraDistance = std::max(distance_ - distancePull_, minCameraDistance);
+    const float distanceScale = (distance_ > 0.0001f) ? cameraDistance / distance_ : 1.0f;
+    Vector3 finalCameraPos = desiredCameraTarget + sphereOffset * distanceScale;
 
     // 地面埋まり防止処理
     if (terrain_)
@@ -214,10 +240,9 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
     // 行列生成
     Vector3 finalCameraForward = (desiredCameraTarget - finalCameraPos).Normalize();
-    currentCameraRot_ = Quaternion::LookRotation(finalCameraForward, { 0.0f, 1.0f, 0.0f });
 
     camera->SetTranslation(finalCameraPos);
-    camera->SetRotation(currentCameraRot_);
+    camera->SetRotation(Quaternion::LookRotation(finalCameraForward, { 0.0f, 1.0f, 0.0f }));
 }
 
 void FollowCamera::DebugGui()
@@ -242,6 +267,10 @@ void FollowCamera::DebugGui()
         binder_->Draw("Aim Transition Time", "エイム切替スピード");
         binder_->Draw("Aim Deadzone", "エイム時デッドゾーン");
         binder_->Draw("Aim Sens Multiplier", "エイム時感度倍率");
+        binder_->Draw("Aim Assist Enable", "エイムアシスト (スティックだけ)");
+        binder_->Draw("Aim Assist Slowdown", "敵に乗っている間の回す速さの倍率");
+        binder_->Draw("Aim Assist Enter Time", "減速を掛けきるまでの秒数");
+        binder_->Draw("Aim Assist Exit Time", "減速を外しきるまでの秒数");
     }
 
     if (ImGui::CollapsingHeader("倒れたとき"))
@@ -277,6 +306,14 @@ void FollowCamera::DebugGui()
         binder_->Draw("Ground Check Radius", "地面判定半径");
     }
 
+    if (ImGui::CollapsingHeader("岩や建物との当たり"))
+    {
+        binder_->Draw("Prop Collision Enable", "当たったら寄せる");
+        binder_->Draw("Prop Collision Radius", "カメラの太さ (半径)");
+        binder_->Draw("Prop Collision Min Distance", "寄せるときの最低距離");
+        binder_->Draw("Prop Collision Return Time", "離れたあと戻るまでの時間 (秒)");
+    }
+
     ImGui::End();
 }
 
@@ -299,7 +336,7 @@ void FollowCamera::Reset(Camera* camera)
     yawRate_ = pitchRate_ = distanceVelocity_ = fovVelocity_ = 0.0f;
     shoulderOffsetVelocity_ = { 0.0f, 0.0f, 0.0f };
     lookAtOffsetVelocity_ = { 0.0f, 0.0f, 0.0f };
-    posVelocity_ = { 0.0f, 0.0f, 0.0f };
+    shoulderPull_ = shoulderPullVelocity_ = distancePull_ = distancePullVelocity_ = 0.0f;
 
     UpdateCamera(camera);
 }
@@ -335,6 +372,12 @@ void FollowCamera::AddRecoil(float pitchAmount, float yawAmount)
 float FollowCamera::SmoothDamp(float current, float target, float& currentVelocity,
     float smoothTime, float deltaTime, float maxSpeed)
 {
+    // エディタの一時停止中は 0 になる
+    if (deltaTime <= 0.0f)
+    {
+        return current;
+    }
+
     smoothTime = std::max(0.0001f, smoothTime);
     float omega = 2.0f / smoothTime;
     float x = omega * deltaTime;
@@ -354,12 +397,13 @@ float FollowCamera::SmoothDamp(float current, float target, float& currentVeloci
     if ((originalTo - current > 0.0f) == (output > originalTo))
     {
         output = originalTo;
-        currentVelocity = (output - originalTo) / deltaTime;
+        currentVelocity = 0.0f;
     }
     return output;
 }
 
-// 回転の速さを一定の加速度で目標へ近づける。速めるときと緩めるときで、最高速度までにかかる時間を変える
+// 回転の速さを一定の加速度で目標へ近づける
+// 速めるときと緩めるときで、最高速度までにかかる時間を変える
 float FollowCamera::ApproachRotationRate(float currentRate, float targetRate, float maxRate, float deltaTime) const
 {
     // 逆向きに倒したときは、まず 0 まで減速する
@@ -372,4 +416,33 @@ float FollowCamera::ApproachRotationRate(float currentRate, float targetRate, fl
 
     const float maxChange = maxRate / time * deltaTime;
     return currentRate + std::clamp(targetRate - currentRate, -maxChange, maxChange);
+}
+
+float FollowCamera::CastPropDistance(const Vector3& origin, const Vector3& offset) const
+{
+    const float length = offset.Length();
+    if (!collisionManager_ || !isPropCollisionEnabled_ || length <= 0.0001f)
+    {
+        return length;
+    }
+
+    RaycastHit hit;
+    if (collisionManager_->SphereCast(origin, offset, propCollisionRadius_, length, &hit, CollisionLayer::Prop))
+    {
+        return hit.distance;
+    }
+    return length;
+}
+
+void FollowCamera::UpdateCollisionPull(float& pull, float& velocity, float targetPull, float deltaTime)
+{
+    targetPull = std::max(0.0f, targetPull);
+    // 物に入り込まないよう、縮めるほうはすぐ合わせる
+    if (targetPull >= pull)
+    {
+        pull = targetPull;
+        velocity = 0.0f;
+        return;
+    }
+    pull = SmoothDamp(pull, targetPull, velocity, propCollisionReturnTime_, deltaTime);
 }

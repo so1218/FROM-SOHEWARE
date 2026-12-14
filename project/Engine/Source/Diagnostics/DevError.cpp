@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "DevError.h"
 #include "Logger.h"
+#include "StringUtils.h"
 
 namespace FS::DevError
 {
@@ -17,7 +18,7 @@ struct Entry
 
 // 画面に出している一覧
 std::vector<Entry> entries;
-// これまでに報告されたもの
+// 一度ログに出したもので、一覧をクリアしても残す
 std::unordered_set<std::string> reportedKeys;
 // ScopedContext で積まれた場所
 std::vector<std::string> contexts;
@@ -69,6 +70,13 @@ void Report(const std::string& message, std::source_location location)
     if (!reportedKeys.insert(key).second) return;
 
     LOG_ERROR("{} (場所: {})", message, place);
+}
+
+void Fatal(const std::string& message, std::source_location location)
+{
+    LOG_ERROR("{} (場所: {})", message, MakePlace(location));
+    MessageBoxW(nullptr, StringUtils::ConvertString(message).c_str(), L"エラー", MB_OK | MB_ICONERROR);
+    std::exit(EXIT_FAILURE);
 }
 
 void DrawGui()

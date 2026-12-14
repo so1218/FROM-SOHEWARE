@@ -8,7 +8,7 @@
 #include <random>
 #include <numbers>
 
-// C++標準ライブラリ
+// C++ 標準ライブラリ
 #include <cstdint>
 #include <cassert>
 #include <cstring>
@@ -43,7 +43,7 @@
 #include <stdexcept>
 #include <source_location>
 
-// Windows API関連
+// Windows API
 #define NOMINMAX 
 #include <Windows.h>
 #include <mmsystem.h>
@@ -51,16 +51,15 @@
 #include <comdef.h>
 #include <shlwapi.h>
 
-// DirectX関連
+// DirectX
 #include <d3d12.h>
 #include <d3dcommon.h>
 #include <dxgi1_6.h>
 #include <dxgidebug.h>
 #include <dxcapi.h>
-#include <d3dcompiler.h> 
 #include <DirectXMath.h>
 
-// PIX設定
+// 開発用のビルドでだけ PIX のイベントを出す
 #ifdef ENABLE_DEV_TOOLS
 	#ifndef USE_PIX
 		#define USE_PIX
@@ -68,23 +67,22 @@
 #endif
 #include <pix3.h>
 
-// DirectInput
+// 入力
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 #include <Xinput.h>
 
-// 音声関連
+// 音声
 #include <xaudio2.h>
 #include <x3daudio.h>
 
-// メディア基盤
+// Media Foundation 
 #include <mfapi.h>       
 #include <mfidl.h>       
 #include <mfreadwrite.h> 
 #include <mftransform.h> 
 #include <mfobjects.h>   
 #include <mferror.h>
-#include <mfplay.h>
 
 // 外部ライブラリ
 #include <json.hpp>

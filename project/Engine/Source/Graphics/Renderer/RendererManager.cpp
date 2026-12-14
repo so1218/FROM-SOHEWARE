@@ -7,7 +7,6 @@
 #include "LightManager.h"
 #include "SRVManager.h"
 #include "GlobalConstants.h"
-#include "MaterialManager.h"
 #include "BufferManager.h"
 #include "ShapeGenerator.h"
 #include "Camera.h"
@@ -26,6 +25,8 @@
 #include "TreeRenderer.h"
 #include "PIXColors.h"
 #include "Engine.h"
+#include "RenderStatistics.h"
+#include "GpuProfiler.h"
 
 namespace FS
 {
@@ -37,7 +38,7 @@ void RendererManager::Initialize(
 	GraphicsDevice* device, CommandManager* commandManager,
 	PSOManager* psoManager, RootSignatureManager* rootSignatureManager,
 	TextureLoader* textureLoader, SRVManager* srvManager, LightManager* lightManager,
-	GlobalConstants* globalConstants, MaterialManager* materialManager,
+	GlobalConstants* globalConstants,
 	PostEffectManager* postEffectManager, RenderCoordinator* renderCoordinator,
 	int clientWidth, int clientHeight, ShadowMap* shadowMap)
 {
@@ -50,7 +51,6 @@ void RendererManager::Initialize(
 	srvManager_ = srvManager;
 	lightManager_ = lightManager;
 	globalConstants_ = globalConstants;
-	materialManager_ = materialManager;
 	postEffectManager_ = postEffectManager;
 	renderCoordinator_ = renderCoordinator;
 
@@ -62,7 +62,6 @@ void RendererManager::Initialize(
 	env_.srvManager = srvManager_;
 	env_.lightManager = lightManager_;
 	env_.globalConstants = globalConstants_;
-	env_.materialManager = materialManager_;
 	env_.postEffectManager = postEffectManager_;
 
 	modelRenderer_ = std::make_unique<ModelRenderer>();
@@ -90,7 +89,6 @@ void RendererManager::Initialize(
 
 	grassFireSettings_.burnDuration = 6.0f;
 	grassFireSettings_.spreadRate = 2.5f;
-	grassFireSettings_.windSpreadBias = 1.5f;
 	grassFireSettings_.rainSuppression = 0.9f;
 	grassFireSettings_.coolingRate = 0.5f;
 	grassFireSettings_.densityThreshold = 0.5f;
@@ -137,29 +135,35 @@ void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& pro
 	projectionMatrix_ = projection;
 	viewProjectionMatrix_ = view * projection;
 	cameraPosition_ = cameraPosition;
+	if (!isCullingFrozen_)
+	{
+		cullingViewProjection_ = viewProjectionMatrix_;
+		cullingCameraPosition_ = cameraPosition;
+	}
 
 	if (modelRenderer_)
 	{
 		modelRenderer_->SetCameraState(viewMatrix_, viewProjectionMatrix_);
 	}
 
+	// 木は行列を GPU カリングの視錐台にだけ使う
 	if (treeRenderer_)
 	{
-		treeRenderer_->SetCameraState(viewMatrix_, viewProjectionMatrix_);
+		treeRenderer_->SetCameraState(viewMatrix_, cullingViewProjection_);
 	}
 }
 
 void RendererManager::UpdateCullingFrustums()
 {
 	// カメラのフラスタムを更新
-	cameraFrustum_.ExtractFromMatrix(viewProjectionMatrix_);
+	cameraFrustum_.ExtractFromMatrix(cullingViewProjection_);
 
-	// 影用のフラスタム（カスケード4段分）を更新
-	shadowFrustums_.resize(MAX_CASCADE_COUNT - 1);
+	// 影用のフラスタム (カスケードの段の数だけ) を更新
+	shadowFrustums_.resize(MAX_CASCADE_COUNT);
 	if (lightManager_)
 	{
 		const ShadowData* shadowData = lightManager_->GetShadowData();
-		for (int i = 0; i < MAX_CASCADE_COUNT - 1; ++i)
+		for (int i = 0; i < MAX_CASCADE_COUNT; ++i)
 		{
 			shadowFrustums_[i].ExtractFromMatrix(shadowData->cascadeLightViewProj[i]);
 		}
@@ -264,11 +268,13 @@ void RendererManager::Draw3D()
 	// 不透明オブジェクトの最序盤にTerrainを描画 (Early-Z最適化)
 	if (terrainRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "地形");
 		terrainRenderer_->Draw(env_, shadowMap_, grassFireMapSrvIndex_, grassFireCBAddress_);
 	}
 
 	if (foliageRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "植物 (Foliage)");
 		foliageRenderer_->Draw(
 			env_,
 			shadowMap_,
@@ -280,61 +286,77 @@ void RendererManager::Draw3D()
 
 	if (treeRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "木");
 		treeRenderer_->Draw(env_, shadowMap_, windMapSrvIndex_);
 	}
 
 	if (modelRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "モデル (不透明)");
 		modelRenderer_->Draw(env_, RenderGroup::Opaque, shadowMap_);
-	}
 
+		if (env_.statistics)
+		{
+			env_.statistics->AddCpuCount(RenderStatistics::Category::Model, RenderStatistics::CountKind::Candidate, modelRenderer_->GetCameraCandidateCount());
+			env_.statistics->AddCpuCount(RenderStatistics::Category::Model, RenderStatistics::CountKind::Drawn, modelRenderer_->GetCameraVisibleCount());
+		}
+	}
 
 	if (grassRenderer_)
 	{
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "草");
 		grassRenderer_->Draw(env_, grassTextureHandle_, shadowMap_, grassMaterialData_, grassCullingData_,
 			interactionData_.cbAddress, srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex()),
 			grassFireCBAddress_, srvManager_->GetSRVHandleGPU(grassFireMapSrvIndex_));
 	}
 
-	if (modelRenderer_) 
 	{
-		modelRenderer_->Draw(env_, RenderGroup::Grid, shadowMap_);
-	}
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "空とデバッグ表示");
 
-	if (skyboxRenderer_)
-	{
-		skyboxRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
-	}
+		if (modelRenderer_) 
+		{
+			modelRenderer_->Draw(env_, RenderGroup::Grid, shadowMap_);
+		}
 
-	if (lineRenderer_)
-	{
-		lineRenderer_->Draw(env_, viewProjectionMatrix_);
-	}
+		if (skyboxRenderer_)
+		{
+			skyboxRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
+		}
 
-	if (skydomeRenderer_)
-	{
-		skydomeRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
+		if (lineRenderer_)
+		{
+			lineRenderer_->Draw(env_, viewProjectionMatrix_);
+		}
+
+		if (skydomeRenderer_)
+		{
+			skydomeRenderer_->Draw(env_, viewMatrix_, projectionMatrix_);
+		}
 	}
 
 	// 半透明モデルをまとめて描画
-	if (modelRenderer_)
 	{
-		modelRenderer_->Draw(env_, RenderGroup::Transparent, shadowMap_);
-	}
+		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "半透明 (モデル・パーティクル・トレイル・雷)");
 
-	if (particleRenderer_)
-	{
-		particleRenderer_->Draw(env_);
-	}
+		if (modelRenderer_)
+		{
+			modelRenderer_->Draw(env_, RenderGroup::Transparent, shadowMap_);
+		}
 
-	if (trailRenderer_) 
-	{
-		trailRenderer_->Draw(env_, viewProjectionMatrix_);
-	}
+		if (particleRenderer_)
+		{
+			particleRenderer_->Draw(env_);
+		}
 
-	if (lightningRenderer_)
-	{
-		lightningRenderer_->Draw(env_, cameraPosition_);
+		if (trailRenderer_) 
+		{
+			trailRenderer_->Draw(env_, viewProjectionMatrix_);
+		}
+
+		if (lightningRenderer_)
+		{
+			lightningRenderer_->Draw(env_, cameraPosition_);
+		}
 	}
 }
 
@@ -644,36 +666,6 @@ uint32_t RendererManager::GetMaxParticleCount() const
 uint32_t RendererManager::GetMaxTrailCount() const
 {
 	return trailRenderer_ ? trailRenderer_->GetMaxCount() : 0;
-}
-
-void RendererManager::TransitionColorToShaderResource()
-{
-	if (!offscreenColorResource_) return;
-
-	auto* cmdList = commandManager_->GetCommandList();
-
-	D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-		offscreenColorResource_,
-		D3D12_RESOURCE_STATE_RENDER_TARGET,
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
-	);
-
-	cmdList->ResourceBarrier(1, &barrier);
-}
-
-void RendererManager::TransitionColorToRenderTarget()
-{
-	if (!offscreenColorResource_) return;
-
-	auto* cmdList = commandManager_->GetCommandList();
-
-	D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-		offscreenColorResource_,
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-		D3D12_RESOURCE_STATE_RENDER_TARGET
-	);
-
-	cmdList->ResourceBarrier(1, &barrier);
 }
 
 }

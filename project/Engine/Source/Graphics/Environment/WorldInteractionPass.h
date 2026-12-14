@@ -22,6 +22,8 @@ public:
 
     // パラメータアクセス
     float GetWorldSize() const { return constantData_.worldSize; }
+    uint32_t GetWidth() const { return width_; }
+    uint32_t GetHeight() const { return height_; }
     InteractionConstants* GetSettings() { return &constantData_; }
     void SetConstants(const InteractionConstants& constants);
 
@@ -55,7 +57,7 @@ private:
     InteractionConstants* cbData_ = nullptr;
     InteractionConstants constantData_{};
 
-    // StructuredBuffer
+    /// StructuredBuffer
     Microsoft::WRL::ComPtr<ID3D12Resource> entityBuffer_;
     InteractionEntity* mappedEntityBuffer_ = nullptr;
     uint32_t entitySrvIndex_ = 0;

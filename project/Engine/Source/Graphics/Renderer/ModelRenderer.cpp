@@ -10,6 +10,7 @@
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
+#include "EnvironmentManager.h"
 
 namespace FS
 {
@@ -50,6 +51,8 @@ void ModelRenderer::BeginFrame()
 {
     prevCount_ = indexModel_;
     indexModel_ = 0;
+    cameraCandidateCount_ = 0;
+    cameraVisibleCount_ = 0;
     modelSubmissions_.clear();
     currentInstanceLocation_ = 0;
     batches_.clear();
@@ -125,15 +128,14 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 Vector3 worldMax = { worldCenter.x + worldExtents.x, worldCenter.y + worldExtents.y, worldCenter.z + worldExtents.z };
 
                 // カメラ・影フラスタムとの判定
-                // 最大の広がりを計算（小物カリング用）
-                float maxExtent = std::max({ worldExtents.x, worldExtents.y, worldExtents.z });
-
                 uint8_t viewMask = 0;
 
                 // カメラフラスタム判定
+                ++cameraCandidateCount_;
                 if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
                 {
                     viewMask |= (1 << 0);
+                    ++cameraVisibleCount_;
                 }
 
                 // 影カスケード判定
@@ -141,11 +143,7 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 {
                     if (shadowFrustums[i].IntersectsAABB(worldMin, worldMax))
                     {
-                        // 遠くのカスケードでは小物を影から除外する
-                        if (i == 1 && maxExtent < 1.0f) continue; 
-                        if (i == 2 && maxExtent < 5.0f) continue; 
-
-                        viewMask |= (1 << (i + 1)); 
+                        viewMask |= (1 << (i + 1));
                     }
                 }
 
@@ -292,14 +290,14 @@ void ModelRenderer::SubmitAnimation(
         Vector3 worldMin = { worldCenter.x - worldExtents.x, worldCenter.y - worldExtents.y, worldCenter.z - worldExtents.z };
         Vector3 worldMax = { worldCenter.x + worldExtents.x, worldCenter.y + worldExtents.y, worldCenter.z + worldExtents.z };
 
-        float maxExtent = std::max({ worldExtents.x, worldExtents.y, worldExtents.z });
-
         uint8_t viewMask = 0;
 
         // メインカメラ判定 (Bit 0)
+        ++cameraCandidateCount_;
         if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
         {
             viewMask |= (1 << 0);
+            ++cameraVisibleCount_;
         }
 
         // 影カスケード判定 
@@ -307,9 +305,6 @@ void ModelRenderer::SubmitAnimation(
         {
             if (shadowFrustums[s].IntersectsAABB(worldMin, worldMax))
             {
-                if (s == 1 && maxExtent < 1.0f) continue;
-                if (s == 2 && maxExtent < 5.0f) continue;
-
                 viewMask |= (1 << (s + 1));
             }
         }
@@ -546,11 +541,14 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
     cmdList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(sub.dissolveTextureHandle));
     cmdList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(sub.normalMapHandle));
 
+    const D3D12_GPU_VIRTUAL_ADDRESS environmentAddress = EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress();
+
     if (isSkinning)
     {
         cmdList->SetGraphicsRootConstantBufferView(5, GetPerObjectGPUAddress(sub.instanceIndex));
         cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(sub.skinCluster->paletteSrvIndex));
         cmdList->SetGraphicsRootDescriptorTable(14, env.srvManager->GetSRVHandleGPU(sub.skinCluster->prevPaletteSrvIndex));
+        cmdList->SetGraphicsRootConstantBufferView(15, environmentAddress);
         cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
     }
     else
@@ -558,6 +556,7 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
         // 静的モデルはインスタンシング描画
         cmdList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
         cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
+        cmdList->SetGraphicsRootConstantBufferView(14, environmentAddress);
         cmdList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, 0);
     }
 }

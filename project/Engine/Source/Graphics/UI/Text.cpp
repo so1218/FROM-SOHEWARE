@@ -4,6 +4,7 @@
 #include "FontManager.h"
 #include "UICommon.h"
 #include "Logger.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -47,7 +48,7 @@ void Text::SetFont(const std::string& fontName)
     font_ = fontManager.Get(fontName_);
     if (font_ == nullptr)
     {
-        LOG_WARN("フォント {} が読み込まれていない。既定のフォントを使用", fontName_);
+        DevError::Report(std::format("フォント \"{}\" が読み込まれていないので、既定のフォントを使う\nFontList.csv の Name にその名前があるか確認する", fontName_));
         fontName_ = fontManager.GetDefaultFontName();
         font_ = fontManager.Get(fontName_);
     }
@@ -67,7 +68,6 @@ float Text::GetDisplayScale() const
 {
     return fontSize_ / font_->GetPixelHeight();
 }
-
 
 float Text::GetAdvance(char32_t codepoint, const Glyph& glyph) const
 {
@@ -241,14 +241,16 @@ void Text::Draw()
         anchorPosition.x - pivot_.x * layout.blockSize.x,
         anchorPosition.y - pivot_.y * layout.blockSize.y);
 
-    // 影、縁取り、文字の順に、それぞれ全部の文字を描く。隣の文字の影や縁取りが文字にかぶらないようにするため
+    // 影、縁取り、文字の順に、それぞれ全部の文字を描く
+    // 隣の文字の影や縁取りが文字にかぶらないようにするため
     if (shadowColor_.w > 0.0f)
     {
         const Vector4 shadowColor(shadowColor_.x, shadowColor_.y, shadowColor_.z, shadowColor_.w * opacity_);
         // 影は縁取りも含めた形で落とす
         const float shadowThickness = ToSdfDistance(std::max(outlineWidth_, 0.0f) + shadowSpread_);
         // 太らせた分とぼかした分を合わせても、アトラスの余白からはみ出さないようにする
-        const float maxDistance = ToSdfDistance(static_cast<float>(Font::kSdfPadding) * GetDisplayScale());
+        // ToSdfDistance が返す最大の値と同じ
+        const float maxDistance = static_cast<float>(Font::kSdfPadding - 1) * Font::kSdfDistancePerPixel;
         const float shadowSoftness = std::min(ToSdfDistance(shadowSoftness_), maxDistance - shadowThickness);
         SubmitGlyphs(layout, blockTopLeft + shadowOffset_, shadowColor, shadowThickness, shadowSoftness);
     }

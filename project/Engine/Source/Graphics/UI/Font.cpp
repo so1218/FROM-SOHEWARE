@@ -3,6 +3,7 @@
 #include "Engine.h"
 #include "TextureLoader.h"
 #include "Logger.h"
+#include "DevError.h"
 
 #define STBRP_STATIC
 #define STB_RECT_PACK_IMPLEMENTATION
@@ -44,14 +45,13 @@ bool Font::Load(Engine* engine, const std::string& name, const std::string& font
     DirectX::ScratchImage atlasImage;
     if (FAILED(atlasImage.Initialize2D(DXGI_FORMAT_A8_UNORM, kAtlasSize, kAtlasSize, 1, 1)))
     {
-        LOG_ERROR("フォント {} のアトラス画像を作成出来なかった", name);
+        LOG_ERROR("フォント \"{}\" のアトラスの画像を作れなかった", name);
         return false;
     }
     std::memcpy(atlasImage.GetPixels(), distanceField.data(), distanceField.size());
 
     textureIndex_ = engine->GetTextureLoader()->LoadFromImage("Font:" + name, atlasImage);
 
-    LOG_INFO("フォント {} を作成 ({} 文字)", name, glyphs_.size());
     return true;
 }
 
@@ -61,7 +61,7 @@ bool Font::BuildAtlas(const std::string& fontPath, const std::u32string& charact
     std::ifstream fontFile(fontPath, std::ios::binary);
     if (!fontFile)
     {
-        LOG_ERROR("フォントファイルが見つからない: {}", fontPath);
+        DevError::Report(std::format("フォントのファイルが無い: {}\nFontList.csv の Path のファイル名を確認する", fontPath));
         return false;
     }
     std::vector<unsigned char> fontData(
@@ -70,7 +70,7 @@ bool Font::BuildAtlas(const std::string& fontPath, const std::u32string& charact
     stbtt_fontinfo fontInfo{};
     if (!stbtt_InitFont(&fontInfo, fontData.data(), stbtt_GetFontOffsetForIndex(fontData.data(), 0)))
     {
-        LOG_ERROR("フォントの読み込みに失敗: {}", fontPath);
+        DevError::Report(std::format("フォントのファイルを読めなかった: {}\n.ttf か .otf のファイルになっているか確認する", fontPath));
         return false;
     }
 
@@ -140,7 +140,7 @@ bool Font::BuildAtlas(const std::string& fontPath, const std::u32string& charact
         if (penY + glyphHeight + kGlyphSpacing > kAtlasSize)
         {
             stbtt_FreeSDF(sdfBitmap, nullptr);
-            LOG_WARN("フォント {} のアトラスが一杯", fontPath);
+            LOG_WARN("フォントのアトラスがいっぱいなので、残りの文字は出せない: {}", fontPath);
             break;
         }
 
@@ -233,7 +233,7 @@ void Font::SaveCache(const std::string& cachePath, uint64_t cacheKey, const std:
     std::ofstream cacheFile(cachePath, std::ios::binary);
     if (!cacheFile)
     {
-        LOG_WARN("フォントのキャッシュを保存できなかった: {}", cachePath);
+        LOG_WARN("フォントのキャッシュを保存できなかったので、次の起動でも作り直す: {}", cachePath);
         return;
     }
 

@@ -47,7 +47,7 @@ void PlayerHealth::DrawProperties(PropertyBinder& binder)
 
 void PlayerHealth::Update()
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     flashTimer_ = std::max(flashTimer_ - deltaTime, 0.0f);
     burnBlinkTime_ = isBurning_ ? burnBlinkTime_ + deltaTime : 0.0f;
 }

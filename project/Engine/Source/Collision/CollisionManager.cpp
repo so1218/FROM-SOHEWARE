@@ -3,6 +3,7 @@
 #include "Collider.h"
 #include "GameObject.h"
 #include "DebugDraw.h"
+#include "CollisionMath.h"
 
 namespace FS
 {
@@ -10,33 +11,11 @@ namespace FS
 namespace
 {
 
-bool IsSphereOverlap(const Vector3& centerA, float radiusA, const Vector3& centerB, float radiusB)
+// 持ち主が無いときと、持ち主が有効で消されていないときに true を返す
+bool IsOwnerAlive(const Collider* collider)
 {
-    const float radiusSum = radiusA + radiusB;
-    return (centerB - centerA).LengthSq() < radiusSum * radiusSum;
-}
-
-// halfSize は中心から面までの距離
-bool IsBoxOverlap(const Vector3& centerA, const Vector3& halfSizeA, const Vector3& centerB, const Vector3& halfSizeB)
-{
-    const Vector3 diff = centerB - centerA;
-    return std::abs(diff.x) < halfSizeA.x + halfSizeB.x
-        && std::abs(diff.y) < halfSizeA.y + halfSizeB.y
-        && std::abs(diff.z) < halfSizeA.z + halfSizeB.z;
-}
-
-bool IsBoxSphereOverlap(const Vector3& boxCenter, const Vector3& halfSize, const Vector3& sphereCenter, float radius)
-{
-    // 球の中心に一番近い箱の上の点
-    const Vector3 boxMin = boxCenter - halfSize;
-    const Vector3 boxMax = boxCenter + halfSize;
-    const Vector3 closest =
-    {
-        std::clamp(sphereCenter.x, boxMin.x, boxMax.x),
-        std::clamp(sphereCenter.y, boxMin.y, boxMax.y),
-        std::clamp(sphereCenter.z, boxMin.z, boxMax.z),
-    };
-    return (sphereCenter - closest).LengthSq() < radius * radius;
+    const GameObject* owner = collider->GetOwner();
+    return !owner || (owner->IsActive() && !owner->IsDead());
 }
 
 }
@@ -80,12 +59,12 @@ void CollisionManager::CheckAllCollisions()
 {
     std::set<CollisionPair> currentCollisionPairs;
 
-    // イテレータより安全で速いインデックスベースのループに変更
+    // 同じ組を 2 回調べないよう、自分より後ろとだけ比べる
     for (size_t i = 0; i < colliders_.size(); ++i)
     {
         Collider* colliderA = colliders_[i];
 
-        if (!colliderA->IsEnable() || colliderA->IsRaycastOnly() || (colliderA->GetOwner() && !colliderA->GetOwner()->IsActive()))
+        if (!colliderA->IsEnable() || colliderA->IsRaycastOnly() || !IsOwnerAlive(colliderA))
         {
             continue;
         }
@@ -94,7 +73,7 @@ void CollisionManager::CheckAllCollisions()
         {
             Collider* colliderB = colliders_[j];
 
-            if (!colliderB->IsEnable() || colliderB->IsRaycastOnly() || (colliderB->GetOwner() && !colliderB->GetOwner()->IsActive()))
+            if (!colliderB->IsEnable() || colliderB->IsRaycastOnly() || !IsOwnerAlive(colliderB))
             {
                 continue;
             }
@@ -107,6 +86,7 @@ void CollisionManager::CheckAllCollisions()
 
             if (CheckCollisionPair(colliderA, colliderB))
             {
+                // 前のフレームの組と比べられるよう、アドレスの小さい方を先にする
                 CollisionPair pair;
                 if (colliderA < colliderB) pair = { colliderA, colliderB };
                 else                       pair = { colliderB, colliderA };
@@ -145,7 +125,7 @@ void CollisionManager::RemoveCollider(Collider* collider)
 {
     if (!collider) return;
 
-    // 一番後ろの要素と入れ替えてから末尾を削除
+    // 順番は関係ないので、末尾と入れ替えて詰め直しを省く
     auto it = std::find(colliders_.begin(), colliders_.end(), collider);
     if (it != colliders_.end())
     {
@@ -153,6 +133,8 @@ void CollisionManager::RemoveCollider(Collider* collider)
         colliders_.pop_back();
     }
 
+    // 消えたコライダーは指せないので、前のフレームの組からも外す
+    // そのため、この組には Exit が来ない
     for (auto itHistory = previousCollisionPairs_.begin(); itHistory != previousCollisionPairs_.end(); )
     {
         if (itHistory->first == collider || itHistory->second == collider)
@@ -166,18 +148,23 @@ void CollisionManager::RemoveCollider(Collider* collider)
     }
 }
 
+// 先に知らせた中で消された物には、もう知らせない
 void CollisionManager::NotifyEnter(Collider* mine, Collider* other)
 {
+    if (!IsOwnerAlive(mine) || !IsOwnerAlive(other)) return;
     if (GameObject* owner = mine->GetOwner()) owner->OnCollisionEnter(mine, other);
 }
 
 void CollisionManager::NotifyStay(Collider* mine, Collider* other)
 {
+    if (!IsOwnerAlive(mine) || !IsOwnerAlive(other)) return;
     if (GameObject* owner = mine->GetOwner()) owner->OnCollisionStay(mine, other);
 }
 
+// 相手が消えても、離れたことは知らせる
 void CollisionManager::NotifyExit(Collider* mine, Collider* other)
 {
+    if (!IsOwnerAlive(mine)) return;
     if (GameObject* owner = mine->GetOwner()) owner->OnCollisionExit(mine, other);
 }
 
@@ -203,6 +190,7 @@ void CollisionManager::DrawColliders() const
 
 bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal)
 {
+    // rayDir の長さが 1 なので、2 次方程式の t² の係数が 1 になり、解の公式が短くなる
     Vector3 oc = rayOrigin - sphereCenter;
     float b = oc.Dot(rayDir);
     float c = oc.Dot(oc) - sphereRadius * sphereRadius;
@@ -286,9 +274,8 @@ bool CollisionManager::Raycast(
 
     for (Collider* collider : colliders_)
     {
-        // 無効なコライダーや非アクティブなオブジェクトはスキップ
         if (!collider || !collider->IsEnable()) continue;
-        if (collider->GetOwner() && !collider->GetOwner()->IsActive()) continue;
+        if (!IsOwnerAlive(collider)) continue;
 
         if ((collider->GetCollisionLayer() & layerMask) == 0) continue;
 
@@ -310,7 +297,6 @@ bool CollisionManager::Raycast(
             isHit = RaycastBox(rayOrigin, normalizedDir, boxMin, boxMax, t, normal);
         }
 
-        // 最も手前衝突相手を記憶
         if (isHit && t >= 0.0f && t < closestT)
         {
             closestT = t;
@@ -321,6 +307,66 @@ bool CollisionManager::Raycast(
                 outHit->hitCollider = collider;
                 outHit->hitObject = collider->GetOwner();
                 outHit->point = rayOrigin + normalizedDir * t;
+                outHit->normal = normal;
+                outHit->distance = t;
+            }
+        }
+    }
+
+    return hasHit;
+}
+
+// 相手を球の半径だけ太らせて、中心のレイで調べる
+bool CollisionManager::SphereCast(
+    const Vector3& origin,
+    const Vector3& direction,
+    float radius,
+    float maxDistance,
+    RaycastHit* outHit,
+    uint32_t layerMask) const
+{
+    if (direction.LengthSq() <= 0.0f) return false;
+
+    bool hasHit = false;
+    float closestT = maxDistance;
+    const Vector3 normalizedDir = direction.Normalize();
+
+    for (Collider* collider : colliders_)
+    {
+        if (!collider || !collider->IsEnable()) continue;
+        if (!IsOwnerAlive(collider)) continue;
+        if ((collider->GetCollisionLayer() & layerMask) == 0) continue;
+
+        float t = 0.0f;
+        Vector3 normal = { 0.0f, 0.0f, 0.0f };
+        bool isHit = false;
+        const Vector3 center = collider->GetWorldPosition();
+
+        // 始めから重なっている相手は、当たった位置と向きが決まらないので数えない
+        if (collider->GetType() == CollisionShapeType::Sphere)
+        {
+            const float expandedRadius = collider->GetRadius() + radius;
+            if ((origin - center).LengthSq() < expandedRadius * expandedRadius) continue;
+            isHit = RaycastSphere(origin, normalizedDir, center, expandedRadius, t, normal);
+        }
+        else if (collider->GetType() == CollisionShapeType::Box)
+        {
+            // 角は丸めずに箱のまま太らせるので、角の近くでは少し早く当たる
+            const Vector3 halfSize = collider->GetHalfSize() + Vector3(radius, radius, radius);
+            if (IsBoxOverlap(center, halfSize, origin, Vector3(0.0f, 0.0f, 0.0f))) continue;
+            isHit = RaycastBox(origin, normalizedDir, center - halfSize, center + halfSize, t, normal);
+        }
+
+        if (isHit && t >= 0.0f && t < closestT)
+        {
+            closestT = t;
+            hasHit = true;
+
+            if (outHit)
+            {
+                outHit->hitCollider = collider;
+                outHit->hitObject = collider->GetOwner();
+                outHit->point = origin + normalizedDir * t;
                 outHit->normal = normal;
                 outHit->distance = t;
             }

@@ -41,7 +41,7 @@ float4 main(SpriteVSOutput input) : SV_TARGET0
 
     float4 outputColor = textureColor * instance.color;
 
-    // SDF 文字。a は輪郭からの距離で、0.5 がちょうど輪郭
+    // SDF 文字
     if (instance.drawMode == SPRITE_DRAW_MODE_SDF_TEXT)
     {
         float signedDistance = textureColor.a;

@@ -20,10 +20,8 @@ public:
     void Draw();
     void DebugGui();
 
-    // 地形オブジェクトの参照を設定
+    /// 地形オブジェクトの参照を設定
     void SetTerrain(FS::Terrain* terrain) { terrain_ = terrain; }
-
-    const InteractionConstants& GetConstants() const { return constants_; }
 
 private:
     Engine* engine_ = nullptr;

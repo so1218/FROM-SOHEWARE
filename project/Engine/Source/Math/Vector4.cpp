@@ -8,10 +8,8 @@ namespace FS
 // デフォルトコンストラクタ
 Vector4::Vector4() : x(0), y(0), z(0), w(0) {}
 
-// 引数付きコンストラクタ
 Vector4::Vector4(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
 
-// 代入演算子オーバーロード
 Vector4& Vector4::operator+=(const Vector4& other) 
 {
     x += other.x; y += other.y; z += other.z; w += other.w; return *this;
@@ -34,7 +32,6 @@ Vector4& Vector4::operator/=(float scalar)
     return *this;
 }
 
-// 二項演算子オーバーロード
 Vector4 Vector4::operator+(const Vector4& other) const 
 {
     return Vector4(x + other.x, y + other.y, z + other.z, w + other.w);
@@ -55,7 +52,6 @@ Vector4 Vector4::operator/(float scalar) const
     return scalar != 0 ? Vector4(x / scalar, y / scalar, z / scalar, w / scalar) : Vector4(0, 0, 0, 0);
 }
 
-// 比較演算子オーバーロード
 bool Vector4::operator==(const Vector4& other) const
 {
     return x == other.x && y == other.y && z == other.z && w == other.w;
@@ -66,13 +62,12 @@ bool Vector4::operator!=(const Vector4& other) const
     return !(*this == other);
 }
 
-// その他のメンバ関数
 float Vector4::Length() const
 {
     return std::sqrtf(x * x + y * y + z * z + w * w);
 }
 
-Vector4 Vector4::Normalized() const
+Vector4 Vector4::Normalize() const
 {
     float len = Length();
     return len != 0 ? Vector4(x / len, y / len, z / len, w / len) : Vector4(0, 0, 0, 0);

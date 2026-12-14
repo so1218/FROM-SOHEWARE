@@ -12,16 +12,14 @@ namespace FS
 
 void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* pso)
 {
-    // 出力用テクスチャの初期化（IPostEffect共通処理）
-    InitializeBase(engine, w, h);
-    engine_ = engine;
+    // 半分のサイズからスタート
+    uint32_t curW = std::max(1u, w / 2);
+    uint32_t curH = std::max(1u, h / 2);
+    InitializeBase(engine, curW, curH);
     psoManager_ = pso;
 
     settings_.radius = 1.0f;
     mipChain_.resize(kMaxMipLevels);
-
-    uint32_t curW = Math::MyMax(1u, w / 2); // 半分のサイズからスタート
-    uint32_t curH = Math::MyMax(1u, h / 2);
 
     auto* offscreenRTV = engine_->GetOffscreenRTVManager();
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
@@ -36,14 +34,21 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
         mip.viewport = { 0.0f, 0.0f, static_cast<float>(curW), static_cast<float>(curH), 0.0f, 1.0f };
         mip.scissorRect = { 0, 0, static_cast<LONG>(curW), static_cast<LONG>(curH) };
 
-        // オフスクリーンレンダーターゲットの生成
-        auto [resource, rtvHandle, srvIndex, uavIndex] = offscreenRTV->CreateOffscreenRenderTarget(
-            curW, curH, Vector4(0, 0, 0, 0), DXGI_FORMAT_R16G16B16A16_FLOAT
-        );
-
-        mip.resource = resource;
-        mip.rtvHandle = rtvHandle;
-        mip.srvIndex = srvIndex;
+        if (i == 0)
+        {
+            mip.resource = textureResource_;
+            mip.rtvHandle = rtvHandle_;
+            mip.srvIndex = srvIndex_;
+        }
+        else
+        {
+            auto [resource, rtvHandle, srvIndex, uavIndex] = offscreenRTV->CreateOffscreenRenderTarget(
+                curW, curH, Vector4(0, 0, 0, 0), DXGI_FORMAT_R16G16B16A16_FLOAT
+            );
+            mip.resource = resource;
+            mip.rtvHandle = rtvHandle;
+            mip.srvIndex = srvIndex;
+        }
 
         // 定数バッファの作成
         mip.constantBuffer = BufferManager::CreateMappedConstantBuffer<BloomSettings>(device, &mip.cbData);
@@ -51,8 +56,8 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
         mip.cbData->radius = 1.0f;
 
         // 次の階層へ縮小
-        curW = Math::MyMax(1u, curW / 2);
-        curH = Math::MyMax(1u, curH / 2);
+        curW = std::max(1u, curW / 2);
+        curH = std::max(1u, curH / 2);
     }
 }
 
@@ -67,9 +72,7 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
 
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // =========================================================
     // Downsample パス（多段階でぼかしながら縮小）
-    // =========================================================
     cmdList->SetPipelineState(psoManager_->GetPSO("Downsample"));
 
     D3D12_GPU_DESCRIPTOR_HANDLE currentInputSRV = inputSRV;
@@ -104,9 +107,7 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
         currentInputSRV = context.GetGPUHandle(mip.srvIndex);
     }
 
-    // =========================================================
     // Upsample パス（拡大しながら加算合成）
-    // =========================================================
     cmdList->SetPipelineState(psoManager_->GetPSO("Upsample"));
 
     for (int i = static_cast<int>(mipChain_.size()) - 2; i >= 0; --i)
@@ -135,15 +136,6 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
         );
         cmdList->ResourceBarrier(1, &barrier);
     }
-
-    // =========================================================
-    // BloomPass 自身の出力テクスチャへコピー
-    // =========================================================
-    PreDraw(cmdList);
-    cmdList->SetPipelineState(psoManager_->GetPSO("PostProcessCopy")); // 単純描画/コピー用PSO
-    cmdList->SetGraphicsRootDescriptorTable(2, context.GetGPUHandle(mipChain_[0].srvIndex));
-    cmdList->DrawInstanced(3, 1, 0, 0);
-    PostDraw(cmdList);
 }
 
 }

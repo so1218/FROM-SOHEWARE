@@ -4,7 +4,7 @@
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "MaterialManager.h"
+#include "Material.h"
 
 namespace FS
 {
@@ -41,20 +41,7 @@ void Model::Draw()
     );
 }
 
-void Model::UpdateUV()
-{
-    for (auto& mat : materials_)
-    {
-        if (mat.materialData)
-        {
-            mat.materialData->uvTransform = mat.uvTransformData.MakeMatrix();
-        }
-    }
-}
-
-// ========================================================================
 // 一括設定
-// ========================================================================
 
 void Model::SetUVTransform(const UVTransform& uvTransform)
 {
@@ -112,50 +99,6 @@ void Model::SetNormalMapTexture(const std::string& textureName)
     for (auto& mat : materials_) mat.normalMapHandle = handle;
 }
 
-void Model::CopyMaterialsFrom(const Model* sourceModel)
-{
-    if (!sourceModel) return;
-
-    // マテリアル数が違う場合はコピーしない（安全対策）
-    size_t count = GetMaterialCount();
-    if (count != sourceModel->GetMaterialCount()) return;
-
-    MakeMaterialUnique();
-
-    // ベースカラーのコピー
-    SetBaseColor(sourceModel->GetBaseColor());
-
-    for (size_t i = 0; i < count; ++i)
-    {
-        MaterialData* myData = GetMaterialData(i);
-        const MaterialData* sourceData = sourceModel->GetMaterialData(i);
-
-        if (myData && sourceData)
-        {
-            // 構造体のコピー
-            *myData = *sourceData;
-        }
-
-        // テクスチャやハンドルの名前も同期する
-        MaterialHandle* myHandle = GetMaterialHandle(i);
-        MaterialHandle* sourceHandle = const_cast<Model*>(sourceModel)->GetMaterialHandle(i);
-
-        if (myHandle && sourceHandle)
-        {
-            myHandle->textureName = sourceHandle->textureName;
-            myHandle->textureHandle = sourceHandle->textureHandle;
-            myHandle->normalMapName = sourceHandle->normalMapName;
-            myHandle->normalMapHandle = sourceHandle->normalMapHandle;
-            myHandle->envMapName = sourceHandle->envMapName;
-            myHandle->envMapHandle = sourceHandle->envMapHandle;
-            myHandle->dissolveMapName = sourceHandle->dissolveMapName;
-            myHandle->dissolveMapHandle = sourceHandle->dissolveMapHandle;
-            myHandle->toonRampName = sourceHandle->toonRampName;
-            myHandle->toonRampHandle = sourceHandle->toonRampHandle;
-        }
-    }
-}
-
 void Model::ShareMaterialsFrom(const Model* sourceModel)
 {
     if (!sourceModel) return;
@@ -164,14 +107,6 @@ void Model::ShareMaterialsFrom(const Model* sourceModel)
     this->materials_ = sourceModel->materials_;
 
     this->isMaterialsUnique_ = false;
-}
-
-void Model::ShareModelDataFrom(const Model* sourceModel)
-{
-    if (!sourceModel) return;
-
-    // 頂点データなどの実体ポインタをコピーして、同じアドレスを参照
-    this->modelData_ = sourceModel->modelData_;
 }
 
 void Model::MakeMaterialUnique()
@@ -183,7 +118,7 @@ void Model::MakeMaterialUnique()
 
     for (const auto& oldMat : materials_)
     {
-        MaterialHandle newMat = engine_->GetMaterialManager()->CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle newMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         // ハンドルと同時に、文字列（名前）も忘れずにコピーする
         newMat.textureName = oldMat.textureName;
@@ -224,8 +159,6 @@ void Model::SetColor(const Vector4& color)
 
 void Model::SetColor(uint32_t color)
 {
-    MakeMaterialUnique();
-
     SetColor(Math::Uint32ToColorVector(color));
 }
 
@@ -283,9 +216,7 @@ void Model::SetEnableDissolve(bool enable)
     }
 }
 
-// ========================================================================
 // 個別設定
-// ========================================================================
 
 void Model::SetMaterialColor(size_t index, const Vector4& color)
 {
@@ -299,16 +230,6 @@ void Model::SetMaterialColor(size_t index, const Vector4& color)
 void Model::SetMaterialColor(size_t index, uint32_t color)
 {
     SetMaterialColor(index, Math::Uint32ToColorVector(color));
-}
-
-// ========================================================================
-// ゲッター / アクセサ
-// ========================================================================
-
-UVTransform* Model::GetUVTransform(size_t index)
-{
-    if (!IsValidMaterialIndex(index)) return nullptr;
-    return &materials_[index].uvTransformData;
 }
 
 MaterialData* Model::GetMaterialData(size_t index)
@@ -329,23 +250,10 @@ MaterialHandle* Model::GetMaterialHandle(size_t index)
     return &materials_[index];
 }
 
-Vector4* Model::GetMaterialColorPtr(size_t index)
-{
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
-        return &materials_[index].materialData->color;
-    }
-    return nullptr;
-}
-
-// ========================================================================
-// プライベート
-// ========================================================================
-
 bool Model::IsValidMaterialIndex(size_t index) const
 {
     return index < materials_.size();
 }
-
 
 void Model::ApplyRenderSettings(const RenderSettings& settings)
 {

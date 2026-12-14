@@ -20,7 +20,6 @@
 #include "Environment.h"
 #include "TreeField.h"
 #include "Player.h"
-#include "PlayerWeapon.h"
 #include "Tutorial.h"
 #include "TitleMenu.h"
 #include "PauseMenuHint.h"
@@ -47,17 +46,17 @@ PlayScene::PlayScene(Engine* engine)
     objectManager_.Create<Environment>(engine_, stage.GetGroupName("Environment"), stage.GetGroupName("Skydome"));
     auto ground = objectManager_.Create<Ground>(engine_, stage.GetGroupName("Ground"));
     Terrain* terrain = ground->GetTerrain();
-    auto distantMountains = objectManager_.Create<DistantMountains>(engine_, terrain, stage.GetGroupName("DistantMountains"));
+    objectManager_.Create<DistantMountains>(engine_, terrain, stage.GetGroupName("DistantMountains"));
     auto grassField = objectManager_.Create<GrassField>(engine_, terrain, stage.GetGroupName("GrassField"));
     objectManager_.Create<GrassFireEffects>(engine_, terrain);
     auto treeField = objectManager_.Create<TreeField>(engine_, terrain, stage.GetGroupName("TreeField"));
-    treeField->SetDistantMountains(distantMountains);
 
     auto player = objectManager_.Create<Player>(engine_, camera_.get(), terrain, treeField);
     player_ = player;
     player->SetGrassField(grassField);
     objectManager_.Create<FireflyField>(engine_, terrain, &player->GetTransform(), stage.GetGroupName("FireflyField"));
     followCamera_ = std::make_unique<FollowCamera>(engine_, &player->GetTransform(), terrain);
+    followCamera_->SetCollisionManager(objectManager_.GetCollisionManager());
     player->SetFollowCamera(followCamera_.get());
     titleCamera_ = std::make_unique<TitleCamera>(engine_, followCamera_.get(), stage.GetGroupName("TitleCamera"));
 
@@ -157,10 +156,10 @@ void PlayScene::OnUpdate()
         if (tutorial_->IsCompleted())
         {
             // 長押しで飛ばしたときは、待たずにすぐ暗転する
-            tutorialEndTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+            tutorialEndTimer_ += TimeManager::GetInstance().GetDeltaTime();
             if (tutorialEndTimer_ >= tutorialEndDelay_ || tutorial_->IsSkipped())
             {
-                BeginObjective(true);
+                BeginObjective(true, 0.0f);
             }
         }
         break;
@@ -186,7 +185,7 @@ void PlayScene::OnUpdate()
         if (gameOverScreen_->TakeRestartRequest())
         {
             RestartFromSpawn();
-            BeginPlayingOrObjective();
+            BeginPlayingOrObjective(gameOverScreen_->GetFadeRemainingTime());
         }
         break;
 
@@ -209,7 +208,7 @@ void PlayScene::OnUpdate()
             if (*choice == ResultScreen::Choice::Retry)
             {
                 RestartFromSpawn();
-                BeginPlayingOrObjective();
+                BeginPlayingOrObjective(resultScreen_->GetFadeRemainingTime());
             }
             else
             {
@@ -218,6 +217,9 @@ void PlayScene::OnUpdate()
         }
         break;
     }
+
+    // 暗転中に決めても作り直しで消えるので、切り替えが終わるまでタイトルの決定と選び直しを受け付けない
+    titleMenu_->SetInputEnabled(!isPaused_ && !sceneManager_->IsTransitioning());
 }
 
 void PlayScene::EnterGameOver()
@@ -237,25 +239,24 @@ void PlayScene::ResetGameClock()
     // リザルトで消していた間に鳴った雷などを、戻ったときに聞かせない
     AudioPlayer::GetInstance().StopWorldOneShotSounds();
 
-    EnvironmentManager* environment = EnvironmentManager::GetInstance();
+    EnvironmentManager* environment = &EnvironmentManager::GetInstance();
     environment->SetTimeFlowEnabled(false);
     environment->SetTimeOfDay(startHour_);
     environment->SetWeatherImmediately(WeatherState::Sunny);
 }
 
-void PlayScene::BeginObjective(bool withFade)
+void PlayScene::BeginObjective(bool withFade, float startDelay)
 {
-    objectiveBanner_->Begin(withFade, !hasShownObjective_, static_cast<int>(endHour_), GetTotalPlayTime());
+    objectiveBanner_->Begin(withFade, static_cast<int>(endHour_), GetTotalPlayTime(), startDelay);
     gameUI_->SetObjective(static_cast<int>(startHour_), static_cast<int>(stormHour_), static_cast<int>(endHour_));
-    hasShownObjective_ = true;
     ChangePhase(Phase::Intro);
 }
 
-void PlayScene::BeginPlayingOrObjective()
+void PlayScene::BeginPlayingOrObjective(float objectiveDelay)
 {
     if (tutorial_->IsCompleted())
     {
-        BeginObjective(false);
+        BeginObjective(false, objectiveDelay);
     }
     else
     {
@@ -266,9 +267,9 @@ void PlayScene::BeginPlayingOrObjective()
 void PlayScene::UpdateGameClock()
 {
     // ポーズ中は時間の速さが 0 なので、時計も止まる
-    playTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+    playTimer_ += TimeManager::GetInstance().GetDeltaTime();
 
-    EnvironmentManager* environment = EnvironmentManager::GetInstance();
+    EnvironmentManager* environment = &EnvironmentManager::GetInstance();
     environment->SetTimeOfDay(CalculateHour(playTimer_));
 
     if (!isStormRequested_ && playTimer_ >= calmDuration_ - stormLeadTime_)
@@ -353,7 +354,7 @@ float PlayScene::CalculateHour(float elapsedTime) const
 void PlayScene::UpdatePauseMenu()
 {
     // 倒れている間は時間の流れを演出で変えているので、ポーズさせない
-    pauseMenu_->SetCanOpen(phase_ == Phase::Title || IsPlayablePhase(phase_));
+    pauseMenu_->SetCanOpen((phase_ == Phase::Title || IsPlayablePhase(phase_)) && !sceneManager_->IsTransitioning());
     pauseMenu_->SetCanReturnToTitle(IsPlayablePhase(phase_));
 
     if (std::optional<PauseMenu::Item> item = pauseMenu_->TakeSelectedItem())
@@ -381,7 +382,7 @@ void PlayScene::UpdatePauseMenu()
     }
     isPaused_ = isMenuOpen;
 
-    TimeManager* timeManager = TimeManager::GetInstance();
+    TimeManager* timeManager = &TimeManager::GetInstance();
     if (isPaused_)
     {
         timeScaleBeforePause_ = timeManager->GetTimeScale();
@@ -457,7 +458,6 @@ void PlayScene::ApplyPhaseSettings()
     UpdateCombatBgm();
     // 目的の無線を聞いている間は、了解を押すまでカメラも回せない
     followCamera_->SetLookInputEnabled(phase_ != Phase::Intro);
-    titleMenu_->SetInputEnabled(!isPaused_);
 
     if (isPaused_)
     {
@@ -478,7 +478,7 @@ void PlayScene::ApplyPhaseSettings()
 void PlayScene::StartPlaying()
 {
     tutorial_->Begin();
-    BeginPlayingOrObjective();
+    BeginPlayingOrObjective(0.0f);
 }
 
 void PlayScene::EnterTitle()
@@ -490,13 +490,19 @@ void PlayScene::EnterTitle()
     ChangePhase(Phase::Title);
 }
 
-void PlayScene::RestartFromSpawn()
+void PlayScene::ResetWorld()
 {
     player_->ResetToSpawn();
     enemyManager_->ResetEnemies();
     coinManager_->Clear();
     environmentPropManager_->ResetProps();
+    // 次に遊ぶときは、燃える前の草原から始める
     engine_->GetRendererManager()->ResetGrassFire();
+}
+
+void PlayScene::RestartFromSpawn()
+{
+    ResetWorld();
     // 倒れた場所からカメラが追いかけてこないよう、すぐ後ろに置き直す
     followCamera_->SetDeathFocus(false);
     followCamera_->PlaceBehindTarget();
@@ -511,18 +517,9 @@ void PlayScene::ReturnToTitle()
     resultScreen_->Cancel();
     objectiveBanner_->Cancel();
     followCamera_->SetDeathFocus(false);
-    player_->ResetToSpawn();
-    enemyManager_->ResetEnemies();
-    coinManager_->Clear();
-    environmentPropManager_->ResetProps();
-    // 次に遊ぶときは、燃える前の草原から始める
-    engine_->GetRendererManager()->ResetGrassFire();
+    ResetWorld();
     tutorial_->Stop();
     EnterTitle();
-}
-
-void PlayScene::OnDraw()
-{
 }
 
 void PlayScene::OnDebugGui()
@@ -587,7 +584,7 @@ void PlayScene::OnFinalize()
     // ポーズ中にシーンを切り替えても時間が止まったままにならないように
     if (isPaused_)
     {
-        TimeManager::GetInstance()->SetTimeScale(timeScaleBeforePause_);
+        TimeManager::GetInstance().SetTimeScale(timeScaleBeforePause_);
         isPaused_ = false;
     }
 
@@ -595,7 +592,7 @@ void PlayScene::OnFinalize()
     gameOverScreen_->Cancel();
 
     // 時刻の自動の進みを止めたままにしない
-    EnvironmentManager::GetInstance()->SetTimeFlowEnabled(true);
+    EnvironmentManager::GetInstance().SetTimeFlowEnabled(true);
 
     // 隠れているときのビネットと周りの音は毎フレーム渡す値なので、次のシーンに残さない
     engine_->GetPostEffectManager()->SetOverlayVignette(0.0f, { 0.0f, 0.0f, 0.0f });

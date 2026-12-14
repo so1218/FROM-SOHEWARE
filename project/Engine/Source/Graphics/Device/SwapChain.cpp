@@ -1,9 +1,6 @@
 #include "pch.h"
 #include "SwapChain.h"
 
-#pragma comment(lib, "d3d12.lib")
-#pragma comment(lib, "dxgi.lib")
-
 namespace FS
 {
 
@@ -15,8 +12,8 @@ void SwapChain::Initialize(
     Microsoft::WRL::ComPtr <IDXGIFactory7> dxgiFactory)
 {
     // スワップチェーンを生成する
-    swapChainDesc_.Width = width;// 画面の幅。ウィンドウのクライアント領域を同じものにしておく
-    swapChainDesc_.Height = height;// 画面の高さ。ウィンドウのクライアント領域を同じものにしておく
+    swapChainDesc_.Width = width;// 画面の幅、ウィンドウのクライアント領域を同じものにしておく
+    swapChainDesc_.Height = height;// 画面の高さ、ウィンドウのクライアント領域を同じものにしておく
     swapChainDesc_.Format = DXGI_FORMAT_R8G8B8A8_UNORM;// 色の形式
     swapChainDesc_.SampleDesc.Count = 1;// マルチサンプルしない
     swapChainDesc_.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;// 描画のターゲットとして利用する
@@ -39,7 +36,7 @@ void SwapChain::Initialize(
 
 void SwapChain::Present()
 {
-    dxgiSwapChain_->Present(1, 0);
+    dxgiSwapChain_->Present(syncInterval_, 0);
 }
 
 }

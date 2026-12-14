@@ -1,18 +1,22 @@
 #include "pch.h"
 #include "AnimationManager.h"
 #include "AssetFiles.h"
+#include "DevError.h"
+#include "Logger.h"
 
 namespace FS
 {
 
-AnimationManager* AnimationManager::GetInstance()
+AnimationManager& AnimationManager::GetInstance()
 {
     static AnimationManager instance;
-    return &instance;
+    return instance;
 }
 
 void AnimationManager::LoadAllAnimations()
 {
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
+
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf" }))
     {
         // メッシュがある glTF は ModelManager が読む
@@ -20,18 +24,23 @@ void AnimationManager::LoadAllAnimations()
 
         Load(GetAssetName(path), path.generic_string());
     }
+
+    LOG_INFO("アニメーションを {} 個読んだ: {:.2f} 秒", animations_.size(), SecondsSince(startTime));
 }
 
 void AnimationManager::Load(const std::string& name, const std::string& path)
 {
     if (animations_.contains(name))
     {
-        std::cerr << "[AnimationManager] Duplicate animation name, skipped: " << path << std::endl;
+        DevError::Report(std::format("アニメーションの名前 \"{}\" が重なっているので、{} は読まなかった\nファイルの名前を変える", name, path));
         return;
     }
 
-    // 実データのロード
-    animations_[name] = LoadAnimationFile(path.c_str());
+    LOG_INFO("アニメーションを読む: {}", path);
+    if (std::optional<Animation> animation = LoadAnimationFile(path))
+    {
+        animations_[name] = std::move(*animation);
+    }
 }
 
 const Animation* AnimationManager::Get(const std::string& name)

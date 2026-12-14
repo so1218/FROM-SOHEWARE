@@ -10,7 +10,6 @@ CameraManager::CameraManager(Camera* camera) : mainCamera_(camera)
 
 void CameraManager::ChangeController(ICameraController* controller)
 {
-    defaultController_ = controller;
     currentController_ = controller;
 }
 
@@ -20,10 +19,9 @@ void CameraManager::Update()
 
     currentController_->UpdateCamera(mainCamera_);
 
-    // シェイクを更新
     shake_.Update();
 
-    // 最終的な座標にシェイクのオフセットを上乗せ
+    // コントローラーが毎フレーム位置を決め直すので、揺れは足すだけで戻さなくていい
     if (shake_.IsActive())
     {
         Vector3 currentPos = mainCamera_->GetTranslation();

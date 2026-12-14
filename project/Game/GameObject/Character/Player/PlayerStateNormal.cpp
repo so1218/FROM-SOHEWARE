@@ -3,8 +3,8 @@
 #include "PlayerStateJump.h"
 #include "PlayerStateAiming.h"
 #include "PlayerStateSprint.h"
-#include "PlayerStateCrawl.h"
 #include "PlayerStamina.h"
+#include "PlayerStateCrawl.h"
 
 using namespace FS;
 

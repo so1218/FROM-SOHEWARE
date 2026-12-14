@@ -24,16 +24,11 @@ namespace
 PlayerWeapon::PlayerWeapon(FS::Engine* engine)
     : engine_(engine)
 {
-    model_ = std::make_unique<FS::Model>(engine_, "P365");
+    model_ = std::make_unique<FS::Model>(engine_, "pistolP365");
     magazineModel_ = std::make_unique<FS::Model>(engine_, "cube");
     casingModel_ = std::make_unique<FS::Model>(engine_, "bullet");
 
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "P365");
-}
-
-PlayerWeapon::~PlayerWeapon()
-{
-
 }
 
 void PlayerWeapon::Initialize()
@@ -108,8 +103,18 @@ void PlayerWeapon::Refill()
 
 void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 {
-    const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     fireCooldown_ = std::max(fireCooldown_ - deltaTime, 0.0f);
+
+    // 焼夷弾のときだけ
+    const int rimEnable = (ammoType_ == AmmoType::Incendiary) ? 1 : 0;
+    for (size_t materialIndex = 0; materialIndex < std::min<size_t>(2, model_->GetMaterialCount()); ++materialIndex)
+    {
+        if (auto* material = model_->GetMaterialData(materialIndex))
+        {
+            material->enableRim = rimEnable;
+        }
+    }
 
     if (IsReloading())
     {
@@ -124,7 +129,8 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 
     camera_ = camera;
 
-    // 右手のワールド行列を親トランスフォームに設定。武器のモデルは子なので、読んだときに付いてくる
+    // 右手のワールド行列を親トランスフォームに設定
+    // 武器のモデルは子なので、読んだときに付いてくる
     handTransform_.SetWorldMatrix(handWorldMatrix);
 
     if (config_.reloadTiltAxis.LengthSq() > 0.0001f)
@@ -186,7 +192,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
     // フラッシュライトのタイマー処理
     if (muzzleFlashTimer_ > 0.0f)
     {
-        muzzleFlashTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
+        muzzleFlashTimer_ -= TimeManager::GetInstance().GetDeltaTime();
 
         float alpha = std::clamp(muzzleFlashTimer_ / config_.muzzleFlashDuration, 0.0f, 1.0f);
         float currentIntensity = config_.muzzleFlashIntensity * alpha;
@@ -204,11 +210,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 
 Vector3 PlayerWeapon::GetMuzzleWorldPosition() const
 {
-    if (model_)
-    {
-        return model_->GetTransform().GetWorldMatrix().TransformPoint(config_.muzzleOffset);
-    }
-    return currentHandMatrix_.TransformPoint(config_.muzzleOffset);
+    return model_->GetTransform().GetWorldMatrix().TransformPoint(config_.muzzleOffset);
 }
 
 void PlayerWeapon::ToggleAmmoType()
@@ -224,48 +226,6 @@ void PlayerWeapon::ToggleAmmoType()
     }
 }
 
-bool PlayerWeapon::RaycastTerrain(const Terrain* terrain, const Vector3& start, const Vector3& direction, float maxDistance, Vector3& outPoint)
-{
-    if (!terrain) return false;
-
-    // 少しずつ進めて地面の下に入った所を見つけ、その前との間を二分探索で詰める
-    constexpr float kStepLength = 0.5f;
-    constexpr int kRefineCount = 8;
-    auto IsUnderground = [terrain](const Vector3& point)
-        {
-            float groundHeight = 0.0f;
-            return terrain->GetHeightAt(point.x, point.z, groundHeight) && point.y <= groundHeight;
-        };
-
-    float previousDistance = 0.0f;
-    for (float distance = kStepLength; distance <= maxDistance; distance += kStepLength)
-    {
-        if (!IsUnderground(start + direction * distance))
-        {
-            previousDistance = distance;
-            continue;
-        }
-
-        float aboveDistance = previousDistance;
-        float belowDistance = distance;
-        for (int refine = 0; refine < kRefineCount; ++refine)
-        {
-            const float middle = (aboveDistance + belowDistance) * 0.5f;
-            if (IsUnderground(start + direction * middle))
-            {
-                belowDistance = middle;
-            }
-            else
-            {
-                aboveDistance = middle;
-            }
-        }
-        outPoint = start + direction * belowDistance;
-        return true;
-    }
-    return false;
-}
-
 void PlayerWeapon::IgniteAt(const Terrain* terrain, const Vector3& hitPoint)
 {
     if (ammoType_ != AmmoType::Incendiary || !terrain) return;
@@ -277,6 +237,79 @@ void PlayerWeapon::IgniteAt(const Terrain* terrain, const Vector3& hitPoint)
     }
     engine_->GetRendererManager()->SubmitGrassIgnition({ hitPoint.x, groundHeight, hitPoint.z }, config_.incendiaryRadius);
     ++igniteCount_;
+}
+
+PlayerWeapon::ShotTrace PlayerWeapon::TraceShot(const Vector3& rayStart, const Vector3& direction, CollisionManager* colManager,
+    const TreeField* treeField, const Terrain* terrain) const
+{
+    ShotTrace trace;
+
+    RaycastHit hitInfo;
+    const uint32_t targetMask = CollisionLayer::Enemy | CollisionLayer::Prop;
+    bool hasColliderHit = colManager->Raycast(rayStart, direction, config_.maxDistance, &hitInfo, targetMask);
+
+    // 弱点は体の当たり判定の中に入っているので、同じ敵の体に当たったときも弱点を優先する
+    RaycastHit weakPointHit;
+    if (colManager->Raycast(rayStart, direction, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
+        (!hasColliderHit || weakPointHit.hitObject == hitInfo.hitObject || weakPointHit.distance < hitInfo.distance))
+    {
+        hitInfo = weakPointHit;
+        hasColliderHit = true;
+    }
+
+    // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視
+    const float muzzleDistance = (GetMuzzleWorldPosition() - rayStart).Dot(direction);
+    TreeRaycastHit treeHit;
+    const bool hasTreeHit = treeField && treeField->Raycast(rayStart, direction, config_.maxDistance, &treeHit)
+        && treeHit.distance > muzzleDistance;
+
+    // 地面に当たれば弾はそこで止まる
+    Vector3 terrainHitPoint;
+    const bool hasTerrainHit = terrain && terrain->Raycast(rayStart, direction, config_.maxDistance, terrainHitPoint)
+        && (terrainHitPoint - rayStart).Dot(direction) > muzzleDistance;
+    const float terrainDistance = hasTerrainHit ? (terrainHitPoint - rayStart).Length() : config_.maxDistance;
+
+    // 木が手前にあれば弾はそこで止まり、奥の敵には当たらない
+    const bool isTerrainInFront = hasTerrainHit
+        && (!hasTreeHit || terrainDistance < treeHit.distance)
+        && (!hasColliderHit || terrainDistance < hitInfo.distance);
+    const bool isTreeInFront = !isTerrainInFront && hasTreeHit && (!hasColliderHit || treeHit.distance < hitInfo.distance);
+
+    if (isTerrainInFront)
+    {
+        trace.kind = ShotTrace::Kind::Terrain;
+        trace.point = terrainHitPoint;
+    }
+    else if (isTreeInFront)
+    {
+        trace.kind = ShotTrace::Kind::Tree;
+        trace.point = treeHit.point;
+        trace.normal = treeHit.normal;
+    }
+    else if (hasColliderHit)
+    {
+        trace.kind = ShotTrace::Kind::Collider;
+        trace.point = hitInfo.point;
+        trace.normal = hitInfo.normal;
+        trace.hitObject = hitInfo.hitObject;
+        trace.hitCollider = hitInfo.hitCollider;
+    }
+    return trace;
+}
+
+bool PlayerWeapon::IsEnemyAtCenter(const Camera* camera, CollisionManager* colManager, const TreeField* treeField, const Terrain* terrain) const
+{
+    if (!camera || !colManager) return false;
+
+    const Vector3 rayStart = camera->GetWorldTransform().translation_;
+    const Vector3 forward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
+    const ShotTrace trace = TraceShot(rayStart, forward, colManager, treeField, terrain);
+    if (trace.kind != ShotTrace::Kind::Collider || !trace.hitObject || !trace.hitObject->CompareTag(ObjectTag::Enemy))
+    {
+        return false;
+    }
+    // 倒れていく途中の体には反応させない
+    return !static_cast<const Enemy*>(trace.hitObject)->IsDefeated();
 }
 
 bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, CollisionManager* colManager,
@@ -318,7 +351,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     float randPitch = GameRandom::Range(-currentSpread, currentSpread);
     float randYaw = GameRandom::Range(-currentSpread, currentSpread);
 
-    Quaternion spreadRot = Quaternion::QuaternionFromEuler({ randPitch, randYaw, 0.0f });
+    Quaternion spreadRot = Quaternion::FromEuler({ randPitch, randYaw, 0.0f });
     Vector3 finalRayDir = spreadRot.RotateVector(baseForward).Normalize();
 
     float damageMult = 1.0f + (maxDamageMultiplier - 1.0f) * focusRatio;
@@ -327,65 +360,36 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     // ターゲット位置の決定
     Vector3 targetPoint = rayStart + finalRayDir * config_.maxDistance;
 
-    RaycastHit hitInfo;
-    uint32_t targetMask = CollisionLayer::Enemy | CollisionLayer::Prop;
-    bool hasColliderHit = colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &hitInfo, targetMask);
+    const ShotTrace trace = TraceShot(rayStart, finalRayDir, colManager, treeField, terrain);
 
-    // 弱点は体の当たり判定の中に入っているので、同じ敵の体に当たったときも弱点を優先する
-    RaycastHit weakPointHit;
-    if (colManager->Raycast(rayStart, finalRayDir, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
-        (!hasColliderHit || weakPointHit.hitObject == hitInfo.hitObject || weakPointHit.distance < hitInfo.distance))
+    if (trace.kind == ShotTrace::Kind::Terrain)
     {
-        hitInfo = weakPointHit;
-        hasColliderHit = true;
+        targetPoint = trace.point;
+        IgniteAt(terrain, trace.point);
     }
-
-    // レイはカメラから飛ばすので、カメラとプレイヤーの間にある木は無視する
-    const float muzzleDistance = (GetMuzzleWorldPosition() - rayStart).Dot(finalRayDir);
-    TreeRaycastHit treeHit;
-    const bool hasTreeHit = treeField && treeField->Raycast(rayStart, finalRayDir, config_.maxDistance, &treeHit)
-        && treeHit.distance > muzzleDistance;
-
-    // 地面に当たれば弾はそこで止まる
-    Vector3 terrainHitPoint;
-    const bool hasTerrainHit = RaycastTerrain(terrain, rayStart, finalRayDir, config_.maxDistance, terrainHitPoint)
-        && (terrainHitPoint - rayStart).Dot(finalRayDir) > muzzleDistance;
-    const float terrainDistance = hasTerrainHit ? (terrainHitPoint - rayStart).Length() : config_.maxDistance;
-
-    // 木が手前にあれば弾はそこで止まり、奥の敵には当たらない
-    const bool isTerrainInFront = hasTerrainHit
-        && (!hasTreeHit || terrainDistance < treeHit.distance)
-        && (!hasColliderHit || terrainDistance < hitInfo.distance);
-    const bool isTreeInFront = !isTerrainInFront && hasTreeHit && (!hasColliderHit || treeHit.distance < hitInfo.distance);
-
-    if (isTerrainInFront)
+    else if (trace.kind == ShotTrace::Kind::Tree)
     {
-        targetPoint = terrainHitPoint;
-        IgniteAt(terrain, terrainHitPoint);
-    }
-    else if (isTreeInFront)
-    {
-        targetPoint = treeHit.point;
+        targetPoint = trace.point;
 
         // 木の表面の法線の方向へ木屑が飛び散るようにする
         if (woodHitBulletEmitterPtr_)
         {
-            woodHitBulletEmitterPtr_->SetPosition(treeHit.point);
-            woodHitBulletEmitterPtr_->SetRotation(Quaternion::LookRotation(treeHit.normal, { 0.0f, 1.0f, 0.0f }));
+            woodHitBulletEmitterPtr_->SetPosition(trace.point);
+            woodHitBulletEmitterPtr_->SetRotation(Quaternion::LookRotation(trace.normal, { 0.0f, 1.0f, 0.0f }));
             woodHitBulletEmitterPtr_->Play();
         }
-        IgniteAt(terrain, treeHit.point);
+        IgniteAt(terrain, trace.point);
     }
-    else if (hasColliderHit)
+    else if (trace.kind == ShotTrace::Kind::Collider)
     {
-        targetPoint = hitInfo.point;
-        IgniteAt(terrain, hitInfo.point);
+        targetPoint = trace.point;
+        IgniteAt(terrain, trace.point);
 
-        if (hitInfo.hitObject && hitInfo.hitObject->CompareTag(ObjectTag::Enemy))
+        if (trace.hitObject && trace.hitObject->CompareTag(ObjectTag::Enemy))
         {
-            auto enemy = static_cast<Enemy*>(hitInfo.hitObject);
+            auto enemy = static_cast<Enemy*>(trace.hitObject);
             // 当たった音は、敵の種類ごとに Behavior が鳴らす
-            enemy->TakeDamage(finalDamage, hitInfo.point, hitInfo.normal, hitInfo.hitCollider);
+            enemy->TakeDamage(finalDamage, trace.point, trace.normal, trace.hitCollider);
         }
     }
 
@@ -436,7 +440,8 @@ void PlayerWeapon::Draw()
     }
 }
 
-// 0 = 構えたまま, 1 = いちばん傾けたところ。始めにすっと傾け、終わりに戻す
+// 0 = 構えたまま, 1 = いちばん傾けたところ
+// 始めにすっと傾け、終わりに戻す
 float PlayerWeapon::CalculateReloadTilt() const
 {
     if (!IsReloading())

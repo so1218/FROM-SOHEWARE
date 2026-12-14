@@ -19,7 +19,7 @@ public:
     void DebugGui() override;
 
 private:
-    // 同時に落ちる雷の数だけ、落雷のパーティクルのエミッターを用意
+    /// 同時に落ちる雷の数だけ、落雷のパーティクルのエミッターを用意
     void PrepareThunderStrikeEmitters(int count);
 
     FS::Engine* engine_;
@@ -29,13 +29,13 @@ private:
 
     std::unique_ptr<FS::PropertyBinder> binder_ = nullptr;
 
-    // エフェクトのポインタを保持
+    /// エフェクトのポインタを保持
     FS::ParticleEmitter* rainParticleEmitterPtr_ = nullptr;
     FS::ParticleEmitter* thunderRainParticleEmitterPtr_ = nullptr;
-    // 落雷1本につき1つ
+    /// 落雷1本につき1つ
     std::vector<FS::ParticleEmitter*> thunderStrikeEmitters_;
 
-    // 雷雨用の制御タイマー
+    /// 雷雨用の制御タイマー
     float thunderIntervalTimer_ = 0.0f; 
 
     float thunderMinInterval_ = 3.0f;    
@@ -51,22 +51,22 @@ private:
     int minStrikeCount_ = 1;
     int maxStrikeCount_ = 3;
 
-    // カメラシェイク用パラメータ
+    /// カメラシェイク用パラメータ
     float thunderShakeDuration_ = 0.5f;
     float thunderShakeIntensity_ = 2.0f;
     float thunderShakeMaxDistance_ = 300.0f;
-    // 落ちた所の草に火がつく半径
+    /// 落ちた所の草に火がつく半径
     float thunderIgniteRadius_ = 4.0f;
-    // 1 本の雷が火をつける割合 (0 ~ 1)
+    /// 1 本の雷が火をつける割合 (0 ~ 1)
     float thunderIgniteChance_ = 0.3f;
 
     FS::CameraManager* cameraManager_ = nullptr;
 
-    // 現在再生中のBGMの名前と、鳴らし始めたときの音量
+    /// 現在再生中のBGMの名前と、鳴らし始めたときの音量
     std::string currentBgmName_ = "";
     float currentBgmVolume_ = 0.0f;
 
-    // 天気ごとの BGM の音量
+    /// 天気ごとの BGM の音量
     float sunnyBgmVolume_ = 0.5f;
     float rainBgmVolume_ = 0.8f;
 };

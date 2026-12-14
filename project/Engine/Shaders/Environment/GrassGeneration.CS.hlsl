@@ -11,7 +11,7 @@ RWStructuredBuffer<GrassInstanceData> gOutputGrass : register(u0);
 // Dispatch の X は 1024 グループまでにして、残りは Y に折り返す
 static const uint kThreadsPerRow = 1024 * 64;
 
-// 生やす範囲の中での UV。密度マップはこの範囲に貼られている
+// 生やす範囲の中での UV
 float2 CalculateAreaUV(float2 worldXZ)
 {
     float2 areaSize = float2(gGenerationData.terrainWidth, gGenerationData.terrainDepth);

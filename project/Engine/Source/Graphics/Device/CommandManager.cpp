@@ -54,15 +54,25 @@ void CommandManager::Initialize(ID3D12Device* device)
     assert(fenceEvent_ != nullptr);
 }
 
-void CommandManager::WaitForGPU()
+uint64_t CommandManager::Signal()
 {
     fenceValue_++;
     commandQueue_->Signal(fence_.Get(), fenceValue_);
-    if (fence_->GetCompletedValue() < fenceValue_)
+    return fenceValue_;
+}
+
+void CommandManager::WaitForFenceValue(uint64_t fenceValue)
+{
+    if (fence_->GetCompletedValue() < fenceValue)
     {
-        fence_->SetEventOnCompletion(fenceValue_, fenceEvent_);
+        fence_->SetEventOnCompletion(fenceValue, fenceEvent_);
         WaitForSingleObject(fenceEvent_, INFINITE);
     }
+}
+
+void CommandManager::WaitForGPU()
+{
+    WaitForFenceValue(Signal());
 }
 
 }

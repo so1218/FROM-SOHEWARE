@@ -18,7 +18,7 @@ public:
     FontManager(const FontManager&) = delete;
     FontManager& operator=(const FontManager&) = delete;
 
-    // FontList.csv のフォントをすべて読み込む
+    /// FontList.csv のフォントをすべて読み込む
     void LoadFromCSV(Engine* engine, const std::string& csvPath = "Assets/Data/FontList.csv");
 
     bool Load(Engine* engine, const std::string& name, const std::string& fontPath,
