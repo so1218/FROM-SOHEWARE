@@ -301,7 +301,6 @@ void AudioPlayer::Update()
 {
     for (auto it = activeVoices_.begin(); it != activeVoices_.end(); )
     {
-        // 再生が終わったボイスは破棄してから外す
         if (!IsPlaying(it->first))
         {
             if (it->second.voice)
@@ -326,7 +325,7 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     const X3DAUDIO_HANDLE& x3dInstance = AudioDevice::GetInstance().GetX3DInstance();
     uint32_t dstChannels = AudioDevice::GetInstance().GetMasterChannels();
 
-    // 7.1ch どうしまで (8 × 8)
+    // 入力と出力がどちらも 7.1ch の 8 チャンネルでも足りる大きさ
     constexpr uint32_t kMaxMatrixSize = 64;
     if (instance.channels == 0 || instance.channels * dstChannels > kMaxMatrixSize)
     {
@@ -338,7 +337,6 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     float dz = instance.position.z - listener_.Position.z;
     float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
 
-    // 聞く位置が決まっていないときと maxDistance 以上離れているときは音量を 0 にする
     if (!hasListener_ || dist >= instance.maxDistance)
     {
         float zeroMatrix[kMaxMatrixSize] = { 0 };

@@ -6,6 +6,7 @@ namespace FS
 
 class Engine;
 
+/// 読み込んだモデルを、ファイル名で引けるように持つ
 class ModelManager
 {
 public:
@@ -18,7 +19,7 @@ public:
     ModelManager(const ModelManager&) = delete;
     ModelManager& operator=(const ModelManager&) = delete;
 
-    /// Engine/Assets/Models と Assets/Models のモデル (.gltf・.obj) をすべて読む
+    /// Engine/Assets/Models と Assets/Models の .gltf と .obj をすべて読む
     void LoadAllModels(Engine* engine);
 
     /// 同じ名前がもうあるときは、読まずにエラーを出す

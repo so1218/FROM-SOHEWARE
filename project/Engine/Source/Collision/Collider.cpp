@@ -61,7 +61,6 @@ void Collider::SetSize(const Vector3& size, std::source_location location)
 
 Vector3 Collider::GetWorldPosition() const
 {
-    // 親が存在しない場合はオフセットを返す
     if (!owner_) return centerOffset_;
 
     const WorldTransform& transform = owner_->GetTransform();
@@ -81,19 +80,18 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     const FS::Vector3 halfSize = GetHalfSize();
     FS::Vector3 otherPos = other->GetWorldPosition();
 
-    // Box(自分) vs Box(相手)
+    // 箱と箱
     if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Box)
     {
         FS::Vector3 diff = otherPos - myPos;
 
-        // 各軸の重なり具合を計算
         float overlapX = (halfSize.x + other->GetHalfSize().x) - std::abs(diff.x);
         float overlapY = (halfSize.y + other->GetHalfSize().y) - std::abs(diff.y);
         float overlapZ = (halfSize.z + other->GetHalfSize().z) - std::abs(diff.z);
 
         if (overlapX > 0.0f && overlapY > 0.0f && overlapZ > 0.0f)
         {
-            // 最もめり込みが浅い軸へ押し出す
+            // めり込みが一番浅い軸へ押し出すと、動く量が一番少ない
             if (overlapX <= overlapY && overlapX <= overlapZ)
             {
                 outPushVector.x = (diff.x > 0.0f) ? overlapX : -overlapX;
@@ -110,19 +108,19 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // Sphere(自分) vs Box(相手)
+    // 自分が球、相手が箱
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Box)
     {
         FS::Vector3 boxMin = otherPos - other->GetHalfSize();
         FS::Vector3 boxMax = otherPos + other->GetHalfSize();
 
-        // Box(相手)の表面または内部における、Sphere中心(自分)からの最近接点
+        // 球の中心に一番近い箱の上の点
         FS::Vector3 closest;
         closest.x = std::clamp(myPos.x, boxMin.x, boxMax.x);
         closest.y = std::clamp(myPos.y, boxMin.y, boxMax.y);
         closest.z = std::clamp(myPos.z, boxMin.z, boxMax.z);
 
-        FS::Vector3 diff = closest - myPos; // 自分(Sphere)から最近接点へのベクトル
+        FS::Vector3 diff = closest - myPos;
         float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
 
         if (distSq < radius_ * radius_)
@@ -142,19 +140,19 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // Box(自分) vs Sphere(相手)
+    // 自分が箱、相手が球
     else if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Sphere)
     {
         FS::Vector3 boxMin = myPos - halfSize;
         FS::Vector3 boxMax = myPos + halfSize;
 
-        // Box(自分)の表面または内部における、Sphere中心(相手)からの最近接点
+        // 球の中心に一番近い箱の上の点
         FS::Vector3 closest;
         closest.x = std::clamp(otherPos.x, boxMin.x, boxMax.x);
         closest.y = std::clamp(otherPos.y, boxMin.y, boxMax.y);
         closest.z = std::clamp(otherPos.z, boxMin.z, boxMax.z);
 
-        FS::Vector3 diff = otherPos - closest; // 最近接点から相手(Sphere)へのベクトル
+        FS::Vector3 diff = otherPos - closest;
         float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
 
         if (distSq < other->GetRadius() * other->GetRadius())
@@ -174,7 +172,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // Sphere(自分) vs Sphere(相手)
+    // 球と球
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Sphere)
     {
         FS::Vector3 diff = otherPos - myPos;

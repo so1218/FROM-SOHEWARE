@@ -4,6 +4,7 @@
 namespace FS
 {
 
+/// Assimp で glTF と obj を読み、左手系の ModelData にする
 class ModelLoader
 {
 public:

@@ -8,8 +8,7 @@ namespace FS
 
 class PropertyBinder;
 
-/// 位置・回転・視野角を持ち、描画に使うビュー行列と射影行列を作る
-/// CameraManager に登録した ICameraController が毎フレーム動かす
+/// 位置と回転、視野角を持ち、描画に使うビュー行列と射影行列を作る
 class Camera
 {
 public:
@@ -44,7 +43,7 @@ public:
 
     Vector3 GetWorldRotationEuler() const { return worldTransform_.GetRotationEuler(); }
 
-    // 縦の視野角 (ラジアン)
+    /// 縦の視野角 (ラジアン)
     float GetFov() const { return fovY_; }
     void SetFov(float fovY) {
         fovY_ = fovY;
@@ -73,8 +72,7 @@ public:
     const Matrix4x4& GetProjectionMatrix() const { return matProjection_; }
     const Matrix4x4& GetViewProjectionMatrix() const { return matViewProjection_; }
 
-    /// 位置・回転・視野角などから、3 つの行列をまとめて作り直す
-    /// Set の付く関数は中で呼んでいるので、ふつうは呼ばなくてよい
+    /// Set の付く関数が中で呼ぶので、ふつうは自分で呼ばなくてよい
     void UpdateViewProjectionMatrix() {
         matView_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
         matProjection_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);

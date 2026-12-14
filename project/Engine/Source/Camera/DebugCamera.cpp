@@ -42,7 +42,7 @@ void DebugCamera::Update()
 
     bool canInput = true;
 #if ENABLE_IMGUI && ENABLE_DEBUG_CAMERA
-    // マウスがScene Viewの上にない・Gizmoをドラッグ中なら操作しない
+    // マウスが Scene View の上にないときと、Gizmo をドラッグしているときは操作しない
     if (!ImGuiManager::IsSceneHovered() || ImGuizmo::IsUsing())
     {
         canInput = false;

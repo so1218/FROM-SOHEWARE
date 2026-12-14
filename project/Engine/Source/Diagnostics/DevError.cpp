@@ -18,7 +18,7 @@ struct Entry
 
 // 画面に出している一覧
 std::vector<Entry> entries;
-// これまでに報告されたもの
+// 一度ログに出したもので、一覧をクリアしても残す
 std::unordered_set<std::string> reportedKeys;
 // ScopedContext で積まれた場所
 std::vector<std::string> contexts;

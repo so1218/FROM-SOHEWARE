@@ -4,6 +4,7 @@
 namespace FS
 {
 
+/// 読み込んだアニメーションを、ファイル名で引けるように持つ
 class AnimationManager
 {
 public:
@@ -18,7 +19,7 @@ public:
     /// 同じ名前がもうあるときは、読まずにエラーを出す
     void Load(const std::string& name, const std::string& path);
 
-    /// 見つからないときは nullptr
+    /// 見つからないときは nullptr を返す
     const Animation* Get(const std::string& name);
 
 private:

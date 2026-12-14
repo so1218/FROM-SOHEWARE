@@ -13,12 +13,13 @@ public:
     CameraManager(Camera* camera);
 
     /// controller は持たないので、使っている間は呼ぶ側で生かしておく
+    /// Reset は呼ばないので、補間の途中の値を捨てたいときは自分で呼ぶ
     void ChangeController(ICameraController* newController);
 
     /// コントローラーでカメラを動かしてから、揺れを足す
     void Update();
 
-    /// intensity の幅で揺らし、duration 秒かけて弱める
+    /// 位置を軸ごとに最大 intensity ずらし、duration 秒かけて 0 まで弱める
     void RequestShake(float duration, float intensity);
     void DebugGui();
     void Draw();

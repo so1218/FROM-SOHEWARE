@@ -3,13 +3,11 @@
 namespace FS
 {
 
-/// 目標の FPS に合わせる
-/// モニターのリフレッシュレートが目標の整数倍なら VSync だけで合わせ、
-/// そうでないときだけ自分で待つ
+/// 目標の FPS になるように、VSync の回数と待つ時間を決める
 class FrameLimiter
 {
 public:
-    /// 0 以下なら目標なし (VSync だけ)
+    /// 0 以下ならモニターのリフレッシュレートで回す
     explicit FrameLimiter(int targetFPS = 60);
 
     void Initialize(HWND hwnd);
@@ -17,8 +15,7 @@ public:
 
     void WaitNextFrame();
 
-    /// Present に渡す値
-    /// 目標 60fps で 120Hz のモニターなら 2
+    /// Present の SyncInterval にそのまま渡す
     uint32_t GetSyncInterval() const { return syncInterval_; }
 
 private:

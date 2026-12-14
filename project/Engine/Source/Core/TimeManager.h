@@ -3,6 +3,7 @@
 namespace FS
 {
 
+/// フレームの経過時間と、ポーズやスロー再生を扱う
 class TimeManager
 {
 public:
@@ -12,6 +13,7 @@ public:
     void Update();
 
     float GetDeltaTime() const { return deltaTime_ * timeScale_; }
+    /// ポーズ中はこれも 0
     float GetUnscaledDeltaTime() const { return deltaTime_; }
     float GetTotalTime() const { return totalTime_; }
     float GetFPS() const { return fps_; }
@@ -46,7 +48,7 @@ private:
     float timeScale_ = 1.0f;
     bool isPaused_ = false;
 
-    // 平均FPS用
+    // 平均 FPS 用
     float averageFps_ = 0.0f;
     int frameCount_ = 0;
     float timeElapsedForFps_ = 0.0f;

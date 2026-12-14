@@ -4,9 +4,6 @@
 namespace FS
 {
 
-// 形どうしが重なっているか
-// コライダーを使わない判定 (攻撃の範囲など) でも使う
-
 inline bool IsSphereOverlap(const Vector3& centerA, float radiusA, const Vector3& centerB, float radiusB)
 {
     const float radiusSum = radiusA + radiusB;

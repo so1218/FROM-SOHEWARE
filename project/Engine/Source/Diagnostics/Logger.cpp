@@ -11,26 +11,24 @@ namespace FS
 
 void Logger::Initialize()
 {
-    // 未処理例外のハンドラを登録
+    // 落ちたときにダンプを書く
     SetUnhandledExceptionFilter(Logger::ExportDump);
 
     LOG_INFO("Logger::Initialize started. Setting unhandled exception filter.");
 
-    // ログディレクトリを作成
     try {
         std::filesystem::create_directory("logs");
     }
     catch (const std::filesystem::filesystem_error& e)
     {
-        // デバッグ出力にのみ記録
+        // まだファイルを開いていないので、VS の出力にだけ出る
         LOG_ERROR("Failed to create 'logs' directory: {}", e.what());
     }
 
-    // 現在時刻からログファイル名を生成
+    // 起動するたびに別のファイルにする
     auto now = std::chrono::system_clock::now();
     std::string dateString = std::format("logs/{:%Y%m%d_%H%M%S}.log", now);
 
-    // ファイルを開く
     logStream_.open(dateString);
 
     if (logStream_.is_open())
@@ -140,7 +138,6 @@ void Logger::DrawGui(bool* isOpen)
     ImGui::End();
 }
 
-// ログレベルを文字列に変換
 std::string Logger::LevelToString(LogLevel level)
 {
     switch (level) 
@@ -152,7 +149,6 @@ std::string Logger::LevelToString(LogLevel level)
     }
 }
 
-// クラッシュダンプ機能 
 LONG WINAPI Logger::ExportDump(EXCEPTION_POINTERS* exception)
 {
     SYSTEMTIME time;

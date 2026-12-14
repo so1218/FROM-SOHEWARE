@@ -4,7 +4,7 @@
 namespace FS
 {
 
-/// カメラの動かし方の基底クラス
+/// カメラの動かし方 1 つ分で、CameraManager に渡して使う
 class ICameraController
 {
 public:

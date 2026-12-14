@@ -41,7 +41,7 @@ void ModelManager::Load(const std::string& name, const std::string& path)
         return;
     }
 
-    // メッシュごとに、何も設定していないときのマテリアルを作っておく
+    // Model が最初に使うマテリアルを、メッシュごとに作っておく
     auto& texManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {

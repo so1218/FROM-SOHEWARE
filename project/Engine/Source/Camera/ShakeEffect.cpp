@@ -37,7 +37,6 @@ void ShakeEffect::Update()
         return;
     }
 
-    // 時間とともに弱める
     const float strength = intensity_ * (1.0f - timer_ / duration_);
     offset_ =
     {

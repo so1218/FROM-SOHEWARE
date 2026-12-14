@@ -6,16 +6,16 @@ namespace FS
 
 class GameObject;
 
-/// コライダーの形
 enum class CollisionShapeType
 {
-	Sphere,   
-	Box,      
+	Sphere,
+	Box,
 };
 
-/// 判定に使うレイヤーの初期値
+/// レイヤーとマスクの初期値
 constexpr uint32_t kDefaultCollisionLayer = 1u << 0;
 
+/// GameObject に付ける、球か箱の当たり判定
 class Collider
 {
 public:
@@ -23,11 +23,10 @@ public:
 
 	CollisionShapeType GetType() const { return type_; }
 
-	// 球の半径
 	void SetRadius(float radius, std::source_location location = std::source_location::current());
 	float GetRadius() const { return radius_; }
 
-	// 箱の大きさ
+	/// 箱の辺の長さで、中心から面までの距離の 2 倍
 	void SetSize(const Vector3& size, std::source_location location = std::source_location::current());
 	const Vector3& GetSize() const { return size_; }
 	Vector3 GetHalfSize() const { return size_ * 0.5f; }
@@ -41,12 +40,14 @@ public:
 	void SetRotateCenterOffset(bool isRotate) { isRotateCenterOffset_ = isRotate; }
 	bool IsRotateCenterOffset() const { return isRotateCenterOffset_; }
 
-	/// 持ち主の位置 + 中心のずれ
+	/// 持ち主の位置に、中心のずれを足した位置
 	Vector3 GetWorldPosition() const;
 
-	/// 自分が属するレイヤーと、当たる相手のレイヤー
+	/// 自分が属するレイヤー
 	void SetCollisionLayer(uint32_t layer) { collisionLayer_ = layer; }
 	uint32_t GetCollisionLayer() const { return collisionLayer_; }
+	/// 当たる相手のレイヤー
+	/// お互いのマスクに相手のレイヤーが入っているときだけ当たる
 	void SetCollisionMask(uint32_t mask) { collisionMask_ = mask; }
 	uint32_t GetCollisionMask() const { return collisionMask_; }
 
@@ -58,14 +59,13 @@ public:
 	void SetEnable(bool isEnable) { isEnable_ = isEnable; }
 	bool IsEnable() const { return isEnable_; }
 
-	// デバッグ表示の色
+	/// デバッグ表示の色
 	void SetColor(const Vector4& color) { color_ = color; }
 	const Vector4& GetColor() const { return color_; }
 
-	/// 持ち主の GameObject
 	GameObject* GetOwner() const { return owner_; }
 
-	/// 自分を基準にして、相手を押し戻すベクトルを計算
+	/// outPushVector を相手の位置に足すと、重ならない所まで離れる
 	bool CalculatePushBackVector(Collider* other, FS::Vector3& outPushVector) const;
 
 private:
@@ -82,7 +82,6 @@ private:
 	bool isRaycastOnly_ = false;
 	bool isEnable_ = true;
 
-	/// デバッグ表示色
 	Vector4 color_ = { 0.0f, 1.0f, 1.0f, 1.0f };
 };
 

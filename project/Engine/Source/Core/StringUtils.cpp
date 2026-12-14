@@ -4,7 +4,6 @@
 namespace FS
 {
 
-// string->wstring
 std::wstring StringUtils::ConvertString(const std::string& str)
 {
     if (str.empty()) {
@@ -20,7 +19,6 @@ std::wstring StringUtils::ConvertString(const std::string& str)
     return result;
 }
 
-// wstring->string
 std::string StringUtils::ConvertString(const std::wstring& str) 
 {
     if (str.empty()) {
@@ -39,14 +37,12 @@ std::string StringUtils::ConvertString(const std::wstring& str)
 std::string StringUtils::Trim(const std::string& str)
 {
     std::string s = str;
-    // 改行コード削除
+    // Windows の改行のファイルを getline で読むと、行の末尾に \r が残る
     if (!s.empty() && s.back() == '\r') s.pop_back();
 
-    // 前方の空白削除
     size_t first = s.find_first_not_of(" \t\"");
-    if (std::string::npos == first) return ""; // 空白のみの場合
+    if (std::string::npos == first) return "";
 
-    // 後方の空白削除
     size_t last = s.find_last_not_of(" \t\"");
     return s.substr(first, (last - first + 1));
 }

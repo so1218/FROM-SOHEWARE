@@ -21,8 +21,7 @@ constexpr int kMaxSyncInterval = 4;
 // タイマーで寝ると少し遅れて起きるので、最後のこの時間は時刻を見ながら待つ
 constexpr auto kSpinDuration = std::chrono::microseconds(500);
 
-// ウィンドウがあるモニターのリフレッシュレート
-// 分からなければ 0
+// 分からなければ 0 を返す
 int GetRefreshRate(HWND hwnd)
 {
     MONITORINFOEXW monitorInfo = {};
@@ -52,11 +51,10 @@ FrameLimiter::FrameLimiter(int targetFPS)
 
 void FrameLimiter::Initialize(HWND hwnd)
 {
-    // システムタイマーの精度を上げる
+    // タイマーの精度を 1ms にして、寝すぎを減らす
     timeBeginPeriod(1);
 
-    // 高精度のタイマーは Windows 10 1803 から
-    // 作れないときは普通のタイマーにする
+    // 高精度のタイマーは Windows 10 1803 からなので、作れないときは普通のタイマーにする
     waitTimer_ = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     if (!waitTimer_)
     {

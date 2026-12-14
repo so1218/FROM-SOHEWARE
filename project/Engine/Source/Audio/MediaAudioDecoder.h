@@ -4,10 +4,11 @@
 namespace FS
 {
 
+/// Media Foundation で、mp3 なども PCM の波形に変える
 class MediaAudioDecoder
 {
 public:
-    /// mp3 なども PCM に変えて返し、読めなかったときは std::nullopt
+    /// 読めなかったときは std::nullopt を返す
     static std::optional<AudioData> DecodeAudioFile(const std::wstring& filePath);
 };
 

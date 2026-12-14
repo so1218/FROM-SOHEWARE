@@ -3,7 +3,6 @@
 namespace FS
 {
 
-/// ログレベル
 enum class LogLevel 
 {
     Info,    
@@ -11,6 +10,7 @@ enum class LogLevel
     Error
 };
 
+/// ログをファイルと VS の出力に書き、ImGui で見られるように残す
 class Logger
 {
 public:
@@ -22,11 +22,11 @@ public:
 
     void Initialize();
 
-    /// フォーマット対応のログ出力関数
+    /// ふつうは LOG_INFO などのマクロから呼ぶ
     template<typename... Args>
     void Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args);
 
-    /// クラッシュ時に呼び出すダンプ出力
+    /// 落ちたときに Dumps フォルダへダンプを書く
     static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
 
     /// これまでのログを、種類と文字で絞り込んで ImGui に出す
@@ -44,13 +44,12 @@ private:
     Logger(const Logger&) = delete;
     Logger& operator=(const Logger&) = delete;
 
-    /// ログレベルを文字列に変換
     std::string LevelToString(LogLevel level);
 
     struct HistoryEntry
     {
         LogLevel level = LogLevel::Info;
-        // 起動してからの秒数
+        /// 起動してからの秒数
         float seconds = 0.0f;
         std::string place;
         std::string message;
@@ -60,7 +59,7 @@ private:
 
     std::ofstream logStream_;
 
-    // 古いものから捨てる
+    /// これを超えたら古いものから捨てる
     static constexpr size_t kMaxHistoryCount = 2000;
     std::mutex historyMutex_;
     std::deque<HistoryEntry> history_;
@@ -72,16 +71,13 @@ private:
     ImGuiTextFilter filter_;
 };
 
-/// Log関数
 template<typename... Args>
 void Logger::Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args)
 {
-    // ユーザーメッセージ部分をフォーマット
     const std::string userMessage = std::format(format, std::forward<Args>(args)...);
 
     auto now = std::chrono::system_clock::now();
 
-    // ファイル名安全取得
     std::string_view path = location.file_name();
     auto pos = path.find_last_of("/\\");
     std::string fileName = (pos == std::string_view::npos)
@@ -102,7 +98,6 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
         logStream_ << logMessage << std::endl;
     }
 
-    // デバッグ出力
     OutputDebugStringA((logMessage + "\n").c_str());
 
     RecordHistory(level, std::format("{}:{}", fileName, location.line()), userMessage);
@@ -110,7 +105,7 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 
 }
 
-// 便利な呼び出しマクロ
+// 呼んだ場所のファイルと行も一緒に書く
 #ifdef ENABLE_DEV_TOOLS
 
 #define LOG_INFO(...)    FS::Logger::GetInstance().Log(FS::LogLevel::Info,    std::source_location::current(), __VA_ARGS__)
@@ -119,7 +114,7 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 
 #else 
 
-    /// マクロを何もしない式に置き換える
+// 製品版では、エラーのログだけ残す
 #define LOG_INFO(...)    ((void)0)
 #define LOG_WARN(...)    ((void)0)
 #define LOG_ERROR(...)   FS::Logger::GetInstance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)

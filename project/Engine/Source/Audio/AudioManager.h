@@ -3,10 +3,11 @@
 namespace FS
 {
 
+/// ゲームで使う音を、起動時にまとめて読み込む
 class AudioManager
 {
 public:
-    /// Engine/Assets/Audio と Assets/Audio の音 (.mp3・.wav) をすべて AudioPlayer に読み込む
+    /// Engine/Assets/Audio と Assets/Audio の .mp3 と .wav を読む
     static void Initialize();
 
 private:

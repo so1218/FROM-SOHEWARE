@@ -83,7 +83,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         vertex.position.w = 1.0f;
 
         // glTF と obj は右手系なので、X を反転して左手系にする
-        // 法線・接線・ノード・骨も同じように反転する
+        // 法線と接線、ノード、骨も同じように反転する
         vertex.position.x *= -1;
 
         minPos.x = (std::min)(minPos.x, vertex.position.x);

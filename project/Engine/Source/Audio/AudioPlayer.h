@@ -5,12 +5,13 @@
 namespace FS
 {
 
+/// 鳴っている音 1 つ
 struct AudioInstance
 {
     IXAudio2SourceVoice* voice = nullptr;
     std::string name;
 
-    uint32_t channels = 0;  // 1 はモノラル、2 はステレオ
+    uint32_t channels = 0;
     bool is3D = false;
     Vector3 position = {};
     float maxDistance = 100.0f; // これより離れると聞こえない
@@ -25,6 +26,7 @@ struct Sound3DSettings
     bool isLoop = false;
 };
 
+/// 読み込んだ音を名前で鳴らす
 class AudioPlayer
 {
 public:
@@ -54,7 +56,7 @@ public:
 
     /// UI 以外の音の大きさ (0 ~ 1)
     void SetWorldVolume(float volume);
-    /// UI 以外の音のこもり具合 (0 は元のまま、1 で一番こもる)
+    /// UI 以外の音のこもり具合で、0 は元のまま、1 が一番こもる
     void SetWorldMuffle(float amount);
     float GetWorldVolume() const { return worldVolume_; }
     float GetWorldMuffle() const { return worldMuffle_; }
@@ -74,19 +76,17 @@ public:
     bool IsPlaying(int handleID);
     bool HasSound(const std::string& name) const { return audioDataMap_.contains(name); }
 
-    /// 毎フレーム呼び、鳴り終わった音を消して、3D の音の左右と大きさを付け直す
+    /// エンジンが毎フレーム呼ぶ
     void Update();
 
-    /// 聞く位置と向き
+    /// エンジンがカメラに合わせて毎フレーム呼ぶ
     void SetListener(const Vector3& pos, const Vector3& front, const Vector3& up);
-    /// シーンを切り替えたときに呼び、新しいカメラの位置が来るまで 3D の音を鳴らさない
+    /// シーンを切り替えたときにエンジンが呼ぶ
     void InvalidateListener() { hasListener_ = false; }
 
-    /// position から聞こえるように鳴らす (聞く位置は SetListener で渡したもの)
     int Play3D(const std::string& name, const Vector3& position, const Sound3DSettings& settings = {},
         std::source_location location = std::source_location::current());
 
-    /// 鳴らしたあとに音源を動かす
     void SetEmitterPosition(int handleID, const Vector3& position);
 
     void SetVolume(int handleID, float volume);
@@ -95,11 +95,11 @@ private:
     AudioPlayer() {}
     ~AudioPlayer() { StopAll(); }
 
-    /// ボイスを作ってバッファを積み、鳴らさずに登録する
+    /// 鳴らさずに登録だけする
     int CreateInstance(const std::string& name, bool isLoop, float volume, const std::source_location& location, bool isWorldSound = true);
-    /// 鳴らし始め、失敗したら登録ごと消す
+    /// 失敗したら登録ごと消す
     int StartInstance(int handleID);
-    /// リスナーとの位置関係から、左右の振り分けと距離による減衰を掛ける
+    /// 聞く位置からの向きと距離で、左右の音量を決める
     void Apply3D(AudioInstance& instance);
 
     std::unordered_map<std::string, AudioData> audioDataMap_;
@@ -116,7 +116,7 @@ private:
     float worldMuffle_ = 0.0f;
 
     X3DAUDIO_LISTENER listener_ = {};
-    /// カメラの位置を受け取るまでは、前のシーンの位置や向きのない状態で 3D の音を計算しない
+    /// 新しいカメラの位置を受け取るまでは、3D の音を無音にする
     bool hasListener_ = false;
 };
 

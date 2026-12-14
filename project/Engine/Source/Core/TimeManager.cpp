@@ -30,7 +30,6 @@ void TimeManager::Update()
 
     if (isPaused_)
     {
-        // ポーズ開始時刻を記録（初回のみ）
         if (pauseStartTime_ == Clock::time_point{})
             pauseStartTime_ = currentTime;
 
@@ -41,7 +40,7 @@ void TimeManager::Update()
     }
     else
     {
-        // ポーズ解除直後にポーズ時間を加算
+        // ポーズしていた時間は totalTime に数えない
         if (pauseStartTime_ != Clock::time_point{})
         {
             pausedDuration_ += currentTime - pauseStartTime_;
@@ -68,19 +67,14 @@ void TimeManager::Update()
         fps_ = 0.0f;
     }
 
-    // 平均FPSの計算
-
-    // 1フレーム分の時間とカウントを加算
+    // 平均 FPS は 1 秒ごとに更新する
     timeElapsedForFps_ += realDeltaTime;
     frameCount_++;
 
-    // 経過時間が1秒を超えたら平均FPSを計算
     if (timeElapsedForFps_ >= 1.0f)
     {
-        // 1秒間に描画したフレーム数
         averageFps_ = static_cast<float>(frameCount_) / timeElapsedForFps_;
 
-        // 次の1秒間のためにリセット
         frameCount_ = 0;
         timeElapsedForFps_ -= 1.0f;
     }

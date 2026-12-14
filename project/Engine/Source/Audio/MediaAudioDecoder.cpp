@@ -20,7 +20,6 @@ std::optional<AudioData> MediaAudioDecoder::DecodeAudioFile(const std::wstring& 
         return std::nullopt;
     }
 
-    // mp3 なども PCM に変えて取り出す
     ComPtr<IMFMediaType> pcmType;
     if (FAILED(MFCreateMediaType(&pcmType)))
     {

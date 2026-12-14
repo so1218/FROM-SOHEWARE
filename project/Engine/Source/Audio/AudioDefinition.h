@@ -6,9 +6,10 @@
 namespace FS
 {
 
+/// 読み込んだ音の波形
 struct AudioData
 {
-    /// buffer の並び方 (チャンネル数・サンプリング周波数・ビット数)
+    /// buffer のチャンネル数やサンプリング周波数
     WAVEFORMATEX wfex;
     /// PCM の波形
     std::vector<BYTE> buffer;

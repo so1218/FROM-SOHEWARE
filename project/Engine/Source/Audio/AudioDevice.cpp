@@ -65,8 +65,7 @@ void AudioDevice::Initialize()
 
 void AudioDevice::Finalize()
 {
-    // 鳴っている音、世界の音の通り道、最後の出力の順に消す
-    // 送り先を先に消すとエラーになる
+    // 送り先を先に消すとエラーになるので、鳴っている音、世界の音の通り道、最後の出力の順に消す
     AudioPlayer::GetInstance().StopAll();
     if (worldSubmix_)
     {

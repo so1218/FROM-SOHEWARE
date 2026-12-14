@@ -3,15 +3,16 @@
 namespace FS::DevError
 {
 
-/// 開発中に直すべき間違いを知らせる
+/// 開発中に直すべき間違いを、エラーの一覧とログに出して続ける
 void Report(const std::string& message, std::source_location location = std::source_location::current());
 
-/// 続けられない間違いを知らせて終了
+/// 続けられない間違いをメッセージボックスで知らせ、ゲームを終了する
 [[noreturn]] void Fatal(const std::string& message, std::source_location location = std::source_location::current());
 
-/// 報告されたエラーの一覧を ImGui で表示
+/// Report で出したエラーの一覧を ImGui に出す
 void DrawGui();
 
+/// 生きている間は、エラーの場所をファイルと行の代わりにこの文字列にする
 class ScopedContext
 {
 public:
