@@ -100,4 +100,4 @@
 | 操作と割り当て | `Game/Global/GameInput.h` / `GameInput.cpp` |
 | 当たり判定のレイヤー | `Game/Global/CollisionConfig.h` |
 | シーンの登録 | `Game/Game.cpp` |
-| 保存した値 | `Assets/Data/GlobalVariables/*.json` |
+| 保存した値 | `Assets/Data/ParameterStore/*.json` |

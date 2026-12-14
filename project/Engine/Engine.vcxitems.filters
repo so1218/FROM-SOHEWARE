@@ -147,7 +147,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Core\FrameLimiter.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\GlobalVariables.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\ParameterStore.cpp">
       <Filter>Parameter</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Input\Input.cpp">
@@ -551,7 +551,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Core\FrameLimiter.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\GlobalVariables.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\ParameterStore.h">
       <Filter>Parameter</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Input\Input.h">

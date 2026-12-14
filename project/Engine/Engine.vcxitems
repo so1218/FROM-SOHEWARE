@@ -30,7 +30,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Collision\CollisionManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Math\Frustum.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Core\FrameLimiter.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\GlobalVariables.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\ParameterStore.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Input\Input.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Input\InputBinding.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Core\pch.cpp">
@@ -202,7 +202,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Collision\CollisionMath.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Math\Frustum.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Core\FrameLimiter.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\GlobalVariables.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\ParameterStore.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Input\Input.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Input\InputBinding.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Core\pch.h" />

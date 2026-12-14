@@ -13,7 +13,7 @@
 #include "RendererManager.h"
 #include "TreeField.h"
 #include "FieldPoint.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 
 using namespace FS;
 
@@ -799,7 +799,7 @@ void FloatingBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hit
         // 弱点に当てた手応えをそろえるため、ゾンビの頭に当てたときと同じ音を、同じ大きさで鳴らす
         const auto getZombieVolume = [](const std::string& key, float defaultVolume)
             {
-                const std::any savedVolume = GlobalVariables::GetInstance().GetAnyValue({ "ZombieEnemy" }, key);
+                const std::any savedVolume = ParameterStore::GetInstance().GetAnyValue({ "ZombieEnemy" }, key);
                 const float* volume = std::any_cast<float>(&savedVolume);
                 return volume ? *volume : defaultVolume;
             };

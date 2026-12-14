@@ -27,7 +27,7 @@
 #include "TextureManager.h"
 #include "AudioManager.h"
 #include "AnimationManager.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "DebugDraw.h"
 #include "SRVManager.h"
 #include "EnvironmentManager.h"
@@ -175,7 +175,7 @@ void Engine::BeginFrame()
 	ImGuiManager::BeginFrame();
 
 #ifdef ENABLE_IMGUI
-	GlobalVariables::GetInstance().Update();
+	ParameterStore::GetInstance().Update();
 #endif
 
 	// ライトのカウントをリセット
@@ -217,7 +217,7 @@ void Engine::InitializePlatform(const ProjectConfig& config)
 {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 	Logger::GetInstance().Initialize();
-	GlobalVariables::GetInstance().LoadFiles();
+	ParameterStore::GetInstance().LoadFiles();
 
 	// DPI を自分で扱う
 	// Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため

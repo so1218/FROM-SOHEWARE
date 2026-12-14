@@ -51,18 +51,18 @@ void EnvironmentProp::SetupProperties()
 
     binder_->Clear();
 
-    auto* gv = &FS::GlobalVariables::GetInstance();
+    auto* parameterStore = &FS::ParameterStore::GetInstance();
     const auto& groupPath = binder_->GetGroupPath();
 
     // 名前を付けていれば読み込む
-    std::string loadedCustomName = gv->GetStringValue(groupPath, "CustomName");
+    std::string loadedCustomName = parameterStore->GetStringValue(groupPath, "CustomName");
     if (!loadedCustomName.empty())
     {
         propCustomName_ = loadedCustomName;
     }
     else
     {
-        gv->SetValue(groupPath, "CustomName", propCustomName_);
+        parameterStore->SetValue(groupPath, "CustomName", propCustomName_);
     }
 
     // 保存する値の登録
@@ -88,27 +88,27 @@ void EnvironmentProp::SetupProperties()
     // パーティクル 1 つ目
     binder_->Bind("HasParticle", &hasParticle_, false);
     binder_->Bind("IsParticleFollowing", &isParticleFollowing_, true);
-    std::string loadedParticle = gv->GetStringValue(groupPath, "ParticleName");
+    std::string loadedParticle = parameterStore->GetStringValue(groupPath, "ParticleName");
     if (!loadedParticle.empty())
     {
         particleName_ = loadedParticle;
     }
     else
     {
-        gv->SetValue(groupPath, "ParticleName", particleName_);
+        parameterStore->SetValue(groupPath, "ParticleName", particleName_);
     }
 
     // パーティクル 2 つ目
     binder_->Bind("HasParticle2", &hasParticle2_, false);
     binder_->Bind("IsParticleFollowing2", &isParticleFollowing2_, true);
-    std::string loadedParticle2 = gv->GetStringValue(groupPath, "ParticleName2");
+    std::string loadedParticle2 = parameterStore->GetStringValue(groupPath, "ParticleName2");
     if (!loadedParticle2.empty())
     {
         particleName2_ = loadedParticle2;
     }
     else
     {
-        gv->SetValue(groupPath, "ParticleName2", particleName2_);
+        parameterStore->SetValue(groupPath, "ParticleName2", particleName2_);
     }
 
     ApplySettings();
@@ -246,7 +246,7 @@ void EnvironmentProp::DebugGui()
         if (ImGui::Combo("挙動タイプ", &currentBehavior, behaviorNames, IM_ARRAYSIZE(behaviorNames)))
         {
             propBehavior_ = currentBehavior;
-            FS::GlobalVariables::GetInstance().SetValue(binder_->GetGroupPath(), "Behavior", propBehavior_);
+            FS::ParameterStore::GetInstance().SetValue(binder_->GetGroupPath(), "Behavior", propBehavior_);
         }
         ImGui::TreePop();
     }
@@ -266,7 +266,7 @@ void EnvironmentProp::DebugGui()
             ImGui::Indent();
             if (ImGui::Combo("形状タイプ", &colliderType_, "Sphere\0Box\0"))
             {
-                FS::GlobalVariables::GetInstance().SetValue(binder_->GetGroupPath(), "ColliderType", colliderType_);
+                FS::ParameterStore::GetInstance().SetValue(binder_->GetGroupPath(), "ColliderType", colliderType_);
                 ApplySettings();
             }
 
@@ -361,7 +361,7 @@ void EnvironmentProp::DebugGui()
                             {
                                 // 選び直したら作り直す
                                 partName = preset;
-                                FS::GlobalVariables::GetInstance().SetValue(binder_->GetGroupPath(), jsonKey, partName);
+                                FS::ParameterStore::GetInstance().SetValue(binder_->GetGroupPath(), jsonKey, partName);
 
                                 // 古いエミッターを消して、新しいものを作る
                                 if (activeEmit)

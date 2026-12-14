@@ -94,7 +94,7 @@ model_->SetColor(Vector4{ 0.2f, 0.8f, 1.0f, 1.0f });
 
 | フォルダ | 内容 |
 | :--- | :--- |
-| `Assets/Data/GlobalVariables/` | PropertyBinder で保存した値。保存先の名前ごとに 1 ファイル |
+| `Assets/Data/ParameterStore/` | PropertyBinder で保存した値。保存先の名前ごとに 1 ファイル |
 | `Assets/Data/Particle/` | パーティクルのプリセット |
 
 描画の設定 (シェーダーとブレンドなどの組み合わせ) はエンジンのデータなので、`Engine/Assets/Data/PSODefinitions/` にあります。

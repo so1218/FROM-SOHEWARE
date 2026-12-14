@@ -59,13 +59,13 @@ void PropertyBinder::BindModelName(
     const std::string& defaultName,
     std::function<void(const std::string&)> onChange)
 {
-    auto* gv = &GlobalVariables::GetInstance();
+    auto* parameterStore = &ParameterStore::GetInstance();
 
     // ロード処理または初期値の設定
-    std::string loadedName = gv->GetStringValue(groupPath_, key);
+    std::string loadedName = parameterStore->GetStringValue(groupPath_, key);
     if (loadedName.empty()) {
         *currentModelName = defaultName;
-        gv->SetValue(groupPath_, key, defaultName);
+        parameterStore->SetValue(groupPath_, key, defaultName);
     }
     else {
         *currentModelName = loadedName;
@@ -74,7 +74,7 @@ void PropertyBinder::BindModelName(
     keys_.push_back(key);
     RegisterRevert(key, std::any(defaultName), [this, key, currentModelName, onChange]()
         {
-            *currentModelName = GlobalVariables::GetInstance().GetStringValue(groupPath_, key);
+            *currentModelName = ParameterStore::GetInstance().GetStringValue(groupPath_, key);
             if (onChange) onChange(*currentModelName);
         });
 
@@ -102,7 +102,7 @@ void PropertyBinder::BindModelName(
 
         if (ImGui::Combo(label.c_str(), &currentIndex, items.data(), static_cast<int>(items.size()))) {
             *currentModelName = modelNames[currentIndex];
-            GlobalVariables::GetInstance().SetValue(groupPath_, key, *currentModelName);
+            ParameterStore::GetInstance().SetValue(groupPath_, key, *currentModelName);
 
             if (onChange) {
                 onChange(*currentModelName);
@@ -134,7 +134,7 @@ bool PropertyBinder::DrawModel(const std::string& groupName, const std::string& 
         isChanged |= Draw(prefix + "Scale", "スケール");
 
         ImGui::Spacing();
-        isChanged |= DrawMaterialUI(targetModel, prefix, &GlobalVariables::GetInstance(), groupPath_);
+        isChanged |= DrawMaterialUI(targetModel, prefix, &ParameterStore::GetInstance(), groupPath_);
     }
     ImGui::PopID();
 
@@ -162,7 +162,7 @@ void PropertyBinder::DrawAnimationModel(const std::string& groupName, const std:
         Draw(prefix + "Scale", "スケール");
 
         ImGui::Spacing();
-        DrawMaterialUI(targetModel, prefix, &GlobalVariables::GetInstance(), groupPath_);
+        DrawMaterialUI(targetModel, prefix, &ParameterStore::GetInstance(), groupPath_);
     }
     ImGui::PopID();
 #endif
@@ -330,7 +330,7 @@ void PropertyBinder::DrawSprite(const std::string& groupName, const std::string&
 {
 #ifdef ENABLE_IMGUI
     std::string prefix = groupName + "_";
-    GlobalVariables* globalVariables = &GlobalVariables::GetInstance();
+    ParameterStore* parameterStore = &ParameterStore::GetInstance();
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
 
     ImGui::PushID(groupName.c_str());
@@ -384,7 +384,7 @@ void PropertyBinder::DrawSprite(const std::string& groupName, const std::string&
             ImGui::Spacing();
             Draw(prefix + "DisEnable", "有効化");
 
-            if (globalVariables->GetIntValue(groupPath_, prefix + "DisEnable") > 0)
+            if (parameterStore->GetIntValue(groupPath_, prefix + "DisEnable") > 0)
             {
                 ImGui::Indent(10.0f);
                 Draw(prefix + "DisTex", "ノイズマップ");
@@ -415,14 +415,14 @@ void PropertyBinder::BindTexture(
     const std::string& defaultName,
     TextureType filterType)
 {
-    auto* gv = &GlobalVariables::GetInstance();
+    auto* parameterStore = &ParameterStore::GetInstance();
 
     // デフォルト値の決定と登録
     std::string valToSave = initialValue.empty() ? defaultName : initialValue;
-    gv->AddItem(groupPath_, key, valToSave);
+    parameterStore->AddItem(groupPath_, key, valToSave);
 
     // 保存されている値を取得し、コールバックを実行
-    std::string savedValue = gv->GetStringValue(groupPath_, key);
+    std::string savedValue = parameterStore->GetStringValue(groupPath_, key);
     if (onValueChanged) 
     {
         // 保存されていた名前のテクスチャがなければ、どの JSON のどの項目かを出す
@@ -431,7 +431,7 @@ void PropertyBinder::BindTexture(
     }
     RegisterRevert(key, std::any(valToSave), [this, key, onValueChanged]()
         {
-            if (onValueChanged) onValueChanged(GlobalVariables::GetInstance().GetStringValue(groupPath_, key));
+            if (onValueChanged) onValueChanged(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
@@ -443,9 +443,9 @@ void PropertyBinder::BindTexture(
         {
         auto& texManager = TextureManager::GetInstance();
         auto* srvManager = this->engine_->GetSRVManager();
-        auto* gv = &GlobalVariables::GetInstance();
+        auto* parameterStore = &ParameterStore::GetInstance();
 
-        std::string currentName = gv->GetStringValue(groupPath_, key);
+        std::string currentName = parameterStore->GetStringValue(groupPath_, key);
         uint32_t currentHandle = texManager.Get(currentName);
         auto currentGpuHandle = srvManager->GetSRVHandleGPU(currentHandle);
         const auto* currentMeta = texManager.GetMetaData(currentName);
@@ -575,7 +575,7 @@ void PropertyBinder::BindTexture(
         // 値の更新と通知
         if (valueChanged)
         {
-            gv->SetValue(groupPath_, key, newName);
+            parameterStore->SetValue(groupPath_, key, newName);
             if (onValueChanged) {
                 onValueChanged(newName);
             }
@@ -675,7 +675,7 @@ void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialH
 }
 
 template <typename ModelType>
-bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& prefix, GlobalVariables* gv, const std::vector<std::string>& groupPath)
+bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& prefix, ParameterStore* parameterStore, const std::vector<std::string>& groupPath)
 {
 #ifdef ENABLE_IMGUI
     if (!targetModel) return false;
@@ -733,7 +733,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                     isChanged |= Draw(matPrefix + "Lighting", "ライティング有効");
                     isChanged |= Draw(matPrefix + "LightMode", "照明モード");
 
-                    int currentMode = gv->GetIntValue(groupPath, matPrefix + "LightMode");
+                    int currentMode = parameterStore->GetIntValue(groupPath, matPrefix + "LightMode");
                     ImGui::Indent(10.0f);
                     if (currentMode == 3)
                     {
@@ -769,7 +769,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                     if (ImGui::TreeNodeEx("ShadowSettings", optFlags, "影設定"))
                     {
                         isChanged |= Draw(matPrefix + "AddShadow", "影を受ける");
-                        if (gv->GetIntValue(groupPath_, matPrefix + "AddShadow") > 0)
+                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "AddShadow") > 0)
                         {
                             isChanged |= Draw(matPrefix + "ShadowDens", "影の濃さ");
                             isChanged |= Draw(matPrefix + "ShadowEnv", "環境光の影の強さ");
@@ -784,7 +784,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                     if (ImGui::TreeNodeEx("NormalMapSettings", optFlags, "法線マップ"))
                     {
                         isChanged |= Draw(matPrefix + "NormEnable", "有効化");
-                        if (gv->GetIntValue(groupPath_, matPrefix + "NormEnable") > 0)
+                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "NormEnable") > 0)
                         {
                             isChanged |= Draw(matPrefix + "NormalMapTex", "テクスチャ");
                             isChanged |= Draw(matPrefix + "NormInten", "凹凸の強さ");
@@ -798,7 +798,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                     if (ImGui::TreeNodeEx("RimLightSettings", optFlags, "リムライト"))
                     {
                         isChanged |= Draw(matPrefix + "RimEnable", "有効化");
-                        if (gv->GetIntValue(groupPath_, matPrefix + "RimEnable") > 0)
+                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "RimEnable") > 0)
                         {
                             isChanged |= Draw(matPrefix + "RimColor", "発光色");
                             isChanged |= Draw(matPrefix + "RimInten", "強度");
@@ -813,14 +813,14 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                     if (ImGui::TreeNodeEx("EffectSettings", optFlags, "アウトライン / ディゾルブ"))
                     {
                         isChanged |= Draw(matPrefix + "OutlineEnable", "アウトライン有効");
-                        if (gv->GetIntValue(groupPath_, matPrefix + "OutlineEnable") > 0)
+                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "OutlineEnable") > 0)
                         {
                             isChanged |= Draw(matPrefix + "OutlineWidth", "線の太さ");
                             isChanged |= Draw(matPrefix + "OutlineColor", "線の色");
                         }
                         ImGui::Separator();
                         isChanged |= Draw(matPrefix + "DisEnable", "ディゾルブ有効");
-                        if (gv->GetIntValue(groupPath_, matPrefix + "DisEnable") > 0)
+                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "DisEnable") > 0)
                         {
                             isChanged |= Draw(matPrefix + "DissolveTex", "ノイズマップ");
                             isChanged |= Draw(matPrefix + "DisThres", "進行度");
@@ -863,30 +863,30 @@ void PropertyBinder::BindString(
     std::function<void(const std::string&)> onChange,
     bool isMultiline)
 {
-    auto* globalVariables = &GlobalVariables::GetInstance();
+    auto* parameterStore = &ParameterStore::GetInstance();
 
     if (items_.find(key) == items_.end())
     {
         keys_.push_back(key);
     }
-    globalVariables->AddItem(groupPath_, key, defaultValue);
+    parameterStore->AddItem(groupPath_, key, defaultValue);
 
     if (onChange)
     {
         // 保存されていた名前でモデルなどを探すときに、どの JSON のどの項目かを出せるようにする
         DevError::ScopedContext context(DescribeKey(key));
-        onChange(globalVariables->GetStringValue(groupPath_, key));
+        onChange(parameterStore->GetStringValue(groupPath_, key));
     }
     RegisterRevert(key, std::any(defaultValue), [this, key, onChange]()
         {
-            if (onChange) onChange(GlobalVariables::GetInstance().GetStringValue(groupPath_, key));
+            if (onChange) onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
     items_[key] = [this, key, onChange, isMultiline](const std::string& nameOverride)
         {
-            auto* globalVariables = &GlobalVariables::GetInstance();
-            const std::string currentValue = globalVariables->GetStringValue(groupPath_, key);
+            auto* parameterStore = &ParameterStore::GetInstance();
+            const std::string currentValue = parameterStore->GetStringValue(groupPath_, key);
 
             std::array<char, 1024> inputBuffer{};
             currentValue.copy(inputBuffer.data(), inputBuffer.size() - 1);
@@ -909,7 +909,7 @@ void PropertyBinder::BindString(
             }
 
             const std::string newValue = inputBuffer.data();
-            globalVariables->SetValue(groupPath_, key, newValue);
+            parameterStore->SetValue(groupPath_, key, newValue);
             if (onChange)
             {
                 onChange(newValue);
@@ -924,29 +924,29 @@ void PropertyBinder::BindFontName(
     const std::string& defaultName,
     std::function<void(const std::string&)> onChange)
 {
-    auto* globalVariables = &GlobalVariables::GetInstance();
+    auto* parameterStore = &ParameterStore::GetInstance();
 
     if (items_.find(key) == items_.end())
     {
         keys_.push_back(key);
     }
-    globalVariables->AddItem(groupPath_, key, defaultName);
+    parameterStore->AddItem(groupPath_, key, defaultName);
 
     if (onChange)
     {
-        onChange(globalVariables->GetStringValue(groupPath_, key));
+        onChange(parameterStore->GetStringValue(groupPath_, key));
     }
     RegisterRevert(key, std::any(defaultName), [this, key, onChange]()
         {
-            if (onChange) onChange(GlobalVariables::GetInstance().GetStringValue(groupPath_, key));
+            if (onChange) onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
     items_[key] = [this, key, onChange](const std::string& nameOverride)
         {
-            auto* globalVariables = &GlobalVariables::GetInstance();
+            auto* parameterStore = &ParameterStore::GetInstance();
             const std::vector<std::string>& fontNames = FontManager::GetInstance().GetFontNames();
-            const std::string currentName = globalVariables->GetStringValue(groupPath_, key);
+            const std::string currentName = parameterStore->GetStringValue(groupPath_, key);
 
             bool isChanged = false;
             const std::string label = MakeLabel(key, nameOverride);
@@ -957,7 +957,7 @@ void PropertyBinder::BindFontName(
                     const bool isSelected = (fontName == currentName);
                     if (ImGui::Selectable(fontName.c_str(), isSelected) && !isSelected)
                     {
-                        globalVariables->SetValue(groupPath_, key, fontName);
+                        parameterStore->SetValue(groupPath_, key, fontName);
                         if (onChange)
                         {
                             onChange(fontName);
@@ -986,7 +986,7 @@ bool PropertyBinder::DrawAnchorPreset(const std::string& screenAnchorKey, Vector
         "左下", "下", "右下",
     };
 
-    auto* globalVariables = &GlobalVariables::GetInstance();
+    auto* parameterStore = &ParameterStore::GetInstance();
     bool isChanged = false;
 
     ImGui::PushID(screenAnchorKey.c_str());
@@ -1011,8 +1011,8 @@ bool PropertyBinder::DrawAnchorPreset(const std::string& screenAnchorKey, Vector
         {
             *screenAnchor = anchorVector;
             *pivot = anchorVector;
-            globalVariables->SetValue(groupPath_, screenAnchorKey, *screenAnchor);
-            globalVariables->SetValue(groupPath_, pivotKey, *pivot);
+            parameterStore->SetValue(groupPath_, screenAnchorKey, *screenAnchor);
+            parameterStore->SetValue(groupPath_, pivotKey, *pivot);
             isChanged = true;
         }
         if (isCurrent)

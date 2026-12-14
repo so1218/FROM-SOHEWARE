@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "EditorWindowName.h"
 #include "PropertyBinder.h"
 #include "DevError.h"
@@ -23,9 +23,9 @@ std::string JoinPath(const std::vector<std::string>& groupPath, const std::strin
 
 // 見つからないときと型が違うときは、開発用のエラーを出して defaultValue を返す
 template <typename T>
-T GetValueOrDefault(const GlobalVariables& globalVariables, const std::vector<std::string>& groupPath, const std::string& key, T defaultValue)
+T GetValueOrDefault(const ParameterStore& parameterStore, const std::vector<std::string>& groupPath, const std::string& key, T defaultValue)
 {
-	const GlobalVariables::Group* group = globalVariables.FindGroup(groupPath);
+	const ParameterStore::Group* group = parameterStore.FindGroup(groupPath);
 	if (!group || !group->items.contains(key))
 	{
 		DevError::Report(std::format("パラメータ \"{}\" が無いので、コードの初期値を使う\nJSON にその項目があるか、名前が合っているか確認する", JoinPath(groupPath, key)));
@@ -69,16 +69,16 @@ bool InputString(const char* label, std::string* text)
 
 }
 
-GlobalVariables& GlobalVariables::GetInstance()
+ParameterStore& ParameterStore::GetInstance()
 {
-	static GlobalVariables instance;
+	static ParameterStore instance;
 	return instance;
 }
 
-void GlobalVariables::Update()
+void ParameterStore::Update()
 {
 #ifdef ENABLE_IMGUI
-	if (!ImGui::Begin(EditorWindowName::kGlobalVariables))
+	if (!ImGui::Begin(EditorWindowName::kParameterStore))
 	{
 		ImGui::End();
 		return;
@@ -120,7 +120,7 @@ void GlobalVariables::Update()
 #endif
 }
 
-void GlobalVariables::DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group)
+void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group)
 {
 #ifdef ENABLE_IMGUI
 	// groupPathの末尾が現在のグループ名
@@ -196,7 +196,7 @@ void GlobalVariables::DrawGroupRecursive(const std::vector<std::string>& groupPa
 #endif
 }
 
-void GlobalVariables::CreateGroup(const std::vector<std::string>& groupPath)
+void ParameterStore::CreateGroup(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) return;
 
@@ -207,37 +207,37 @@ void GlobalVariables::CreateGroup(const std::vector<std::string>& groupPath)
 	}
 }
 
-int32_t GlobalVariables::GetIntValue(const std::vector<std::string>& groupPath, const std::string& key)
+int32_t ParameterStore::GetIntValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	return GetValueOrDefault<int32_t>(*this, groupPath, key, 0);
 }
 
-float GlobalVariables::GetFloatValue(const std::vector<std::string>& groupPath, const std::string& key)
+float ParameterStore::GetFloatValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	return GetValueOrDefault<float>(*this, groupPath, key, 0.0f);
 }
 
-bool GlobalVariables::GetBoolValue(const std::vector<std::string>& groupPath, const std::string& key)
+bool ParameterStore::GetBoolValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	return GetValueOrDefault<bool>(*this, groupPath, key, false);
 }
 
-Vector2 GlobalVariables::GetVector2Value(const std::vector<std::string>& groupPath, const std::string& key)
+Vector2 ParameterStore::GetVector2Value(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	return GetValueOrDefault<Vector2>(*this, groupPath, key, Vector2{});
 }
 
-Vector3 GlobalVariables::GetVector3Value(const std::vector<std::string>& groupPath, const std::string& key)
+Vector3 ParameterStore::GetVector3Value(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	return GetValueOrDefault<Vector3>(*this, groupPath, key, Vector3{});
 }
 
-Vector4 GlobalVariables::GetVector4Value(const std::vector<std::string>& groupPath, const std::string& key)
+Vector4 ParameterStore::GetVector4Value(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	return GetValueOrDefault<Vector4>(*this, groupPath, key, Vector4{});
 }
 
-std::string GlobalVariables::GetStringValue(const std::vector<std::string>& groupPath, const std::string& key)
+std::string ParameterStore::GetStringValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
 	// グループ検索
 	const Group* group = FindGroup(groupPath);
@@ -266,7 +266,7 @@ std::string GlobalVariables::GetStringValue(const std::vector<std::string>& grou
 	}
 }
 
-const GlobalVariables::Group* GlobalVariables::FindGroup(const std::vector<std::string>& groupPath) const
+const ParameterStore::Group* ParameterStore::FindGroup(const std::vector<std::string>& groupPath) const
 {
 	if (groupPath.empty()) return nullptr;
 
@@ -283,7 +283,7 @@ const GlobalVariables::Group* GlobalVariables::FindGroup(const std::vector<std::
 	return current;
 }
 
-std::any GlobalVariables::GetAnyValue(const std::vector<std::string>& groupPath, const std::string& key) const
+std::any ParameterStore::GetAnyValue(const std::vector<std::string>& groupPath, const std::string& key) const
 {
 	const Group* group = FindGroup(groupPath);
 	if (!group)
@@ -294,12 +294,12 @@ std::any GlobalVariables::GetAnyValue(const std::vector<std::string>& groupPath,
 	return itItem != group->items.end() ? itItem->second : std::any{};
 }
 
-void GlobalVariables::SetAnyValue(const std::vector<std::string>& groupPath, const std::string& key, const std::any& value)
+void ParameterStore::SetAnyValue(const std::vector<std::string>& groupPath, const std::string& key, const std::any& value)
 {
 	FindOrCreateGroup(groupPath).items[key] = value;
 }
 
-std::optional<std::any> GlobalVariables::LoadSavedValue(const std::vector<std::string>& groupPath, const std::string& key) const
+std::optional<std::any> ParameterStore::LoadSavedValue(const std::vector<std::string>& groupPath, const std::string& key) const
 {
 	const std::unordered_map<std::string, std::any> savedValues = LoadSavedGroup(groupPath);
 	auto it = savedValues.find(key);
@@ -310,7 +310,7 @@ std::optional<std::any> GlobalVariables::LoadSavedValue(const std::vector<std::s
 	return it->second;
 }
 
-std::unordered_map<std::string, std::any> GlobalVariables::LoadSavedGroup(const std::vector<std::string>& groupPath) const
+std::unordered_map<std::string, std::any> ParameterStore::LoadSavedGroup(const std::vector<std::string>& groupPath) const
 {
 	std::unordered_map<std::string, std::any> savedValues;
 	if (groupPath.empty())
@@ -357,7 +357,7 @@ std::unordered_map<std::string, std::any> GlobalVariables::LoadSavedGroup(const 
 	return savedValues;
 }
 
-std::optional<std::any> GlobalVariables::JsonToAny(const json& value)
+std::optional<std::any> ParameterStore::JsonToAny(const json& value)
 {
 	if (value.is_number_integer())
 	{
@@ -393,7 +393,7 @@ std::optional<std::any> GlobalVariables::JsonToAny(const json& value)
 	return std::nullopt;
 }
 
-GlobalVariables::Group& GlobalVariables::FindOrCreateGroup(const std::vector<std::string>& groupPath)
+ParameterStore::Group& ParameterStore::FindOrCreateGroup(const std::vector<std::string>& groupPath)
 {
 	assert(!groupPath.empty());
 	Group* current = &datas_[groupPath[0]];
@@ -404,7 +404,7 @@ GlobalVariables::Group& GlobalVariables::FindOrCreateGroup(const std::vector<std
 	return *current;
 }
 
-void GlobalVariables::SaveFile(const std::vector<std::string>& groupPath)
+void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) {
 		return; // パスが空なら何もしない
@@ -472,7 +472,7 @@ void GlobalVariables::SaveFile(const std::vector<std::string>& groupPath)
 	LOG_INFO("調整値を保存した: {}", filePathStr);
 }
 
-void GlobalVariables::SaveAllFiles()
+void ParameterStore::SaveAllFiles()
 {
 	// datas_の内容をすべて処理する
 	for (const auto& [topLevelName, group] : datas_)
@@ -485,7 +485,7 @@ void GlobalVariables::SaveAllFiles()
 	statusMessage_ = std::format("全{}ファイルをセーブ(最終)", datas_.size());
 }
 
-json GlobalVariables::GroupToJson(const Group& group)
+json ParameterStore::GroupToJson(const Group& group)
 {
 	json j;
 
@@ -530,7 +530,7 @@ json GlobalVariables::GroupToJson(const Group& group)
 	return j;
 }
 
-void GlobalVariables::LoadFiles()
+void ParameterStore::LoadFiles()
 {
 	std::filesystem::path dir = kDirectoryPath_;
 	size_t loadedCount = 0;
@@ -570,7 +570,7 @@ void GlobalVariables::LoadFiles()
 	LOG_INFO("調整値のファイルを {} 個読んだ", loadedCount);
 }
 
-void GlobalVariables::LoadFile(const std::string& groupName)
+void ParameterStore::LoadFile(const std::string& groupName)
 {
 	std::string filePath = kDirectoryPath_ + groupName + ".json";
 	std::ifstream ifs(filePath);
@@ -605,7 +605,7 @@ void GlobalVariables::LoadFile(const std::string& groupName)
 	LoadGroupRecursive({ groupName }, *itGroup);
 }
 
-void GlobalVariables::LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup)
+void ParameterStore::LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup)
 {
 	for (auto it = jGroup.begin(); it != jGroup.end(); ++it)
 	{
@@ -628,7 +628,7 @@ void GlobalVariables::LoadGroupRecursive(const std::vector<std::string>& groupPa
 	}
 }
 
-void GlobalVariables::RemoveGroup(const std::string& groupName)
+void ParameterStore::RemoveGroup(const std::string& groupName)
 {
 	// datas_から該当するグループを削除
 	auto it = datas_.find(groupName);
@@ -637,7 +637,7 @@ void GlobalVariables::RemoveGroup(const std::string& groupName)
 	}
 }
 
-void GlobalVariables::ClearGroup(const std::vector<std::string>& groupPath)
+void ParameterStore::ClearGroup(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) return;
 

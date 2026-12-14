@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "EnvironmentPropManager.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "ImGuiManager.h"
 
 namespace
@@ -8,8 +8,8 @@ namespace
 // 保存データのグループの値を、別のグループへ丸ごと写す
 void CopySavedGroup(const std::vector<std::string>& sourcePath, const std::vector<std::string>& destinationPath)
 {
-    auto& gv = FS::GlobalVariables::GetInstance();
-    const FS::GlobalVariables::Group* source = gv.FindGroup(sourcePath);
+    auto& parameterStore = FS::ParameterStore::GetInstance();
+    const FS::ParameterStore::Group* source = parameterStore.FindGroup(sourcePath);
     if (!source)
     {
         return;
@@ -17,10 +17,10 @@ void CopySavedGroup(const std::vector<std::string>& sourcePath, const std::vecto
 
     // 写す先は空にしてから入れるので、元の値は先に取っておく
     const auto items = source->items;
-    gv.ClearGroup(destinationPath);
+    parameterStore.ClearGroup(destinationPath);
     for (const auto& [key, value] : items)
     {
-        gv.SetAnyValue(destinationPath, key, value);
+        parameterStore.SetAnyValue(destinationPath, key, value);
     }
 }
 }
@@ -38,7 +38,7 @@ void EnvironmentPropManager::Initialize()
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, managerGroupName_);
     binder_->Bind("PropCount", &propCount_, 0);
 
-    auto* gv = &FS::GlobalVariables::GetInstance();
+    auto* parameterStore = &FS::ParameterStore::GetInstance();
 
     // 保存してあるプロップを作り直す
     for (int i = 0; i < propCount_; ++i)
@@ -46,12 +46,12 @@ void EnvironmentPropManager::Initialize()
         const std::string childGroupName = "Prop_" + std::to_string(i);
 
         // どのプレハブか
-        std::string prefabName = gv->GetStringValue({ managerGroupName_, childGroupName }, "PrefabName");
+        std::string prefabName = parameterStore->GetStringValue({ managerGroupName_, childGroupName }, "PrefabName");
         std::string fallbackModel = prefabName;
 
         if (prefabName.empty())
         {
-            prefabName = gv->GetStringValue({ managerGroupName_, childGroupName }, "ModelName");
+            prefabName = parameterStore->GetStringValue({ managerGroupName_, childGroupName }, "ModelName");
             if (prefabName.empty()) prefabName = "cube";
             fallbackModel = prefabName;
         }
@@ -77,10 +77,10 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     newGroup.prefabName = prefabName;
 
     const std::string masterGroupName = "Master_" + prefabName;
-    auto* gv = &FS::GlobalVariables::GetInstance();
+    auto* parameterStore = &FS::ParameterStore::GetInstance();
 
     // このグループで使うモデル名を読む
-    std::string loadedModel = gv->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
+    std::string loadedModel = parameterStore->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
     if (!loadedModel.empty())
     {
         newGroup.modelName = loadedModel;
@@ -88,7 +88,7 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     else
     {
         newGroup.modelName = fallbackModelName;
-        gv->SetValue({ managerGroupName_, masterGroupName }, "ModelName", newGroup.modelName);
+        parameterStore->SetValue({ managerGroupName_, masterGroupName }, "ModelName", newGroup.modelName);
     }
 
     newGroup.masterModel = std::make_unique<FS::Model>(engine_, newGroup.modelName);
@@ -166,14 +166,14 @@ void EnvironmentPropManager::AddPropToGroup(const std::string& prefabName)
     newProp->Initialize();
 
     // 保存データにも足しておく
-    FS::GlobalVariables::GetInstance().SetValue(
+    FS::ParameterStore::GetInstance().SetValue(
         { managerGroupName_, "Prop_" + std::to_string(newIndex) }, "PrefabName", prefabName
     );
 
     groups_[prefabName].instances.push_back(std::move(newProp));
 
     propCount_++;
-    FS::GlobalVariables::GetInstance().SetValue({ managerGroupName_ }, "PropCount", propCount_);
+    FS::ParameterStore::GetInstance().SetValue({ managerGroupName_ }, "PropCount", propCount_);
 }
 
 void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
@@ -214,7 +214,7 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
     std::sort(shiftedProps.begin(), shiftedProps.end(),
         [](const auto& a, const auto& b) { return a.first->GetID() < b.first->GetID(); });
 
-    auto& gv = FS::GlobalVariables::GetInstance();
+    auto& parameterStore = FS::ParameterStore::GetInstance();
     for (const auto& [prop, prefabName] : shiftedProps)
     {
         const int newId = prop->GetID() - 1;
@@ -222,14 +222,14 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
         // 新しい番号の保存先には 1 つ前のプロップの値が残っている
         CopySavedGroup({ managerGroupName_, "Prop_" + std::to_string(prop->GetID()) }, { managerGroupName_, "Prop_" + std::to_string(newId) });
         prop->ReassignID(newId);
-        gv.SetValue({ managerGroupName_, "Prop_" + std::to_string(newId) }, "PrefabName", prefabName);
+        parameterStore.SetValue({ managerGroupName_, "Prop_" + std::to_string(newId) }, "PrefabName", prefabName);
     }
 
     // 番号を詰めると最後の番号が空くので、その保存データを消す
-    gv.ClearGroup({ managerGroupName_, "Prop_" + std::to_string(propCount_ - 1) });
+    parameterStore.ClearGroup({ managerGroupName_, "Prop_" + std::to_string(propCount_ - 1) });
 
     propCount_--;
-    gv.SetValue({ managerGroupName_ }, "PropCount", propCount_);
+    parameterStore.SetValue({ managerGroupName_ }, "PropCount", propCount_);
 }
 
 void EnvironmentPropManager::ExecutePrefabModelChange()
@@ -380,12 +380,12 @@ void EnvironmentPropManager::DebugGui()
             std::abs(FS::Quaternion::Dot(oldRotation, targetTransform.rotation_)) < 0.99999f ||
             oldScale != targetTransform.scale_)
         {
-            auto* gv = &FS::GlobalVariables::GetInstance();
+            auto* parameterStore = &FS::ParameterStore::GetInstance();
             const std::vector<std::string> groupPath = { managerGroupName_, "Prop_" + std::to_string(selectedProp_->GetID()) };
 
-            gv->SetValue(groupPath, "Position", targetTransform.translation_);
-            gv->SetValue(groupPath, "Rotation", targetTransform.GetRotationEuler());
-            gv->SetValue(groupPath, "Scale", targetTransform.scale_);
+            parameterStore->SetValue(groupPath, "Position", targetTransform.translation_);
+            parameterStore->SetValue(groupPath, "Rotation", targetTransform.GetRotationEuler());
+            parameterStore->SetValue(groupPath, "Scale", targetTransform.scale_);
         }
     }
 

@@ -6,8 +6,8 @@ namespace FS
 
 using json = nlohmann::json;
 
-/// ゲームの設定値やパラメータをグループごとに管理するクラス
-class GlobalVariables
+/// 調整値をグループごとに持ち、Assets/Data/ParameterStore の JSON に読み書きする
+class ParameterStore
 {
 public:
 	/// 項目
@@ -27,7 +27,7 @@ public:
 	};
 
 	/// シングルトンのインスタンスを取得
-	static GlobalVariables& GetInstance();
+	static ParameterStore& GetInstance();
 
 	/// グループの作成
 	void CreateGroup(const std::vector<std::string>& groupPath);
@@ -97,20 +97,20 @@ private:
 	static std::optional<std::any> JsonToAny(const json& value);
 
 	/// コンストラクタをprivateにし、外部からの直接生成を禁止
-	GlobalVariables() = default;
+	ParameterStore() = default;
 	/// デストラクタをprivateにし、外部からの直接削除を禁止
-	~GlobalVariables() = default;
+	~ParameterStore() = default;
 
 	/// コピーコンストラクタを禁止
-	GlobalVariables(const GlobalVariables&) = delete;
+	ParameterStore(const ParameterStore&) = delete;
 	/// コピー代入演算子を禁止
-	GlobalVariables& operator=(const GlobalVariables&) = delete;
+	ParameterStore& operator=(const ParameterStore&) = delete;
 
 	/// 全データ
 	std::map<std::string, Group> datas_;
 
 	/// グローバル変数の保存先ファイルパス
-	const std::string kDirectoryPath_ = "Assets/Data/GlobalVariables/";
+	const std::string kDirectoryPath_ = "Assets/Data/ParameterStore/";
 
 	// ドラッグの感度
 	int dragSensitivityInt_ = 1;
@@ -122,14 +122,14 @@ private:
 };
 
 template <typename T>
-void GlobalVariables::SetValue(const std::vector<std::string>& groupPath, const std::string& key, const T& value)
+void ParameterStore::SetValue(const std::vector<std::string>& groupPath, const std::string& key, const T& value)
 {
 	Group& group = FindOrCreateGroup(groupPath);
 	group.items[key] = value;
 }
 
 template <typename T>
-void GlobalVariables::AddItem(const std::vector<std::string>& groupPath, const std::string& key, const T& value)
+void ParameterStore::AddItem(const std::vector<std::string>& groupPath, const std::string& key, const T& value)
 {
 	if (groupPath.empty()) return;
 

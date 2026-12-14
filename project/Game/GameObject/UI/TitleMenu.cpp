@@ -309,7 +309,7 @@ void TitleMenu::DrawBestRecord(float opacity)
     bestIcon_->SetPosition({ groupLeft + bestIconSize_ * 0.5f, basePosition.y + bestIconOffsetY_ });
     bestIcon_->SetSize({ bestIconSize_, bestIconSize_ });
     Vector4 iconColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-    const std::any savedColor = GlobalVariables::GetInstance().GetAnyValue({ "Player" }, "Money_IconColor");
+    const std::any savedColor = ParameterStore::GetInstance().GetAnyValue({ "Player" }, "Money_IconColor");
     if (const Vector4* color = std::any_cast<Vector4>(&savedColor))
     {
         iconColor = *color;

@@ -179,6 +179,7 @@
   - `Docs/concepts/comments.md` を今の決まりに合わせた。ヘッダーの宣言の説明は `///` で書き、文の終わり方は変数なら名詞、関数なら「〜する」、理由なら常体にする
 
 ### 対応が必要
+- `GlobalVariables` を `ParameterStore` に名前を変えた。役目が「どこからでも触れる変数」ではなく「調整値を持って JSON に保存する」なので、それに合わせた。ゲーム側の `GlobalVariables` と `#include "GlobalVariables.h"` を `ParameterStore` に置きかえ、保存した値のフォルダ `Assets/Data/GlobalVariables` を `Assets/Data/ParameterStore` に移す。JSON の中身とキーは変わらない
 - `FogInteractionData::trailBaseHeight` を使っていたら消す
 - `GrassFireConstants::windSpreadBias` を使っていたら消す
 - `MaterialData` の `dissolvePadding0` を `enableWetness` と `wetnessPadding` に変えた。使っていたら直す

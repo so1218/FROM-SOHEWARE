@@ -26,7 +26,7 @@
 #include "PlayerConcealment.h"
 #include "PlayerBurn.h"
 #include "Enemy.h"
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "Camera.h"
 #include "FollowCamera.h"
 #include "TreeField.h"
@@ -906,9 +906,9 @@ void Player::DebugGui()
             spawnRotationY_ = std::atan2(forward.x, forward.z) * 180.0f / Math::PI;
 
             // ボタンで変えた値は保存対象に書き込まないと残らない
-            GlobalVariables* globalVariables = &GlobalVariables::GetInstance();
-            globalVariables->SetValue(binder_->GetGroupPath(), "SpawnPosition", spawnPosition_);
-            globalVariables->SetValue(binder_->GetGroupPath(), "SpawnRotationY", spawnRotationY_);
+            ParameterStore* parameterStore = &ParameterStore::GetInstance();
+            parameterStore->SetValue(binder_->GetGroupPath(), "SpawnPosition", spawnPosition_);
+            parameterStore->SetValue(binder_->GetGroupPath(), "SpawnRotationY", spawnRotationY_);
         }
         ImGui::SameLine();
         if (ImGui::Button("初期位置に戻す"))

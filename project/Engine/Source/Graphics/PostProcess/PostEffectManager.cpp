@@ -824,7 +824,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                     volumes.push_back(VolumetricFogPass::FogVolumeData());
                     int newCount = static_cast<int>(volumes.size());
 
-                    GlobalVariables::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
+                    ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                     BindFogVolumes(binder);
                 }
                 ImGui::PopStyleColor(2);
@@ -845,7 +845,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                         volumes.erase(volumes.begin() + i);
                         int newCount = static_cast<int>(volumes.size());
 
-                        GlobalVariables::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
+                        ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                         isErased = true;
                         ImGui::PopStyleColor(2);
                         if (nodeOpen) ImGui::TreePop();

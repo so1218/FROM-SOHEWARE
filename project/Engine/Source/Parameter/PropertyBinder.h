@@ -1,5 +1,5 @@
 #pragma once
-#include "GlobalVariables.h"
+#include "ParameterStore.h"
 #include "MathUtils.h"
 #include "Structures.h"
 #include "ModelManager.h"
@@ -14,7 +14,7 @@ class Sprite;
 class Text;
 class Engine;
 
-/// 変数の登録を行えば、GlobalVariablesの読み書きとImGuiの表示をしてくれる関数
+/// メンバー変数を ParameterStore の値につなぎ、保存と ImGui の表示をまとめて扱う
 class PropertyBinder
 {
 public:
@@ -23,7 +23,7 @@ public:
         : engine_(engine),
         groupPath_{ std::string(std::forward<Args>(args))... }
     {
-        GlobalVariables::GetInstance().CreateGroup(groupPath_);
+        ParameterStore::GetInstance().CreateGroup(groupPath_);
         // まとめて元に戻すときに探せるよう、作られている PropertyBinder を覚えておく
         GetInstances().push_back(this);
     }
@@ -96,7 +96,7 @@ private:
     template<typename T, typename GetFunc>
     void RegisterAndLoad(const std::string& key, const T& defaultValue, T* ptr, GetFunc&& getFunc) {
         RegisterItem(key, defaultValue, ptr);
-        *ptr = getFunc(&GlobalVariables::GetInstance(), groupPath_, key);
+        *ptr = getFunc(&ParameterStore::GetInstance(), groupPath_, key);
     }
 
     template<typename T>
@@ -119,7 +119,7 @@ private:
     void RegisterRevert(const std::string& key, std::any defaultValue, std::function<void()> applyFromStore);
     /// 右クリックのメニュー
     bool DrawRevertMenu(const std::string& key);
-    /// GlobalVariables に値を入れ、変数にも反映する
+    /// ParameterStore に値を入れ、変数にも反映する
     void ApplyStoredValue(const std::string& key, const std::any& value, bool recordUndo);
 
     void BindBoolInternal(const std::string& key, int32_t* ptr, bool defaultValue);
@@ -130,7 +130,7 @@ private:
     bool DrawAnchorPreset(const std::string& screenAnchorKey, Vector2* screenAnchor, const std::string& pivotKey, Vector2* pivot);
 
     template <typename ModelType>
-    bool DrawMaterialUI(ModelType* targetModel, const std::string& prefix, GlobalVariables* gv, const std::vector<std::string>& groupPath);
+    bool DrawMaterialUI(ModelType* targetModel, const std::string& prefix, ParameterStore* parameterStore, const std::vector<std::string>& groupPath);
 
 private:
     Engine* engine_ = nullptr;
