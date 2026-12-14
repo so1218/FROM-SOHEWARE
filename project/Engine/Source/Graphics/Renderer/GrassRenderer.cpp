@@ -140,7 +140,8 @@ void GrassRenderer::GenerateGrass(
     cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(densityMapSrvHandle));
     cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(generatedUavIndex_));
 
-    // 1 グループ 64 スレッドで、X は 1024 グループまで。シェーダーの kThreadsPerRow と合わせる
+    // 1 グループ 64 スレッドで、X は 1024 グループまで
+    // シェーダーの kThreadsPerRow と合わせる
     uint32_t groupCount = (generationData.maxGrassCount + 63) / 64;
     uint32_t groupCountX = std::min(groupCount, 1024u);
     uint32_t groupCountY = (groupCount + 1023) / 1024;

@@ -16,12 +16,12 @@ public:
     void DebugGui() override;
 
     void SetGameplayVisible(bool isVisible) { isGameplayVisible_ = isVisible; }
-    // 時計を一瞬大きく光らせて、制限時間だと気付かせる
+    /// 時計を一瞬大きく光らせて、制限時間だと気付かせる
     void FlashClock() { clockFlashTimer_ = 0.0f; }
     // 左上の目的と制限時間
     void SetObjective(int startHour, int stormHour, int endHour);
     void SetObjectiveVisible(bool isVisible) { isObjectiveVisible_ = isVisible; }
-    // 本番の始まり
+    /// 本番の始まり
     void PlayMissionStart();
 
 private:
@@ -37,9 +37,9 @@ private:
     std::unique_ptr<FS::Sprite> timeBarStorm_;
     std::unique_ptr<FS::Sprite> timeBarFill_;
 
-    // timeText_ の書式
+    /// timeText_ の書式
     std::string timeFormat_;
-    // 分をこの単位で切り捨てて出す
+    /// 分をこの単位で切り捨てて出す
     int minuteStep_ = 1;
 
     // 時計を光らせる
@@ -53,7 +53,7 @@ private:
     bool isObjectiveVisible_ = false;
     float objectiveVisibility_ = 0.0f;
     float objectiveFadeTime_ = 0.6f;
-    // 本番の始まりに目的を強調する
+    /// 本番の始まりに目的を強調する
     float objectiveIntroTimer_ = 1000.0f;
     float objectiveIntroTime_ = 0.8f;
     float objectiveIntroSlide_ = 60.0f;
@@ -70,7 +70,7 @@ private:
     FS::Vector4 timeBarStormColor_ = { 0.6f, 0.1f, 0.08f, 0.6f };
     FS::Vector4 timeBarFillColor_ = { 1.0f, 0.95f, 0.85f, 0.9f };
 
-    // まとめて表示/非表示を切り替えるフラグ
+    /// まとめて表示/非表示を切り替えるフラグ
     bool isVisible_ = true;
     bool isGameplayVisible_ = true;
 };

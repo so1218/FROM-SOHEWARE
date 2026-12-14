@@ -1,6 +1,6 @@
 #pragma once
 
-// 状態の基底クラス
+/// 状態の基底クラス
 template <class T>
 class State
 {

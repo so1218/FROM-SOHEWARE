@@ -15,7 +15,8 @@ namespace FS
 namespace
 {
 // PropertyBinder::Draw と同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
-// 戻り値は入力欄に渡すラベル。項目名は出さずに、今までと同じ文字列を ID にする
+// 戻り値は入力欄に渡すラベル
+// 項目名は出さずに、今までと同じ文字列を ID にする
 std::string LeftLabel(const char* label)
 {
     std::string displayName = label;
@@ -659,7 +660,8 @@ void ParticleEditor::UpdatePreview()
 
 Vector3 ParticleEditor::CalculatePreviewPosition() const
 {
-    // 画面を描いているカメラの前。ビュー行列の逆がカメラの位置と向き
+    // 画面を描いているカメラの前
+    // ビュー行列の逆がカメラの位置と向き
     const Matrix4x4 cameraMatrix = Matrix4x4::Inverse(engine_->GetViewMatrix());
     const Vector3 cameraPosition = { cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2] };
     const Vector3 forward = Vector3(cameraMatrix.m[2][0], cameraMatrix.m[2][1], cameraMatrix.m[2][2]).Normalize();

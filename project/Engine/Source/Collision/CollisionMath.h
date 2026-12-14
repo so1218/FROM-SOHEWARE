@@ -4,7 +4,8 @@
 namespace FS
 {
 
-// 形どうしが重なっているか。コライダーを使わない判定 (攻撃の範囲など) でも使う
+// 形どうしが重なっているか
+// コライダーを使わない判定 (攻撃の範囲など) でも使う
 
 inline bool IsSphereOverlap(const Vector3& centerA, float radiusA, const Vector3& centerB, float radiusB)
 {
@@ -12,7 +13,7 @@ inline bool IsSphereOverlap(const Vector3& centerA, float radiusA, const Vector3
     return (centerB - centerA).LengthSq() < radiusSum * radiusSum;
 }
 
-// halfSize は中心から面までの距離
+/// halfSize は中心から面までの距離
 inline bool IsBoxOverlap(const Vector3& centerA, const Vector3& halfSizeA, const Vector3& centerB, const Vector3& halfSizeB)
 {
     const Vector3 diff = centerB - centerA;

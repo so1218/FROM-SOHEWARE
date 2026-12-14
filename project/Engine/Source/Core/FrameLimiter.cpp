@@ -21,7 +21,8 @@ constexpr int kMaxSyncInterval = 4;
 // タイマーで寝ると少し遅れて起きるので、最後のこの時間は時刻を見ながら待つ
 constexpr auto kSpinDuration = std::chrono::microseconds(500);
 
-// ウィンドウがあるモニターのリフレッシュレート。分からなければ 0
+// ウィンドウがあるモニターのリフレッシュレート
+// 分からなければ 0
 int GetRefreshRate(HWND hwnd)
 {
     MONITORINFOEXW monitorInfo = {};
@@ -54,7 +55,8 @@ void FrameLimiter::Initialize(HWND hwnd)
     // システムタイマーの精度を上げる
     timeBeginPeriod(1);
 
-    // 高精度のタイマーは Windows 10 1803 から。作れないときは普通のタイマーにする
+    // 高精度のタイマーは Windows 10 1803 から
+    // 作れないときは普通のタイマーにする
     waitTimer_ = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     if (!waitTimer_)
     {
@@ -71,7 +73,7 @@ void FrameLimiter::Initialize(HWND hwnd)
     frameDuration_ = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / targetFPS_));
     nextFrameTime_ = Clock::now() + frameDuration_;
 
-    // 自分で待ってから VSync も待つと、VSync を 1 回逃してカクつくことがある。
+    // 自分で待ってから VSync も待つと、VSync を 1 回逃してカクつくことがある
     // 整数倍なら VSync を待つ回数で目標に合わせ、自分では待たない
     const int refreshRate = GetRefreshRate(hwnd);
     const int multiple = static_cast<int>(std::lround(static_cast<double>(refreshRate) / targetFPS_));
@@ -123,7 +125,8 @@ void FrameLimiter::SleepUntil(Clock::time_point time)
     const Clock::duration sleepDuration = time - Clock::now() - kSpinDuration;
     if (waitTimer_ && sleepDuration > Clock::duration::zero())
     {
-        // 負の値は今からの時間。単位は 100 ナノ秒
+        // 負の値は今からの時間
+        // 単位は 100 ナノ秒
         using HundredNanoseconds = std::chrono::duration<LONGLONG, std::ratio<1, 10'000'000>>;
         LARGE_INTEGER dueTime = {};
         dueTime.QuadPart = -std::chrono::duration_cast<HundredNanoseconds>(sleepDuration).count();

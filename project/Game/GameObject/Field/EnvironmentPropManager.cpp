@@ -178,7 +178,8 @@ void EnvironmentPropManager::AddPropToGroup(const std::string& prefabName)
 
 void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
 {
-    // 選んでいたプロップを消すなら、先に選択を外す。消したあとで番号を読むと、消えたメモリを触る
+    // 選んでいたプロップを消すなら、先に選択を外す
+    // 消したあとで番号を読むと、消えたメモリを触る
     if (selectedProp_ != nullptr && selectedProp_->GetID() == targetId)
     {
         selectedProp_ = nullptr;

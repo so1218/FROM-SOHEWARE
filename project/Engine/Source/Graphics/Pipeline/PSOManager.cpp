@@ -443,7 +443,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-
     // 書いていないときは不透明
     if (!name.empty())
     {

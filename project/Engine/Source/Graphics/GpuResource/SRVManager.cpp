@@ -176,7 +176,6 @@ void SRVManager::FreeSRV(uint32_t index)
 {
     // インデックスをアロケータに返却
     allocator_->Free(index);
-   /* LOG_INFO("SRV Freed at Index: {}", index);*/
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleGPU(uint32_t index) const

@@ -43,24 +43,24 @@ public:
     virtual void OnCollisionStay(Collider* mine, Collider* other) {}
     virtual void OnCollisionExit(Collider* mine, Collider* other) {}
 
-    // 球のコライダーを付ける
+    /// 球のコライダーを付ける
     Collider* AddSphereCollider(float radius);
-    // 箱のコライダーを付ける
+    /// 箱のコライダーを付ける
     Collider* AddBoxCollider(const Vector3& size);
-    // AddCollider で付けたコライダーを外す
+    /// AddCollider で付けたコライダーを外す
     void RemoveCollider(Collider* collider);
     const std::vector<std::unique_ptr<Collider>>& GetColliders() const { return colliders_; }
 
-    // マネージャーへの追加時に 1 回だけ呼ばれる
+    /// マネージャーへの追加時に 1 回だけ呼ばれる
     void AttachToManager(GameObjectManager* manager, uint64_t id);
 
-    // owner が自分で持って Update などを呼ぶ子にする
+    /// owner が自分で持って Update などを呼ぶ子にする
     void AttachAsChild(const GameObject& owner);
 
-    // オブジェクトごとに一意な ID 
+    /// オブジェクトごとに一意な ID 
     uint64_t GetId() const { return id_; }
 
-    // マネージャー
+    /// マネージャー
     GameObjectManager* GetManager() const { return manager_; }
 
     bool IsActive() const { return isActive_; }
@@ -68,7 +68,7 @@ public:
 
 private:
     Collider* AddColliderWithShape(std::unique_ptr<Collider> collider);
-    // コンストラクタで付けたコライダーも、collisionManager に登録
+    /// コンストラクタで付けたコライダーも、collisionManager に登録
     void JoinCollisionManager(CollisionManager* collisionManager);
 
     WorldTransform transform_;

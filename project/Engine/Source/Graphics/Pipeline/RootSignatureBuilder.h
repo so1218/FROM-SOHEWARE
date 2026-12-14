@@ -8,7 +8,7 @@ using Microsoft::WRL::ComPtr;
 class RootSignatureBuilder
 {
 public:
-    // 異方性フィルタの最大の倍率
+    /// 異方性フィルタの最大の倍率
     static constexpr uint32_t kMaxAnisotropy = 16;
 
     RootSignatureBuilder() = default;
@@ -20,19 +20,19 @@ public:
     RootSignatureBuilder(RootSignatureBuilder&&) = delete;
     RootSignatureBuilder& operator=(RootSignatureBuilder&&) = delete;
 
-    // 定数バッファビューを追加
+    /// 定数バッファビューを追加
     void AddCBV(uint32_t shaderRegister, D3D12_SHADER_VISIBILITY visibility, uint32_t registerSpace = 0);
 
-    // シェーダーリソースビューを追加
+    /// シェーダーリソースビューを追加
     void AddSRV(uint32_t shaderRegister, D3D12_SHADER_VISIBILITY visibility, uint32_t registerSpace = 0);
 
-    // UAVを追加
+    /// UAVを追加
     void AddUAV(uint32_t shaderRegister, D3D12_SHADER_VISIBILITY visibility, uint32_t registerSpace = 0);
 
-    // 32ビット定数を追加
+    /// 32ビット定数を追加
     void AddConstants(uint32_t shaderRegister, uint32_t num32BitValues, D3D12_SHADER_VISIBILITY visibility, uint32_t registerSpace = 0);
 
-    // ディスクリプタテーブル範囲を追加
+    /// ディスクリプタテーブル範囲を追加
     void AddDescriptorTableRange(
         D3D12_DESCRIPTOR_RANGE_TYPE type,
         uint32_t baseShaderRegister,
@@ -40,10 +40,10 @@ public:
         D3D12_SHADER_VISIBILITY visibility,
         uint32_t registerSpace = 0);
 
-    // ディスクリプタテーブルを追加
+    /// ディスクリプタテーブルを追加
     void AddDescriptorTable(const std::vector<D3D12_DESCRIPTOR_RANGE>& ranges, D3D12_SHADER_VISIBILITY visibility);
 
-    // 静的サンプラーを追加
+    /// 静的サンプラーを追加
     void AddStaticSampler(
         uint32_t shaderRegister,
         D3D12_FILTER filter,
@@ -52,7 +52,7 @@ public:
         D3D12_COMPARISON_FUNC comparisonFunc = D3D12_COMPARISON_FUNC_NEVER,
         float maxLod = D3D12_FLOAT32_MAX);
 
-    // ルートシグネチャを生成
+    /// ルートシグネチャを生成
     ComPtr<ID3D12RootSignature> Build(
         ID3D12Device* device,
         D3D12_ROOT_SIGNATURE_FLAGS flags,

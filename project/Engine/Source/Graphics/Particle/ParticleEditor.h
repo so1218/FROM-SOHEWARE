@@ -21,7 +21,7 @@ public:
         selectedPresetIdx_ = 0;
         selectedTextureIdx_ = 0;
     }
-    // シーンを作り直したなどで、全エミッターが消えたときに呼ぶ
+    /// シーンを作り直したなどで、全エミッターが消えたときに呼ぶ
     void OnEmittersCleared() { previewEmitter_ = nullptr; }
 
 private:
@@ -31,10 +31,10 @@ private:
     int selectedPresetIdx_ = 0;
     int selectedTextureIdx_ = 0;
 
-    // 保存メッセージの表示残り時間
+    /// 保存メッセージの表示残り時間
     float saveMessageTimer_ = 0.0f;
 
-    // 選んでいるプリセットを、シーンに登録しなくてもカメラの前に出して確かめる
+    /// 選んでいるプリセットを、シーンに登録しなくてもカメラの前に出して確かめる
     void DrawPreviewControls(const std::string& presetName);
     void StartPreview(const std::string& presetName);
     void StopPreview();
@@ -46,10 +46,9 @@ private:
     bool isPreviewFollowingCamera_ = true;
     float previewDistance_ = 6.0f;
     bool isPreviewRepeating_ = true;
-    // ループしないエフェクトが終わってから出し直すまで
+    /// ループしないエフェクトが終わってから出し直すまで
     float previewRepeatDelay_ = 1.0f;
     float previewRepeatTimer_ = 0.0f;
 };
 
 }
-

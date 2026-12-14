@@ -6,14 +6,14 @@ namespace FS
 
 class GameObject;
 
-// コライダーの形
+/// コライダーの形
 enum class CollisionShapeType
 {
 	Sphere,   
 	Box,      
 };
 
-// 判定に使うレイヤーの初期値
+/// 判定に使うレイヤーの初期値
 constexpr uint32_t kDefaultCollisionLayer = 1u << 0;
 
 class Collider
@@ -32,28 +32,29 @@ public:
 	const Vector3& GetSize() const { return size_; }
 	Vector3 GetHalfSize() const { return size_ * 0.5f; }
 
-	// 持ち主の位置から、コライダーの中心までのずれ
+	/// 持ち主の位置から、コライダーの中心までのずれ
 	void SetCenterOffset(const Vector3& offset) { centerOffset_ = offset; }
 	const Vector3& GetCenterOffset() const { return centerOffset_; }
 
-	// 中心のずれを持ち主の回転に合わせて回すか。箱そのものは回らない
+	/// 中心のずれを持ち主の回転に合わせて回すか
+	/// 箱そのものは回らない
 	void SetRotateCenterOffset(bool isRotate) { isRotateCenterOffset_ = isRotate; }
 	bool IsRotateCenterOffset() const { return isRotateCenterOffset_; }
 
-	// 持ち主の位置 + 中心のずれ
+	/// 持ち主の位置 + 中心のずれ
 	Vector3 GetWorldPosition() const;
 
-	// 自分が属するレイヤーと、当たる相手のレイヤー
+	/// 自分が属するレイヤーと、当たる相手のレイヤー
 	void SetCollisionLayer(uint32_t layer) { collisionLayer_ = layer; }
 	uint32_t GetCollisionLayer() const { return collisionLayer_; }
 	void SetCollisionMask(uint32_t mask) { collisionMask_ = mask; }
 	uint32_t GetCollisionMask() const { return collisionMask_; }
 
-	// true にすると、ほかのコライダーとは判定せず、レイだけに当たる
+	/// true にすると、ほかのコライダーとは判定せず、レイだけに当たる
 	void SetRaycastOnly(bool isRaycastOnly) { isRaycastOnly_ = isRaycastOnly; }
 	bool IsRaycastOnly() const { return isRaycastOnly_; }
 
-	// 無効にすると、判定にもレイにも当たらない
+	/// 無効にすると、判定にもレイにも当たらない
 	void SetEnable(bool isEnable) { isEnable_ = isEnable; }
 	bool IsEnable() const { return isEnable_; }
 
@@ -61,10 +62,10 @@ public:
 	void SetColor(const Vector4& color) { color_ = color; }
 	const Vector4& GetColor() const { return color_; }
 
-	// 持ち主の GameObject
+	/// 持ち主の GameObject
 	GameObject* GetOwner() const { return owner_; }
 
-	// 自分を基準にして、相手を押し戻すベクトルを計算
+	/// 自分を基準にして、相手を押し戻すベクトルを計算
 	bool CalculatePushBackVector(Collider* other, FS::Vector3& outPushVector) const;
 
 private:
@@ -81,7 +82,7 @@ private:
 	bool isRaycastOnly_ = false;
 	bool isEnable_ = true;
 
-	// デバッグ表示色
+	/// デバッグ表示色
 	Vector4 color_ = { 0.0f, 1.0f, 1.0f, 1.0f };
 };
 

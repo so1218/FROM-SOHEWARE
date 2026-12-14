@@ -57,7 +57,7 @@ private:
     InteractionConstants* cbData_ = nullptr;
     InteractionConstants constantData_{};
 
-    // StructuredBuffer
+    /// StructuredBuffer
     Microsoft::WRL::ComPtr<ID3D12Resource> entityBuffer_;
     InteractionEntity* mappedEntityBuffer_ = nullptr;
     uint32_t entitySrvIndex_ = 0;

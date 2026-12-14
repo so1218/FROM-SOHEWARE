@@ -44,9 +44,7 @@ PixelShaderOutput main(PixelShaderInput input)
     float2 finalUV = transformedUV.xy;
     float3 normalizedInputNormal = normalize(input.normal);
     
-    // --------------------------------------------------------
     // Albedo & Alpha Test
-    // --------------------------------------------------------
     float3 worldNormal = normalizedInputNormal;
     float4 textureColor = gTexture.Sample(gSampler, finalUV);
         
@@ -56,9 +54,7 @@ PixelShaderOutput main(PixelShaderInput input)
     
     float3 baseColor = textureColor.rgb;
 
-    // --------------------------------------------------------
     // Dissolve エフェクト
-    // --------------------------------------------------------
     float3 dissolveEdgeEmission = 0.0f.xxx;
     if (gMaterial.enableDissolve != 0)
     {
@@ -76,9 +72,7 @@ PixelShaderOutput main(PixelShaderInput input)
         }
     }
 
-    // --------------------------------------------------------
     // Debug Grid
-    // --------------------------------------------------------
     if (gMaterial.isArtGrid)
     {
         if (ShouldDiscardArtGrid(input.texcoord))
@@ -90,9 +84,7 @@ PixelShaderOutput main(PixelShaderInput input)
         return output;
     }
     
-    // --------------------------------------------------------
     // Shadow & Normal
-    // --------------------------------------------------------
     float shadowFactor = 1.0f;
     if (gDirectionalLights[0].enable && gMaterial.addShadow != 0)
     {
@@ -133,9 +125,7 @@ PixelShaderOutput main(PixelShaderInput input)
     surface.diffuseReflection = gMaterial.diffuseReflection;
     surface.lightMode = gMaterial.lightMode;
 
-    // --------------------------------------------------------
     // Lighting & IBL
-    // --------------------------------------------------------
     float3 finalColor = 0.0f.xxx;
     
     if (gMaterial.enableLighting != 0)
@@ -168,9 +158,7 @@ PixelShaderOutput main(PixelShaderInput input)
     finalColor *= gMaterial.emissiveIntensity;
     finalColor += dissolveEdgeEmission;
 
-    // --------------------------------------------------------
     // G-Buffer Output
-    // --------------------------------------------------------
     output.color.rgb = finalColor;
     output.color.a = textureColor.a * gMaterial.color.a;
     output.normal = float4(normal, 1.0f);

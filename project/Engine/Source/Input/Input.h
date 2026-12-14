@@ -19,7 +19,7 @@ public:
         Middle,
     };
 
-    // Xbox コントローラーのボタン
+    /// Xbox コントローラーのボタン
     enum class PadButton : uint32_t
     {
         Up = XINPUT_GAMEPAD_DPAD_UP,
@@ -46,7 +46,7 @@ public:
         Right,
     };
 
-    // 最後に操作された機器
+    /// 最後に操作された機器
     enum class Device
     {
         KeyboardMouse,
@@ -66,19 +66,20 @@ public:
     bool IsMouseButtonPressed(MouseButton button) const;
     bool IsMouseButtonTriggered(MouseButton button) const;
     bool IsMouseButtonReleased(MouseButton button) const;
-    // ウィンドウの左上からのカーソルの位置 (ピクセル)
+    /// ウィンドウの左上からのカーソルの位置 (ピクセル)
     Vector2 GetMousePosition() const;
-    // このフレームでマウスが動いた量
+    /// このフレームでマウスが動いた量
     Vector2 GetMouseDelta() const;
-    // ホイールを回した量。奥に回すと正で、1 目盛りで 120
+    /// ホイールを回した量
+    /// 奥に回すと正で、1 目盛りで 120
     float GetMouseWheel() const;
-    // true の間は、カーソルを隠してウィンドウの中から出ないようにする
+    /// true の間は、カーソルを隠してウィンドウの中から出ないようにする
     void SetCursorLocked(bool isLocked) { isCursorLockRequested_ = isLocked; }
-    // 閉じ込める範囲をウィンドウの左上からのピクセルで決める
+    /// 閉じ込める範囲をウィンドウの左上からのピクセルで決める
     void SetCursorLockArea(const Vector2& min, const Vector2& size) { cursorLockAreaMin_ = min; cursorLockAreaSize_ = size; }
-    // カーソルを隠して閉じ込めているか
+    /// カーソルを隠して閉じ込めているか
     bool IsCursorLocked() const { return isCursorLocked_ && wasCursorLocked_; }
-    // このキーを押している間は閉じ込めをやめ、カーソルを見せる
+    /// このキーを押している間は閉じ込めをやめ、カーソルを見せる
     void SetCursorReleaseKey(BYTE key) { cursorReleaseKey_ = key; }
 
     // パッド
@@ -86,9 +87,11 @@ public:
     bool IsPadButtonPressed(PadButton button, int padIndex = 0) const;
     bool IsPadButtonTriggered(PadButton button, int padIndex = 0) const;
     bool IsPadButtonReleased(PadButton button, int padIndex = 0) const;
-    // スティックの傾き。各軸 -1 ~ 1 で、倒した量が deadzone 以下なら 0
+    /// スティックの傾き
+    /// 各軸 -1 ~ 1 で、倒した量が deadzone 以下なら 0
     Vector2 GetStick(Stick stick, float deadzone, int padIndex = 0) const;
-    // durationSeconds 秒たつと止まる。強さは 0 ~ 1
+    /// durationSeconds 秒たつと止まる
+    /// 強さは 0 ~ 1
     void StartVibration(float leftMotorSpeed, float rightMotorSpeed, float durationSeconds, int padIndex = 0);
 
     Device GetLastUsedDevice() const { return lastUsedDevice_; }
@@ -123,7 +126,7 @@ private:
     XINPUT_STATE prevPadStates_[kMaxPadCount] = {};
     bool isPadConnected_[kMaxPadCount] = {};
     float vibrationTimers_[kMaxPadCount] = {};
-    // つながっていない番号を次に調べるまでの時間
+    /// つながっていない番号を次に調べるまでの時間
     float disconnectedPadPollTimers_[kMaxPadCount] = {};
 
     Device lastUsedDevice_ = Device::KeyboardMouse;

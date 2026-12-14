@@ -25,7 +25,8 @@ void GraphicsDevice::CreateFactory()
 // 最適なアダプターを選定
 void GraphicsDevice::SelectAdapter()
 {
-    // 使用するアダプタ用の変数。最初にnullptrを入れておく
+    // 使用するアダプタ用の変数
+    // 最初にnullptrを入れておく
    
     // いい順にアダプタを頼む
     for (uint32_t i = 0; dxgiFactory_->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&useAdapter_)) != DXGI_ERROR_NOT_FOUND; i++)
@@ -37,7 +38,7 @@ void GraphicsDevice::SelectAdapter()
         // ソフトウェアアダプタでなければ採用
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE))
         {
-            // 採用したアダプタの情報をログに出力。
+            // 採用したアダプタの情報をログに出力
             LOG_INFO("Use Adapter: {}", StringUtils::ConvertString(adapterDesc.Description));
             break;
         }
@@ -90,7 +91,6 @@ void GraphicsDevice::ConfigureInfoQueue()
         // エラー時に止まる
         infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
         // 警告時に止まる
-    /*	infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);*/
         // 抑制するメッセージのID
         D3D12_MESSAGE_ID denyIds[] =
         {

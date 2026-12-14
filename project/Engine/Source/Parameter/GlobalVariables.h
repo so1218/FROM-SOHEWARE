@@ -6,18 +6,18 @@ namespace FS
 
 using json = nlohmann::json;
 
-// ゲームの設定値やパラメータをグループごとに管理するクラス
+/// ゲームの設定値やパラメータをグループごとに管理するクラス
 class GlobalVariables
 {
 public:
-	// 項目
+	/// 項目
 	struct Item
 	{
-		// 項目の値
+		/// 項目の値
 		std::variant<int32_t, float, bool, Vector2, Vector3, Vector4> value;
 	};
 
-	// グループ
+	/// グループ
 	struct Group
 	{
 		std::unordered_map<std::string, std::any> items;
@@ -26,11 +26,10 @@ public:
 		Group() = default;
 	};
 
-
-	// シングルトンのインスタンスを取得
+	/// シングルトンのインスタンスを取得
 	static GlobalVariables& GetInstance();
 
-	// グループの作成
+	/// グループの作成
 	void CreateGroup(const std::vector<std::string>& groupPath);
 
 	// 値の取得
@@ -42,74 +41,75 @@ public:
 	Vector4 GetVector4Value(const std::vector<std::string>& groupPath, const std::string& key);
 	std::string GetStringValue(const std::vector<std::string>& groupPath, const std::string& key);
 
-	// グループ階層をたどる関数
+	/// グループ階層をたどる関数
 	const Group* FindGroup(const std::vector<std::string>& groupPath) const;
 
 	// 型を問わずに値を読み書き
 	std::any GetAnyValue(const std::vector<std::string>& groupPath, const std::string& key) const;
 	void SetAnyValue(const std::vector<std::string>& groupPath, const std::string& key, const std::any& value);
-	// ファイルに保存されている値を読む
+	/// ファイルに保存されている値を読む
 	std::optional<std::any> LoadSavedValue(const std::vector<std::string>& groupPath, const std::string& key) const;
-	// そのグループに保存されている値を全部読む
+	/// そのグループに保存されている値を全部読む
 	std::unordered_map<std::string, std::any> LoadSavedGroup(const std::vector<std::string>& groupPath) const;
 
-	// 値のセット
+	/// 値のセット
 	template <typename T>
 	void SetValue(const std::vector<std::string>& groupPath, const std::string& key, const T& value);
 
-	// 項目の追加
+	/// 項目の追加
 	template <typename T>
 	void AddItem(const std::vector<std::string>& groupPath, const std::string& key, const T& value);
 
-	// 毎フレーム処理
+	/// 毎フレーム処理
 	void Update();
 
-	// ファイルに書き出し
-	// 階層パスを受け取り、JSONファイルの一部だけを更新する
+	/// ファイルに書き出し
+	/// 階層パスを受け取り、JSONファイルの一部だけを更新する
 	void SaveFile(const std::vector<std::string>& groupPath);
 	void SaveAllFiles();
 
-	// ディレクトリの全ファイル読み込み
+	/// ディレクトリの全ファイル読み込み
 	void LoadFiles();
 
 	void RemoveGroup(const std::string& groupName);
 
-	// グループの内容をすべてクリアする関数
+	/// グループの内容をすべてクリアする関数
 	void ClearGroup(const std::vector<std::string>& groupPath);
 
 private:
-	// ネスとしたグループに対して値をセットさせる関数
+	/// ネスとしたグループに対して値をセットさせる関数
 	Group& FindOrCreateGroup(const std::vector<std::string>& groupPath);
 
-	// 再帰描画関数
+	/// 再帰描画関数
 	void DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group);
 
-	// GroupをJSON に変換する再帰関数を作る
+	/// GroupをJSON に変換する再帰関数を作る
 	json GroupToJson(const Group& group);
 
-	// ファイルから読み込む
+	/// ファイルから読み込む
 	void LoadFile(const std::string& groupName);
 
-	// 再帰的にグループを読み込む関数
+	/// 再帰的にグループを読み込む関数
 	void LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup);
 
-	// JSON の 1 つの値を、読み込みと同じ型の std::any にする。対応していない形なら std::nullopt
+	/// JSON の 1 つの値を、読み込みと同じ型の std::any にする
+	/// 対応していない形なら std::nullopt
 	static std::optional<std::any> JsonToAny(const json& value);
 
-	// コンストラクタをprivateにし、外部からの直接生成を禁止
+	/// コンストラクタをprivateにし、外部からの直接生成を禁止
 	GlobalVariables() = default;
-	// デストラクタをprivateにし、外部からの直接削除を禁止
+	/// デストラクタをprivateにし、外部からの直接削除を禁止
 	~GlobalVariables() = default;
 
-	// コピーコンストラクタを禁止
+	/// コピーコンストラクタを禁止
 	GlobalVariables(const GlobalVariables&) = delete;
-	// コピー代入演算子を禁止
+	/// コピー代入演算子を禁止
 	GlobalVariables& operator=(const GlobalVariables&) = delete;
 
-	// 全データ
+	/// 全データ
 	std::map<std::string, Group> datas_;
 
-	// グローバル変数の保存先ファイルパス
+	/// グローバル変数の保存先ファイルパス
 	const std::string kDirectoryPath_ = "Assets/Data/GlobalVariables/";
 
 	// ドラッグの感度
@@ -117,7 +117,7 @@ private:
 	float dragSensitivity_ = 0.1f;
 	float dragSensitivityVector3_ = 0.1f;
 
-	// 画面表示用のステータスメッセージ
+	/// 画面表示用のステータスメッセージ
 	std::string statusMessage_;
 };
 

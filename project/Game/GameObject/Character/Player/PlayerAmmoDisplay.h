@@ -5,7 +5,7 @@
 
 class PlayerWeapon;
 
-// 残弾表示
+/// 残弾表示
 class PlayerAmmoDisplay
 {
 public:
@@ -42,7 +42,7 @@ private:
     FS::Vector2 captionOffset_ = { 28.0f, -88.0f };
     float captionFontSize_ = 18.0f;
 
-    // 弾切れの表示は、リロードのゲージと同じ画面中央の下に出す
+    /// 弾切れの表示は、リロードのゲージと同じ画面中央の下に出す
     FS::Vector2 promptOffset_ = { 0.0f, 90.0f };
     float promptFontSize_ = 24.0f;
     float promptIconSize_ = 36.0f;

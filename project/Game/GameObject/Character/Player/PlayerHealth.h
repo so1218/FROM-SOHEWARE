@@ -2,7 +2,7 @@
 #include "PropertyBinder.h"
 #include "Sprite.h"
 
-// プレイヤーの HP
+/// プレイヤーの HP
 class PlayerHealth
 {
 public:
@@ -14,15 +14,15 @@ public:
     void Update();
     void DrawHUD();
 
-    // showFlash が false なら、画面全体を赤くする被弾の色を出さない
+    /// showFlash が false なら、画面全体を赤くする被弾の色を出さない
     void TakeDamage(int damage, bool showFlash = true);
-    // 燃えている間は、ゲージを赤く点滅させる
+    /// 燃えている間は、ゲージを赤く点滅させる
     void SetBurning(bool isBurning) { isBurning_ = isBurning; }
     void Refill();
 
     bool IsDead() const { return currentHP_ <= 0; }
     int GetCurrent() const { return currentHP_; }
-    // スタミナのゲージを真下に並べるために使う
+    /// スタミナのゲージを真下に並べるために使う
     const FS::Vector2& GetGaugeOffset() const { return gaugeOffset_; }
     const FS::Vector2& GetGaugeSize() const { return gaugeSize_; }
 
@@ -37,13 +37,13 @@ private:
     FS::Vector2 gaugeSize_ = { 300.0f, 10.0f };
     FS::Vector4 gaugeColor_ = { 0.35f, 0.8f, 0.3f, 0.95f };
 
-    // 被弾時に画面全体を赤くする
+    /// 被弾時に画面全体を赤くする
     std::unique_ptr<FS::Sprite> damageFlash_;
     FS::Vector4 flashColor_ = { 0.8f, 0.0f, 0.0f, 0.35f };
     float flashDuration_ = 0.35f;
     float flashTimer_ = 0.0f;
 
-    // 燃えている間のゲージの点滅
+    /// 燃えている間のゲージの点滅
     bool isBurning_ = false;
     float burnBlinkTime_ = 0.0f;
     FS::Vector4 burnBlinkColor_ = { 1.0f, 0.3f, 0.05f, 0.95f };

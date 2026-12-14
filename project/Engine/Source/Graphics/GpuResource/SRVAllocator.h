@@ -15,7 +15,7 @@ public:
         }
     }
 
-    // 空きが無いときは nullopt
+    /// 空きが無いときは nullopt
     std::optional<uint32_t> Allocate()
     {
         if (freeIndices_.empty())

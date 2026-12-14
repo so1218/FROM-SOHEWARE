@@ -6,7 +6,7 @@ namespace FS
 class SwapChain
 {
 public:
-	// バックバッファの数
+	/// バックバッファの数
 	static constexpr uint32_t kBufferCount = 2;
 
 	void Initialize(
@@ -17,7 +17,8 @@ public:
 		Microsoft::WRL::ComPtr <IDXGIFactory7> dxgiFactory);
 	void Present();
 
-	// VSync を何回待ってから出すか。0 なら待たない
+	/// VSync を何回待ってから出すか
+	/// 0 なら待たない
 	void SetSyncInterval(uint32_t syncInterval) { syncInterval_ = syncInterval; }
 
 	IDXGISwapChain4* GetSwapChain() const { return dxgiSwapChain_.Get(); }

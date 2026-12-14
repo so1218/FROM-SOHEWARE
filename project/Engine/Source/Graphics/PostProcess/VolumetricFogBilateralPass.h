@@ -15,7 +15,7 @@ public:
 
     FogBilateralSettings* GetSettings() { return cbData_; }
 
-    // ぼかす前の霧
+    /// ぼかす前の霧
     void SetRawFogSrvIndex(uint32_t srvIndex) { rawFogSrvIndex_ = srvIndex; }
 
 private:

@@ -52,7 +52,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
         tree.lodFade = saturate(1.0f - (distanceToCamera - fadeStart) / fadeRange);
     }
 
-    // 見える木だけを出力に詰める。
+    // 見える木だけを出力に詰める
     // アトミック加算は Wave (同時に動くスレッドのまとまり) ごとに 1 回だけ行う
     uint visibleCountInWave = WaveActiveCountBits(isVisible);
     uint waveOffset = 0;

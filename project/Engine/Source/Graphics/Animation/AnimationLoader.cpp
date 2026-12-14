@@ -21,7 +21,7 @@ std::optional<Animation> LoadAnimationFile(const std::string& filePath)
 	}
 
 	Animation animation;// 今回作るアニメーション
-	aiAnimation* animationAssimp = scene->mAnimations[0];// 最初のアニメーションだけ採用。複数対応は後々したい
+	aiAnimation* animationAssimp = scene->mAnimations[0];// 最初のアニメーションだけ採用、複数対応は後々したい
 	
 	const double ticksPerSecond = (animationAssimp->mTicksPerSecond > 0.0) ? animationAssimp->mTicksPerSecond : 25.0;
 	animation.duration = float(animationAssimp->mDuration / ticksPerSecond);// 時間の単位を秒に変換

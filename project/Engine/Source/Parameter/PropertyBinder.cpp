@@ -20,7 +20,8 @@ namespace
         return "?";
     }
 
-    // 型も値も同じか。型が違うものは戻せないので、別のものとして扱う
+    // 型も値も同じか
+    // 型が違うものは戻せないので、別のものとして扱う
     bool IsSameAnyValue(const std::any& a, const std::any& b)
     {
         if (a.type() != b.type()) return false;
@@ -34,10 +35,23 @@ namespace
         if (const std::string* text = std::any_cast<std::string>(&a)) return *text == std::any_cast<std::string>(b);
         return false;
     }
+
+    // 終了時、静的変数は作られた逆の順で壊れる
+    bool isRegistryDestroyed = false;
+
+    template<typename T>
+    struct RegistryList
+    {
+        std::vector<T> items;
+        ~RegistryList() { isRegistryDestroyed = true; }
+    };
 }
 
     PropertyBinder::~PropertyBinder()
     {
+        // 一覧がもう壊れていたら、外す先が無い
+        if (isRegistryDestroyed) return;
+
         std::erase(GetInstances(), this);
         // 消えた PropertyBinder の変数には書き込めないので、戻す予定と取り消しからも外す
         auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
@@ -45,23 +59,22 @@ namespace
         std::erase_if(GetBulkUndo(), isMine);
     }
 
-    // 次の 3 つは、終了時にも壊さない (new したまま解放しない)
     std::vector<PropertyBinder*>& PropertyBinder::GetInstances()
     {
-        static auto* instances = new std::vector<PropertyBinder*>();
-        return *instances;
+        static RegistryList<PropertyBinder*> instances;
+        return instances.items;
     }
 
     std::vector<PropertyBinder::SavedValueChange>& PropertyBinder::GetPendingChanges()
     {
-        static auto* pendingChanges = new std::vector<SavedValueChange>();
-        return *pendingChanges;
+        static RegistryList<SavedValueChange> pendingChanges;
+        return pendingChanges.items;
     }
 
     std::vector<PropertyBinder::SavedValueChange>& PropertyBinder::GetBulkUndo()
     {
-        static auto* bulkUndo = new std::vector<SavedValueChange>();
-        return *bulkUndo;
+        static RegistryList<SavedValueChange> bulkUndo;
+        return bulkUndo.items;
     }
 
     std::vector<PropertyBinder::SavedValueChange> PropertyBinder::CollectChangesFromSaved(const std::vector<std::string>& groupPath)
@@ -720,7 +733,7 @@ namespace
 
     // 共通処理
     template<typename T>
-    void PropertyBinder::RegisterItem(const std::string& key, const T& defaultValue, T* /*ptr*/)
+    void PropertyBinder::RegisterItem(const std::string& key, const T& defaultValue, T*)
     {
         auto* gv = &GlobalVariables::GetInstance();
         // 重複登録防止

@@ -41,9 +41,7 @@ void Model::Draw()
     );
 }
 
-// ========================================================================
 // 一括設定
-// ========================================================================
 
 void Model::SetUVTransform(const UVTransform& uvTransform)
 {
@@ -218,9 +216,7 @@ void Model::SetEnableDissolve(bool enable)
     }
 }
 
-// ========================================================================
 // 個別設定
-// ========================================================================
 
 void Model::SetMaterialColor(size_t index, const Vector4& color)
 {
@@ -235,10 +231,6 @@ void Model::SetMaterialColor(size_t index, uint32_t color)
 {
     SetMaterialColor(index, Math::Uint32ToColorVector(color));
 }
-
-// ========================================================================
-// ゲッター / アクセサ
-// ========================================================================
 
 MaterialData* Model::GetMaterialData(size_t index)
 {
@@ -258,15 +250,10 @@ MaterialHandle* Model::GetMaterialHandle(size_t index)
     return &materials_[index];
 }
 
-// ========================================================================
-// プライベート
-// ========================================================================
-
 bool Model::IsValidMaterialIndex(size_t index) const
 {
     return index < materials_.size();
 }
-
 
 void Model::ApplyRenderSettings(const RenderSettings& settings)
 {

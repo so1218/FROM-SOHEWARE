@@ -49,7 +49,8 @@ void TextureLoader::Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* 
     srvManager_ = srvManager;
 
 #ifdef ENABLE_DEV_TOOLS
-    // DDS は元の画像より新しければ使い回すので、変換の決まりを変えただけでは作り直されない。決まりが違うキャッシュは消す
+    // DDS は元の画像より新しければ使い回すので、変換の決まりを変えただけでは作り直されない
+    // 決まりが違うキャッシュは消す
     std::string savedSettings;
     if (std::ifstream settingsFile(kTextureSettingsPath); settingsFile)
     {
@@ -156,7 +157,8 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
     // PNG / JPG / TGA などの非DDSファイルの場合
     if (srcPath.extension() != ".dds")
     {
-        // 元のフォルダの構成のまま Cache に置く。エンジンのテクスチャは Cache/EngineTextures に分ける
+        // 元のフォルダの構成のまま Cache に置く
+        // エンジンのテクスチャは Cache/EngineTextures に分ける
         const std::filesystem::path engineRelativePath = std::filesystem::relative(srcPath, "Engine/Assets/Textures");
         const bool isEngineTexture = !engineRelativePath.empty() && *engineRelativePath.begin() != "..";
         std::filesystem::path ddsPath = isEngineTexture
@@ -247,8 +249,8 @@ Microsoft::WRL::ComPtr<ID3D12Resource> TextureLoader::CreateTextureResource(ID3D
     resourceDesc.MipLevels = uint16_t(metadata.mipLevels);// mipmapの数
     resourceDesc.DepthOrArraySize = uint16_t(metadata.arraySize);// 奥行き or 配列Textureの配列数
     resourceDesc.Format = metadata.format;// TextureのFormat
-    resourceDesc.SampleDesc.Count = 1;// サンプリングカウント。1固定
-    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION(metadata.dimension);// Textureの次元数。普段使っているのは2次元
+    resourceDesc.SampleDesc.Count = 1;// サンプリングカウント、1固定
+    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION(metadata.dimension);// Textureの次元数、普段使っているのは2次元
 
     // 利用するHeapの設定
     D3D12_HEAP_PROPERTIES heapProperties{};

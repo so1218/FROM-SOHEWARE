@@ -91,7 +91,8 @@ void ZombieBehavior::Initialize(Enemy* owner)
     // 現れた最初のフレームに大きな速さが出ないよう、前の位置をそろえておく
     previousPosition_ = transform.translation_;
 
-    // 現れている間、組み上がる境目に光の輪を出す。高さは UpdateEmerge で合わせる
+    // 現れている間、組み上がる境目に光の輪を出す
+    // 高さは UpdateEmerge で合わせる
     teleportEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kEmergeParticle);
     if (teleportEmitterPtr_)
     {
@@ -188,7 +189,8 @@ void ZombieBehavior::Update(Enemy* owner)
     visual.rotation_ = body.rotation_;
     visual.scale_ = config_.body.scale;
 
-    // テクスチャを変えたときも反映されるよう、毎フレーム写す。ディゾルブは 1 体ずつ違うので共有せずに写す
+    // テクスチャを変えたときも反映されるよう、毎フレーム写す
+    // ディゾルブは 1 体ずつ違うので共有せずに写す
     animationModel_->CopyMaterialsFrom(materialSource_);
     ApplyDissolve(owner);
     animationModel_->Update();
@@ -222,7 +224,8 @@ void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
 
 void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
 {
-    // 足元から組み上がる間は、その場で立って待つ。見た目は ApplyDissolve で変える
+    // 足元から組み上がる間は、その場で立って待つ
+    // 見た目は ApplyDissolve で変える
     Vector3& position = owner->GetTransform().translation_;
     position.y = GetGroundHeight(position.x, position.z);
     PlayAnimation(kIdleAnimation, true, 1.0f);

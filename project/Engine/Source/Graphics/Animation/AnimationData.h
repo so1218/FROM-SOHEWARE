@@ -36,9 +36,9 @@ struct NodeAnimation
 struct Animation
 {
     float duration; // アニメーション全体の尺(単位は秒)
-    // NodeAnimationの集合
+    /// NodeAnimationの集合
     std::map<std::string, NodeAnimation> nodeAnimations;
-    // rootNodeの名前
+    /// rootNodeの名前
     std::string rootNodeName;
 };
 
@@ -55,9 +55,9 @@ struct Joint
     Matrix4x4 localMatrix;
     Matrix4x4 skeletonSpaceMatrix; // skeletonSpaceでの変換行列
     std::string name;
-    std::vector<int32_t> children; // 子Jointのインデックスのリスト。いなければ空
+    std::vector<int32_t> children; // 子Jointのインデックスのリスト、いなければ空
     int32_t index; // 自身のインデックス
-    std::optional<int32_t> parent; // 親Jointのインデックス。いなければnull
+    std::optional<int32_t> parent; // 親Jointのインデックス、いなければnull
 };
 
 struct Skeleton
@@ -81,7 +81,7 @@ struct WellForGPU
 
 struct SkinCluster
 {
-    // メッシュごとに異なるデータ
+    /// メッシュごとに異なるデータ
     struct MeshInfluence {
         Microsoft::WRL::ComPtr<ID3D12Resource> influenceResource;
         D3D12_VERTEX_BUFFER_VIEW influenceBufferView;
@@ -91,9 +91,11 @@ struct SkinCluster
 
     std::vector<Matrix4x4> inverseBindPoseMatrices;
 
-    // CPU 側で計算した最新のパレット。GPU 用のメモリは読むと遅いので、CPU から読むときはこちらを使う
+    /// CPU 側で計算した最新のパレット
+    /// GPU 用のメモリは読むと遅いので、CPU から読むときはこちらを使う
     std::vector<WellForGPU> palette;
-    // 最後に GPU へ書き込んだパレット。次に書き込むときに、1フレーム前のパレットになる
+    /// 最後に GPU へ書き込んだパレット
+    /// 次に書き込むときに、1フレーム前のパレットになる
     std::vector<WellForGPU> uploadedPalette;
 
     // 現在のフレーム用
@@ -101,7 +103,7 @@ struct SkinCluster
     std::span<WellForGPU> mappedPalette;
     uint32_t paletteSrvIndex;
 
-    // 1フレーム前のパレット用データ
+    /// 1フレーム前のパレット用データ
     Microsoft::WRL::ComPtr<ID3D12Resource> prevPaletteResource;
     std::span<WellForGPU> prevMappedPalette;
     uint32_t prevPaletteSrvIndex;
@@ -121,9 +123,11 @@ SkinCluster CreateSkinCluster(
     const Skeleton& skeleton,
     const ModelData& modelData,
     SRVManager* srvManager);
-// スケルトンからパレットを計算する。CPU 側だけなので、1フレームに何度呼んでもよい
+/// スケルトンからパレットを計算する
+/// CPU 側だけなので、1フレームに何度呼んでもよい
 void UpdateSkinCluster(SkinCluster& skinCluster, const Skeleton& skeleton);
-// 計算したパレットを GPU に書き込む。前フレームのパレットもここで決まるので、1フレームに1回だけ呼ぶ
+/// 計算したパレットを GPU に書き込む
+/// 前フレームのパレットもここで決まるので、1フレームに1回だけ呼ぶ
 void UploadSkinCluster(SkinCluster& skinCluster);
 
 }

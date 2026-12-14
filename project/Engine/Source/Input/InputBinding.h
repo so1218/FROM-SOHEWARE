@@ -4,13 +4,13 @@
 namespace FS
 {
 
-// 操作に割り当てる入力 1 つ
+/// 操作に割り当てる入力 1 つ
 class InputBinding
 {
 public:
     static InputBinding Key(BYTE key) { return InputBinding(Source::Key, key); }
     static InputBinding Mouse(Input::MouseButton button) { return InputBinding(Source::Mouse, static_cast<uint32_t>(button)); }
-    // パッドは 0 番を見る
+    /// パッドは 0 番を見る
     static InputBinding Pad(Input::PadButton button) { return InputBinding(Source::Pad, static_cast<uint32_t>(button)); }
 
     bool IsPressed() const;

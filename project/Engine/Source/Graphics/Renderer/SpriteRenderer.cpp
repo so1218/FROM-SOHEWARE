@@ -91,7 +91,6 @@ void SpriteRenderer::Draw(const RenderEnvironment& env)
     commandList->SetGraphicsRootDescriptorTable(
         2, env.srvManager->GetSRVHandleGPU(0));  
 
-    // 描画
     commandList->DrawInstanced(6, lastDrawCount_, 0, 0);
 
     currentFrameIndex_ = (currentFrameIndex_ + 1) % kFrameBufferCount;

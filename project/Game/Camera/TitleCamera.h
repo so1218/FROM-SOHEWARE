@@ -5,7 +5,7 @@
 
 class FollowCamera;
 
-// タイトル画面の固定カメラ
+/// タイトル画面の固定カメラ
 class TitleCamera : public FS::ICameraController
 {
 public:

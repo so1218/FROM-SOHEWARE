@@ -7,7 +7,8 @@ Texture2DArray<float> gShadowMap : register(t1);
 Texture3D<float4> gNoiseVolume : register(t2);
 // 地形の高さの地図
 Texture2D<float> gTerrainHeightMap : register(t3);
-// プレイヤーなどの通った跡の地図。a が跡の強さ
+// プレイヤーなどの通った跡の地図
+// a が跡の強さ
 Texture2D<float4> gTrailMap : register(t4);
 SamplerState gSampler : register(s0);
 SamplerComparisonState gShadowSampler : register(s1);
@@ -73,7 +74,8 @@ float TemporalInterleavedGradientNoise(float2 pixelCoord, uint frameIndex)
     return frac(52.9829189f * frac(dot(pixelCoord, float2(0.06711056f, 0.00583715f))));
 }
 
-// 霧のむら。全体の霧と置いた霧で同じ式
+// 霧のむら
+// 全体の霧と置いた霧で同じ式
 float CalculateNoiseShape(float4 noise, float coverage, float softness, float erosion)
 {
     // パーリンをウォーリーで持ち上げて塊に
@@ -88,7 +90,8 @@ float CalculateNoiseShape(float4 noise, float coverage, float softness, float er
     return smoothstep(coverageStart, coverageStart + max(softness, kMinSafeDistance), shape) * shape;
 }
 
-// 置いた霧の内側なら 1、外側なら 0。端は blendDistance でぼかす
+// 置いた霧の内側なら 1、外側なら 0
+// 端は blendDistance でぼかす
 float CalculateVolumeMask(FogVolume volume, float3 localPosition)
 {
     if (volume.type == 1) // 箱
@@ -142,7 +145,8 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
     result.groundScale = 1.0f;
     result.warp = float3(0.0f, 0.0f, 0.0f);
 
-    // 通った跡。地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
+    // 通った跡
+    // 地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
     if (gFogInteraction.hasTrailMap != 0 && gFogInteraction.trailCarve > 0.0f)
     {
         float2 uv = CalculateTrailUV(position, gFogInteraction.trailCenter, gFogInteraction.trailWorldSize);
@@ -158,7 +162,8 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
                 float3 turbulencePosition = position * gFogInteraction.turbulenceScale + float3(0.0f, gFrameData.time * gFogInteraction.turbulenceSpeed, 0.0f);
                 float2 turbulence = gNoiseVolume.SampleLevel(gSampler, turbulencePosition, 0).rg * 2.0f - 1.0f;
 
-                // 跡の強さの傾きは跡の中心を向く。その向きに読む位置をずらすと、模様は外へ押しやられて見える
+                // 跡の強さの傾きは跡の中心を向く
+                // その向きに読む位置をずらすと、模様は外へ押しやられて見える
                 if (isDetailed)
                 {
                     uint mapWidth, mapHeight;
@@ -319,10 +324,12 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float sceneDepth = gDepthTexture.SampleLevel(gSampler, screenUV, 0).r;
     float sceneDistance = CalculateSceneDistance(screenUV, sceneDepth, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
-    // スライス内の1点だけ調べる。位置は毎フレーム変えて、TemporalResolve で平均する
+    // スライス内の1点だけ調べる
+    // 位置は毎フレーム変えて、TemporalResolve で平均する
     float sampleDistance = sliceStart + sliceThickness * TemporalInterleavedGradientNoise(dispatchThreadId.xy, gFrameData.frameIndex);
 
-    // 物より奥には霧を置かない。境目はスライス1枚分でぼかす
+    // 物より奥には霧を置かない
+    // 境目はスライス1枚分でぼかす
     float edgeFadeRange = max(sliceThickness, 0.1f);
     if (sampleDistance > sceneDistance + edgeFadeRange)
     {

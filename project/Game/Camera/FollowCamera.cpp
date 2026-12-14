@@ -114,9 +114,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
     dofStrength_ = std::clamp(SmoothDamp(dofStrength_, targetDofStrength, dofStrengthVelocity_, transitionTime, dt), 0.0f, 1.0f);
     engine_->GetPostEffectManager()->GetCompositeSettings()->dofStrength = dofStrength_;
 
-    // ---------------------------------------------------------
     // 入力によるカメラ回転処理
-    // ---------------------------------------------------------
     // バインドされたデッドゾーンを使用
     const float currentDeadzone = isAiming_ ? aimDeadzone_ : normalDeadzone_;
     // 倒れている間と、回せなくしている間は回せない
@@ -138,7 +136,8 @@ void FollowCamera::UpdateCamera(Camera* camera)
     currentRotateSpeedYaw *= assistMultiplier;
     currentRotateSpeedPitch *= assistMultiplier;
 
-    // 角度ではなく回す速さを滑らかにする。角度を追いかけると、離したあとも遅れた分だけ回り続けてしまう
+    // 角度ではなく回す速さを滑らかにする
+    // 角度を追いかけると、離したあとも遅れた分だけ回り続けてしまう
     yawRate_ = ApproachRotationRate(yawRate_, rx * currentRotateSpeedYaw, currentRotateSpeedYaw, dt);
     pitchRate_ = ApproachRotationRate(pitchRate_, -ry * currentRotateSpeedPitch, currentRotateSpeedPitch, dt);
 
@@ -167,9 +166,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
         pitchRate_ = 0.0f;
     }
 
-    // ---------------------------------------------------------
     // 反動オフセットの復元
-    // ---------------------------------------------------------
     // フレームレートによらず同じ速さで戻し、重いフレームでも 0 を通り過ぎない
     const float recoilBlend = 1.0f - std::exp(-recoilRecoverySpeed_ * dt);
     recoilPitch_ = Math::Lerp(recoilPitch_, 0.0f, recoilBlend);
@@ -178,9 +175,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
     float finalYaw = currentYaw_ + recoilYaw_;
     float finalPitch = currentPitch_ + recoilPitch_;
 
-    // ---------------------------------------------------------
     // ワールド座標計算
-    // ---------------------------------------------------------
     Vector3 actualPlayerPos = target_->translation_;
     const float positionBlend = 1.0f - std::exp(-positionLerpSpeed_ * dt);
     smoothedTargetPos_ = Vector3::Lerp(smoothedTargetPos_, actualPlayerPos, positionBlend);
@@ -407,7 +402,8 @@ float FollowCamera::SmoothDamp(float current, float target, float& currentVeloci
     return output;
 }
 
-// 回転の速さを一定の加速度で目標へ近づける。速めるときと緩めるときで、最高速度までにかかる時間を変える
+// 回転の速さを一定の加速度で目標へ近づける
+// 速めるときと緩めるときで、最高速度までにかかる時間を変える
 float FollowCamera::ApproachRotationRate(float currentRate, float targetRate, float maxRate, float deltaTime) const
 {
     // 逆向きに倒したときは、まず 0 まで減速する

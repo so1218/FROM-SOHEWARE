@@ -68,7 +68,6 @@ float Text::GetDisplayScale() const
     return fontSize_ / font_->GetPixelHeight();
 }
 
-
 float Text::GetAdvance(char32_t codepoint, const Glyph& glyph) const
 {
     // 縦書きの普通の文字は全角 1 文字分ずつ進む
@@ -241,7 +240,8 @@ void Text::Draw()
         anchorPosition.x - pivot_.x * layout.blockSize.x,
         anchorPosition.y - pivot_.y * layout.blockSize.y);
 
-    // 影、縁取り、文字の順に、それぞれ全部の文字を描く。隣の文字の影や縁取りが文字にかぶらないようにするため
+    // 影、縁取り、文字の順に、それぞれ全部の文字を描く
+    // 隣の文字の影や縁取りが文字にかぶらないようにするため
     if (shadowColor_.w > 0.0f)
     {
         const Vector4 shadowColor(shadowColor_.x, shadowColor_.y, shadowColor_.z, shadowColor_.w * opacity_);

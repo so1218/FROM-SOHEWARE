@@ -61,7 +61,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             // 周りの 8 マスの炎から熱を受ける
             int2 maxTexel = int2(width, height) - 1;
             float2 cellSize = gFire.areaSize / float2(width, height);
-            // 濡れているほど 1 マス燃え移るたびに多く使い、燃え広がる距離が短くなる。もう燃えている火にも効く
+            // 濡れているほど 1 マス燃え移るたびに多く使い、燃え広がる距離が短くなる
+            // もう燃えている火にも効く
             float rainDistanceScale = lerp(1.0f, max(gFire.rainSpreadDistanceRate, 0.01f), saturate(gEnvironment.wetness));
 
             float receivedHeat = 0.0f;

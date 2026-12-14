@@ -29,10 +29,10 @@ private:
 
     FoliageCullingData cullingData_{};
 
-    // 生える範囲は地形全体なので、各層の密度マップも地形全体に貼られる
+    /// 生える範囲は地形全体なので、各層の密度マップも地形全体に貼られる
     std::vector<FS::FoliageLayer> layers_;
 
     bool needsRegenerate_ = true;
-    // 最後に生成したときの地形の形
+    /// 最後に生成したときの地形の形
     uint32_t generatedTerrainVersion_ = 0;
 };

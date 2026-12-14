@@ -10,26 +10,26 @@ public:
     void BindProperties(FS::PropertyBinder& binder, float fadeOutTime, float holdTime, float fadeInTime);
     void DrawProperties(FS::PropertyBinder& binder);
 
-    // 暗くし始める
+    /// 暗くし始める
     void Start();
-    // 途中でやめて何も出していない状態に戻す
+    /// 途中でやめて何も出していない状態に戻す
     void Cancel();
     void Update(float deltaTime);
     void Draw();
 
-    // 真っ暗になった瞬間に一度だけ true を返す
+    /// 真っ暗になった瞬間に一度だけ true を返す
     bool TakeBlackedOut();
 
-    // 暗くし始めてから明けきるまで
+    /// 暗くし始めてから明けきるまで
     bool IsRunning() const { return phase_ != Phase::Idle; }
     bool IsFadingOut() const { return phase_ == Phase::FadeOut; }
     bool IsFadingIn() const { return phase_ == Phase::FadeIn; }
     // 明け始めてからの時間
     float GetFadeInElapsed() const { return IsFadingIn() ? phaseTimer_ : 0.0f; }
     float GetFadeInTime() const { return fadeInTime_; }
-    // 今の暗さ
+    /// 今の暗さ
     float GetOpacity() const;
-    // 明けきるまでの残り時間
+    /// 明けきるまでの残り時間
     float GetRemainingTime() const;
 
 private:

@@ -1,7 +1,7 @@
 #pragma once
 #include "Player.h"
 
-// ダッシュ
+/// ダッシュ
 class PlayerStateSprint : public State<Player>
 {
 public:

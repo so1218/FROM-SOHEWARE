@@ -86,7 +86,6 @@ void GameOverScreen::Initialize()
     binder_->Bind("EchoOpacity", &echoOpacity_, 0.45f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("KanjiSoundVolume", &deathTextSoundVolume_, 0.7f, 0.01f, 0.0f, 2.0f);
 
-
     binder_->Bind("PromptDelay", &promptDelay_, 1.4f, 0.01f, 0.0f, 10.0f);
     binder_->Bind("PromptFadeTime", &promptFadeTime_, 0.5f, 0.01f, 0.01f, 5.0f);
     binder_->Bind("PromptOffsetY", &promptOffsetY_, 210.0f, 1.0f);

@@ -17,16 +17,16 @@ public:
     void BindProperties(FS::PropertyBinder& binder);
     void DrawProperties(FS::PropertyBinder& binder);
 
-    // 足元の炎で燃え方を進め、このフレームに受けるダメージを返す
+    /// 足元の炎で燃え方を進め、このフレームに受けるダメージを返す
     int Update(const FS::Vector3& footPosition, const FS::AnimationModel* bodyModel, bool canTakeDamage);
-    // ダメージが入った瞬間の光と音
+    /// ダメージが入った瞬間の光と音
     void OnDamaged();
-    // 燃えていないことにして、演出も消す
+    /// 燃えていないことにして、演出も消す
     void Reset();
 
     bool IsBurning() const { return status_.IsBurning(); }
 
-    // ダメージが入った瞬間に、パッドを振動させ、カメラを揺らす強さ
+    /// ダメージが入った瞬間に、パッドを振動させ、カメラを揺らす強さ
     float GetVibrationStrength() const { return vibrationStrength_; }
     float GetVibrationTime() const { return vibrationTime_; }
     float GetCameraShake() const { return cameraShake_; }

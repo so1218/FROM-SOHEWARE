@@ -7,7 +7,7 @@ namespace FS
 
 class PropertyBinder;
 
-// ライトの種類を表す列挙型
+/// ライトの種類を表す列挙型
 enum class SelectedLightType 
 {
     None,
@@ -21,10 +21,10 @@ class LightManager
 public:
     void Initialize(ID3D12Device* device);
 
-    // フレームの最初に呼び出し、アクティブなライト数を 0 にリセット
+    /// フレームの最初に呼び出し、アクティブなライト数を 0 にリセット
     void BeginFrame();
 
-    // 毎フレームのライト登録
+    /// 毎フレームのライト登録
     bool SubmitPointLight(
         const Vector3& position,
         const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f },
@@ -41,7 +41,7 @@ public:
         float cosAngle = 0.866f,
         float volumetricScatteringIntensity = 8.0f);
 
-    // ディレクショナルライトの設定・更新
+    /// ディレクショナルライトの設定・更新
     void SetDirectionalLight(
         int index,
         const Vector3& direction,
@@ -59,13 +59,13 @@ public:
     void DrawDebugLights();
     void DrawSelectedLightGizmo();
 
-    // シーン設定バインド
+    /// シーン設定バインド
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "Light");
 
-    // GUI描画
+    /// GUI描画
     void DebugGui(PropertyBinder& binder);
 
-    // 選択状態の Getter/Setter
+    /// 選択状態の Getter/Setter
     void SetSelectedLight(SelectedLightType type, int index)
     {
         selectedLightType_ = type;
@@ -83,7 +83,7 @@ public:
     PointLight* GetPointLightData() { return pointLightData_; }
     SpotLight* GetSpotLightData() { return spotLightData_; }
     const ShadowData* GetShadowData() const { return shadowData_; }
-    // 影を落とす距離
+    /// 影を落とす距離
     float GetShadowDistance() const { return shadowDistance_; }
 
     ID3D12Resource* GetDirectionalLightResource() const { return directionalLightResource_.Get(); }

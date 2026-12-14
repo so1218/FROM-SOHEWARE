@@ -10,7 +10,7 @@ namespace FS { class Terrain; }
 
 class Player;
 
-// ゾンビで共通の設定
+/// ゾンビで共通の設定
 struct ZombieConfig
 {
     void Bind(FS::PropertyBinder& binder);
@@ -51,7 +51,7 @@ struct ZombieConfig
     int attackDamage = 10;
     float jumpTakeoffTime = 0.15f;      
     float jumpHoldTime = 1.0f;
-    // 着地点をプレイヤーの動きに合わせてどれだけ先読みするか
+    /// 着地点をプレイヤーの動きに合わせてどれだけ先読みするか
     float jumpLeadRate = 1.0f;
     float jumpLandTime = 0.43f;         
     float jumpMaxDistance = 7.0f;
@@ -80,14 +80,14 @@ struct ZombieConfig
     float flinchEndTime = 0.6f;    
     float headshotSoundVolume = 0.8f;
 
-    // 燃えている草の上での継続ダメージ
+    /// 燃えている草の上での継続ダメージ
     BurnConfig burn = { 0.2f, 20.0f, 0.5f, 3.0f };
-    // 燃えている間に、回路が焼ける音を鳴らす間隔と大きさ
+    /// 燃えている間に、回路が焼ける音を鳴らす間隔と大きさ
     float burnSparkInterval = 0.8f;
     float burnSparkVolume = 0.35f;
     float burnSparkHearingDistance = 30.0f; 
 
-    // 転送されて現れるときのディゾルブ
+    /// 転送されて現れるときのディゾルブ
     FS::Vector3 dissolveEdgeColor = { 0.2f, 0.8f, 1.0f };
     float dissolveEdgeIntensity = 8.0f;
     float dissolveEdgeWidth = 0.06f;
@@ -102,14 +102,14 @@ struct ZombieConfig
     float roarMinInterval = 6.0f;
     float roarMaxInterval = 14.0f;
 
-    // 倒されて爆発したときに、足元の草に火がつく半径
+    /// 倒されて爆発したときに、足元の草に火がつく半径
     float deathIgniteRadius = 4.0f;
 };
 
 class ZombieBehavior : public IEnemyBehavior
 {
 public:
-    // アニメーションと見た目のモデルの名前
+    /// アニメーションと見た目のモデルの名前
     static constexpr const char* kMeshName = "zombieMesh";
     static constexpr const char* kIdleAnimation = "zombieIdle";
     static constexpr const char* kWalkAnimation = "zombieWalk";
@@ -119,7 +119,7 @@ public:
     // 現れるときの音と光の粒
     static constexpr const char* kEmergeSound = "zombieTeleport";
     static constexpr const char* kEmergeEndSound = "zombieTeleportEnd";
-    // 飛びかかりの着地点の予告と、着地の衝撃
+    /// 飛びかかりの着地点の予告と、着地の衝撃
     static constexpr const char* kJumpWarningParticle = "zombieJumpWarning";
     static constexpr const char* kJumpImpactParticle = "zombieJumpImpact";
     static constexpr const char* kJumpExplosionParticle = "zombieImpactExplosion";
@@ -127,7 +127,7 @@ public:
     static constexpr const char* kJumpImpactSound = "zombieImpact";
     static constexpr const char* kEmergeParticle = "zombieTeleport";
 
-    // materialSource は全員で共有するマテリアルを持つモデル
+    /// materialSource は全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);
 
     void Initialize(Enemy* owner) override;
@@ -166,36 +166,36 @@ private:
     void UpdateWander(Enemy* owner, float deltaTime);
     void UpdateDying(Enemy* owner, float deltaTime);
     void UpdateFlinch(Enemy* owner, float deltaTime);
-    // 頭の当たり判定を頭の骨の位置へ動かす
+    /// 頭の当たり判定を頭の骨の位置へ動かす
     void UpdateHeadCollider(Enemy* owner);
     void ChangeState(State state);
 
-    // 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えて true
+    /// 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えて true
     bool TryNoticePlayer(const FS::Vector3& position);
-    // 地面に沿って歩き、進む向きを向く
+    /// 地面に沿って歩き、進む向きを向く
     bool MoveToward(Enemy* owner, const FS::Vector3& target, float speed, float deltaTime);
-    // 着地の瞬間に、着地点の周りにいるプレイヤーへ当てる
+    /// 着地の瞬間に、着地点の周りにいるプレイヤーへ当てる
     void LandJumpAttack(Enemy* owner);
     void FaceDirection(Enemy* owner, const FS::Vector3& direction, float deltaTime);
     float GetGroundHeight(float x, float z) const;
-    // 跳んでから着地するまでの秒数
+    /// 跳んでから着地するまでの秒数
     float GetJumpAirTime() const;
     void PlayAnimation(const char* name, bool isLoop, float speed);
-    // 同じアニメーションが流れ終わったあとでも、最初から流しなおす
+    /// 同じアニメーションが流れ終わったあとでも、最初から流しなおす
     void RestartAnimation(const char* name, bool isLoop, float speed);
     void ReleaseEffects();
-    // 足元の炎で燃え、継続ダメージを受ける
+    /// 足元の炎で燃え、継続ダメージを受ける
     void UpdateBurning(Enemy* owner, float deltaTime);
     void UpdateBurnEffects(Enemy* owner);
-    // 現れている間だけ、自分のマテリアルにディゾルブをかける
+    /// 現れている間だけ、自分のマテリアルにディゾルブをかける
     void ApplyDissolve(Enemy* owner);
-    // 現れている間のディゾルブのしきい値
+    /// 現れている間のディゾルブのしきい値
     float GetEmergeThreshold() const;
-    // 生きて動いている間、ときどき吠える
+    /// 生きて動いている間、ときどき吠える
     void UpdateRoar(Enemy* owner, float deltaTime);
-    // 本体と同じ大きさで立たせたときの、足元から頭までの高さ
+    /// 本体と同じ大きさで立たせたときの、足元から頭までの高さ
     float MeasureHeadHeight();
-    // 通った跡の地図に、自分の位置と速さを渡す
+    /// 通った跡の地図に、自分の位置と速さを渡す
     void SubmitInteraction(Enemy* owner, float deltaTime);
 
     const ZombieConfig& config_;
@@ -205,7 +205,7 @@ private:
     std::unique_ptr<FS::AnimationModel> animationModel_;
     FS::Collider* headCollider_ = nullptr;
     std::string headJointName_;
-    // ModifyDamage で頭に当たったかを覚え、OnTakeDamage で使う
+    /// ModifyDamage で頭に当たったかを覚え、OnTakeDamage で使う
     bool wasHeadHit_ = false;
     FS::ParticleEmitter* auraEmitterPtr_ = nullptr;
     FS::ParticleEmitter* teleportEmitterPtr_ = nullptr;
@@ -216,15 +216,16 @@ private:
     FS::ParticleEmitter* jumpImpactEmitterPtr_ = nullptr;
     FS::ParticleEmitter* jumpExplosionEmitterPtr_ = nullptr;
     FS::ParticleEmitter* jumpSparkEmitterPtr_ = nullptr;
-    // 着地の衝撃の球を、デバッグ表示で少しの間だけ見せる
+    /// 着地の衝撃の球を、デバッグ表示で少しの間だけ見せる
     float impactDebugTimer_ = 0.0f;
     FS::ParticleEmitter* burnEmbersEmitterPtr_ = nullptr;
     bool isBurnEffectPlaying_ = false;
     BurnStatus burn_;
     float burnSparkTimer_ = 0.0f;
-    // 次に吠えるまでの時間
+    /// 次に吠えるまでの時間
     float roarTimer_ = 0.0f;
-    // 足元から頭のてっぺんまでの高さ。下から組み上がるディゾルブの範囲
+    /// 足元から頭のてっぺんまでの高さ
+    /// 下から組み上がるディゾルブの範囲
     float bodyHeight_ = 0.0f;
 
     State state_ = State::Emerge;
@@ -233,9 +234,9 @@ private:
     // 飛びかかりの途中経過
     bool hasTakenOff_ = false;
     bool hasLanded_ = false;
-    // 跳ぶ前に踏ん張っている時間
+    /// 跳ぶ前に踏ん張っている時間
     float jumpHoldTimer_ = 0.0f;
-    // 踏ん張っている間に測るプレイヤーの速さ
+    /// 踏ん張っている間に測るプレイヤーの速さ
     FS::Vector3 trackedPlayerPosition_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 playerVelocity_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 jumpStartPosition_ = { 0.0f, 0.0f, 0.0f };
@@ -243,7 +244,7 @@ private:
     int lastPlayerShotCount_ = 0;
 
     FS::Vector3 spawnPosition_;
-    // 速さを求めるための、前のフレームの位置
+    /// 速さを求めるための、前のフレームの位置
     FS::Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
     float spawnYaw_ = 0.0f;
     FS::Vector3 lastKnownPlayerPosition_ = { 0.0f, 0.0f, 0.0f };

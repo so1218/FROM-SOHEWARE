@@ -20,7 +20,7 @@ private:
         uint32_t width;
         uint32_t height;
 
-        // OffscreenRTVManager で生成したリソース情報
+        /// OffscreenRTVManager で生成したリソース情報
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
         D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle{};
         uint32_t srvIndex = 0;

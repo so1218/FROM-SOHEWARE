@@ -15,14 +15,14 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // 倒れた瞬間に呼ぶ
+    /// 倒れた瞬間に呼ぶ
     void Begin();
-    // 途中でやめて何も出していない状態に戻す
+    /// 途中でやめて何も出していない状態に戻す
     void Cancel();
 
-    // 画面が真っ暗になった瞬間に一度だけ true を返す
+    /// 画面が真っ暗になった瞬間に一度だけ true を返す
     bool TakeRestartRequest();
-    // 暗転が明けきるまでの残り時間
+    /// 暗転が明けきるまでの残り時間
     float GetFadeRemainingTime() const { return fader_.GetRemainingTime(); }
 
 private:

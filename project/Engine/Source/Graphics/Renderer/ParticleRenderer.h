@@ -6,7 +6,7 @@
 namespace FS
 {
 
-// 1つのパーティクルの描画に必要な情報をまとめたもの
+/// 1つのパーティクルの描画に必要な情報をまとめたもの
 struct ParticleRequest 
 {
     ParticleInstanceData data;

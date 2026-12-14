@@ -341,7 +341,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
     {
         volumetricFogPass_->BeginFrame();
 
-        // 映っていない置いた霧は送らない。
+        // 映っていない置いた霧は送らない
         constexpr float kSelfShadowReach = 15.0f;
         Frustum frustum;
         frustum.ExtractFromMatrix(viewMatrix * projectionMatrix);
@@ -517,7 +517,6 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     binder.Bind(p + "ScreenNoise/Speed", &screen.noiseSpeed, 1.0f, 0.1f, 0.0f, 10.0f);
     binder.Bind(p + "ScreenNoise/Scale", &screen.noiseScale, 0.5f, 0.01f, 0.0f, 1.0f);
 
-
     if (compositeSettings && ssaoSettings)
     {
         binder.BindBool(p + "SSAO/Enable", &compositeSettings->enableSSAO, false);
@@ -616,7 +615,8 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     }
 }
 
-// 配置式フォグの項目。ボリュームを足したり消したりしたら、要素の場所が変わるので登録し直す
+// 配置式フォグの項目
+// ボリュームを足したり消したりしたら、要素の場所が変わるので登録し直す
 void PostEffectManager::BindFogVolumes(PropertyBinder& binder)
 {
     if (!volumetricFogPass_) return;
@@ -921,6 +921,5 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         }
     }
 }
-
 
 }

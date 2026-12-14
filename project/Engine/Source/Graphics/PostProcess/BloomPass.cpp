@@ -72,9 +72,7 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
 
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // =========================================================
     // Downsample パス（多段階でぼかしながら縮小）
-    // =========================================================
     cmdList->SetPipelineState(psoManager_->GetPSO("Downsample"));
 
     D3D12_GPU_DESCRIPTOR_HANDLE currentInputSRV = inputSRV;
@@ -109,9 +107,7 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
         currentInputSRV = context.GetGPUHandle(mip.srvIndex);
     }
 
-    // =========================================================
     // Upsample パス（拡大しながら加算合成）
-    // =========================================================
     cmdList->SetPipelineState(psoManager_->GetPSO("Upsample"));
 
     for (int i = static_cast<int>(mipChain_.size()) - 2; i >= 0; --i)

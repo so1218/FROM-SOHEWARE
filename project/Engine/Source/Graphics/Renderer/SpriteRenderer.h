@@ -12,7 +12,7 @@ public:
 
     void BeginFrame();
 
-    // 1 枚分のデータを積む
+    /// 1 枚分のデータを積む
     void Submit(const SpriteInstance& instance, int layerOrder);
 
     void Draw(const RenderEnvironment& env);
@@ -24,7 +24,7 @@ private:
     static constexpr uint32_t kMaxInstanceCount = 16384;
     static constexpr uint32_t kFrameBufferCount = 2;  
 
-    // Submit された 1 枚分と、その重なり順
+    /// Submit された 1 枚分と、その重なり順
     struct SubmittedSprite
     {
         SpriteInstance instance;

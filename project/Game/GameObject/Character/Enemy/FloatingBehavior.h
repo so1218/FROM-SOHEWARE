@@ -9,7 +9,7 @@ namespace FS { class Terrain; }
 class Player;
 class TreeField;
 
-// 浮遊する敵で共通の設定
+/// 浮遊する敵で共通の設定
 struct FloatingEnemyConfig
 {
     void Bind(FS::PropertyBinder& binder);
@@ -23,10 +23,10 @@ struct FloatingEnemyConfig
     float hearingRange = 120.0f;  
     float loseRange = 150.0f;     
 
-    // プレイヤーが隠れているとき
+    /// プレイヤーが隠れているとき
     float hiddenSightRange = 10.0f;
     float hiddenLoseTime = 4.0f;
-    // 気づいたときの叫び声の大きさ
+    /// 気づいたときの叫び声の大きさ
     float screamVolume = 0.6f;
 
     // 追跡
@@ -51,11 +51,11 @@ struct FloatingEnemyConfig
     float aimTrackSharpness = 6.0f;   
     float lockFreezeTime = 0.3f;     
 
-    // ためている間に銃口へ吸い込まれる粒の量
+    /// ためている間に銃口へ吸い込まれる粒の量
     float chargeRateStart = 0.3f;
     float chargeRateEnd = 2.0f;
 
-    // 銃口の位置を合わせるときに、その場所に印を出す
+    /// 銃口の位置を合わせるときに、その場所に印を出す
     bool showMuzzleMarker = false;
 
     // 音 
@@ -76,7 +76,7 @@ struct FloatingEnemyConfig
     // 墜落
     float crashTime = 5.0f;        
     float crashGravity = 30.0f;
-    // 爆発した所の草に火がつく半径
+    /// 爆発した所の草に火がつく半径
     float deathIgniteRadius = 6.0f;
     float deathIgniteGroundReach = 5.0f;
 
@@ -113,7 +113,7 @@ struct FloatingEnemyConfig
     float spotChangeSpeed = 6.0f;     
 };
 
-// 空中を飛ぶドローン型の敵
+/// 空中を飛ぶドローン型の敵
 class FloatingBehavior : public IEnemyBehavior
 {
 public:
@@ -159,9 +159,9 @@ private:
     void StartLockOn(Enemy* owner);
     void StartCrash();
 
-    // 移動と向き
+    /// 移動と向き
     bool CanDetectPlayer(const FS::Vector3& position);
-    // 隠れていて、近すぎもしないので見えない
+    /// 隠れていて、近すぎもしないので見えない
     bool IsPlayerHiddenFrom(float distance) const;
     // 徘徊の次の目的地を決める
     void ChooseWanderTarget(const FS::Vector3& position);
@@ -210,7 +210,7 @@ private:
     std::unique_ptr<FS::Model> thrusterModels_[kThrusterCount];
     float propellerAngle_ = 0.0f;
     int destroyedThrusterCount_ = 0;
-    // ModifyDamage で分かった当たった場所を、OnTakeDamage で音を選ぶのに使う
+    /// ModifyDamage で分かった当たった場所を、OnTakeDamage で音を選ぶのに使う
     bool wasThrusterHit_ = false;
 
     // 今のライトの色と絞り

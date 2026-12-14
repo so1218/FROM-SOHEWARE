@@ -7,7 +7,7 @@ namespace FS
 class RootSignatureManager;
 class ShaderManager;
 
-// JSONで指定するPSO設定
+/// JSONで指定するPSO設定
 struct PSODescription
 {
     std::string RootSignature;
@@ -32,11 +32,11 @@ public:
         RootSignatureManager* rootSignatureManager
     );
 
-    // PSO を名前で取得
+    /// PSO を名前で取得
     ID3D12PipelineState* GetPSO(const std::string& psoName);
 
 private:
-    // PSOを必要時に生成
+    /// PSOを必要時に生成
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreatePSO(const std::string& psoName);
 
     // データ変換
@@ -49,12 +49,11 @@ private:
     DXGI_FORMAT GetRTVFormat(const std::string& name);
     DXGI_FORMAT GetDSVFormat(const std::string& name);
 
-    // メンバ変数
     ID3D12Device* device_ = nullptr;
     ShaderManager* shaderManager_ = nullptr;
     RootSignatureManager* rootSignatureManager_ = nullptr;
 
-    // PSOのキャッシュ
+    /// PSOのキャッシュ
     std::unordered_map<std::string, Microsoft::WRL::ComPtr<ID3D12PipelineState>> psoCache_;
 
     // 入力レイアウト
@@ -70,7 +69,7 @@ private:
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescTerrain_{};
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescLightning_{};
 
-    // 入力要素（レイアウトを構成する配列の実データ）
+    /// 入力要素（レイアウトを構成する配列の実データ）
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDefault_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsSkinning_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDepth_; 

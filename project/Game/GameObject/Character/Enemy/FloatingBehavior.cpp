@@ -147,7 +147,8 @@ void FloatingBehavior::Update(Enemy* owner)
         AudioPlayer::GetInstance().SetEmitterPosition(soundHandleID_, position);
     }
 
-    // ライトの色で状態を伝える。巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
+    // ライトの色で状態を伝える
+    // 巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
     const bool isAiming = state_ == State::LockOn || state_ == State::Fire;
     Vector4 targetSpotColor = config_.spotColor;
     if (isAiming)
@@ -163,7 +164,8 @@ void FloatingBehavior::Update(Enemy* owner)
     currentSpotColor_ = currentSpotColor_ + (targetSpotColor - currentSpotColor_) * spotBlend;
     currentSpotAngleDeg_ += (targetSpotAngleDeg - currentSpotAngleDeg_) * spotBlend;
 
-    // 普段は機体の向きについてくる。狙っている間は狙いの向きへ当てる
+    // 普段は機体の向きについてくる
+    // 狙っている間は狙いの向きへ当てる
     const Vector3 spotDirection = isAiming
         ? aimDirection_
         : owner->GetTransform().rotation_.RotateVector(config_.spotLocalDirection).Normalize();
@@ -203,7 +205,8 @@ void FloatingBehavior::UpdatePatrol(Enemy* owner, float deltaTime)
         ChooseWanderTarget(position);
     }
 
-    // 地形の起伏に沿って、今いる所の地面から一定の高さを飛ぶ。上空から入ってきたときは、ここへ降りてくる
+    // 地形の起伏に沿って、今いる所の地面から一定の高さを飛ぶ
+    // 上空から入ってきたときは、ここへ降りてくる
     const float cruiseHeight = GetGroundHeight(position.x, position.z) + config_.wanderHeight;
 
     if (wanderPauseTimer_ > 0.0f)
@@ -586,7 +589,8 @@ void FloatingBehavior::FireShot(Enemy* owner)
         shotEnd = groundHit;
     }
 
-    // 光る弾の筋。弾が止まる所で消えるよう寿命を決める
+    // 光る弾の筋
+    // 弾が止まる所で消えるよう寿命を決める
     const Quaternion shotRotation = Quaternion::LookRotation(shotDirection, { 0.0f, 1.0f, 0.0f });
     if (tracerEmitterPtr_)
     {
@@ -638,7 +642,8 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         {
             DestroyThruster(owner, thrusterIndex);
         }
-        // スラスターへのダメージは本体の HP には入れない。落とすにはスラスターを壊す
+        // スラスターへのダメージは本体の HP には入れない
+        // 落とすにはスラスターを壊す
         return 0;
     }
 

@@ -16,15 +16,15 @@ public:
     void DebugGui() override;
 
     bool HasStarted() const { return phase_ == Phase::Started; }
-    // 何も出さずに開始済みにする
+    /// 何も出さずに開始済みにする
     void Skip();
-    // 最初の黒い画面からやり直す
+    /// 最初の黒い画面からやり直す
     void Restart();
-    // ポーズメニューを開いている間は決定を受け付けない
+    /// ポーズメニューを開いている間は決定を受け付けない
     void SetInputEnabled(bool isEnabled) { isInputEnabled_ = isEnabled; }
-    // 黒い画面からの出だしを省いて、決定を待つところから始める
+    /// 黒い画面からの出だしを省いて、決定を待つところから始める
     void SkipFadeIn();
-    // 左右の入力でステージを選び直したか
+    /// 左右の入力でステージを選び直したか
     bool TakeStageChangeRequest();
 
 private:
@@ -36,12 +36,12 @@ private:
     };
 
     bool IsConfirmTriggered() const;
-    // 見出しとステージ名と、左右のボタンの絵を出す
+    /// 見出しとステージ名と、左右のボタンの絵を出す
     void DrawStageSelect(float opacity);
     void DrawBestRecord(float opacity);
-    // 前後の文字の間に決定のボタンの絵を挟み、まとめて中央にそろえる
+    /// 前後の文字の間に決定のボタンの絵を挟み、まとめて中央にそろえる
     void DrawStartPrompt(float opacity);
-    // 決定を待つ間の左右の入力で、選ぶステージを変える
+    /// 決定を待つ間の左右の入力で、選ぶステージを変える
     void UpdateStageSelect(float deltaTime);
 
     FS::Engine* engine_ = nullptr;
@@ -57,7 +57,7 @@ private:
     std::string startSuffix_ = "TO START";
     std::unique_ptr<FS::Text> stageText_;
     std::unique_ptr<FS::Text> stageLabelText_;
-    // 選んでいるステージの最高記録
+    /// 選んでいるステージの最高記録
     std::unique_ptr<FS::Text> bestText_;
     std::unique_ptr<FS::Sprite> bestIcon_;
     std::string bestFormat_;

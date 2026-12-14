@@ -13,7 +13,6 @@ struct ShapeModule
 {
     enum class Type { Point, Box, Sphere };
 
-
     bool enabled = true;     
     Type type = Type::Point;  
 
@@ -21,10 +20,10 @@ struct ShapeModule
     Vector3 radius = { 10.0f, 10.0f, 10.0f }; 
     bool emitFromEdge = false;              
 
-    // Box設定
+    /// Box設定
     Vector3 boxSize = { 20.0f, 20.0f, 20.0f };
 
-    // 初期位置オフセットを形状に基づいて計算
+    /// 初期位置オフセットを形状に基づいて計算
     Vector3 GetInitialPositionOffset() const;
 };
 
@@ -89,7 +88,7 @@ struct RotationOverLifetimeModule
     bool enabled = false;             
     bool isBillboard = true;           
 
-    // 2D (Billboard) 用の速度範囲
+    /// 2D (Billboard) 用の速度範囲
     float minAngularVelocity2D = 0.0f;
     float maxAngularVelocity2D = 5.0f;
 
@@ -165,7 +164,7 @@ struct TextureSheetAnimationModule
     std::string textureName = "white1x1";
     uint32_t textureHandle = 0; 
 
-    // テクスチャ名からハンドルを取得・更新
+    /// テクスチャ名からハンドルを取得・更新
     void RefreshHandle()
     {
         textureHandle = TextureManager::GetInstance().Get(textureName);
@@ -268,7 +267,7 @@ struct ParticleConfig
         baseColor = { 1.0f,1.0f,1.0f,1.0f };
     }
 
-    // ロード時や初期化時にハンドルを更新
+    /// ロード時や初期化時にハンドルを更新
     void RefreshResources()
     {
         textureSheet.RefreshHandle();
@@ -281,7 +280,7 @@ struct ParticleState
     Vector4 color;
     Vector3 velocity;
     Vector3 currentAngularVelocity = { 0.0f, 0.0f, 0.0f };
-    // 角速度で回すので、回転はオイラー角で持つ
+    /// 角速度で回すので、回転はオイラー角で持つ
     Vector3 rotation = { 0.0f, 0.0f, 0.0f };
     Vector3 initialPosition;
 
@@ -293,13 +292,13 @@ struct ParticleState
 
     const ParticleConfig* config = nullptr;
 
-    // トレイル用の履歴バッファ
+    /// トレイル用の履歴バッファ
     std::deque<TrailPoint> trailHistory;
 
     ParticleState() = default;
 };
 
-// エミッター設定
+/// エミッター設定
 struct EmitterConfig
 {
     Vector3 position = { 0.0f, 0.0f, 0.0f };
@@ -312,7 +311,7 @@ struct EmitterConfig
     Vector3 followOffset = { 0.0f, 0.0f, 0.0f };
 };
 
-// パーティクル・エミッター設定のセット
+/// パーティクル・エミッター設定のセット
 struct ParticleDefinition
 {
     ParticleConfig particleConfig;

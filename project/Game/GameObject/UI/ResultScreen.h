@@ -10,7 +10,7 @@
 class ResultScreen : public FS::GameObject
 {
 public:
-    // 結果画面で選べるもの
+    /// 結果画面で選べるもの
     enum class Choice
     {
         Retry,
@@ -24,14 +24,14 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // 時間切れになった瞬間に呼ぶ
+    /// 時間切れになった瞬間に呼ぶ
     void Begin(int money);
-    // 途中でやめて何も出していない状態に戻す
+    /// 途中でやめて何も出していない状態に戻す
     void Cancel();
 
-    // 画面が真っ暗になった瞬間に一度だけ、選ばれたものを返す
+    /// 画面が真っ暗になった瞬間に一度だけ、選ばれたものを返す
     std::optional<Choice> TakeRequest();
-    // 暗転が明けきるまでの残り時間
+    /// 暗転が明けきるまでの残り時間
     float GetFadeRemainingTime() const { return fader_.GetRemainingTime(); }
 
 private:
@@ -47,15 +47,15 @@ private:
     void UpdateSelection();
     void DrawContent(float opacity);
     void DrawChoices(float opacity);
-    // 金額から段階を決める
+    /// 金額から段階を決める
     int GetRank() const;
-    // 金額から、隊長の一言を選ぶ
+    /// 金額から、隊長の一言を選ぶ
     const std::string& SelectComment() const { return comments_[GetRank()]; }
     const std::string& SelectReward() const { return rewards_[GetRank()]; }
     // 報酬が出てからの時間
     float GetRewardTime() const;
     void DrawReward(float opacity);
-    // 隊長の一言を言い終えたか
+    /// 隊長の一言を言い終えたか
     bool IsCommentFinished() const;
 
     FS::Engine* engine_ = nullptr;
@@ -81,9 +81,10 @@ private:
     FS::Vector4 dimColor_ = { 0.0f, 0.0f, 0.0f, 0.88f };
     float dimTime_ = 1.2f;
 
-    // 見出し
+    /// 見出し
     float titleDelay_ = 0.6f;
-    // 見出しが出るときの音。ファイルがなければ鳴らさない
+    /// 見出しが出るときの音
+    /// ファイルがなければ鳴らさない
     std::string clearSoundName_ = "resultClear";
     float clearSoundVolume_ = 0.8f;
     float titleFadeTime_ = 0.8f;
@@ -93,7 +94,7 @@ private:
     FS::Vector4 titleGlowColor_ = { 0.45f, 0.3f, 0.05f, 0.7f };
     float titleGlowSoftness_ = 12.0f;
     float titleCharSpacing_ = 8.0f;
-    // 出てからゆっくり大きくなる量
+    /// 出てからゆっくり大きくなる量
     float titleDrift_ = 0.04f;
 
     // 所持金
@@ -107,12 +108,12 @@ private:
     FS::Vector4 moneyColor_ = { 1.0f, 0.85f, 0.4f, 1.0f };
     float moneyCountSoundVolume_ = 0.6f;
 
-    // 救助隊の隊長からの無線の一言
+    /// 救助隊の隊長からの無線の一言
     static constexpr int kCommentRankCount = 5;
     RadioSubtitle comment_;
     bool hasStartedComment_ = false;
     std::string commentSpeaker_ = "ホーリー隊長";
-    // この金額に届いたら次の段階
+    /// この金額に届いたら次の段階
     int commentThresholds_[kCommentRankCount - 1] = { 150, 500, 1000, 2000 };
     std::string comments_[kCommentRankCount] =
     {
@@ -125,7 +126,7 @@ private:
     float commentDelay_ = 0.5f;
     float commentOffsetY_ = 50.0f;
 
-    // 一言を言い終えたら、段階ごとの報酬を判子を押すように出す
+    /// 一言を言い終えたら、段階ごとの報酬を判子を押すように出す
     std::unique_ptr<FS::Text> rewardLabelText_;
     std::unique_ptr<FS::Text> rewardText_;
     bool hasShownReward_ = false;

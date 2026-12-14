@@ -129,7 +129,8 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 
     camera_ = camera;
 
-    // 右手のワールド行列を親トランスフォームに設定。武器のモデルは子なので、読んだときに付いてくる
+    // 右手のワールド行列を親トランスフォームに設定
+    // 武器のモデルは子なので、読んだときに付いてくる
     handTransform_.SetWorldMatrix(handWorldMatrix);
 
     if (config_.reloadTiltAxis.LengthSq() > 0.0001f)
@@ -439,7 +440,8 @@ void PlayerWeapon::Draw()
     }
 }
 
-// 0 = 構えたまま, 1 = いちばん傾けたところ。始めにすっと傾け、終わりに戻す
+// 0 = 構えたまま, 1 = いちばん傾けたところ
+// 始めにすっと傾け、終わりに戻す
 float PlayerWeapon::CalculateReloadTilt() const
 {
     if (!IsReloading())

@@ -3,11 +3,12 @@
 namespace FS
 {
 
-// 押しっぱなしで一定間隔ごとに反応させる
+/// 押しっぱなしで一定間隔ごとに反応させる
 class RepeatInput
 {
 public:
-    // amount は押している量 (0 ~ 1)。押した瞬間と、押し続けている間の一定間隔ごとに true を返す
+    /// amount は押している量 (0 ~ 1)
+    /// 押した瞬間と、押し続けている間の一定間隔ごとに true を返す
     bool Update(float amount, float deltaTime)
     {
         if (!isDown_)

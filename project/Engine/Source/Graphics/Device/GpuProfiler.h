@@ -3,7 +3,7 @@
 namespace FS
 {
 
-// パスごとの GPU 時間をタイムスタンプで測る
+/// パスごとの GPU 時間をタイムスタンプで測る
 class GpuProfiler
 {
 public:
@@ -14,28 +14,29 @@ public:
 
     void Initialize(ID3D12Device* device, ID3D12CommandQueue* commandQueue);
 
-    // GPU が終えたフレームの値を取り込み、このフレームの計測を始める
+    /// GPU が終えたフレームの値を取り込み、このフレームの計測を始める
     void BeginFrame(uint64_t completedFenceValue);
-    // name は文字列リテラルを渡す
-    // 読み返すまで指したまま持つ
+    /// name は文字列リテラルを渡す
+    /// 読み返すまで指したまま持つ
     uint32_t BeginScope(ID3D12GraphicsCommandList* commandList, const char* name);
     void EndScope(ID3D12GraphicsCommandList* commandList, uint32_t scopeIndex);
-    // コマンドリストを閉じる前に、測った値を読み返し用のバッファへ写す
+    /// コマンドリストを閉じる前に、測った値を読み返し用のバッファへ写す
     void ResolveFrame(ID3D12GraphicsCommandList* commandList);
-    // ResolveFrame を含むコマンドを送ったあと、そのフェンスの値を渡す
+    /// ResolveFrame を含むコマンドを送ったあと、そのフェンスの値を渡す
     void OnFrameSubmitted(uint64_t fenceValue);
 
     void DebugGui(bool* isOpen);
-    // 1 フレーム全体の平均 (ms)。まだ測れていなければ 0
+    /// 1 フレーム全体の平均 (ms)
+    /// まだ測れていなければ 0
     float GetFrameMilliseconds() const;
 
 private:
     static constexpr uint32_t kMaxScopes = 64;
-    // 今は CPU が毎フレーム GPU を待つが、待たなくなっても書き込み中の値を読まないように枠を分ける
+    /// 今は CPU が毎フレーム GPU を待つが、待たなくなっても書き込み中の値を読まないように枠を分ける
     static constexpr uint32_t kFrameSlotCount = 3;
     static constexpr uint32_t kHistoryCount = 120;
-    // 平均に今の値を混ぜる割合
-    // 10 フレームほどでなじむ
+    /// 平均に今の値を混ぜる割合
+    /// 10 フレームほどでなじむ
     static constexpr float kAverageBlend = 0.1f;
 
     struct Scope
@@ -49,9 +50,9 @@ private:
     {
         Free,
         Recording,
-        // 読み返し用のバッファへ写すコマンドは積んだが、まだ送っていない
+        /// 読み返し用のバッファへ写すコマンドは積んだが、まだ送っていない
         Resolved,
-        // 送ったので、フェンスの値まで GPU が終えたら読める
+        /// 送ったので、フェンスの値まで GPU が終えたら読める
         Submitted,
     };
 
@@ -78,7 +79,7 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12QueryHeap> queryHeap_;
     Microsoft::WRL::ComPtr<ID3D12Resource> readbackBuffer_;
-    // 1 秒あたりのタイムスタンプの数
+    /// 1 秒あたりのタイムスタンプの数
     uint64_t timestampFrequency_ = 0;
 
     std::array<FrameSlot, kFrameSlotCount> slots_{};
@@ -94,8 +95,8 @@ private:
     bool isPaused_ = false;
 };
 
-// 囲んだ範囲の GPU 時間を測る
-// profiler が null なら何もしない
+/// 囲んだ範囲の GPU 時間を測る
+/// profiler が null なら何もしない
 class GpuProfileScope
 {
 public:

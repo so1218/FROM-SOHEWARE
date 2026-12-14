@@ -12,13 +12,13 @@ public:
     AnimationManager(const AnimationManager&) = delete;
     AnimationManager& operator=(const AnimationManager&) = delete;
 
-    // Engine/Assets/Models と Assets/Models から、メッシュを持たない glTF をすべて読む
+    /// Engine/Assets/Models と Assets/Models から、メッシュを持たない glTF をすべて読む
     void LoadAllAnimations();
 
-    // 同じ名前がもうあるときは、読まずにエラーを出す
+    /// 同じ名前がもうあるときは、読まずにエラーを出す
     void Load(const std::string& name, const std::string& path);
 
-    // 見つからないときは nullptr
+    /// 見つからないときは nullptr
     const Animation* Get(const std::string& name);
 
 private:

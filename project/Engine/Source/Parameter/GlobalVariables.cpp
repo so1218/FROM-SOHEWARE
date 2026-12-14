@@ -617,7 +617,8 @@ void GlobalVariables::LoadGroupRecursive(const std::vector<std::string>& groupPa
 		}
 		else if (std::optional<std::any> item = JsonToAny(value))
 		{
-			// 値は型に合わせて入れる。保存されている値を読むときも同じ変換を使う
+			// 値は型に合わせて入れる
+			// 保存されている値を読むときも同じ変換を使う
 			SetAnyValue(groupPath, key, *item);
 		}
 	}

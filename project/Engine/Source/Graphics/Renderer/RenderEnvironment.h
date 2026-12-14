@@ -26,9 +26,9 @@ struct RenderEnvironment
     LightManager* lightManager = nullptr;
     GlobalConstants* globalConstants = nullptr;
     PostEffectManager* postEffectManager = nullptr;
-    // 描画の数を数える
+    /// 描画の数の記録先
     RenderStatistics* statistics = nullptr;
-    // パスの中を細かく測る
+    /// パスの中の GPU 時間の記録先
     GpuProfiler* gpuProfiler = nullptr;
 };
 

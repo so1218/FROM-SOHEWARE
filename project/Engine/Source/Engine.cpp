@@ -104,7 +104,8 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 	};
 
 #ifdef ENABLE_DEBUG_CAMERA
-	// デバッグカメラはエディター表示のときだけ使う。ゲーム画面では必ずシーンのカメラ
+	// デバッグカメラはエディター表示のときだけ使う
+	// ゲーム画面では必ずシーンのカメラ
 	if (!ImGuiManager::IsGuiVisible())
 	{
 		debugCamera_->SetEnabled(false);
@@ -207,16 +208,14 @@ void Engine::EndFrame()
 		commandManager_->GetCompletedFenceValue());
 }
 
-
-
-
 void Engine::InitializePlatform(const ProjectConfig& config)
 {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 	Logger::GetInstance().Initialize();
 	GlobalVariables::GetInstance().LoadFiles();
 
-	// DPI を自分で扱う。Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため
+	// DPI を自分で扱う
+	// Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	DecideClientSize(config);
 

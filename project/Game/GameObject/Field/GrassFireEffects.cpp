@@ -282,7 +282,8 @@ void GrassFireEffects::UpdateEmbers()
 {
     const size_t emitterCount = static_cast<size_t>(std::max(maxEmberEmitterCount_, 0));
 
-    // 足りない分だけ作る。作ったものは止めて使い回す
+    // 足りない分だけ作る
+    // 作ったものは止めて使い回す
     while (emberEmitters_.size() < emitterCount)
     {
         ParticleEmitter* emitter = engine_->GetParticleSystem()->SpawnEmitter("grassFireEmbers");
@@ -385,7 +386,8 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
         totalSmokeRate += smokeRate;
     }
 
-    // 寿命はパーティクルエディタの生存時間。実行中に変えるとすぐ反映
+    // 寿命はパーティクルエディタの生存時間
+    // 実行中に変えるとすぐ反映
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
     auto GetPresetLifetime = [particleSystem](const char* presetName)
         {

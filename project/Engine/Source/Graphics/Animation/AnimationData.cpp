@@ -11,7 +11,8 @@ namespace FS
 
 namespace
 {
-// キーとキーの間の補間。回転は球面線形補間
+// キーとキーの間の補間
+// 回転は球面線形補間
 Vector3 Interpolate(const Vector3& start, const Vector3& end, float t)
 {
 	return Math::Lerp(start, end, t);
@@ -68,7 +69,6 @@ int32_t CreateJoint(const Node& node, std::optional<int32_t> parentIndex, std::v
 	}
 	return joint.index;
 }
-
 
 Skeleton CreateSkeleton(const Node& rootNode)
 {
@@ -142,7 +142,8 @@ void ApplyBlendAnimation(
 
 void UpdateSkeleton(Skeleton& skeleton)
 {
-	// 全てのJointを更新。親が若いので通常ループで処理可能になっている
+	// 全てのJointを更新
+	// 親が若いので通常ループで処理可能になっている
 	for (Joint& joint : skeleton.joints)
 	{
 		joint.localMatrix = Matrix4x4::MakeAffine(joint.transform.scale_, joint.transform.rotation_, joint.transform.translation_);

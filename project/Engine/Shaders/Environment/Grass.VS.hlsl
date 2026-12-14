@@ -23,7 +23,8 @@ SamplerState gLinearClampSampler : register(s3);
 // TriangleStrip で 8 頂点 = 3 段
 static const uint kVerticesPerBlade = 8;
 
-// 幅方向に法線を外へ傾ける量。1枚の板でも丸みがあるように見せる
+// 幅方向に法線を外へ傾ける量
+// 1枚の板でも丸みがあるように見せる
 static const float kNormalRounding = 0.5f;
 
 // 真横を向いた草と、カメラを向いた草の混ぜ具合
@@ -95,7 +96,8 @@ GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     float3 randomRight = float3(cosRotation, 0.0f, -sinRotation);
     float3 randomForward = float3(sinRotation, 0.0f, cosRotation);
 
-    // 少しカメラの方を向かせて、真横から見た草が線にならないようにする。真上から見ると向きが決まらないのでそのまま
+    // 少しカメラの方を向かせて、真横から見た草が線にならないようにする
+    // 真上から見ると向きが決まらないのでそのまま
     float2 toCameraXZ = gFrameData.cameraWorldPosition.xz - rootPosition.xz;
     float3 bladeRight = randomRight;
     if (dot(toCameraXZ, toCameraXZ) > kEpsilon)
@@ -108,7 +110,8 @@ GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     uint vertexIndex = vertexID % kVerticesPerBlade;
     float heightRatio = (vertexIndex / 2) / (float) (kVerticesPerBlade / 2 - 1);
 
-    // 遠くの草は段数を減らす。余った頂点は先端に重ねる
+    // 遠くの草は段数を減らす
+    // 余った頂点は先端に重ねる
     if (distanceToCamera > gGrassCullingData.lodDistance2)
     {
         if (vertexIndex >= 2)

@@ -26,12 +26,12 @@ public:
     TextureManager(const TextureManager&) = delete;
     TextureManager& operator=(const TextureManager&) = delete;
 
-    // Engine/Assets/Textures と Assets/Textures のテクスチャをすべて読む
+    /// Engine/Assets/Textures と Assets/Textures のテクスチャをすべて読む
     void LoadAllTextures(Engine* engine);
-    // 名前の大文字と小文字は区別しない
-    // 見つからないときはエラーを出して white1x1 を返す
+    /// 名前の大文字と小文字は区別しない
+    /// 見つからないときはエラーを出して white1x1 を返す
     uint32_t Get(const std::string& name, std::source_location location = std::source_location::current());
-    // 見つからないときは nullptr
+    /// 見つからないときは nullptr
     const TextureHandleData* GetMetaData(const std::string& name);
     const std::vector<TextureHandleData>& GetAllTextures() const { return textures_; }
 
@@ -39,12 +39,12 @@ private:
     TextureManager() = default;
     ~TextureManager() = default;
 
-    // フォルダ名 で種類を決め、どれでもなければ名前の末尾 を見る
+    /// フォルダ名 で種類を決め、どれでもなければ名前の末尾 を見る
     TextureType DetectTypeFromPath(const std::filesystem::path& path);
 
     std::vector<TextureHandleData> textures_;
     std::unordered_map<std::string, size_t> nameToIndex_;
-    // 見つからなかったときに返す white1x1
+    /// 見つからなかったときに返す white1x1
     uint32_t errorHandle_ = 0;
 };
 

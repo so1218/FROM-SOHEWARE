@@ -52,7 +52,8 @@ Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to
     // 完全に反対方向 (-1.0)
     if (dot <= -1.0f + kEpsilon)
     {
-        // 180度回転。回転軸はv0に垂直な任意のベクトルが必要
+        // 180度回転
+        // 回転軸はv0に垂直な任意のベクトルが必要
         Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(v0);
 
         // もしX軸と平行で外積が0に近いなら、Y軸を試す

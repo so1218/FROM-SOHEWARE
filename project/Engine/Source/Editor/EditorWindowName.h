@@ -3,7 +3,7 @@
 namespace FS
 {
 
-// エディターのウィンドウ名
+/// エディターのウィンドウ名
 namespace EditorWindowName
 {
 inline constexpr const char* kGlobalDebug = "全体のデバッグ情報・設定";

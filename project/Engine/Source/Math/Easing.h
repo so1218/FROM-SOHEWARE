@@ -4,7 +4,7 @@
 namespace FS
 {
 
-// イージングタイプの列挙クラス
+/// イージングタイプの列挙クラス
 enum class EasingType
 {
     EaseLinear,
@@ -41,7 +41,7 @@ class Easing
 {
 public:
  
-    // どのイージングを使うか、進捗はいくつか を渡す
+    /// どのイージングを使うか、進捗はいくつか を渡す
     static float Evaluate(EasingType easingType, const float& t)
     {
         switch (easingType)

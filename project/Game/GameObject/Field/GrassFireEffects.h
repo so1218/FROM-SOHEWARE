@@ -17,7 +17,7 @@ public:
     void DebugGui() override;
 
 private:
-    // 燃えている塊の中心
+    /// 燃えている塊の中心
     struct FirePeak
     {
         FS::Vector3 position;
@@ -25,13 +25,13 @@ private:
     };
 
     void FindFirePeaks(const std::vector<float>& readback, uint32_t resolution);
-    // 一番強く燃えている所の周りの火をまとめて、その中心に 1 つだけ光を置く
+    /// 一番強く燃えている所の周りの火をまとめて、その中心に 1 つだけ光を置く
     void SubmitFireLight(const std::vector<float>& readback, uint32_t resolution);
     void UpdateEmbers();
     void UpdateFlamesAndSmoke(const std::vector<float>& readback, uint32_t resolution, float deltaTime);
-    // マスの中のランダムな地面の位置
+    /// マスの中のランダムな地面の位置
     FS::Vector3 CalculateRandomPositionInCell(uint32_t cellIndex, uint32_t resolution) const;
-    // 燃えている塊の近くで、燃える音
+    /// 燃えている塊の近くで、燃える音
     void UpdateFireSounds(float deltaTime);
     void StopFireSounds();
 
@@ -44,12 +44,12 @@ private:
     std::vector<bool> isEmberPlaying_;
     float elapsedTime_ = 0.0f;
 
-    // マスごとの、最後に燃えていた時刻と、次の粒までのたまり具合
+    /// マスごとの、最後に燃えていた時刻と、次の粒までのたまり具合
     std::vector<float> cellLastBurningTime_;
     std::vector<float> flameCredits_;
     std::vector<float> smokeCredits_;
 
-    // 今フレームに炎か煙を出すマス
+    /// 今フレームに炎か煙を出すマス
     struct ActiveCell
     {
         uint32_t index = 0;
@@ -60,7 +60,7 @@ private:
     int estimatedFlameCount_ = 0;
     int estimatedSmokeCount_ = 0;
 
-    // 燃える音
+    /// 燃える音
     struct FireSound
     {
         int handle = -1;
@@ -84,7 +84,7 @@ private:
     float lightGatherRadius_ = 40.0f;      // 一番強い所からこの距離までの火をまとめる
     float lightSpreadRadiusRate_ = 1.5f;   // 火が広がっているほど、光の届く距離を伸ばす
 
-    // 火の粉
+    /// 火の粉
     int maxEmberEmitterCount_ = 6;
 
     // 炎

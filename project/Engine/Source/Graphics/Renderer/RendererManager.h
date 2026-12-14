@@ -14,7 +14,7 @@
 namespace FS
 {
 
-// インタラクションデータ保持用の構造体
+/// インタラクションデータ保持用の構造体
 struct WorldInteractionData 
 {
     uint32_t srvIndex = 0;
@@ -56,15 +56,15 @@ public:
     );
     void Finalize();
 
-    // フレーム処理
+    /// フレーム処理
     void BeginFrame(); // 描画カウンターのリセットなど
 
-    // このフレームで使うカメラ行列をセットする
+    /// このフレームで使うカメラ行列をセットする
     void SetCameraState(const Matrix4x4& view, const Matrix4x4& projection, const Vector3& cameraPosition);
     void UpdateCullingFrustums();
 
-    // 止めている間は、止めた時のカメラでカリングし続ける
-    // 描くのは今のカメラ
+    /// 止めている間は、止めた時のカメラでカリングし続ける
+    /// 描くのは今のカメラ
     void SetCullingFrozen(bool isFrozen) { isCullingFrozen_ = isFrozen; }
     bool IsCullingFrozen() const { return isCullingFrozen_; }
     const Matrix4x4& GetCullingViewProjection() const { return cullingViewProjection_; }
@@ -81,7 +81,8 @@ public:
         const std::vector<MaterialHandle>& materials, BlendMode blendMode,
         RenderGroup group, const Vector4& instanceColor);
     void SubmitSprite(const SpriteInstance& instance, int layerOrder);
-    // false の間はスプライトと文字を描かない。動画を撮るときに UI を消すのに使う
+    /// false の間はスプライトと文字を描かない
+    /// 動画を撮るときに UI を消すのに使う
     void SetSpriteDrawEnabled(bool isEnabled) { isSpriteDrawEnabled_ = isEnabled; }
     bool IsSpriteDrawEnabled() const { return isSpriteDrawEnabled_; }
     void SubmitLine(const Vector3& start, const Vector3& end, uint32_t color);
@@ -96,10 +97,10 @@ public:
         const TreeMaterialHandle& treeMaterial);
     void SubmitSkydome(uint32_t cloudNoiseSrvIndex, const AtmosphereSkyData& atmosphereSkyData);
     void SubmitTerrain(const TerrainDrawData& drawData, const std::vector<TerrainChunkData>& visibleChunks);
-    // 歩ける地形の外に見せる遠景の地形
+    /// 歩ける地形の外に見せる遠景の地形
     void SubmitTerrainVista(const TerrainDrawData& drawData, const std::vector<TerrainChunkData>& visibleChunks);
     void DrawFullScreenQuadWithOffscreenTexture();
-    // テクスチャをそのまま画面に出すメソッド
+    /// テクスチャをそのまま画面に出すメソッド
     void DrawFinalResult(uint32_t srvIndex);
     // バッチ準備
     void PrepareShadowBatches();
@@ -107,7 +108,7 @@ public:
     void Draw3D();
     void DrawUI();
 
-    // シーン遷移時に全環境系レンダラーの描画状態を一括クリア
+    /// シーン遷移時に全環境系レンダラーの描画状態を一括クリア
     void ClearSceneRenderStates();
 
     // 描画カウント取得
@@ -128,24 +129,25 @@ public:
     void InitializeGrass();
     void SetGrassRenderingParams(uint32_t windMapHandle, const GrassMaterialData& materialData, const GrassCullingData& cullingData);
 
-    // 初期化 (構成のリストを渡す)
+    /// 初期化 (構成のリストを渡す)
     void InitializeFoliage(const std::vector<FoliageTypeConfig>& configs);
-    // 毎フレームのカリング設定などを渡す
+    /// 毎フレームのカリング設定などを渡す
     void SetFoliageRenderingParams(const FoliageCullingData& cullingData);
     void UpdateFoliageConfigs(const std::vector<FoliageTypeConfig>& configs);
-    // 地形生成・配置
+    /// 地形生成・配置
     void GenerateFoliage(uint32_t heightMapSrvHandle);
 
     void SetWindMap(uint32_t windMapSrvIndex) { windMapSrvIndex_ = windMapSrvIndex; }
 
-    // 雷。形と明るさは LightningSystem が毎フレーム渡す
+    /// 雷
+    /// 形と明るさは LightningSystem が毎フレーム渡す
     void SubmitLightning(const std::vector<LightningPath>& paths, float brightness);
     void SetLightningConfig(const LightningConfig& config);
 
-    // 地形ハイトマップSRVインデックスのゲッター
+    /// 地形ハイトマップSRVインデックスのゲッター
     uint32_t GetTerrainHeightMapSRVIndex() const { return terrainHeightMapSrvIndex_; }
 
-    // ワールドインタラクションデータの設定
+    /// ワールドインタラクションデータの設定
     void SetWorldInteractionData(uint32_t srvIndex, float worldSize, const Vector2& centerPos, D3D12_GPU_VIRTUAL_ADDRESS cbAddress)
     {
         interactionData_.srvIndex = srvIndex;
@@ -153,35 +155,35 @@ public:
         interactionData_.centerWorldPos = Vector2(centerPos.x, centerPos.y);
         interactionData_.cbAddress = cbAddress;
     }
-    // インタラクション対象の登録
+    /// インタラクション対象の登録
     void SubmitInteractionEntity(const InteractionEntity& entity) {
         if (interactionEntities_.size() < 64) { // kMaxEntities 上限チェック
             interactionEntities_.push_back(entity);
         }
     }
-    // エンティティリストのゲッター (Scene等から集約したリストを返す)
+    /// エンティティリストのゲッター (Scene等から集約したリストを返す)
     const std::vector<InteractionEntity>& GetInteractionEntities() const { return interactionEntities_; }
-    // ワールドインタラクションパラメータの送信
+    /// ワールドインタラクションパラメータの送信
     void SubmitWorldInteractionParams(const InteractionConstants& constants) {
         interactionConstants_ = constants;
     }
     // パス参照用ゲッター
     const InteractionConstants& GetWorldInteractionConstants() const { return interactionConstants_; }
     uint32_t GetWorldInteractionSRVIndex() const { return interactionData_.srvIndex; }
-    // 通った跡の地図の範囲
+    /// 通った跡の地図の範囲
     const WorldInteractionData& GetWorldInteractionData() const { return interactionData_; }
-    // ゲーム側から追従対象の座標を受け取る関数
+    /// ゲーム側から追従対象の座標を受け取る関数
     void SetWorldInteractionCenter(const Vector2& center) { interactionCenter_ = center; }
     Vector2 GetWorldInteractionCenter() const { return interactionCenter_; }
 
-    // 草の延焼
+    /// 草の延焼
     GrassFireConstants& GetGrassFireSettings() { return grassFireSettings_; }
-    // その場所の草に火をつける
+    /// その場所の草に火をつける
     void SubmitGrassIgnition(const Vector3& position, float radius, float strength = 1.0f);
-    // 燃え跡を全部消す
+    /// 燃え跡を全部消す
     void ResetGrassFire() { isGrassFireResetRequested_ = true; }
 
-    // RenderPipeline が燃え具合を進めるのに使う
+    /// RenderPipeline が燃え具合を進めるのに使う
     const std::vector<GrassFireIgnition>& GetGrassIgnitions() const { return grassIgnitions_; }
     void ClearGrassIgnitions() { grassIgnitions_.clear(); }
     uint32_t GetGrassFireDensityMapSrvIndex() const { return grassFireDensityMapSrvIndex_; }
@@ -203,19 +205,19 @@ public:
         grassFireReadbackResolution_ = resolution;
     }
 
-    // 1 フレーム前の、燃えている場所の小さな地図
+    /// 1 フレーム前の、燃えている場所の小さな地図
     const std::vector<float>& GetGrassFireReadback() const { return grassFireReadback_; }
     uint32_t GetGrassFireReadbackResolution() const { return grassFireReadbackResolution_; }
-    // その場所の炎の強さ
+    /// その場所の炎の強さ
     float SampleGrassFire(float worldX, float worldZ) const;
-    // その場所の草の燃え進み具合
+    /// その場所の草の燃え進み具合
     float SampleGrassBurnt(float worldX, float worldZ) const;
 
 private:
     void DrawPostEffectsProcess(uint32_t inputSrvIndex);
     float SampleGrassReadback(const std::vector<float>& readback, float worldX, float worldZ) const;
 
-    // Engineから受け取るポインタ
+    /// Engineから受け取るポインタ
     GraphicsDevice* device_ = nullptr;
     CommandManager* commandManager_ = nullptr;
     PSOManager* psoManager_ = nullptr;
@@ -228,7 +230,7 @@ private:
     ShadowMap* shadowMap_ = nullptr;
     RenderCoordinator* renderCoordinator_ = nullptr;
 
-    // 現在設定されているカメラ行列
+    /// 現在設定されているカメラ行列
     Matrix4x4 viewMatrix_;
     Matrix4x4 projectionMatrix_;
     Matrix4x4 viewProjectionMatrix_;
@@ -266,7 +268,7 @@ private:
     std::vector<float> grassBurntReadback_;
     uint32_t grassFireReadbackResolution_ = 0;
 
-    // 描画インデックスと描画情報
+    /// 描画インデックスと描画情報
     RenderEnvironment env_; // 各種マネージャーのポインタをまとめた構造体
     std::unique_ptr<ModelRenderer> modelRenderer_;
     std::unique_ptr<SpriteRenderer> spriteRenderer_;

@@ -27,17 +27,17 @@ public:
     void SetCanReturnToTitle(bool canReturnToTitle) { canReturnToTitle_ = canReturnToTitle; }
 
     bool IsOpen() const { return isOpen_; }
-    // 決定された項目を受け取る
+    /// 決定された項目を受け取る
     std::optional<Item> TakeSelectedItem();
 
 private:
     void Open();
     void Close();
-    // 上下の入力で選択を動かす
+    /// 上下の入力で選択を動かす
     void UpdateCursor(int verticalMove);
-    // 本当に終了しますかの確認
+    /// 「本当に終了するか」の確認
     void UpdateQuitConfirm(int verticalMove);
-    // 押しっぱなしでも一定間隔で進むように、上下の入力を項目の移動量に変える
+    /// 押しっぱなしでも一定間隔で進むように、上下の入力を項目の移動量に変える
     int ReadVerticalMove(float deltaTime);
     // 項目を縦に並べて描く
     void DrawItems(const std::vector<std::string>& labels, int cursorIndex, int highlightIndex);

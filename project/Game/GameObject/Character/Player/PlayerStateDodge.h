@@ -1,7 +1,7 @@
 #pragma once
 #include "Player.h"
 
-// 回避
+/// 回避
 class PlayerStateDodge : public State<Player>
 {
 public:

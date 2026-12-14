@@ -8,8 +8,8 @@ namespace FS
 
 class PropertyBinder;
 
-// 位置・回転・視野角を持ち、描画に使うビュー行列と射影行列を作る
-// CameraManager に登録した ICameraController が毎フレーム動かす
+/// 位置・回転・視野角を持ち、描画に使うビュー行列と射影行列を作る
+/// CameraManager に登録した ICameraController が毎フレーム動かす
 class Camera
 {
 public:
@@ -20,7 +20,7 @@ public:
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "Camera");
     void DebugGui(PropertyBinder& binder);
 
-    // 書き換えると行列が古いまま残るので、読むだけにする
+    /// 書き換えると行列が古いまま残るので、読むだけにする
     const WorldTransform& GetWorldTransform() const { return worldTransform_; }
 
     void SetWorldTransform(const WorldTransform& wt) {
@@ -73,8 +73,8 @@ public:
     const Matrix4x4& GetProjectionMatrix() const { return matProjection_; }
     const Matrix4x4& GetViewProjectionMatrix() const { return matViewProjection_; }
 
-    // 位置・回転・視野角などから、3 つの行列をまとめて作り直す
-    // Set の付く関数は中で呼んでいるので、ふつうは呼ばなくてよい
+    /// 位置・回転・視野角などから、3 つの行列をまとめて作り直す
+    /// Set の付く関数は中で呼んでいるので、ふつうは呼ばなくてよい
     void UpdateViewProjectionMatrix() {
         matView_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
         matProjection_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);

@@ -41,12 +41,12 @@ public:
 
     void Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* commandList, SRVManager* srvManager);
 
-    // ゲーム側から呼ばれるメインのロード関数
+    /// ゲーム側から呼ばれるメインのロード関数
     uint32_t Load(const std::string& filePath);
 
     TextureResources UploadTexture(DirectX::ScratchImage& mipImages);
 
-    // メモリ上の画像からテクスチャを作る
+    /// メモリ上の画像からテクスチャを作る
     uint32_t LoadFromImage(const std::string& cacheKey, DirectX::ScratchImage& image);
 
     void AddNewUpload(const TextureResources& resource) {
@@ -64,7 +64,8 @@ public:
 
     uint32_t LoadWithAutoDDS(const std::string& filePath, TextureType type);
 
-    // フレーム終了時に呼ぶ。今フレームのアップロードを登録し、GPU が使い終わったものを解放
+    /// フレーム終了時に呼ぶ
+    /// 今フレームのアップロードを登録し、GPU が使い終わったものを解放
     void OnFrameEnd(uint64_t submittedFenceValue, uint64_t completedFenceValue);
 
 private:
@@ -77,13 +78,13 @@ private:
     std::vector<UploadResourceEntry> pendingUploadResources_;
     SRVManager* srvManager_ = nullptr;
 
-    // 読み込んだテクスチャを持ち続ける
+    /// 読み込み済みのテクスチャ
     std::vector<TextureResources> loadedTextures_;
 
-    // このフレームに作った中間バッファ
+    /// このフレームに作った中間バッファ
     std::vector<TextureResources> newUploads_;
 
-    // 読み込み済みのテクスチャを記録するキャッシュ
+    /// 読み込み済みのテクスチャを記録するキャッシュ
     std::unordered_map<std::string, uint32_t> textureCache_;
 };
 

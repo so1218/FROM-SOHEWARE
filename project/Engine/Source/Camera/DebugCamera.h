@@ -8,7 +8,7 @@ namespace FS
 
 class PropertyBinder;
 
-// エディターで、注視点の周りを回って見るカメラ
+/// エディターで、注視点の周りを回って見るカメラ
 class DebugCamera
 {
 public:

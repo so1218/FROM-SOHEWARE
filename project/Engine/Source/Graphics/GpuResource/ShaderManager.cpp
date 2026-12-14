@@ -8,8 +8,9 @@ namespace FS
 namespace
 {
 
-// Debug は最適化せず、シェーダーのデバッガーで 1 行ずつ追えるようにする。
-// Development は最適化してコンパイルし、Release はその結果を読む。保存先を分けて、Release が最適化していないものを使わないようにする
+// Debug は最適化せず、シェーダーのデバッガーで 1 行ずつ追えるようにする
+// Development は最適化してコンパイルし、Release はその結果を読む
+// 保存先を分けて、Release が最適化していないものを使わないようにする
 #ifdef _DEBUG
 const fs::path kShaderCacheDirectory = L"Cache/ShadersDebug";
 const wchar_t* const kOptimizationArgument = L"-Od";
@@ -18,7 +19,8 @@ const fs::path kShaderCacheDirectory = L"Cache/Shaders";
 const wchar_t* const kOptimizationArgument = L"-O3";
 #endif
 
-// コンパイルの設定を変えたら書き換える。保存してある設定と違えば、古いキャッシュを消してコンパイルし直す
+// コンパイルの設定を変えたら書き換える
+// 保存してある設定と違えば、古いキャッシュを消してコンパイルし直す
 #ifdef _DEBUG
 const std::string kCompileSettings = "-Zpr -Zi -Qembed_debug -Od";
 #else
@@ -60,7 +62,8 @@ void ShaderManager::Initialize()
     assert(SUCCEEDED(hr));
 
 #ifdef ENABLE_DEV_TOOLS
-    // .cso は元のファイルより新しければ使い回すので、設定を変えただけでは作り直されない。設定が違うキャッシュは消す
+    // .cso は元のファイルより新しければ使い回すので、設定を変えただけでは作り直されない
+    // 設定が違うキャッシュは消す
     const fs::path settingsPath = kShaderCacheDirectory / L"CompileSettings.txt";
     std::string savedSettings;
     if (std::ifstream settingsFile(settingsPath); settingsFile)

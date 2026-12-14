@@ -6,7 +6,7 @@
 #include "RadioSubtitle.h"
 #include "ScreenFader.h"
 
-// 無線を字幕で出して目的を伝える
+/// 無線を字幕で出して目的を伝える
 class ObjectiveBanner : public FS::GameObject
 {
 public:
@@ -17,13 +17,14 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // playSeconds は本番の長さ。暗転しないときは startDelay 秒待ってから無線を入れる
+    /// playSeconds は本番の長さ
+    /// 暗転しないときは startDelay 秒待ってから無線を入れる
     void Begin(bool withFade, int endHour, float playSeconds, float startDelay);
     void Cancel();
 
-    // 画面が真っ暗になった瞬間に一度だけ true を返す
+    /// 画面が真っ暗になった瞬間に一度だけ true を返す
     bool TakeResetRequest();
-    // 目的を出し終えた瞬間に一度だけ true を返す
+    /// 目的を出し終えた瞬間に一度だけ true を返す
     bool TakeFinished();
 
 private:

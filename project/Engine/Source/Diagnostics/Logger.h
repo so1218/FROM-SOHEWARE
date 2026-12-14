@@ -3,7 +3,7 @@
 namespace FS
 {
 
-// ログレベル
+/// ログレベル
 enum class LogLevel 
 {
     Info,    
@@ -22,14 +22,14 @@ public:
 
     void Initialize();
 
-    // フォーマット対応のログ出力関数
+    /// フォーマット対応のログ出力関数
     template<typename... Args>
     void Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args);
 
-    // クラッシュ時に呼び出すダンプ出力
+    /// クラッシュ時に呼び出すダンプ出力
     static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
 
-    // これまでのログを、種類と文字で絞り込んで ImGui に出す
+    /// これまでのログを、種類と文字で絞り込んで ImGui に出す
     void DrawGui(bool* isOpen);
 
 private:
@@ -44,7 +44,7 @@ private:
     Logger(const Logger&) = delete;
     Logger& operator=(const Logger&) = delete;
 
-    // ログレベルを文字列に変換
+    /// ログレベルを文字列に変換
     std::string LevelToString(LogLevel level);
 
     struct HistoryEntry
@@ -55,7 +55,7 @@ private:
         std::string place;
         std::string message;
     };
-    // 別のスレッドからも書かれるので、履歴は historyMutex_ で守る
+    /// 別のスレッドからも書かれるので、履歴は historyMutex_ で守る
     void RecordHistory(LogLevel level, std::string place, std::string message);
 
     std::ofstream logStream_;
@@ -72,7 +72,7 @@ private:
     ImGuiTextFilter filter_;
 };
 
-// Log関数
+/// Log関数
 template<typename... Args>
 void Logger::Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args)
 {
@@ -119,7 +119,7 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 
 #else 
 
-    // マクロを何もしない式に置き換える
+    /// マクロを何もしない式に置き換える
 #define LOG_INFO(...)    ((void)0)
 #define LOG_WARN(...)    ((void)0)
 #define LOG_ERROR(...)   FS::Logger::GetInstance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)

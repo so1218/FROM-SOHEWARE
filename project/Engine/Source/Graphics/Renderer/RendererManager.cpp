@@ -302,7 +302,6 @@ void RendererManager::Draw3D()
 		}
 	}
 
-
 	if (grassRenderer_)
 	{
 		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "草");

@@ -1,6 +1,6 @@
 #pragma once
 
-// 数学定数
+/// 数学定数
 #define _USE_MATH_DEFINES
 #include <cmath> 
 #include <cfloat>
@@ -43,7 +43,7 @@
 #include <stdexcept>
 #include <source_location>
 
-// Windows API関連
+/// Windows API関連
 #define NOMINMAX 
 #include <Windows.h>
 #include <mmsystem.h>
@@ -67,7 +67,7 @@
 #endif
 #include <pix3.h>
 
-// DirectInput
+/// DirectInput
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 #include <Xinput.h>

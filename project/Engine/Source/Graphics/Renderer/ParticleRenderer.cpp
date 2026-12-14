@@ -128,7 +128,6 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
         // インスタンスバッファの現在のオフセットをセット
         cmdList->SetGraphicsRootShaderResourceView(0, bufferGPUAddress + (sizeof(ParticleInstanceData) * drawCallStart));
 
-        // 描画
         cmdList->DrawInstanced(6, instanceCount, 0, 0);
 
         drawCallStart = drawCallEnd;

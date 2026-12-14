@@ -21,7 +21,7 @@ public:
     const X3DAUDIO_HANDLE& GetX3DInstance() const { return x3dInstance_; }
     uint32_t GetMasterChannels() const { return masterChannels_; }
     uint32_t GetMasterSampleRate() const { return masterSampleRate_; }
-    // UI 以外の音をまとめて通し、音量とこもり具合をまとめて変える
+    /// UI 以外の音をまとめて通し、音量とこもり具合をまとめて変える
     IXAudio2SubmixVoice* GetWorldSubmix() const { return worldSubmix_; }
 
 private:
@@ -40,7 +40,7 @@ private:
     uint32_t masterChannels_ = 0;
     uint32_t masterSampleRate_ = 48000;
 
-    // MFShutdown を呼ぶのは、MFStartup が成功したときだけ
+    /// MFShutdown を呼ぶのは、MFStartup が成功したときだけ
     bool isMediaFoundationStarted_ = false;
 };
 

@@ -81,9 +81,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     const FS::Vector3 halfSize = GetHalfSize();
     FS::Vector3 otherPos = other->GetWorldPosition();
 
-    // ========================================================
     // Box(自分) vs Box(相手)
-    // ========================================================
     if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Box)
     {
         FS::Vector3 diff = otherPos - myPos;
@@ -112,9 +110,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // ========================================================
     // Sphere(自分) vs Box(相手)
-    // ========================================================
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Box)
     {
         FS::Vector3 boxMin = otherPos - other->GetHalfSize();
@@ -146,9 +142,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // ========================================================
     // Box(自分) vs Sphere(相手)
-    // ========================================================
     else if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Sphere)
     {
         FS::Vector3 boxMin = myPos - halfSize;
@@ -180,9 +174,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // ========================================================
     // Sphere(自分) vs Sphere(相手)
-    // ========================================================
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Sphere)
     {
         FS::Vector3 diff = otherPos - myPos;

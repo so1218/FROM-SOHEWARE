@@ -18,7 +18,7 @@ enum class PropColliderType
     Box = 1,
 };
 
-// ステージに置く小物 (プロップ) 1 つ分
+/// ステージに置く小物 (プロップ) 1 つ分
 class EnvironmentProp : public FS::GameObject
 {
 public:
@@ -33,19 +33,19 @@ public:
     void OnCollisionEnter(FS::Collider* mine, FS::Collider* other) override;
     void OnCollisionStay(FS::Collider* mine, FS::Collider* other) override;
 
-    // 設定に合わせて、当たり判定とパーティクルを作ったり消したりする
+    /// 設定に合わせて、当たり判定とパーティクルを作ったり消したりする
     void ApplySettings();
 
-    // 拾って消えていたら、もう一度出してパーティクルも付け直す
+    /// 拾って消えていたら、もう一度出してパーティクルも付け直す
     void ResetState();
 
-    // シーンの途中でこのプロップを消す前に呼ぶ
+    /// シーンの途中でこのプロップを消す前に呼ぶ
     void ReleaseEmitters();
 
-    // 形を借りる元のモデルを差し替える
+    /// 形を借りる元のモデルを差し替える
     void ChangeMasterModel(FS::Model* newMaster);
 
-    // 番号を変え、保存先もその番号に移す
+    /// 番号を変え、保存先もその番号に移す
     void ReassignID(int newID);
 
     int GetID() const { return id_; }
@@ -63,10 +63,10 @@ private:
     PropBehavior GetBehavior() const { return static_cast<PropBehavior>(propBehavior_); }
     PropColliderType GetColliderType() const { return static_cast<PropColliderType>(colliderType_); }
 
-    // 保存する値を PropertyBinder に登録する
+    /// 保存する値を PropertyBinder に登録する
     void SetupProperties();
 
-    // パーティクルを使う設定なら作り、使わない設定なら消す
+    /// パーティクルを使う設定なら作り、使わない設定なら消す
     void UpdateParticleEmitter(
         bool hasParticle,
         const std::string& particleName,
@@ -89,7 +89,8 @@ private:
 
     FS::Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-    // 振る舞いと当たり判定。ImGui の選択と保存は int で行うので int で持ち、使うときは GetBehavior / GetColliderType で読む
+    /// 振る舞いと当たり判定
+    /// ImGui の選択と保存は int で行うので int で持ち、使うときは GetBehavior / GetColliderType で読む
     int propBehavior_ = static_cast<int>(PropBehavior::None);
     bool hasCollider_ = false;
     int colliderType_ = static_cast<int>(PropColliderType::Sphere);

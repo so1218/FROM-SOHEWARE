@@ -143,7 +143,6 @@ void Player::Initialize()
     reticle_->Initialize();
 }
 
-// 更新処理
 void Player::Update()
 {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
@@ -387,7 +386,8 @@ void Player::UpdateAimRotation()
         float targetAngleY = std::atan2(cameraForward.x, cameraForward.z);
         Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
-        // カメラの向きに補間。フレームレートによらず同じ速さで向き、重いフレームでも行き過ぎない
+        // カメラの向きに補間
+        // フレームレートによらず同じ速さで向き、重いフレームでも行き過ぎない
         Quaternion currentRotation = GetTransform().rotation_;
         GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, 1.0f - std::exp(-15.0f * deltaTime));
     }

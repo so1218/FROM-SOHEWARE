@@ -35,9 +35,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     binder_->Bind("SunsetHour", &sunsetHour_, 18.0f, 0.05f, 12.0f, 24.0f);
     binder_->Bind("NightHour", &nightHour_, 19.0f, 0.05f, 12.0f, 24.0f);
 
-    // -------------------------------------------------------------
     // 時間帯プロファイル
-    // -------------------------------------------------------------
     binder_->BindColor("Night_ZenithColor", &profileNight_.zenithColor, { 0.05f, 0.15f, 0.4f });
     binder_->BindColor("Night_HorizonColor", &profileNight_.horizonColor, { 0.4f, 0.6f, 0.8f });
     binder_->Bind("Night_AtmoGlow", &profileNight_.sunAtmosphereGlow, 0.5f, 0.01f, 0.0f, 2.0f);
@@ -70,9 +68,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     binder_->BindColor("Sunset_AmbientSky", &profileSunset_.ambientSkyColor, { 0.2f, 0.14f, 0.13f });
     binder_->BindColor("Sunset_AmbientGround", &profileSunset_.ambientGroundColor, { 0.06f, 0.04f, 0.03f });
 
-    // -------------------------------------------------------------
     // 天候プロファイル
-    // -------------------------------------------------------------
     binder_->Bind("Sunny_TransitionSpeed", &profileSunny_.transitionSpeed, 0.1f, 0.005f, 0.001f, 2.0f);
     binder_->Bind("Sunny_CloudMin", &profileSunny_.cloudThreshold, 0.35f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("Sunny_CloudShadow", &profileSunny_.cloudShadowBrightness, 0.60f, 0.01f, 0.0f, 1.0f);
@@ -128,7 +124,8 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
 
         };
 
-    // 霧。初期値は defaults から取る
+    // 霧
+    // 初期値は defaults から取る
     auto bindFog = [&](const std::string& p, FogProfile& fog, const FogProfile& defaults)
         {
             binder_->Bind((p + "_V_FogNoiseScale").c_str(), &fog.noiseScale, defaults.noiseScale, 0.001f, 0.001f, 1.0f);
@@ -186,7 +183,8 @@ inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float
     return res;
 }
 
-// 昼の霧をどれだけ使うか。空の色と同じく 5 ~ 7 時で夜から昼へ、17 ~ 19 時で昼から夜へ移る
+// 昼の霧をどれだけ使うか
+// 空の色と同じく 5 ~ 7 時で夜から昼へ、17 ~ 19 時で昼から夜へ移る
 inline float CalculateDayFogRatio(float timeOfDay)
 {
     auto smooth = [](float value)
@@ -348,7 +346,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
     // 角度を線形補間
     float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 
-    // 補間された角度から新しい方向ベクトルを作成（すでに長さは1になります）
+    // 補間した角度から方向ベクトルを作る (長さはすでに 1)
     currentWeatherProfile_.windDirection = { std::cos(lerpedAngle), std::sin(lerpedAngle) };
 
     // 濡れ具合は天候の遷移とは別に、濡れるときは早く、乾くときはゆっくり変える

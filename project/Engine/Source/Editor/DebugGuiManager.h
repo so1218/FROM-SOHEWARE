@@ -27,7 +27,7 @@ private:
     LightManager* lightManager_ = nullptr;
     DebugCamera* debugCamera_ = nullptr;
 
-    // フレームの途中で表示が切り替わっても、Begin した回だけ End するために覚えておく
+    /// フレームの途中で表示が切り替わっても、Begin した回だけ End するために覚えておく
     bool isSceneViewBegun_ = false;
 
     bool isGpuProfilerOpen_ = false;
@@ -36,8 +36,7 @@ private:
     bool isLogOpen_ = false;
     bool isPerformanceOverlayVisible_ = true;
 
-
-    // エンジン全体のプロパティバインダー
+    /// エンジン全体のプロパティバインダー
     std::unique_ptr<PropertyBinder> engineBinder_;
 
     // 光源設定
@@ -46,7 +45,7 @@ private:
     float directionalLightIntensity_ = 1.0f;
 
     void DrawRenderSettings();
-    // チェックで切り替える項目
+    /// チェックで切り替える項目
     struct ToggleItem
     {
         const char* label;
@@ -54,14 +53,14 @@ private:
         std::function<void(bool)> setOn;
         const char* tooltip;
     };
-    // FPS・1 フレームの時間・GPU の時間を出す
+    /// FPS・1 フレームの時間・GPU の時間を出す
     void DrawPerformanceSummary();
-    // チェックを名前の長さに合わせて横に並べ、入りきらなければ折り返す
+    /// チェックを名前の長さに合わせて横に並べ、入りきらなければ折り返す
     void DrawToggleGrid(std::span<const ToggleItem> items);
     void DrawTimeSettings();
-    // カリングを止める操作と、描画の統計
+    /// カリングを止める操作と、描画の統計
     void DrawRenderStatisticsWindow();
-    // Scene の右上に FPS と GPU の時間を重ねる
+    /// Scene の右上に FPS と GPU の時間を重ねる
     void DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec2& sceneMax);
 };
 

@@ -152,9 +152,7 @@ std::unique_ptr<ParticleEmitter> ParticleSystem::CreateEmitter(const std::string
 
 void ParticleSystem::Update()
 {
-    // ---------------------------------------------------------
     // エミッター更新
-    // ---------------------------------------------------------
     auto it = emitters_.begin();
     while (it != emitters_.end())
     {
@@ -171,9 +169,7 @@ void ParticleSystem::Update()
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     float totalTime = TimeManager::GetInstance().GetTotalTime();
 
-    // ---------------------------------------------------------
     // 風・ノイズパラメータの事前計算
-    // ---------------------------------------------------------
     auto envManager = &EnvironmentManager::GetInstance();
     Vector2 globalWindDir = envManager->GetWindDirection();
     float globalWindSpeed = envManager->GetWindSpeed();
@@ -181,9 +177,7 @@ void ParticleSystem::Update()
 
     gNoiseGen.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 
-    // ---------------------------------------------------------
     // パーティクル更新 ＆ GPU送信
-    // ---------------------------------------------------------
     for (size_t i = 0; i < particles_.size(); )
     {
         ParticleState& particleState = particles_[i];

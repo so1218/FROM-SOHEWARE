@@ -22,7 +22,6 @@ void GameObjectManager::SetupNewObject(GameObject* obj)
     obj->Initialize();
 }
 
-
 void GameObjectManager::Update()
 {
     isIterating_ = true;
@@ -129,7 +128,7 @@ void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
 
     if (isIterating_)
     {
-        pendingObjects_.push_back(std::move(obj));   // 回している最中は待機リストへ。次の Update の最後に足す
+        pendingObjects_.push_back(std::move(obj));   // 回している最中は待機リストへ、次の Update の最後に足す
         return;
     }
 
@@ -167,6 +166,5 @@ std::vector<GameObject*> GameObjectManager::FindObjectsWithTag(uint32_t tag)
     }
     return result;
 }
-
 
 }

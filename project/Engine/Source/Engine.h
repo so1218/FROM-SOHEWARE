@@ -40,7 +40,7 @@ public:
     void Initialize(const ProjectConfig& config);
     void Finalize();
 
-    // 毎フレーム、シーンの更新のあとに呼ぶ
+    /// 毎フレーム、シーンの更新のあとに呼ぶ
     void SetSceneCamera(Camera* sceneCamera);
     void SetCameraState(const RenderCameraState& camera);
 
@@ -48,11 +48,11 @@ public:
     void BeginFrame();
     void EndFrame();
 
-    // ゲームを終える。今のフレームを最後まで処理してから、メインループを抜ける
+    /// ゲームを終える
+    /// 今のフレームを最後まで処理してから、メインループを抜ける
     void RequestQuit() { isQuitRequested_ = true; }
     bool IsQuitRequested() const { return isQuitRequested_; }
 
-    // ゲッター
     // システム関連マネージャー
     GraphicsDevice* GetGraphicsDevice() const { return graphicsDevice_.get(); }
     CommandManager* GetCommandManager() const { return commandManager_.get(); }
@@ -78,14 +78,14 @@ public:
     BufferViewer* GetBufferViewer() const { return renderPipeline_->GetBufferViewer(); }
     RenderStatistics* GetRenderStatistics() const { return renderPipeline_->GetRenderStatistics(); }
 
-    // 描く解像度 (ウィンドウのクライアント領域の大きさ)
+    /// 描く解像度 (ウィンドウのクライアント領域の大きさ)
     static uint32_t GetClientWidth() { return sClientWidth; }
     static uint32_t GetClientHeight() { return sClientHeight; }
 
-    // UI は高さ 720 の画面を基準に作り、実際の解像度に合わせてこの倍率で拡大して描く
+    /// UI は高さ 720 の画面を基準に作り、実際の解像度に合わせてこの倍率で拡大して描く
     static constexpr float kUIReferenceHeight = 720.0f;
     static float GetUIScale() { return static_cast<float>(sClientHeight) / kUIReferenceHeight; }
-    // UI を置くときの画面の大きさ
+    /// UI を置くときの画面の大きさ
     static float GetUIWidth() { return static_cast<float>(sClientWidth) / GetUIScale(); }
     static float GetUIHeight() { return kUIReferenceHeight; }
     const Matrix4x4& GetViewMatrix() const { return camera_.view; }
@@ -104,7 +104,7 @@ private:
     static uint32_t sClientWidth;
     static uint32_t sClientHeight;
 
-    // 現在設定されているカメラ
+    /// 現在設定されているカメラ
     RenderCameraState camera_{};
 
     bool isFinalized_ = false;

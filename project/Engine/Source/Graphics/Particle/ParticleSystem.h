@@ -26,18 +26,18 @@ public:
     void SpawnParticle(const WorldTransform& transform, const std::string& presetName, float lifetime,
         const WorldTransform* attractionTarget);
     void Update();
-    // プリセットからエミッターを作って登録
+    /// プリセットからエミッターを作って登録
     ParticleEmitter* SpawnEmitter(const std::string& presetName, std::source_location location = std::source_location::current());
     void AddEmitter(std::unique_ptr<ParticleEmitter> emitter);
     std::unique_ptr<ParticleEmitter> CreateEmitter(const std::string& presetName, std::source_location location = std::source_location::current());
     void Draw();
-    // パーティクルエディターを出す
+    /// パーティクルエディターを出す
     void DebugGui();
-    // presetNameだけでConfigを取得できるように
+    /// presetNameだけでConfigを取得できるように
     const ParticleConfig& GetConfig(const std::string& presetName) const { return definitions_.at(presetName).particleConfig; }
     ParticleConfig& GetConfig(const std::string& presetName) { return definitions_.at(presetName).particleConfig; }
     void Clear();
-    // 吸い寄せる先を消す前に呼ぶ
+    /// 吸い寄せる先を消す前に呼ぶ
     void ReleaseAttractionTarget(const WorldTransform* target);
     std::vector<std::string> GetPresetNames() const;
     bool HasPreset(const std::string& presetName) const { return definitions_.contains(presetName); }
@@ -50,7 +50,7 @@ public:
     std::unique_ptr<ParticleEditor> editor_;
     std::unique_ptr<ParticleConfigManager> configManager_;
     std::vector<ParticleState> particles_;
-    // プリセット名(string)をキーとして、定義(ParticleDefinition)をマッピング
+    /// プリセット名(string)をキーとして、定義(ParticleDefinition)をマッピング
     std::map<std::string, ParticleDefinition> definitions_;
 };
 

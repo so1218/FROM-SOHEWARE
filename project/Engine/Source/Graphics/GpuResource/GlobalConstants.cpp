@@ -16,7 +16,6 @@ void GlobalConstants::Initialize(ID3D12Device* device)
     // マッピング
     constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&frameData_));
 
-    // 初期化
     memset(frameData_, 0, sizeof(FrameData));
 
     // デフォルト値

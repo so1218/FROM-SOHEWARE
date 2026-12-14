@@ -18,16 +18,16 @@ struct BurnConfig
     void Draw(FS::PropertyBinder& binder, const std::string& prefix);
 };
 
-// 燃えている状態
+/// 燃えている状態
 class BurnStatus
 {
 public:
-    // 足元の炎を調べて燃え方を進め、このフレームに入れるダメージを返す
+    /// 足元の炎を調べて燃え方を進め、このフレームに入れるダメージを返す
     int Update(const FS::RendererManager* rendererManager, const FS::Vector3& footPosition, const BurnConfig& config, float deltaTime);
     void Extinguish();
 
     bool IsBurning() const { return burnTimer_ > 0.0f; }
-    // 燃えている強さ
+    /// 燃えている強さ
     float GetStrength() const;
 
 private:

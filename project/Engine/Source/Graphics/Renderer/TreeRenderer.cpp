@@ -223,7 +223,8 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
     uint32_t instanceOffset = passIndex * kMaxInstances;
     uint32_t batchOffset = passIndex * kMaxBatches;
 
-    // GPUフラストゥムカリング用。カメラの視錐台6平面を抽出
+    // GPUフラストゥムカリング用
+    // カメラの視錐台6平面を抽出
     Frustum cameraFrustum;
     cameraFrustum.ExtractFromMatrix(viewProjectionMatrix_);
 
@@ -315,7 +316,6 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         }
     }
 
-    // 描画
     // CSの書き込み完了を待ち、PSから参照可能なSRVと間接引数用ステートへバリアを張る
     D3D12_RESOURCE_BARRIER drawBarriers[2] = {
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
@@ -404,7 +404,6 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
             sizeof(AlignedDrawIndexedArguments), offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
 }
-
 
 void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex, uint32_t windMapSrvIndex)
 {

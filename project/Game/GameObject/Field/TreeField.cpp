@@ -8,7 +8,8 @@ using namespace FS;
 
 namespace
 {
-    // 配置の乱数の種の初期値。保存した値が無いステージは、今までと同じ配置になる
+    // 配置の乱数の種の初期値
+    // 保存した値が無いステージは、今までと同じ配置になる
     constexpr int kDefaultPlacementSeed = 1337;
     // 弾が当たる高さ
     constexpr float kHitHeightRate = 1.5f;

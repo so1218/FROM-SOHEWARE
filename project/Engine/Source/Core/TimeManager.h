@@ -30,7 +30,7 @@ private:
     TimeManager(const TimeManager&) = delete;
     TimeManager& operator=(const TimeManager&) = delete;
 
-    // ブレークポイントや読み込みで止まったあとに、1 フレームで大きく進まないようにする上限
+    /// ブレークポイントや読み込みで止まったあとに、1 フレームで大きく進まないようにする上限
     static constexpr float kMaxDeltaTime = 0.1f;
 
     using Clock = std::chrono::steady_clock;

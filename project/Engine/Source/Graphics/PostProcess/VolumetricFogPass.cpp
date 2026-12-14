@@ -284,7 +284,8 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         cmdList->Dispatch((outputWidth + 7) / 8, (outputHeight + 7) / 8, 1);
     }
 
-    // 次のフレームでまた書き込めるように戻す。影はピクセルシェーダー用に戻す
+    // 次のフレームでまた書き込めるように戻す
+    // 影はピクセルシェーダー用に戻す
     D3D12_RESOURCE_BARRIER endBarriers[6] = {
         CD3DX12_RESOURCE_BARRIER::Transition(injectTexture_.resource.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
         CD3DX12_RESOURCE_BARRIER::Transition(filteredTexture_.resource.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),

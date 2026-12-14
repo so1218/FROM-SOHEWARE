@@ -14,7 +14,7 @@ public:
     explicit FoliageSystem(Engine* engine);
     ~FoliageSystem() = default;
 
-    // 描画パイプライン構築前に草木のアセットと生成パラメータを登録
+    /// 描画パイプライン構築前に草木のアセットと生成パラメータを登録
     void AddFoliageType(
         const std::string& albedoTextureName,
         const std::string& densityMapName,
@@ -24,16 +24,16 @@ public:
 
     void InitializeRenderer();
 
-    // 密度マップとハイトマップを参照し、地形上にインスタンスを生成
+    /// 密度マップとハイトマップを参照し、地形上にインスタンスを生成
     void Generate(const std::string& heightMapName);
 
-    // 視錐台やLOD算出用のカリング定数をGPUへ送出
+    /// 視錐台やLOD算出用のカリング定数をGPUへ送出
     void Update();
 
-    // エディタからパラメータのみ即時反映
+    /// エディタからパラメータのみ即時反映
     void UpdateConfigs(const std::vector<FoliageLayer>& layers);
 
-    // リセット処理
+    /// リセット処理
     void Reset();
 
     [[nodiscard]] FoliageCullingData* GetCullingData() { return &cullingData_; }
@@ -43,7 +43,7 @@ private:
     Engine* engine_ = nullptr;
     FoliageCullingData cullingData_{};
 
-    // レンダラーへ渡す状態と、システム側で保持するリソースのバインディング情報
+    /// レンダラーへ渡す状態と、システム側で保持するリソースのバインディング情報
     struct FoliageTypeInfo 
     {
         uint32_t albedoSrvHandle = 0;

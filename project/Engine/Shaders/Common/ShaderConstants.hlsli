@@ -225,7 +225,8 @@ struct GlobalEnvironmentData
     float2 windOffset;
     
     float windTime;
-    // モデルや木の幹の濡れ具合 (0 ~ 1)。地面より早く濡れきる
+    // モデルや木の幹の濡れ具合 (0 ~ 1)
+    // 地面より早く濡れきる
     float surfaceWetness;
     // 濡れきったときの粗さと、色の暗さ (掛ける値)
     float wetRoughness;
@@ -782,7 +783,8 @@ struct FogInteractionData
     float trailHeight;          
     float rimBoost;             
     float trailResponseWeight;  
-    // 渦の乱れ。回転角に足すノイズの強さ (ラジアン)
+    // 渦の乱れ
+    // 回転角に足すノイズの強さ (ラジアン)
     float swirlTurbulence;
 
     // 削る境目をノイズで崩す量 (跡の強さ 0 ~ 1 に足す)

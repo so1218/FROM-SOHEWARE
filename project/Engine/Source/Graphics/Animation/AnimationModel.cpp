@@ -182,9 +182,7 @@ void AnimationModel::Draw()
     );
 }
 
-// ========================================================================
 // アニメーション制御
-// ========================================================================
 
 void AnimationModel::Play(const std::string& animationName, bool isLoop, float speedScale, float blendTime)
 {
@@ -331,9 +329,7 @@ std::string AnimationModel::FindJointName(std::string_view boneName) const
     return {};
 }
 
-// ========================================================================
 // マテリアル一括設定
-// ========================================================================
 
 void AnimationModel::SetUVTransform(const UVTransform& uvTransform)
 {
@@ -447,9 +443,7 @@ void AnimationModel::UpdateUV()
     }
 }
 
-// ========================================================================
 // マテリアル個別設定・ゲッター
-// ========================================================================
 
 void AnimationModel::ShareMaterialsFrom(const AnimationModel* sourceModel)
 {

@@ -8,7 +8,6 @@ class GraphicsDevice
 public:
     void Initialize();
 
-    // ゲッター
     ID3D12Device* GetDevice() const { return device_.Get(); }
     IDXGIFactory7* GetDXGIFactory() const { return dxgiFactory_.Get(); }
 
@@ -16,7 +15,7 @@ private:
     void CreateFactory();
     void SelectAdapter();
     void CreateDevice();
-    // デバッグレイヤーのメッセージで止める重さと、出さないメッセージを決める
+    /// デバッグレイヤーのメッセージで止める重さと、出さないメッセージを決める
     void ConfigureInfoQueue();
 
     // DXリソース

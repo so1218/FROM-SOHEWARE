@@ -10,7 +10,7 @@ class Engine;
 class Font;
 struct Glyph;
 
-// 行の揃え
+/// 行の揃え
 enum class TextAlign : int32_t
 {
     Left = 0,
@@ -44,7 +44,7 @@ public:
     void SetAlign(TextAlign align) { align_ = align; }
     void SetDirection(TextDirection direction) { direction_ = direction; }
 
-    // 画面基準と文章の基準点を同じ位置にそろえる
+    /// 画面基準と文章の基準点を同じ位置にそろえる
     void SetAnchor(UIAnchor anchor)
     {
         screenAnchor_ = ToAnchorVector(anchor);
@@ -53,9 +53,9 @@ public:
 
     void SetFontSize(float fontSize) { fontSize_ = fontSize; }
     void SetLineSpacing(float lineSpacing) { lineSpacing_ = lineSpacing; }
-    // 文字と文字の間に足すすき間 
+    /// 文字と文字の間に足すすき間 
     void SetCharacterSpacing(float characterSpacing) { characterSpacing_ = characterSpacing; }
-    // 1 行の長さがこれを超えたら折り返す
+    /// 1 行の長さがこれを超えたら折り返す
     void SetWrapLength(float wrapLength) { wrapLength_ = wrapLength; }
     void SetColor(const Vector4& color) { color_ = color; }
     void SetOutline(float width, const Vector4& color)
@@ -63,7 +63,7 @@ public:
         outlineWidth_ = width;
         outlineColor_ = color;
     }
-    // 文字の後ろに影を出す
+    /// 文字の後ろに影を出す
     void SetShadow(const Vector2& offset, const Vector4& color, float softness = 0.0f, float spread = 0.0f)
     {
         shadowOffset_ = offset;
@@ -73,12 +73,12 @@ public:
     }
     void SetLayerOrder(int layerOrder) { layerOrder_ = layerOrder; }
     void SetIsVisible(bool isVisible) { isVisible_ = isVisible; }
-    // 色と縁取りの色のアルファに掛ける
+    /// 色と縁取りの色のアルファに掛ける
     void SetOpacity(float opacity) { opacity_ = opacity; }
 
     Vector2 MeasureSize() const;
 
-    // PropertyBinder 用
+    /// PropertyBinder 用
     Vector2* GetPositionPtr() { return &position_; }
     Vector2* GetScreenAnchorPtr() { return &screenAnchor_; }
     Vector2* GetPivotPtr() { return &pivot_; }
@@ -99,7 +99,7 @@ public:
     bool* GetIsVisiblePtr() { return &isVisible_; }
 
 private:
-    // 1 文字の配置 (文章の左上からの位置)
+    /// 1 文字の配置 (文章の左上からの位置)
     struct GlyphPlacement
     {
         const Glyph* glyph = nullptr;
@@ -116,9 +116,9 @@ private:
 
     TextLayout BuildLayout() const;
     float GetDisplayScale() const;
-    // 行の方向に進む量
+    /// 行の方向に進む量
     float GetAdvance(char32_t codepoint, const Glyph& glyph) const;
-    // 画面のピクセルを SDF の距離に直す
+    /// 画面のピクセルを SDF の距離に直す
     float ToSdfDistance(float screenPixels) const;
     void SubmitGlyphs(const TextLayout& layout, const Vector2& blockTopLeft,
         const Vector4& color, float outlineThickness, float edgeSoftness = 0.0f) const;

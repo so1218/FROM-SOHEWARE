@@ -33,7 +33,7 @@ public:
 
 private:
     void GenerateTrees();
-    // 葉と幹のマテリアル、カリングの値を GPU 側へ送る
+    /// 葉と幹のマテリアル、カリングの値を GPU 側へ送る
     void ApplyMaterials();
     void ApplyTextures();
 
@@ -47,9 +47,10 @@ private:
     std::vector<TreeCollider> colliders_;
     FS::TreeMaterialHandle treeMaterialHandle_;   // 全インスタンスで共有
 
-    // 配置 (変えると木を作り直す)
+    /// 配置 (変えると木を作り直す)
     int treeCount_ = 500;
-    // 配置の乱数の種。同じ種なら毎回同じ配置になり、ステージごとに変えられる
+    /// 配置の乱数の種
+    /// 同じ種なら毎回同じ配置になり、ステージごとに変えられる
     int placementSeed_ = 1337;
     float areaWidth_ = 400.0f;
     float areaDepth_ = 400.0f;
@@ -58,10 +59,10 @@ private:
     float maxScale_ = 1.4f;
     float trunkColliderRadius_ = 0.5f;  
 
-    // false なら葉を描かない 
+    /// false なら葉を描かない 
     bool isLeafVisible_ = true;
 
-    // GPU に送る値をそのまま持ち、ImGui からも直接変える
+    /// GPU に送る値をそのまま持ち、ImGui からも直接変える
     LeafMaterialData leafMaterial_{};
     TrunkMaterialData trunkMaterial_{};
 

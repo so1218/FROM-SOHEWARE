@@ -23,11 +23,11 @@ public:
 
     void OnCollisionEnter(FS::Collider* mine, FS::Collider* other) override;
 
-    // 被弾処理
+    /// 被弾処理
     void TakeDamage(int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal, const FS::Collider* hitCollider = nullptr);
-    // 燃えているときなどの継続ダメージ
+    /// 燃えているときなどの継続ダメージ
     void TakeDamageOverTime(int damage);
-    // 倒れていく間など、弾もプレイヤーも当たらないようにする
+    /// 倒れていく間など、弾もプレイヤーも当たらないようにする
     void DisableCollider() { collider_->SetEnable(false); }
     void Die();
     void Despawn();
@@ -42,7 +42,7 @@ public:
     EnemyType GetType() const { return type_; }
     int GetId() const { return id_; }
 
-    // Transform更新を本体に反映させるヘルパー
+    /// Transform更新を本体に反映させるヘルパー
     void SyncTransform() { SetTransform(model_->GetTransform()); }
 
 private:
@@ -54,7 +54,7 @@ private:
     FS::Collider* collider_ = nullptr; 
     FS::ParticleEmitter* damageParticlePtr_ = nullptr;
 
-    // 振る舞いを保持するポインタ
+    /// 振る舞いを保持するポインタ
     std::unique_ptr<IEnemyBehavior> behavior_;
 
     int hp_ = 100;

@@ -4,7 +4,7 @@
 #include "Sprite.h"
 #include "Text.h"
 
-// 画面左上に出すポーズメニュー
+/// 画面左上に出すポーズメニュー
 class PauseMenuHint : public FS::GameObject
 {
 public:

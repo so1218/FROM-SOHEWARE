@@ -13,10 +13,8 @@ enum BlendMode
 	kBlendModeScreen,    // スクリーン
 	kBlendModeExclusion, // 除外
 
-	// 利用してはいけない
+	/// 利用してはいけない
 	kCountOfBlendMode,
 };
 
 }
-
-

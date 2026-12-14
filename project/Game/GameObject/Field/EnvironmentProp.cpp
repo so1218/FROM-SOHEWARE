@@ -116,7 +116,8 @@ void EnvironmentProp::SetupProperties()
 
 void EnvironmentProp::ApplySettings()
 {
-    // コライダーの生成・破棄。形を変えたときは作り直す
+    // コライダーの生成・破棄
+    // 形を変えたときは作り直す
     const FS::CollisionShapeType shape = (GetColliderType() == PropColliderType::Sphere) ? FS::CollisionShapeType::Sphere : FS::CollisionShapeType::Box;
     if (collider_ && (!hasCollider_ || collider_->GetType() != shape))
     {
@@ -224,9 +225,7 @@ void EnvironmentProp::DebugGui()
 {
     ImGui::PushID(id_);
 
-    // -------------------------------------------------------------
     // 位置と見た目
-    // -------------------------------------------------------------
     if (ImGui::TreeNodeEx("トランスフォーム & 外観", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("Position", "位置");
@@ -238,9 +237,7 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // -------------------------------------------------------------
     // 振る舞い
-    // -------------------------------------------------------------
     if (ImGui::TreeNodeEx("振る舞い", ImGuiTreeNodeFlags_DefaultOpen))
     {
         const char* behaviorNames[] = { "なし", "回収時消滅", "押し戻し" };
@@ -256,9 +253,7 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // -------------------------------------------------------------
     // 当たり判定
-    // -------------------------------------------------------------
     if (ImGui::TreeNodeEx("コライダー", ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (binder_->Draw("HasCollider", "コライダーを有効化"))
@@ -292,9 +287,7 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // -------------------------------------------------------------
     // 点光源
-    // -------------------------------------------------------------
     if (ImGui::TreeNodeEx("ポイントライト", ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (binder_->Draw("HasLight", "ポイントライトを有効化"))
@@ -316,9 +309,7 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // -------------------------------------------------------------
     // パーティクル
-    // -------------------------------------------------------------
     if (ImGui::TreeNodeEx("パーティクルエミッター", ImGuiTreeNodeFlags_DefaultOpen))
     {
         // 選べるパーティクルの一覧

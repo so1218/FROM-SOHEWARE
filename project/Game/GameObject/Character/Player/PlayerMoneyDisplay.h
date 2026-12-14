@@ -3,7 +3,7 @@
 #include "Text.h"
 #include "Sprite.h"
 
-// 所持金
+/// 所持金
 class PlayerMoneyDisplay
 {
 public:
@@ -12,9 +12,9 @@ public:
     void BindProperties(FS::PropertyBinder& binder);
     void DrawProperties(FS::PropertyBinder& binder);
 
-    // 拾ったときに画像を弾ませ、数字を数え上げる
+    /// 拾ったときに画像を弾ませ、数字を数え上げる
     void OnGain(int amount);
-    // 弾ませている途中なら止める
+    /// 弾ませている途中なら止める
     void Reset();
     void Draw(int money);
 
@@ -23,11 +23,11 @@ private:
     std::unique_ptr<FS::Sprite> iconSprite_;
 
     float popTimer_ = 1000.0f;
-    // 数え上げの途中の、画面に出している金額
+    /// 数え上げの途中の、画面に出している金額
     float displayedMoney_ = 0.0f;
     float countUpStartMoney_ = 0.0f;
     int countUpTargetMoney_ = 0;
-    // 数え上げにかける秒数
+    /// 数え上げにかける秒数
     float countUpTime_ = 0.3f;
 
     // パラメータ
@@ -42,7 +42,7 @@ private:
     float iconGap_ = 10.0f;    
     float iconOffsetY_ = 0.0f;  
     FS::Vector4 iconColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
-    // 拾ったときに一番大きくなる倍率と、元に戻るまでの時間
+    /// 拾ったときに一番大きくなる倍率と、元に戻るまでの時間
     float iconPopScale_ = 1.6f;
     float iconPopTime_ = 0.35f;
 };
