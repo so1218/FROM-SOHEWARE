@@ -3,6 +3,7 @@
 #include "EditorWindowName.h"
 #include "PropertyBinder.h"
 #include "DevError.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -27,7 +28,7 @@ T GetValueOrDefault(const GlobalVariables& globalVariables, const std::vector<st
 	const GlobalVariables::Group* group = globalVariables.FindGroup(groupPath);
 	if (!group || !group->items.contains(key))
 	{
-		DevError::Report(std::format("パラメータ \"{}\" が無い", JoinPath(groupPath, key)));
+		DevError::Report(std::format("パラメータ \"{}\" が無いので、コードの初期値を使う\nJSON にその項目があるか、名前が合っているか確認する", JoinPath(groupPath, key)));
 		return defaultValue;
 	}
 
@@ -44,7 +45,7 @@ T GetValueOrDefault(const GlobalVariables& globalVariables, const std::vector<st
 			return static_cast<float>(*value);
 		}
 	}
-	DevError::Report(std::format("パラメータ \"{}\" の型がコードと JSON で違う", JoinPath(groupPath, key)));
+	DevError::Report(std::format("パラメータ \"{}\" の型がコードと JSON で違うので、コードの初期値を使う\nJSON の値をコードと同じ型にする", JoinPath(groupPath, key)));
 	return defaultValue;
 }
 
@@ -463,12 +464,12 @@ void GlobalVariables::SaveFile(const std::vector<std::string>& groupPath)
 	std::ofstream ofs(filePath);
 
 	if (ofs.fail()) {
-		MessageBoxA(nullptr, "Failed to open file for saving.", "GlobalVariables", MB_OK);
-		assert(false);
+		DevError::Report(std::format("{} を開けなかったので、保存しなかった\n読み取り専用になっていないか、ほかのアプリで開いていないか確認する", filePathStr));
 		return;
 	}
 	ofs << std::setw(4) << rootJson << std::endl;
 	ofs.close();
+	LOG_INFO("調整値を保存した: {}", filePathStr);
 }
 
 void GlobalVariables::SaveAllFiles()
@@ -516,7 +517,7 @@ json GlobalVariables::GroupToJson(const Group& group)
 			j[key] = std::any_cast<std::string>(value);
 		}
 		else {
-			DevError::Report(std::format("\"{}\" は保存できない型なので、保存しなかった", key));
+			DevError::Report(std::format("\"{}\" は保存できない型なので、保存しなかった\nGroupToJson にその型を足す", key));
 		}
 	}
 
@@ -532,6 +533,7 @@ json GlobalVariables::GroupToJson(const Group& group)
 void GlobalVariables::LoadFiles()
 {
 	std::filesystem::path dir = kDirectoryPath_;
+	size_t loadedCount = 0;
 
 	if (!std::filesystem::exists(dir))
 	{
@@ -562,7 +564,10 @@ void GlobalVariables::LoadFiles()
 		}
 
 		LoadFile(filename);
+		++loadedCount;
 	}
+
+	LOG_INFO("調整値のファイルを {} 個読んだ", loadedCount);
 }
 
 void GlobalVariables::LoadFile(const std::string& groupName)
@@ -571,8 +576,7 @@ void GlobalVariables::LoadFile(const std::string& groupName)
 	std::ifstream ifs(filePath);
 	if (ifs.fail())
 	{
-		MessageBoxA(nullptr, "Failed to open data file for write.", "GlobalVariables", 0);
-		assert(false);
+		DevError::Report(std::format("{} を開けなかったので、読まなかった\nほかのアプリで開いていないか確認する", filePath));
 		return;
 	}
 

@@ -43,7 +43,7 @@ void Collider::SetRadius(float radius, std::source_location location)
 {
     if (type_ != CollisionShapeType::Sphere)
     {
-        DevError::Report("球ではないコライダーに SetRadius した。箱の大きさは SetSize で指定する", location);
+        DevError::Report("球ではないコライダーに SetRadius したので、何もしなかった\n箱の大きさは SetSize で指定する", location);
         return;
     }
     radius_ = radius;
@@ -53,7 +53,7 @@ void Collider::SetSize(const Vector3& size, std::source_location location)
 {
     if (type_ != CollisionShapeType::Box)
     {
-        DevError::Report("箱ではないコライダーに SetSize した。球の大きさは SetRadius で指定する", location);
+        DevError::Report("箱ではないコライダーに SetSize したので、何もしなかった\n球の大きさは SetRadius で指定する", location);
         return;
     }
     size_ = size;

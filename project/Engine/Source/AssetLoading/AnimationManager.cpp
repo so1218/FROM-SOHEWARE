@@ -2,6 +2,7 @@
 #include "AnimationManager.h"
 #include "AssetFiles.h"
 #include "DevError.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -14,6 +15,8 @@ AnimationManager& AnimationManager::GetInstance()
 
 void AnimationManager::LoadAllAnimations()
 {
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
+
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf" }))
     {
         // メッシュがある glTF は ModelManager が読む
@@ -21,6 +24,8 @@ void AnimationManager::LoadAllAnimations()
 
         Load(GetAssetName(path), path.generic_string());
     }
+
+    LOG_INFO("アニメーションを {} 個読んだ: {:.2f} 秒", animations_.size(), SecondsSince(startTime));
 }
 
 void AnimationManager::Load(const std::string& name, const std::string& path)
@@ -31,6 +36,7 @@ void AnimationManager::Load(const std::string& name, const std::string& path)
         return;
     }
 
+    LOG_INFO("アニメーションを読む: {}", path);
     if (std::optional<Animation> animation = LoadAnimationFile(path))
     {
         animations_[name] = std::move(*animation);

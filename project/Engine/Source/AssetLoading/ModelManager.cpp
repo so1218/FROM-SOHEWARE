@@ -7,6 +7,7 @@
 #include "Engine.h" 
 #include "GraphicsDevice.h"
 #include "Material.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -14,6 +15,7 @@ namespace FS
 void ModelManager::LoadAllModels(Engine* engine)
 {
     engine_ = engine;
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
 
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf", ".obj" }))
     {
@@ -22,6 +24,8 @@ void ModelManager::LoadAllModels(Engine* engine)
 
         Load(GetAssetName(path), path.generic_string());
     }
+
+    LOG_INFO("モデルを {} 個読んだ: {:.2f} 秒", models_.size(), SecondsSince(startTime));
 }
 
 void ModelManager::Load(const std::string& name, const std::string& path)
@@ -32,6 +36,7 @@ void ModelManager::Load(const std::string& name, const std::string& path)
         return;
     }
 
+    LOG_INFO("モデルを読む: {}", path);
     ModelLoader loader;
     ModelData data = loader.LoadModel(path.c_str());
 

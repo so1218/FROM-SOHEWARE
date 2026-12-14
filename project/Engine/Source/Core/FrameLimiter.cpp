@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "FrameLimiter.h"
+#include "Logger.h"
 
 // 古い Windows SDK には無いので、値を自分で決めておく
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
@@ -65,6 +66,7 @@ void FrameLimiter::Initialize(HWND hwnd)
     isWaitEnabled_ = false;
     if (targetFPS_ <= 0)
     {
+        LOG_INFO("目標の FPS が 0 以下なので、モニターのリフレッシュレートで回す");
         return;
     }
 
@@ -79,11 +81,20 @@ void FrameLimiter::Initialize(HWND hwnd)
         std::abs(refreshRate - multiple * targetFPS_) <= kRefreshRateTolerance)
     {
         syncInterval_ = static_cast<uint32_t>(multiple);
+        LOG_INFO("リフレッシュレート {} Hz、目標 {} FPS なので、VSync {} 回ごとに出す", refreshRate, targetFPS_, multiple);
         return;
     }
 
     // 144Hz と 60fps のように割り切れないときは、VSync 1 回ずつで出しながら自分で待つ
     isWaitEnabled_ = true;
+    if (refreshRate > 0)
+    {
+        LOG_INFO("リフレッシュレート {} Hz、目標 {} FPS で割り切れないので、自分で待って合わせる", refreshRate, targetFPS_);
+    }
+    else
+    {
+        LOG_INFO("リフレッシュレートが分からないので、目標 {} FPS に自分で待って合わせる", targetFPS_);
+    }
 }
 
 void FrameLimiter::Finalize()

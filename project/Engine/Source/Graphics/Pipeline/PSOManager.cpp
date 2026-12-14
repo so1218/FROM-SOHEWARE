@@ -3,6 +3,7 @@
 #include "ShaderManager.h"
 #include "RootSignatureManager.h"
 #include "DevError.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -118,6 +119,7 @@ ID3D12PipelineState* PSOManager::GetPSO(const std::string& psoName)
     }
 
     // なければ生成してキャッシュ
+    LOG_INFO("PSO を作る: {}", psoName);
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pso = CreatePSO(psoName);
     assert(pso != nullptr);
 
@@ -225,13 +227,13 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
     std::ifstream file(filePath);
     if (!file.is_open())
     {
-        DevError::Fatal(std::format("PSO の定義ファイルが無い: {}", filePath));
+        DevError::Fatal(std::format("PSO の定義ファイルが無い: {}\nPSO の名前とファイル名が合っているか確認する", filePath));
     }
 
     nlohmann::json json = nlohmann::json::parse(file, nullptr, false);
     if (json.is_discarded())
     {
-        DevError::Fatal(std::format("PSO の定義を JSON として読めなかった: {}", filePath));
+        DevError::Fatal(std::format("PSO の定義を JSON として読めなかった: {}\nカンマや括弧の抜けが無いか確認する", filePath));
     }
 
     PSODescription desc;   // 既定値入り
@@ -239,7 +241,7 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
     // 共通の必須キーを処理
     if (!json.contains("RootSignature"))
     {
-        DevError::Fatal(std::format("PSO の定義に RootSignature が無い: {}", filePath));
+        DevError::Fatal(std::format("PSO の定義に RootSignature が無い: {}\n\"RootSignature\" に RootSignatureManager にある名前を書く", filePath));
     }
     desc.RootSignature = json["RootSignature"];
 
@@ -252,7 +254,7 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
         // グラフィックスPSO用の必須チェック
         if (!json.contains("VertexShader"))
         {
-            DevError::Fatal(std::format("PSO の定義に VertexShader が無い: {}", filePath));
+            DevError::Fatal(std::format("PSO の定義に VertexShader が無い: {}\n\"VertexShader\" に Engine/Shaders からのパスを書く。コンピュートなら \"ComputeShader\" を書く", filePath));
         }
         desc.VertexShader = json["VertexShader"];
 
@@ -446,7 +448,7 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
     // 書いていないときは不透明
     if (!name.empty())
     {
-        DevError::Report(std::format("BlendState \"{}\" は無いので、不透明にした", name));
+        DevError::Report(std::format("BlendState \"{}\" は無いので、不透明にした\nPSOManager::GetBlendState にある名前を書く", name));
     }
     D3D12_BLEND_DESC blendDesc{};
     blendDesc.RenderTarget[0].BlendEnable = FALSE;
@@ -520,7 +522,7 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
     // 書いていないときは裏面カリング
     if (!name.empty())
     {
-        DevError::Report(std::format("RasterizerState \"{}\" は無いので、裏面カリングにした", name));
+        DevError::Report(std::format("RasterizerState \"{}\" は無いので、裏面カリングにした\nPSOManager::GetRasterizerState にある名前を書く", name));
     }
     D3D12_RASTERIZER_DESC rasterizerDesc{};
     rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
@@ -571,7 +573,7 @@ D3D12_DEPTH_STENCIL_DESC PSOManager::GetDepthStencilState(const std::string& nam
     // 書いていないときは深度テストと書き込みあり
     if (!name.empty())
     {
-        DevError::Report(std::format("DepthStencilState \"{}\" は無いので、Default にした", name));
+        DevError::Report(std::format("DepthStencilState \"{}\" は無いので、Default にした\nPSOManager::GetDepthStencilState にある名前を書く", name));
     }
     D3D12_DEPTH_STENCIL_DESC desc{};
     desc.DepthEnable = true;
@@ -591,7 +593,7 @@ D3D12_PRIMITIVE_TOPOLOGY_TYPE PSOManager::GetTopologyType(const std::string& nam
         return D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
     }
 
-    DevError::Report(std::format("Topology \"{}\" は無いので、Triangle にした", name));
+    DevError::Report(std::format("Topology \"{}\" は無いので、Triangle にした\nTriangle か Line を書く", name));
     return D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 }
 
@@ -622,7 +624,7 @@ DXGI_FORMAT PSOManager::GetRTVFormat(const std::string& name)
         return DXGI_FORMAT_UNKNOWN;
     }
 
-    DevError::Report(std::format("RTVFormats の \"{}\" は無いので、R8G8B8A8_UNORM_SRGB にした", name));
+    DevError::Report(std::format("RTVFormats の \"{}\" は無いので、R8G8B8A8_UNORM_SRGB にした\nPSOManager::GetRTVFormat にある名前を書く", name));
     return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 }
 
@@ -641,7 +643,7 @@ DXGI_FORMAT PSOManager::GetDSVFormat(const std::string& name)
         return DXGI_FORMAT_UNKNOWN;
     }
 
-    DevError::Report(std::format("DSVFormat \"{}\" は無いので、D24_UNORM_S8_UINT にした", name));
+    DevError::Report(std::format("DSVFormat \"{}\" は無いので、D24_UNORM_S8_UINT にした\nPSOManager::GetDSVFormat にある名前を書く", name));
     return DXGI_FORMAT_D24_UNORM_S8_UINT;
 }
 
@@ -700,7 +702,7 @@ D3D12_INPUT_LAYOUT_DESC PSOManager::GetInputLayout(const std::string& name)
         return inputLayoutDescLightning_;
     }
 
-    DevError::Report(std::format("InputLayout \"{}\" は無いので、Default3D にした", name));
+    DevError::Report(std::format("InputLayout \"{}\" は無いので、Default3D にした\nPSOManager::GetInputLayout にある名前を書く", name));
     return inputLayoutDescDefault_;
 }
 

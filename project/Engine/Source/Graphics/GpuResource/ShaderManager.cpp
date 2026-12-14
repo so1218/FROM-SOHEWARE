@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ShaderManager.h"
 #include "Logger.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -102,8 +103,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     // 製品ビルド 直接 Cache を読み込む
     auto csoBlob = LoadBlobFromFile(csoPath, dxcUtils_.Get());
     if (!csoBlob) {
-        MessageBoxW(nullptr, L"シェーダーキャッシュ(.cso)が見つかりません。先に Development で一度起動してください。", L"Fatal Error", MB_OK | MB_ICONERROR);
-        exit(1);
+        DevError::Fatal(std::format("シェーダーのキャッシュが無いので、起動できない: {}\n先に Development で一度起動して、Cache にシェーダーを作っておく", csoPath.generic_string()));
     }
     return csoBlob;
 #else
@@ -127,6 +127,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         }
     }
 
+    LOG_INFO("シェーダーをコンパイルする: {}", StringUtils::ConvertString(filePath));
     // DXC によるコンパイル実行
     std::wstring absoluteShaderDir = fs::absolute(L"Engine/Shaders").wstring();
     std::vector<LPCWSTR> arguments = {
@@ -142,7 +143,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     Microsoft::WRL::ComPtr<IDxcBlobEncoding> shaderSource;
     if (FAILED(dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource)))
     {
-        LOG_ERROR("Shader file not found: {}", StringUtils::ConvertString(filePath));
+        DevError::Report(std::format("シェーダーのファイルを開けないので、前回のキャッシュがあれば使う: {}\nEngine/Shaders にそのファイルがあるか確認する", StringUtils::ConvertString(filePath)));
         return LoadBlobFromFile(csoPath, dxcUtils_.Get()); // ロード失敗時は過去のキャッシュにフォールバック
     }
 
@@ -163,7 +164,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     // DXC 自体を呼べなかったときは結果が無いので、前回のキャッシュがあればそれを使う
     if (FAILED(hr) || !shaderResult)
     {
-        LOG_ERROR("DXC を呼べなかった: {}", StringUtils::ConvertString(filePath));
+        LOG_ERROR("DXC を呼べなかったので、前回のキャッシュがあれば使う: {}", StringUtils::ConvertString(filePath));
         return LoadBlobFromFile(csoPath, dxcUtils_.Get());
     }
 
@@ -173,16 +174,14 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         shaderResult->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&shaderError), nullptr);
         if (shaderError && shaderError->GetStringLength() != 0)
         {
-            LOG_ERROR("Shader Compile Error in [{}]:\n{}",
-                StringUtils::ConvertString(filePath),
-                shaderError->GetStringPointer());
-
-            // コンパイルエラー時: 前回成功した CSO キャッシュがあれば使用
+            const std::string shaderPath = StringUtils::ConvertString(filePath);
             if (fs::exists(csoPath)) {
-                LOG_ERROR("コンパイル失敗。前回の正常なキャッシュを使用します。");
+                DevError::Report(std::format("シェーダーをコンパイルできなかったので、前回コンパイルできたキャッシュを使う: {}\n{}",
+                    shaderPath, shaderError->GetStringPointer()));
                 MessageBeep(MB_ICONERROR);
                 return LoadBlobFromFile(csoPath, dxcUtils_.Get());
             }
+            DevError::Report(std::format("シェーダーをコンパイルできなかった: {}\n{}", shaderPath, shaderError->GetStringPointer()));
             return nullptr;
         }
     }

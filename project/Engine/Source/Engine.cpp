@@ -58,6 +58,7 @@ void Engine::Finalize()
 {
 	if (isFinalized_ || !commandManager_) return;
 	isFinalized_ = true;
+	LOG_INFO("エンジンを終了する");
 
 	// GPU が使い終わるのを待ってから片付ける
 	commandManager_->WaitForGPU();
@@ -82,6 +83,8 @@ void Engine::Finalize()
 
 void Engine::Initialize(const ProjectConfig& config)
 {
+	[[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
+
 	InitializePlatform(config);
 	InitializeGraphics();
 	InitializeRenderer();
@@ -91,6 +94,8 @@ void Engine::Initialize(const ProjectConfig& config)
 
 	// 時間帯と天気
 	EnvironmentManager::GetInstance().Initialize(this);
+
+	LOG_INFO("エンジンを起動した: {:.2f} 秒", SecondsSince(startTime));
 }
 
 void Engine::SetSceneCamera(Camera* sceneCamera)
@@ -221,6 +226,7 @@ void Engine::InitializePlatform(const ProjectConfig& config)
 
 	window_ = std::make_unique<Window>(GetClientWidth(), GetClientHeight());
 	window_->Create(config.windowTitle, config.isFullscreen);
+	LOG_INFO("画面の大きさ: {}x{}、{}", GetClientWidth(), GetClientHeight(), config.isFullscreen ? "フルスクリーン" : "ウィンドウ");
 
 	Input::GetInstance().Initialize(window_->GetHInstance(), window_->GetHwnd());
 	TimeManager::GetInstance().Initialize();

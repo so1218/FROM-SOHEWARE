@@ -34,7 +34,7 @@ std::vector<std::filesystem::path> CollectFilesInDirectory(
         if (!IsAsciiPath(relativePath))
         {
             const std::u8string name = relativePath.generic_u8string();
-            DevError::Report(std::format("アセットのファイル名とフォルダ名には英数字と記号だけを使う: {}/{}",
+            DevError::Report(std::format("名前に英数字と記号以外が入っているので、読まなかった: {}/{}\nファイルとフォルダの名前を英数字と記号だけにする",
                 rootDirectory.generic_string(), std::string(name.begin(), name.end())));
             continue;
         }
@@ -66,7 +66,7 @@ std::vector<std::filesystem::path> CollectAssetFiles(
 
     if (files.empty())
     {
-        LOG_WARN("{} のアセットが 1 つも見つからない", subDirectory);
+        LOG_WARN("Engine/Assets/{0} と Assets/{0} に、アセットが 1 つも無い", subDirectory);
     }
     return files;
 }

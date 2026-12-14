@@ -54,14 +54,15 @@ private:
         std::string place;
         std::string message;
     };
-    /// 別のスレッドからも書かれるので、履歴は historyMutex_ で守る
-    void RecordHistory(LogLevel level, std::string place, std::string message);
+    /// ファイルと VS の出力と履歴に書く
+    /// 別のスレッドからも呼ばれるので、ファイルと履歴は mutex_ で守る
+    void Write(LogLevel level, std::string_view fileName, uint32_t line, std::string message);
 
     std::ofstream logStream_;
 
     /// これを超えたら古いものから捨てる
     static constexpr size_t kMaxHistoryCount = 2000;
-    std::mutex historyMutex_;
+    std::mutex mutex_;
     std::deque<HistoryEntry> history_;
     std::chrono::steady_clock::time_point startTime_ = std::chrono::steady_clock::now();
 
@@ -74,33 +75,21 @@ private:
 template<typename... Args>
 void Logger::Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args)
 {
-    const std::string userMessage = std::format(format, std::forward<Args>(args)...);
-
-    auto now = std::chrono::system_clock::now();
-
-    std::string_view path = location.file_name();
-    auto pos = path.find_last_of("/\\");
-    std::string fileName = (pos == std::string_view::npos)
-        ? std::string(path)
-        : std::string(path.substr(pos + 1));
-
-    const std::string logMessage = std::format(
-        "[{:%Y-%m-%d %H:%M:%S}] [{}] [{}:{}] {}",
-        now,
-        LevelToString(level),
-        fileName,
-        location.line(),
-        userMessage
-    );
-
-    if (logStream_.is_open())
+    std::string_view fileName = location.file_name();
+    const size_t slashPosition = fileName.find_last_of("/\\");
+    if (slashPosition != std::string_view::npos)
     {
-        logStream_ << logMessage << std::endl;
+        fileName = fileName.substr(slashPosition + 1);
     }
 
-    OutputDebugStringA((logMessage + "\n").c_str());
+    Write(level, fileName, location.line(), std::format(format, std::forward<Args>(args)...));
+}
 
-    RecordHistory(level, std::format("{}:{}", fileName, location.line()), userMessage);
+/// start から今までの秒数で、読み込みのまとめのログに使う
+/// 製品版では LOG_INFO が消えるので、start は [[maybe_unused]] を付けて持つ
+inline float SecondsSince(std::chrono::steady_clock::time_point start)
+{
+    return std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
 }
 
 }

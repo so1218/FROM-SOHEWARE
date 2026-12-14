@@ -5,6 +5,11 @@
 ## 未リリース
 
 ### 変更
+- ログの文を日本語の常体にそろえ、何が起きたかと代わりにどうしたかを書くようにした。区切り線と、開始・成功だけのログ (モデルの読み込み、ルートシグネチャの作成、DSV の作成、フォントの作成) を出さないようにした。書き方は `Docs/guides/debugging.md` の「ログ」に書いた
+- シェーダーの読み込みとコンパイルの失敗、フォントと FontList.csv の間違い、読み込んでいないフォント名を、ログではなく「開発用のエラー」に出すようにした。定義していないルートシグネチャの名前は、assert ではなく `DevError::Fatal` で止める
+- 起動時の環境 (GPU と VRAM、画面の大きさ、FPS の合わせ方、音の出力)、アセットと PSO・ルートシグネチャ・シェーダーの読み込みと作成、種類ごとの数と時間、シーンの切り替え、調整値の保存をログに出すようにした。調整値を保存できなかったときは、メッセージボックスと assert ではなく「開発用のエラー」に出す
+- Visual Studio の出力ウィンドウで日本語のログが化けないようにした。ログの時刻とログのファイル名を、UTC ではなく PC の時刻にし、ミリ秒までにした。ファイルへの書き込みも履歴と同じ mutex で守る
+- 開発用のエラーの文に、直し方の 2 行目を足した。調整値の JSON を開けなかったときと、製品版でシェーダーのキャッシュが無いときは、メッセージボックスを直接出さずに `DevError` を通す
 - `Graphics/RenderSystem` を役割ごとのフォルダに分けた。`#include` はファイル名だけで書くので、ゲーム側の変更は要らない
   - `Graphics/Pipeline`: `RenderPipeline`・`RenderCoordinator`・`PSOManager`・`RootSignatureManager`・`RootSignatureBuilder`
   - `Graphics/Drawable`: `Model`・`Sprite`・`Line`・`Skybox`・`Skydome`・`Terrain`

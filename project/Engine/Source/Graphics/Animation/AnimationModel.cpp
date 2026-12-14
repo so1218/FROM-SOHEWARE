@@ -283,7 +283,7 @@ void AnimationModel::SetInPlaceJoint(const std::string& jointName)
     auto it = skeleton_.jointMap.find(jointName);
     if (it == skeleton_.jointMap.end())
     {
-        DevError::Report(std::format("その場で動かす骨 \"{}\" がモデルに無い", jointName));
+        DevError::Report(std::format("その場で動かす骨 \"{}\" がモデルに無いので、その場で動かす処理をしない\nモデルの骨の名前と合っているか確認する", jointName));
         inPlaceJointIndex_.reset();
         return;
     }

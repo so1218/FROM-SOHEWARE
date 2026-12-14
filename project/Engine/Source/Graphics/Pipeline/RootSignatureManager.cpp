@@ -2,6 +2,7 @@
 #include "RootSignatureManager.h"
 #include "RootSignatureBuilder.h"
 #include "Logger.h"
+#include "DevError.h"
 #include "Structures.h"
 
 namespace FS
@@ -10,7 +11,6 @@ namespace FS
 void RootSignatureManager::Initialize(ID3D12Device* device)
 {
     device_ = device;
-    LOG_INFO("RootSignatureManager Initialized.");
 }
 
 ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& name)
@@ -22,7 +22,7 @@ ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& n
     }
 
     // なければ生成
-    LOG_INFO("Creating RootSignature: {}", name);
+    LOG_INFO("ルートシグネチャを作る: {}", name);
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSig = CreateRootSignature(name);
     assert(rootSig != nullptr);
 
@@ -749,9 +749,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
     }
 
     // どれにも該当しない
-    LOG_ERROR("Unknown RootSignature: {}", name);
-    assert(false && "Unknown RootSignature name.");
-    return nullptr;
+    DevError::Fatal(std::format("ルートシグネチャ \"{}\" は定義されていない\nRootSignatureManager::CreateRootSignature に定義を足す", name));
 }
 
 }

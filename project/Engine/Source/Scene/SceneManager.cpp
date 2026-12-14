@@ -6,6 +6,7 @@
 #include "DevError.h"
 #include "ImGuiManager.h"
 #include "AudioPlayer.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -106,7 +107,7 @@ void SceneManager::RegisterScene(const std::string& sceneName, std::function<std
 {
     if (sceneFactories_.contains(sceneName))
     {
-        DevError::Report(std::format("シーン \"{}\" が二重に登録されているので、2 つ目は登録しなかった", sceneName));
+        DevError::Report(std::format("シーン \"{}\" が二重に登録されているので、2 つ目は登録しなかった\nRegisterScene を呼んでいる所を 1 つにする", sceneName));
         return;
     }
     sceneOrder_.push_back(sceneName);
@@ -129,7 +130,7 @@ void SceneManager::RequestSceneChange(const std::string& sceneName)
 {
     if (!sceneFactories_.contains(sceneName))
     {
-        DevError::Report(std::format("シーン \"{}\" が登録されていないので、切り替えなかった", sceneName));
+        DevError::Report(std::format("シーン \"{}\" が登録されていないので、切り替えなかった\nRegisterScene で登録しているか確認する", sceneName));
         return;
     }
     nextSceneName_ = sceneName;
@@ -151,6 +152,9 @@ void SceneManager::ChangeScene(const std::string& sceneName)
         return;
     }
 
+    LOG_INFO("シーンを切り替える: {}", sceneName);
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
+
     // 古いシーンの終わりの処理は、新しいシーンを作る前に済ませる
     if (currentScene_)
     {
@@ -168,6 +172,7 @@ void SceneManager::ChangeScene(const std::string& sceneName)
     }
     currentScene_->SetSceneManager(this);
     currentScene_->Initialize();
+    LOG_INFO("シーン \"{}\" を始めた: {:.2f} 秒", sceneName, SecondsSince(startTime));
 }
 
 }

@@ -41,6 +41,7 @@ void AudioDevice::Initialize()
     masterVoice_->GetVoiceDetails(&details);
     masterChannels_ = details.InputChannels;
     masterSampleRate_ = details.InputSampleRate;
+    LOG_INFO("音の出力: {} チャンネル、{} Hz", masterChannels_, masterSampleRate_);
 
     // 世界の音の通り道で、こもらせるためにフィルターを使えるようにして作る
     hr = xAudio2_->CreateSubmixVoice(&worldSubmix_, masterChannels_, masterSampleRate_, XAUDIO2_VOICE_USEFILTER);

@@ -2,6 +2,7 @@
 #include "FontManager.h"
 #include "UICommon.h"
 #include "Logger.h"
+#include "DevError.h"
 #include "StringUtils.h"
 #include "AssetFiles.h"
 #include <charconv>
@@ -36,7 +37,7 @@ void FontManager::LoadFromCSV(Engine* engine, const std::string& csvPath)
     std::ifstream csvFile(csvPath);
     if (!csvFile)
     {
-        LOG_ERROR("フォント一覧が見つからない: {}", csvPath);
+        DevError::Report(std::format("フォントの一覧のファイルが無いので、フォントを読まない: {}\nこの場所に FontList.csv を置く", csvPath));
         return;
     }
 
@@ -61,7 +62,7 @@ void FontManager::LoadFromCSV(Engine* engine, const std::string& csvPath)
         }
         if (columns.size() < 3)
         {
-            LOG_WARN("FontList.csv の書式が正しくない: {}", line);
+            DevError::Report(std::format("FontList.csv の列が足りないので、この行は読まない: {}\nName、Path、PixelHeight をカンマで区切って書く", line));
             continue;
         }
 
@@ -77,7 +78,7 @@ void FontManager::LoadFromCSV(Engine* engine, const std::string& csvPath)
         const auto [parseEnd, parseError] = std::from_chars(heightText.data(), heightText.data() + heightText.size(), pixelHeight);
         if (parseError != std::errc() || parseEnd != heightText.data() + heightText.size() || pixelHeight <= 0.0f)
         {
-            LOG_WARN("FontList.csv の文字の大きさが正しくない: {}", line);
+            DevError::Report(std::format("FontList.csv の文字の大きさが正の数ではないので、この行は読まない: {}\nPixelHeight に 0 より大きい数を書く", line));
             continue;
         }
 
@@ -93,6 +94,7 @@ bool FontManager::Load(Engine* engine, const std::string& name, const std::strin
         return true;
     }
 
+    LOG_INFO("フォントを読む: {}", fontPath);
     auto font = std::make_unique<Font>();
     if (!font->Load(engine, name, fontPath, pixelHeight, BuildCharacterList(charsetPath)))
     {
@@ -132,7 +134,7 @@ std::u32string FontManager::BuildCharacterList(const std::string& charsetPath)
     std::ifstream charsetFile(charsetPath, std::ios::binary);
     if (!charsetFile)
     {
-        LOG_WARN("文字一覧ファイルが見つからない: {}", charsetPath);
+        DevError::Report(std::format("文字の一覧のファイルが無いので、漢字は出せない: {}\nFontList.csv の Charset のファイル名を確認する", charsetPath));
         return characters;
     }
 

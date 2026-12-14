@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Logger.h"
 #include "EditorWindowName.h"
+#include "StringUtils.h"
 #include <strsafe.h>
 #include <DbgHelp.h>
 
@@ -14,41 +15,50 @@ void Logger::Initialize()
     // 落ちたときにダンプを書く
     SetUnhandledExceptionFilter(Logger::ExportDump);
 
-    LOG_INFO("Logger::Initialize started. Setting unhandled exception filter.");
-
     try {
         std::filesystem::create_directory("logs");
     }
     catch (const std::filesystem::filesystem_error& e)
     {
-        // まだファイルを開いていないので、VS の出力にだけ出る
-        LOG_ERROR("Failed to create 'logs' directory: {}", e.what());
+        // まだファイルを開いていないので、ファイルには残らない
+        LOG_ERROR("logs フォルダを作れなかったので、ログをファイルに残さない: {}", e.what());
     }
 
     // 起動するたびに別のファイルにする
-    auto now = std::chrono::system_clock::now();
-    std::string dateString = std::format("logs/{:%Y%m%d_%H%M%S}.log", now);
+    SYSTEMTIME localTime;
+    GetLocalTime(&localTime);
+    const std::string dateString = std::format("logs/{:04}{:02}{:02}_{:02}{:02}{:02}.log",
+        localTime.wYear, localTime.wMonth, localTime.wDay, localTime.wHour, localTime.wMinute, localTime.wSecond);
 
     logStream_.open(dateString);
 
-    if (logStream_.is_open())
+    if (!logStream_.is_open())
     {
-        LOG_INFO("------------------------------------------------------------");
-        LOG_INFO("Logger successfully initialized. Log file opened: {}", dateString);
-        LOG_INFO("------------------------------------------------------------");
-    }
-    else 
-    {
-        LOG_ERROR("FATAL: Logger failed to open log file: {}", dateString);
+        LOG_ERROR("ログのファイルを開けなかったので、ログをファイルに残さない: {}", dateString);
     }
 }
 
-void Logger::RecordHistory(LogLevel level, std::string place, std::string message)
+void Logger::Write(LogLevel level, std::string_view fileName, uint32_t line, std::string message)
 {
+    // ダンプのファイル名と同じく、PC の時刻で書く
+    SYSTEMTIME localTime;
+    GetLocalTime(&localTime);
+    const std::string logMessage = std::format("[{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}] [{}] [{}:{}] {}",
+        localTime.wYear, localTime.wMonth, localTime.wDay,
+        localTime.wHour, localTime.wMinute, localTime.wSecond, localTime.wMilliseconds,
+        LevelToString(level), fileName, line, message);
+
+    // OutputDebugStringA は Shift-JIS として読むので、UTF-8 の日本語が化ける
+    OutputDebugStringW(StringUtils::ConvertString(logMessage + "\n").c_str());
+
     const float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - startTime_).count();
 
-    std::lock_guard<std::mutex> lock(historyMutex_);
-    history_.push_back({ level, seconds, std::move(place), std::move(message) });
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (logStream_.is_open())
+    {
+        logStream_ << logMessage << std::endl;
+    }
+    history_.push_back({ level, seconds, std::format("{}:{}", fileName, line), std::move(message) });
     if (history_.size() > kMaxHistoryCount)
     {
         history_.pop_front();
@@ -65,7 +75,7 @@ void Logger::DrawGui(bool* isOpen)
         return;
     }
 
-    std::lock_guard<std::mutex> lock(historyMutex_);
+    std::lock_guard<std::mutex> lock(mutex_);
 
     std::array<int, 3> levelCounts{};
     for (const HistoryEntry& entry : history_)

@@ -4,6 +4,7 @@
 #include "Engine.h"
 #include "AssetFiles.h"
 #include "StringUtils.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -12,6 +13,7 @@ namespace fs = std::filesystem;
 
 void TextureManager::LoadAllTextures(Engine* engine)
 {
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
     textures_.clear();
     nameToIndex_.clear();
 
@@ -46,12 +48,15 @@ void TextureManager::LoadAllTextures(Engine* engine)
         data.name = stem;
         data.type = DetectTypeFromPath(filePath);
 
+        LOG_INFO("テクスチャを読む: {}", data.fullPath);
         // 初回は Cache に DDS を作り、次からはそれを読む
         data.handle = engine->GetTextureLoader()->LoadWithAutoDDS(data.fullPath, data.type);
 
         textures_.push_back(data);
         nameToIndex_[stemLower] = textures_.size() - 1;
     }
+
+    LOG_INFO("テクスチャを {} 枚読んだ: {:.2f} 秒", textures_.size(), SecondsSince(startTime));
 
     if (nameToIndex_.count("white1x1"))
     {

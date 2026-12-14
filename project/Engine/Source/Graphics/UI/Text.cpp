@@ -4,6 +4,7 @@
 #include "FontManager.h"
 #include "UICommon.h"
 #include "Logger.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -47,7 +48,7 @@ void Text::SetFont(const std::string& fontName)
     font_ = fontManager.Get(fontName_);
     if (font_ == nullptr)
     {
-        LOG_WARN("フォント {} が読み込まれていない。既定のフォントを使用", fontName_);
+        DevError::Report(std::format("フォント \"{}\" が読み込まれていないので、既定のフォントを使う\nFontList.csv の Name にその名前があるか確認する", fontName_));
         fontName_ = fontManager.GetDefaultFontName();
         font_ = fontManager.Get(fontName_);
     }

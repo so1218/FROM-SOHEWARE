@@ -140,7 +140,7 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
 
     if (FAILED(hr))
     {
-        std::string errorMsg = "Failed to serialize " + nameForLogging + " root signature.";
+        std::string errorMsg = "ルートシグネチャ \"" + nameForLogging + "\" をシリアライズできなかった";
         if (errorBlob)
         {
             errorMsg += "\n" + std::string(reinterpret_cast<const char*>(errorBlob->GetBufferPointer()));
@@ -157,7 +157,7 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
 
     if (FAILED(hr))
     {
-        LOG_ERROR("Failed to create {} root signature. HRESULT: {:#x}", nameForLogging, hr);
+        LOG_ERROR("ルートシグネチャ \"{}\" を作れなかった: HRESULT {:#x}", nameForLogging, hr);
         return nullptr;
     }
 

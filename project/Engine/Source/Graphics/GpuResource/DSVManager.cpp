@@ -100,8 +100,6 @@ uint32_t DSVManager::CreateDepthStencilView(uint32_t width, uint32_t height)
     // DSVをヒープに作成
     device_->CreateDepthStencilView(resource.Get(), &dsvDesc, dsvHandle);
 
-    LOG_INFO("DSV Created at Index: {}", dsvIndex);
-
     // 作成したDSVのCPUハンドルを返す
     return dsvIndex;
 }

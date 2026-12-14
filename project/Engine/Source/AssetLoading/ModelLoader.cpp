@@ -8,9 +8,6 @@ namespace FS
 
 ModelData ModelLoader::LoadModel(const std::string& filePath)
 {
-    LOG_INFO("\n-------------------- ModelLoader::LoadModel Start --------------------");
-    LOG_INFO("Loading model from: {}", filePath);
-
     ModelData modelData;
     Assimp::Importer importer;
 
@@ -33,7 +30,7 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
     if (!scene->HasMeshes())
     {
-        DevError::Report(std::format("モデルにメッシュが無い: {}", filePath));
+        DevError::Report(std::format("モデルにメッシュが無いので、読まなかった: {}\nアニメーションだけのファイルなら、メッシュを含めずに書き出し直す", filePath));
         return modelData;
     }
 
@@ -46,11 +43,11 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
         if (!mesh->HasNormals())
         {
-            LOG_WARN("メッシュ '{}' ({} 番目) に法線が無いので、上向きの法線を使う: {}", mesh->mName.C_Str(), meshIndex, filePath);
+            LOG_WARN("{} 番目のメッシュ \"{}\" に法線が無いので、上向きの法線を使う: {}", meshIndex, mesh->mName.C_Str(), filePath);
         }
         if (!mesh->HasTextureCoords(0))
         {
-            LOG_WARN("メッシュ '{}' ({} 番目) に UV が無いので、(0, 0) を使う: {}", mesh->mName.C_Str(), meshIndex, filePath);
+            LOG_WARN("{} 番目のメッシュ \"{}\" に UV が無いので、UV を 0 にする: {}", meshIndex, mesh->mName.C_Str(), filePath);
         }
 
         ProcessMesh(mesh, meshPart);
@@ -61,9 +58,6 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
     {
         CalculateSmoothNormals(meshPart.vertices);
     }
-
-    LOG_INFO("Model loaded successfully: {}", filePath);
-    LOG_INFO("-------------------- ModelLoader::LoadModel End ----------------------\n");
 
     return modelData;
 }
@@ -208,7 +202,7 @@ void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshDa
     }
     catch (const std::system_error& e)
     {
-        DevError::Report(std::format("テクスチャの場所を読めなかった: {} ({})", pathStr, e.what()));
+        DevError::Report(std::format("テクスチャのパスを読めなかったので、テクスチャを付けない: {}\n{}", pathStr, e.what()));
     }
 }
 

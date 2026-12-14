@@ -47,7 +47,7 @@ void SpriteRenderer::Submit(const SpriteInstance& instance, int layerOrder)
     {
         if (!hasWarnedOverflow_)
         {
-            LOG_WARN("SpriteRenderer: 上限 ({}) を超えたため描画をスキップ", kMaxInstanceCount);
+            LOG_WARN("スプライトが上限の {} 枚を超えたので、超えた分は描かない", kMaxInstanceCount);
             hasWarnedOverflow_ = true;
         }
         return;

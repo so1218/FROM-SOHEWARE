@@ -16,7 +16,7 @@ std::optional<Animation> LoadAnimationFile(const std::string& filePath)
 	}
 	if (!scene->HasAnimations())
 	{
-		DevError::Report(std::format("ファイルにアニメーションが無い: {}", filePath));
+		DevError::Report(std::format("ファイルにアニメーションが無いので、読まなかった: {}\nアニメーションを含めて書き出し直す", filePath));
 		return std::nullopt;
 	}
 

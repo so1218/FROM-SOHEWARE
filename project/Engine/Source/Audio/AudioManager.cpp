@@ -5,6 +5,7 @@
 #include "AssetFiles.h"
 #include "StringUtils.h"
 #include "DevError.h"
+#include "Logger.h"
 
 namespace FS
 {
@@ -18,7 +19,9 @@ void AudioManager::Initialize()
     // 音を出す機器が無いときは、鳴らせないので読まない
     if (!AudioDevice::GetInstance().GetXAudio2()) return;
 
+    [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
     std::unordered_set<std::string> loadedNames;
+    size_t loadedCount = 0;
     for (const std::filesystem::path& path : CollectAssetFiles("Audio", { ".mp3", ".wav" }))
     {
         const std::string name = GetAssetName(path);
@@ -28,8 +31,12 @@ void AudioManager::Initialize()
             continue;
         }
 
+        LOG_INFO("音を読む: {}", path.generic_string());
         AudioPlayer::GetInstance().Load(name, StringUtils::ConvertString(path.generic_string()));
+        if (AudioPlayer::GetInstance().HasSound(name)) ++loadedCount;
     }
+
+    LOG_INFO("音を {} 個読んだ: {:.2f} 秒", loadedCount, SecondsSince(startTime));
 
     initialized_ = true;
 }

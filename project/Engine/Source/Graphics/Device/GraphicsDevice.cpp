@@ -39,7 +39,7 @@ void GraphicsDevice::SelectAdapter()
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE))
         {
             // 採用したアダプタの情報をログに出力
-            LOG_INFO("Use Adapter: {}", StringUtils::ConvertString(adapterDesc.Description));
+            LOG_INFO("使う GPU: {}、VRAM {} MB", StringUtils::ConvertString(adapterDesc.Description), adapterDesc.DedicatedVideoMemory / (1024 * 1024));
             break;
         }
         // ソフトウェアアダプタの場合は見なかったことにする
@@ -74,7 +74,7 @@ void GraphicsDevice::CreateDevice()
         if (SUCCEEDED(hr))
         {
             // 生成できたのでログ出力を行ってループを抜ける
-            LOG_INFO("Feature Level : {}", featureLevelStrings[i]);
+            LOG_INFO("機能レベル: {}", featureLevelStrings[i]);
             break;
         }
     }

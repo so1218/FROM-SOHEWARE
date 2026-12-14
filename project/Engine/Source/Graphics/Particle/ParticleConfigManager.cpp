@@ -283,7 +283,7 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
             nlohmann::json j = nlohmann::json::parse(file, nullptr, false);
             if (j.is_discarded())
             {
-                DevError::Report(std::format("パーティクルの設定を JSON として読めなかった: {}", entry.path().generic_string()));
+                DevError::Report(std::format("パーティクルの設定を JSON として読めなかったので、初期値を使う: {}\nマージでぶつかった印などが残っていないか確認する", entry.path().generic_string()));
                 continue;
             }
 
@@ -297,6 +297,8 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
             }
         }
     }
+
+    LOG_INFO("パーティクルの設定を {} 個読んだ", particleSystem_->definitions_.size());
 }
 
 void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& presetName)
