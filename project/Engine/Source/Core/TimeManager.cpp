@@ -40,7 +40,7 @@ void TimeManager::Update()
     }
     else
     {
-        // ポーズしていた時間は totalTime に数えない
+        // ポーズしていた時間はtotalTimeに数えない
         if (pauseStartTime_ != Clock::time_point{})
         {
             pausedDuration_ += currentTime - pauseStartTime_;
@@ -53,7 +53,7 @@ void TimeManager::Update()
     std::chrono::duration<float> frameDuration = currentTime - prevTime_;
     std::chrono::duration<float> totalDuration = currentTime - startTime_ - pausedDuration_;
 
-    // FPS の表示は、上限を付ける前の実際の時間で数える
+    // FPSの表示は、上限を付ける前の実際の時間で数える
     const float realDeltaTime = frameDuration.count();
     deltaTime_ = std::min(realDeltaTime, kMaxDeltaTime);
     totalTime_ = totalDuration.count();
@@ -67,7 +67,7 @@ void TimeManager::Update()
         fps_ = 0.0f;
     }
 
-    // 平均 FPS は 1 秒ごとに更新する
+    // 平均FPSは1秒ごとに更新する
     timeElapsedForFps_ += realDeltaTime;
     frameCount_++;
 

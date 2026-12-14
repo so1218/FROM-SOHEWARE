@@ -66,7 +66,7 @@ void DebugDraw::DrawOBB(const Vector3& center, const Vector3& size, const Matrix
 {
     if (!enabled_) return;
 
-    // 原点中心AABBを回転・平行移動
+    // 原点を中心にした箱の角を、回してからcenterへ動かす
     Vector3 half = size * 0.5f;
     Vector3 v[8] = {
         {-half.x,-half.y,-half.z},{ half.x,-half.y,-half.z},
@@ -76,7 +76,6 @@ void DebugDraw::DrawOBB(const Vector3& center, const Vector3& size, const Matrix
     };
     for (int i = 0; i < 8; ++i) v[i] = rotationMat.TransformVector(v[i]) + center;
 
-    // 線を描画
     DrawLine(v[0], v[1], color);
     DrawLine(v[1], v[2], color);
     DrawLine(v[2], v[3], color);
@@ -95,7 +94,7 @@ void DebugDraw::DrawSphere(const Vector3& center, float radius, const Vector4& c
 {
     if (!enabled_) return;
 
-    // XY, YZ, ZX平面の円で球
+    // XYとYZとZXの3つの円で球を表す
     const int seg = 16;
     const float step = Math::PI * 2.0f / seg;
     for (int i = 0; i < seg; ++i)
@@ -114,7 +113,7 @@ void DebugDraw::DrawFrustum(const Matrix4x4& viewProj, const Vector4& color)
 {
     if (!enabled_) return;
 
-    // NDCの8頂点をワールド変換
+    // NDCの箱の8つの角を、逆行列でワールドに戻す
     std::vector<Vector3> ndc = 
     {
         {-1,-1,0},{1,-1,0},{1,1,0},{-1,1,0},
@@ -129,7 +128,6 @@ void DebugDraw::DrawFrustum(const Matrix4x4& viewProj, const Vector4& color)
         wpts.push_back({ t.x,t.y,t.z });
     }
 
-    // 線を結ぶ
     DrawLine(wpts[0], wpts[1], color);
     DrawLine(wpts[1], wpts[2], color);
     DrawLine(wpts[2], wpts[3], color);

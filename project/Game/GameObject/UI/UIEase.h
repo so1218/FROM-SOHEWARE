@@ -4,7 +4,7 @@
 namespace UIEase
 {
 
-/// 経過時間を 0〜1 の割合にする
+/// 経過時間を0〜1の割合にする
 inline float Ratio(float time, float duration)
 {
     return std::clamp(time / std::max(duration, 0.001f), 0.0f, 1.0f);

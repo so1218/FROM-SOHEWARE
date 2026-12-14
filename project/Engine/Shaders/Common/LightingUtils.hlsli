@@ -80,7 +80,7 @@ float3 ApplyDirectionalLights(
     return finalColor;
 }
 
-// PBR だけで照らす
+// PBRだけで照らす
 // トゥーンランプを持たない地形で使う
 float3 ApplyDirectionalLightsPBR(
     SurfaceData surface, float3 toEye, float shadowFactor, const DirectionalLight dirLights[MAX_DIRECTIONAL_LIGHTS])
@@ -215,7 +215,7 @@ float3 ApplySpotLights(
 }
 
 // 環境光
-// PBR は環境マップの鏡面反射と弱い拡散光、それ以外は環境マップの色を足す
+// PBRは環境マップの鏡面反射と弱い拡散光、それ以外は環境マップの色を足す
 float3 ApplyAmbient(
     SurfaceData surface, float3 toEye, float shadowFactor, float shadowEnvStrength, float environmentIntensity,
     TextureCube<float4> environmentTexture, SamplerState environmentSampler)

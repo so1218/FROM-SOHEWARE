@@ -58,7 +58,7 @@ Collider* GameObject::AddColliderWithShape(std::unique_ptr<Collider> collider)
 
 void GameObject::AttachToManager(GameObjectManager* manager, uint64_t id)
 {
-    // 途中でマネージャーや ID を書き換えられないようにする
+    // 途中でマネージャーやIDを書き換えられないようにする
     assert(manager_ == nullptr && "GameObject は 1 つのマネージャーにしか追加できない");
     manager_ = manager;
     id_ = id;

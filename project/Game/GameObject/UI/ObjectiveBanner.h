@@ -17,14 +17,14 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    /// playSeconds は本番の長さ
-    /// 暗転しないときは startDelay 秒待ってから無線を入れる
+    /// playSecondsは本番の長さ
+    /// 暗転しないときはstartDelay秒待ってから無線を入れる
     void Begin(bool withFade, int endHour, float playSeconds, float startDelay);
     void Cancel();
 
-    /// 画面が真っ暗になった瞬間に一度だけ true を返す
+    /// 画面が真っ暗になった瞬間に一度だけtrueを返す
     bool TakeResetRequest();
-    /// 目的を出し終えた瞬間に一度だけ true を返す
+    /// 目的を出し終えた瞬間に一度だけtrueを返す
     bool TakeFinished();
 
 private:
@@ -54,7 +54,7 @@ private:
     bool isResetRequested_ = false;
     bool isFinished_ = false;
 
-    // Begin で決まる中身
+    // Beginで決まる中身
     int endHour_ = 20;
     float playSeconds_ = 0.0f;
 

@@ -21,7 +21,7 @@ class LightManager
 public:
     void Initialize(ID3D12Device* device);
 
-    /// フレームの最初に呼び出し、アクティブなライト数を 0 にリセット
+    /// フレームの最初に呼び出し、アクティブなライト数を0にリセット
     void BeginFrame();
 
     /// 毎フレームのライト登録
@@ -65,7 +65,7 @@ public:
     /// GUI描画
     void DebugGui(PropertyBinder& binder);
 
-    /// 選択状態の Getter/Setter
+    /// 選択状態のGetter/Setter
     void SetSelectedLight(SelectedLightType type, int index)
     {
         selectedLightType_ = type;

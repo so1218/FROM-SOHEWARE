@@ -81,8 +81,8 @@ public:
         const std::vector<MaterialHandle>& materials, BlendMode blendMode,
         RenderGroup group, const Vector4& instanceColor);
     void SubmitSprite(const SpriteInstance& instance, int layerOrder);
-    /// false の間はスプライトと文字を描かない
-    /// 動画を撮るときに UI を消すのに使う
+    /// falseの間はスプライトと文字を描かない
+    /// 動画を撮るときにUIを消すのに使う
     void SetSpriteDrawEnabled(bool isEnabled) { isSpriteDrawEnabled_ = isEnabled; }
     bool IsSpriteDrawEnabled() const { return isSpriteDrawEnabled_; }
     void SubmitLine(const Vector3& start, const Vector3& end, uint32_t color);
@@ -129,7 +129,7 @@ public:
     void InitializeGrass();
     void SetGrassRenderingParams(uint32_t windMapHandle, const GrassMaterialData& materialData, const GrassCullingData& cullingData);
 
-    /// 初期化 (構成のリストを渡す)
+    /// 初期化(構成のリストを渡す)
     void InitializeFoliage(const std::vector<FoliageTypeConfig>& configs);
     /// 毎フレームのカリング設定などを渡す
     void SetFoliageRenderingParams(const FoliageCullingData& cullingData);
@@ -140,7 +140,7 @@ public:
     void SetWindMap(uint32_t windMapSrvIndex) { windMapSrvIndex_ = windMapSrvIndex; }
 
     /// 雷
-    /// 形と明るさは LightningSystem が毎フレーム渡す
+    /// 形と明るさはLightningSystemが毎フレーム渡す
     void SubmitLightning(const std::vector<LightningPath>& paths, float brightness);
     void SetLightningConfig(const LightningConfig& config);
 
@@ -157,11 +157,11 @@ public:
     }
     /// インタラクション対象の登録
     void SubmitInteractionEntity(const InteractionEntity& entity) {
-        if (interactionEntities_.size() < 64) { // kMaxEntities 上限チェック
+        if (interactionEntities_.size() < 64) { // kMaxEntities上限チェック
             interactionEntities_.push_back(entity);
         }
     }
-    /// エンティティリストのゲッター (Scene等から集約したリストを返す)
+    /// エンティティリストのゲッター(Scene等から集約したリストを返す)
     const std::vector<InteractionEntity>& GetInteractionEntities() const { return interactionEntities_; }
     /// ワールドインタラクションパラメータの送信
     void SubmitWorldInteractionParams(const InteractionConstants& constants) {
@@ -183,7 +183,7 @@ public:
     /// 燃え跡を全部消す
     void ResetGrassFire() { isGrassFireResetRequested_ = true; }
 
-    /// RenderPipeline が燃え具合を進めるのに使う
+    /// RenderPipelineが燃え具合を進めるのに使う
     const std::vector<GrassFireIgnition>& GetGrassIgnitions() const { return grassIgnitions_; }
     void ClearGrassIgnitions() { grassIgnitions_.clear(); }
     uint32_t GetGrassFireDensityMapSrvIndex() const { return grassFireDensityMapSrvIndex_; }
@@ -205,7 +205,7 @@ public:
         grassFireReadbackResolution_ = resolution;
     }
 
-    /// 1 フレーム前の、燃えている場所の小さな地図
+    /// 1フレーム前の、燃えている場所の小さな地図
     const std::vector<float>& GetGrassFireReadback() const { return grassFireReadback_; }
     uint32_t GetGrassFireReadbackResolution() const { return grassFireReadbackResolution_; }
     /// その場所の炎の強さ

@@ -42,7 +42,7 @@ void DebugCamera::Update()
 
     bool canInput = true;
 #if ENABLE_IMGUI && ENABLE_DEBUG_CAMERA
-    // マウスが Scene View の上にないときと、Gizmo をドラッグしているときは操作しない
+    // マウスがScene Viewの上にないときと、Gizmoをドラッグしているときは操作しない
     if (!ImGuiManager::IsSceneHovered() || ImGuizmo::IsUsing())
     {
         canInput = false;
@@ -65,7 +65,7 @@ void DebugCamera::Update()
             }
         }
 
-        // 中ボタンのドラッグで回転し、Shift を押しながらだと平行移動する
+        // 中ボタンのドラッグで回転し、Shiftを押しながらだと平行移動する
         if (Input::GetInstance().IsMouseButtonPressed(Input::MouseButton::Middle))
         {
             const Vector2 mouseDelta = Input::GetInstance().GetMouseDelta();

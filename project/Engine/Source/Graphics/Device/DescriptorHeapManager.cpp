@@ -35,8 +35,8 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DescriptorHeapManager::CreateDescri
 // CPUディスクリプタハンドルを取得
 D3D12_CPU_DESCRIPTOR_HANDLE DescriptorHeapManager::GetCPUDescriptorHandle(
     ID3D12DescriptorHeap* descriptorHeap, // 対象ヒープ
-    uint32_t descriptorSize,              // ディスクリプタ1個分のサイズ
-    uint32_t index)                       // インデックス
+    uint32_t descriptorSize, // ディスクリプタ1個分のサイズ
+    uint32_t index) // インデックス
 {
     // ヒープ先頭からインデックス分オフセット
     D3D12_CPU_DESCRIPTOR_HANDLE handle = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
@@ -47,8 +47,8 @@ D3D12_CPU_DESCRIPTOR_HANDLE DescriptorHeapManager::GetCPUDescriptorHandle(
 // GPUディスクリプタハンドルを取得
 D3D12_GPU_DESCRIPTOR_HANDLE DescriptorHeapManager::GetGPUDescriptorHandle(
     ID3D12DescriptorHeap* descriptorHeap, // 対象ヒープ
-    uint32_t descriptorSize,              // ディスクリプタ1個分のサイズ
-    uint32_t index)                       // インデックス
+    uint32_t descriptorSize, // ディスクリプタ1個分のサイズ
+    uint32_t index) // インデックス
 {
     // ヒープ先頭からインデックス分オフセット
     D3D12_GPU_DESCRIPTOR_HANDLE handle = descriptorHeap->GetGPUDescriptorHandleForHeapStart();

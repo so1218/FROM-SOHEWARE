@@ -92,14 +92,14 @@ private:
     SpriteMaterial material_;                    
 
     Vector2 position_ = { 0.0f, 0.0f };
-    Vector2 screenAnchor_ = { 0.0f, 0.0f };   // 左上
+    Vector2 screenAnchor_ = { 0.0f, 0.0f }; // 左上
     Vector2 size_ = { 1.0f, 1.0f };
     float rotation_ = 0.0f;
     Vector2 anchorPoint_ = { 0.0f, 0.0f };         
 
     uint32_t color_ = 0xFFFFFFFF;
 
-    /// テクスチャハンドル (描画用)
+    /// テクスチャハンドル(描画用)
     uint32_t textureHandle_ = 0;
     uint32_t dissolveTextureHandle_ = 0;
 

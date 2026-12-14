@@ -27,7 +27,7 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
         &perObjectMappedData_
     );
 
-    // StructuredBuffer 一括確保
+    // StructuredBuffer一括確保
     instanceBuffer_.resource = BufferManager::CreateMappedBuffer(
         device_->GetDevice(),
         kMaxInstances, 
@@ -268,7 +268,7 @@ void ModelRenderer::SubmitAnimation(
         Matrix4x4 world = worldTransform.GetWorldMatrix();
         Matrix4x4 prevWorld = worldTransform.GetPrevWorldMatrix();
 
-        // AABB ワールド変換と viewMask の算出（カリング処理）
+        // AABBワールド変換とviewMaskの算出（カリング処理）
         Vector3 localCenter = {
             (meshPart.localAABB.min.x + meshPart.localAABB.max.x) * 0.5f,
             (meshPart.localAABB.min.y + meshPart.localAABB.max.y) * 0.5f,
@@ -292,7 +292,7 @@ void ModelRenderer::SubmitAnimation(
 
         uint8_t viewMask = 0;
 
-        // メインカメラ判定 (Bit 0)
+        // メインカメラ判定(Bit 0)
         ++cameraCandidateCount_;
         if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
         {

@@ -47,7 +47,7 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     );
     result.resource->SetName(L"3D_PerlinNoise_Texture");
 
-    // UAV と SRV を作成
+    // UAVとSRVを作成
 
     // UAV (書き込み用)
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
@@ -67,7 +67,7 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     srvDesc.Texture3D.MostDetailedMip = 0;
     result.srvIndex = srvManager->CreateSRV(result.resource.Get(), srvDesc);
 
-    // Compute Shader で書き込み 
+    // Compute Shaderで書き込み 
 
     // ノイズ生成用のPSOとRootSignatureをセット
     cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("Generate3DNoiseCS"));
@@ -80,13 +80,13 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     // UAVをRootParameterにセット
     cmdList->SetComputeRootDescriptorTable(0, srvManager->GetSRVHandleGPU(uavIndex));
 
-    // Dispatch (8x8x8 スレッドで処理)
+    // Dispatch (8x8x8スレッドで処理)
     uint32_t dispatchX = (width + 7) / 8;
     uint32_t dispatchY = (height + 7) / 8;
     uint32_t dispatchZ = (depth + 7) / 8;
     cmdList->Dispatch(dispatchX, dispatchY, dispatchZ);
 
-    // リソースバリア (UAV -> SRV)
+    // リソースバリア(UAV -> SRV)
     // 書き込みが終わったので、フォグから読み込めるように状態遷移
     D3D12_RESOURCE_BARRIER barrier = {};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;

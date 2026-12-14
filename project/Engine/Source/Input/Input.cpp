@@ -118,7 +118,7 @@ void Input::UpdatePads()
 {
     const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
 
-    // つながっていない番号への問い合わせは遅いので、1 秒に 1 回だけ調べる
+    // つながっていない番号への問い合わせは遅いので、1秒に1回だけ調べる
     constexpr float kDisconnectedPadPollInterval = 1.0f;
 
     for (int i = 0; i < kMaxPadCount; ++i)
@@ -200,7 +200,7 @@ void Input::UpdateCursorLock()
 void Input::ApplyCursorLock(bool isLocked)
 {
     isCursorLocked_ = isLocked;
-    // ShowCursor は呼んだ回数を数えているので、表示の境目をまたぐまで呼ぶ
+    // ShowCursorは呼んだ回数を数えているので、表示の境目をまたぐまで呼ぶ
     if (isLocked)
     {
         while (ShowCursor(FALSE) >= 0) {}
@@ -214,7 +214,7 @@ void Input::ApplyCursorLock(bool isLocked)
 
 void Input::UpdateLastUsedDevice()
 {
-    // 遊ぶのは 0 番のパッドだけ
+    // 遊ぶのは0番のパッドだけ
     const XINPUT_GAMEPAD& pad = padStates_[0].Gamepad;
     const bool isPadTouched = isPadConnected_[0] && (
         pad.wButtons != 0 ||
@@ -319,7 +319,7 @@ Vector2 Input::GetStick(Stick stick, float deadzone, int padIndex) const
 {
     if (!IsPadConnected(padIndex)) return { 0.0f, 0.0f };
 
-    // 端まで倒しても 1 に届かないパッドがあるので、少し手前で 1 にする
+    // 端まで倒しても1に届かないパッドがあるので、少し手前で1にする
     constexpr float kOuterEdge = 0.95f;
 
     const XINPUT_GAMEPAD& pad = padStates_[padIndex].Gamepad;
@@ -330,7 +330,7 @@ Vector2 Input::GetStick(Stick stick, float deadzone, int padIndex) const
     const float length = std::sqrt(x * x + y * y);
     if (length <= deadzone) return { 0.0f, 0.0f };
 
-    // 向きは保ったまま、デッドゾーンの外側を 0 ~ 1 に広げ直す
+    // 向きは保ったまま、デッドゾーンの外側を0~1に広げ直す
     const float strength = std::clamp((length - deadzone) / (kOuterEdge - deadzone), 0.0f, 1.0f);
     return { x / length * strength, y / length * strength };
 }

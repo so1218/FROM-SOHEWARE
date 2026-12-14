@@ -3,7 +3,7 @@
 
 #include "Common/ShaderConstants.hlsli"
 
-// 影を落とす距離の手前 1 割で、影をだんだん消す
+// 影を落とす距離の手前1割で、影をだんだん消す
 float CalculateShadowDistanceFade(float viewDepth, float4 cascadeSplits)
 {
     float shadowDistance = cascadeSplits[MAX_CASCADE_COUNT - 1];

@@ -37,7 +37,7 @@ public:
     void DebugGui();
 
     void OnShootRecoil();
-    /// レティクルの横に並べる弾の粒のために、Draw の前に渡す
+    /// レティクルの横に並べる弾の粒のために、Drawの前に渡す
     void SetAmmoState(int ammo, int magazineSize, bool isReloading, float reloadProgress);
     void Reset();
     /// 真ん中が敵に乗っているか
@@ -81,7 +81,7 @@ private:
     float hintTimer_ = 0.0f;
     bool wasIncendiary_ = false;
 
-    /// レティクルの右に、弾倉の弾を 1 発 1 粒で弧に並べる
+    /// レティクルの右に、弾倉の弾を1発1粒で弧に並べる
     void DrawAmmoPips(bool isIncendiary, float centerX, float centerY);
     int ammo_ = 0;
     int magazineSize_ = 0;

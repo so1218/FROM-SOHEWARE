@@ -5,7 +5,7 @@
 namespace FS
 {
 
-/// 鳴っている音 1 つ
+/// 鳴っている音1つ
 struct AudioInstance
 {
     IXAudio2SourceVoice* voice = nullptr;
@@ -16,12 +16,12 @@ struct AudioInstance
     Vector3 position = {};
     float maxDistance = 100.0f; // これより離れると聞こえない
     bool isLoop = false;
-    bool isWorldSound = true; // false は UI の音で、世界の音の大きさとこもり具合の影響を受けない
+    bool isWorldSound = true; // falseはUIの音で、世界の音の大きさとこもり具合の影響を受けない
 };
 
 struct Sound3DSettings
 {
-    float volume = 1.0f; // 1 が元の大きさ
+    float volume = 1.0f; // 1が元の大きさ
     float maxDistance = 100.0f; // これより離れると聞こえない
     bool isLoop = false;
 };
@@ -42,21 +42,21 @@ public:
     /// 同じ名前がもうあるときは何もしない
     void Load(const std::string& name, const std::wstring& filePath);
 
-    // 鳴らす関数の戻り値は Stop などに渡すハンドルで、鳴らせなかったときは -1
-    // volume は 1 が元の大きさ
+    // 鳴らす関数の戻り値はStopなどに渡すハンドルで、鳴らせなかったときは-1
+    // volumeは1が元の大きさ
 
-    /// 1 回だけ鳴らす
+    /// 1回だけ鳴らす
     int Play(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     /// 止めるまで繰り返し鳴らす
     int PlayLoop(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
-    /// 世界の音の大きさやこもり具合の影響を受けない、UI の音を鳴らす
+    /// 世界の音の大きさやこもり具合の影響を受けない、UIの音を鳴らす
     int PlayUI(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
-    /// UI の音を止めるまで繰り返し鳴らす
+    /// UIの音を止めるまで繰り返し鳴らす
     int PlayUILoop(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
 
-    /// UI 以外の音の大きさ (0 ~ 1)
+    /// UI以外の音の大きさ(0~1)
     void SetWorldVolume(float volume);
-    /// UI 以外の音のこもり具合で、0 は元のまま、1 が一番こもる
+    /// UI以外の音のこもり具合で、0は元のまま、1が一番こもる
     void SetWorldMuffle(float amount);
     float GetWorldVolume() const { return worldVolume_; }
     float GetWorldMuffle() const { return worldMuffle_; }
@@ -65,11 +65,11 @@ public:
     void Stop(int handleID);
 
     void StopAll();
-    /// 世界の音のうち、1 回だけ鳴らしている音を止める
+    /// 世界の音のうち、1回だけ鳴らしている音を止める
     void StopWorldOneShotSounds();
 
-    /// 世界の音として BGM を繰り返し鳴らす
-    /// 同じ名前の BGM がもう鳴っていれば、鳴らし直さずにそのハンドルを返す
+    /// 世界の音としてBGMを繰り返し鳴らす
+    /// 同じ名前のBGMがもう鳴っていれば、鳴らし直さずにそのハンドルを返す
     int PlayBgm(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     void StopBgm(const std::string& name);
 
@@ -107,7 +107,7 @@ private:
     /// キーはハンドル
     std::map<int, AudioInstance> activeVoices_;
 
-    /// BGM の名前ごとの、鳴っているハンドル
+    /// BGMの名前ごとの、鳴っているハンドル
     std::unordered_map<std::string, int> uniqueHandles_;
 
     int nextHandleID_ = 0;
@@ -116,7 +116,7 @@ private:
     float worldMuffle_ = 0.0f;
 
     X3DAUDIO_LISTENER listener_ = {};
-    /// 新しいカメラの位置を受け取るまでは、3D の音を無音にする
+    /// 新しいカメラの位置を受け取るまでは、3Dの音を無音にする
     bool hasListener_ = false;
 };
 

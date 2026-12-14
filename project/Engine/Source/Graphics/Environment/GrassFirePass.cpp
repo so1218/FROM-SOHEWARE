@@ -95,7 +95,7 @@ void GrassFirePass::Initialize(Engine* engine, PSOManager* psoManager)
     CreateTexture(device, kFireMapFormat, kMapResolution, L"GrassFireMap_1", fireMaps_[1], srvIndices_[1], uavIndices_[1]);
     CreateTexture(device, kReadbackFormat, kReadbackResolution, L"GrassFireReadbackMap", readbackTexture_, readbackSrvIndex_, readbackUavIndex_);
 
-    // 行の幅は 256 バイトにそろえる決まりがあるので、置き方は D3D12 に決めてもらう
+    // 行の幅は256バイトにそろえる決まりがあるので、置き方はD3D12に決めてもらう
     const D3D12_RESOURCE_DESC readbackDesc = readbackTexture_->GetDesc();
     uint64_t readbackSize = 0;
     device->GetCopyableFootprints(&readbackDesc, 0, 1, 0, &readbackFootprint_, nullptr, nullptr, &readbackSize);
@@ -109,7 +109,7 @@ void GrassFirePass::Initialize(Engine* engine, PSOManager* psoManager)
 
 void GrassFirePass::ReadBack()
 {
-    // GPU が描き終わるのを毎フレーム待っているので、前のフレームのコピーはもう終わっている
+    // GPUが描き終わるのを毎フレーム待っているので、前のフレームのコピーはもう終わっている
     if (!hasPendingReadback_) return;
     hasPendingReadback_ = false;
 
@@ -121,7 +121,7 @@ void GrassFirePass::ReadBack()
     burntReadbackValues_.resize(cellCount);
     for (uint32_t row = 0; row < kReadbackResolution; ++row)
     {
-        // 1 マスに炎と燃え進み具合の 2 つが並んでいる
+        // 1マスに炎と燃え進み具合の2つが並んでいる
         const float* source = reinterpret_cast<const float*>(mapped + readbackFootprint_.Offset + readbackFootprint_.Footprint.RowPitch * row);
         for (uint32_t column = 0; column < kReadbackResolution; ++column)
         {
@@ -140,7 +140,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
 {
     ReadBack();
 
-    // 作った直後の地図は中身が決まっていないので、最初に必ず 0 で埋める
+    // 作った直後の地図は中身が決まっていないので、最初に必ず0で埋める
     const bool isReset = isResetRequested || needsClear_;
     const bool hasArea = densityMapSrvIndex != 0 && settings.areaSize.x > 0.0f && settings.areaSize.y > 0.0f;
     if (isReset)
@@ -159,7 +159,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
 
     PIXScopedEvent(cmdList, PIXColors::Compute, "Grass Fire Pass");
 
-    // GPU が描き終わるのを毎フレーム待っているので、ここで直接書き換える
+    // GPUが描き終わるのを毎フレーム待っているので、ここで直接書き換える
     GrassFireConstants& constants = *mappedConstants_;
     constants = settings;
     constants.deltaTime = TimeManager::GetInstance().GetDeltaTime();
@@ -209,7 +209,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
     latestIndex_ = writeIndex;
     needsClear_ = false;
 
-    // CPU へ読み戻す小さな地図
+    // CPUへ読み戻す小さな地図
     if (hasArea)
     {
         CopyToHeap(kSlotReadbackSource, srvIndices_[writeIndex]);

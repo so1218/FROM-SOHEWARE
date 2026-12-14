@@ -59,7 +59,7 @@ void CoinManager::SpawnBurst(const Vector3& position, int coinCount)
     }
     const int burstId = nextBurstId_++;
 
-    // 1 枚ずつ鳴らすと重なって割れるので、まとめて散らばる音を 1 回だけ鳴らす
+    // 1枚ずつ鳴らすと重なって割れるので、まとめて散らばる音を1回だけ鳴らす
     AudioPlayer::GetInstance().Play("coinBurst", config_.burstSoundVolume);
 
     for (int coinIndex = 0; coinIndex < coinCount; ++coinIndex)
@@ -200,7 +200,7 @@ void CoinManager::UpdateFlying(Coin& coin, float deltaTime)
     coin.velocity.z *= 0.6f;
 }
 
-// 当たり判定の箱を collectRadius だけ広げた中に入ったら拾う
+// 当たり判定の箱をcollectRadiusだけ広げた中に入ったら拾う
 bool CoinManager::IsInsidePlayer(const Vector3& position, const PlayerArea& playerArea) const
 {
     const Vector3 offset = position - playerArea.center;
@@ -216,10 +216,10 @@ void CoinManager::Collect(Coin& coin)
     AudioPlayer::GetInstance().Play("coinCollect", 0.3f);
 }
 
-// 落ちているアイテムが光の粒を立ち昇らせて「拾える」と知らせる (FF7 リメイクのアイテムと同じ考え方)
+// 落ちているアイテムが光の粒を立ち昇らせて「拾える」と知らせる(FF7リメイクのアイテムと同じ考え方)
 void CoinManager::UpdateSparkles(const Vector3& playerCenter)
 {
-    // 地面に落ちて止まっているコインだけを、散らばった 1 回分ごとにまとめる
+    // 地面に落ちて止まっているコインだけを、散らばった1回分ごとにまとめる
     struct Burst
     {
         Vector3 positionSum = { 0.0f, 0.0f, 0.0f };

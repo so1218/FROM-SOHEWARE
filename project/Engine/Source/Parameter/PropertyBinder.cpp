@@ -53,7 +53,7 @@ namespace
         if (isRegistryDestroyed) return;
 
         std::erase(GetInstances(), this);
-        // 消えた PropertyBinder の変数には書き込めないので、戻す予定と取り消しからも外す
+        // 消えたPropertyBinderの変数には書き込めないので、戻す予定と取り消しからも外す
         auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
         std::erase_if(GetPendingChanges(), isMine);
         std::erase_if(GetBulkUndo(), isMine);
@@ -84,7 +84,7 @@ namespace
 
         for (PropertyBinder* binder : GetInstances())
         {
-            // 保存先が groupPath から始まるものだけ
+            // 保存先がgroupPathから始まるものだけ
             if (binder->groupPath_.size() < groupPath.size()
                 || !std::equal(groupPath.begin(), groupPath.end(), binder->groupPath_.begin()))
             {
@@ -248,7 +248,7 @@ namespace
             return false;
         }
 
-        // 同じ窓に同じキーの項目があっても混ざらないよう、保存先も ID に入れる
+        // 同じ窓に同じキーの項目があっても混ざらないよう、保存先もIDに入れる
         std::string popupId = "##Revert";
         for (const std::string& group : groupPath_)
         {
@@ -471,12 +471,11 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, uint32_t* ptr, uint32_t defaultValue, float speed, uint32_t min, uint32_t max)
     {
-        // uint32_tとして受け取るため、ラムダ内でキャストして返す
         RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return static_cast<uint32_t>(parameterStore->GetIntValue(path, k));
             });
-        // 保存すると int32_t で読み込まれるので、初期値も int32_t で持つ
+        // 保存するとint32_tで読み込まれるので、初期値もint32_tで持つ
         RegisterRevert(key, std::any(static_cast<int32_t>(defaultValue)), [this, key, ptr]()
             {
                 *ptr = static_cast<uint32_t>(ParameterStore::GetInstance().GetIntValue(groupPath_, key));
@@ -486,7 +485,7 @@ namespace
         items_[key] = [this, key, ptr, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            int val = static_cast<int>(*ptr); // ImGui用に一時的にintへ
+            int val = static_cast<int>(*ptr);
 
             if (ImGui::DragInt(label.c_str(), &val, speed, static_cast<int>(min), static_cast<int>(max)))
             {
@@ -645,7 +644,6 @@ namespace
 #endif
     }
 
-    // 色用Bind関数
     void PropertyBinder::BindColor(const std::string& key, Vector3* ptr, const Vector3& defaultValue)
     {
         RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
@@ -700,14 +698,13 @@ namespace
     {
         auto* parameterStore = &ParameterStore::GetInstance();
 
-        // 未登録なら Vector4 に変換して初期値を登録
+        // 色はVector4にして保存する
         if (items_.find(key) == items_.end()) 
         {
             keys_.push_back(key);
             parameterStore->AddItem(groupPath_, key, Math::Uint32ToColorVector(defaultValue));
         }
 
-        // 読み込み
         *ptr = Math::ColorVectorToUint32(parameterStore->GetVector4Value(groupPath_, key));
         RegisterRevert(key, std::any(Math::Uint32ToColorVector(defaultValue)), [this, key, ptr]()
             {
@@ -731,25 +728,22 @@ namespace
 #endif
     }
 
-    // 共通処理
     template<typename T>
     void PropertyBinder::RegisterItem(const std::string& key, const T& defaultValue, T*)
     {
         auto* parameterStore = &ParameterStore::GetInstance();
-        // 重複登録防止
+        // 同じキーを2回Bindしても、並びには1回だけ入れる
         if (items_.find(key) == items_.end())
         {
-            keys_.push_back(key); // 順序を記録
+            keys_.push_back(key);
             parameterStore->AddItem(groupPath_, key, defaultValue);
         }
     }
 
-    // 共通実装
     void PropertyBinder::BindVector3Internal(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange)
     {
         RegisterItem(key, defaultValue, ptr);
 
-        // 保存データを反映
         *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
         RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
             {
@@ -758,17 +752,14 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        // ラムダ式内でonChangeをキャプチャ
         items_[key] = [=](const std::string& nameOverride)
             {
                 std::string label = MakeLabel(key, nameOverride);
 
-                // 値が変更されたら
                 if (ImGui::DragFloat3(label.c_str(), &ptr->x, speed, min, max))
                 {
                     ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
 
-                    // コールバックがあれば実行
                     if (onChange)
                     {
                         onChange();
@@ -786,7 +777,7 @@ namespace
         if (it == items_.end())
         {
 #ifdef ENABLE_IMGUI
-            // Bind と Draw でキーの綴りが違うと、項目が黙って出なくなるので知らせる
+            // BindとDrawでキーの綴りが違うと、項目が黙って出なくなるので知らせる
             DevError::Report(std::format("PropertyBinder: Bind していないキー \"{}\" を Draw しようとした\nBind と Draw でキーの綴りが同じか確認する", key), location);
 #endif
             return false;
@@ -859,7 +850,6 @@ namespace
         return std::format("{} の \"{}\"", place, key);
     }
 
-    // 一括で登録順に描画する関数を追加
     void PropertyBinder::DrawAll()
     {
         for (const auto& key : keys_)

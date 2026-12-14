@@ -43,7 +43,7 @@ public:
 
     Vector3 GetWorldRotationEuler() const { return worldTransform_.GetRotationEuler(); }
 
-    /// 縦の視野角 (ラジアン)
+    /// 縦の視野角(ラジアン)
     float GetFov() const { return fovY_; }
     void SetFov(float fovY) {
         fovY_ = fovY;
@@ -72,7 +72,7 @@ public:
     const Matrix4x4& GetProjectionMatrix() const { return matProjection_; }
     const Matrix4x4& GetViewProjectionMatrix() const { return matViewProjection_; }
 
-    /// Set の付く関数が中で呼ぶので、ふつうは自分で呼ばなくてよい
+    /// Setの付く関数が中で呼ぶので、ふつうは自分で呼ばなくてよい
     void UpdateViewProjectionMatrix() {
         matView_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
         matProjection_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);

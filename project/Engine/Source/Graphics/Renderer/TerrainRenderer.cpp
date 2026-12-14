@@ -51,7 +51,7 @@ void TerrainRenderer::SubmitBatch(Batch& batch, const TerrainDrawData& drawData,
     batch.drawData = drawData;
     batch.isSubmitted = true;
 
-    // GPU が描き終わるのを毎フレーム待っているので、ここで直接書き換え
+    // GPUが描き終わるのを毎フレーム待っているので、ここで直接書き換え
     *batch.mappedSettings = drawData.settings;
 
     batch.chunkCount = static_cast<uint32_t>(std::min<size_t>(visibleChunks.size(), kMaxChunkCount));

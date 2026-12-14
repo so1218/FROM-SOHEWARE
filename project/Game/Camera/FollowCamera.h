@@ -23,7 +23,7 @@ public:
 
     /// 倒れている間は操作を受け付けず、倒れた体を見下ろす位置へ寄る
     void SetDeathFocus(bool isDeathFocus);
-    /// false の間は、視点の入力でカメラを回せない
+    /// falseの間は、視点の入力でカメラを回せない
     void SetLookInputEnabled(bool isEnabled) { isLookInputEnabled_ = isEnabled; }
     /// レティクルの真ん中が敵に乗っているか
     void SetEnemyAtCenter(bool isEnemyAtCenter) { isEnemyAtCenter_ = isEnemyAtCenter; }
@@ -34,7 +34,7 @@ private:
     float SmoothDamp(float current, float target, float& currentVelocity,
         float smoothTime, float deltaTime, float maxSpeed = 1000.0f);
     float ApproachRotationRate(float currentRate, float targetRate, float maxRate, float deltaTime) const;
-    /// origin から offset の向きへ球を飛ばし、物に当たらずに進める長さを返す
+    /// originからoffsetの向きへ球を飛ばし、物に当たらずに進める長さを返す
     float CastPropDistance(const FS::Vector3& origin, const FS::Vector3& offset) const;
     /// 寄せるときはすぐ、戻すときはゆっくり
     void UpdateCollisionPull(float& pull, float& velocity, float targetPull, float deltaTime);
@@ -91,7 +91,7 @@ private:
     float fovVelocity_ = 0.0f;
 
     /// エイム中は被写界深度を消す
-    /// 1 で通常、0 で無し
+    /// 1で通常、0で無し
     float dofStrength_ = 1.0f;
     float dofStrengthVelocity_ = 0.0f;
 
@@ -120,7 +120,7 @@ private:
     float rotateSpeedYaw_ = 2.0f;
     float rotateSpeedPitch_ = 2.0f;
 
-    /// マウスを 1 ピクセル動かしたときに回す角度
+    /// マウスを1ピクセル動かしたときに回す角度
     float mouseSensitivity_ = 0.0025f;
     float mouseAimSensitivityMultiplier_ = 0.6f;
     bool isMouseYInverted_ = false;
@@ -129,7 +129,7 @@ private:
     float minGroundOffset_ = 0.8f;
     float groundCheckRadius_ = 0.4f;
 
-    /// Prop のコライダーとの当たり
+    /// Propのコライダーとの当たり
     FS::CollisionManager* collisionManager_ = nullptr;
     bool isPropCollisionEnabled_ = true;
     float propCollisionRadius_ = 0.5f;

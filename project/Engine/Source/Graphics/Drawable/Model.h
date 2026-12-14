@@ -23,7 +23,7 @@ public:
     const WorldTransform& GetTransform() const { return transform_; }
     WorldTransform& GetTransform() { return transform_; }
 
-    // 一括設定 (全マテリアルへ適用)
+    // 一括設定(全マテリアルへ適用)
     // テクスチャ
     void SetTexture(const std::string& textureName);
     void SetEnvironmentMapTexture(const std::string& textureName);

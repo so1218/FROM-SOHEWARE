@@ -126,7 +126,7 @@ void Terrain::SetHiddenArea(const Vector2& min, const Vector2& max)
 
 void Terrain::GetTexcoordTransform(Vector2& outOrigin, Vector2& outScale) const
 {
-    // ハイトマップの 1 ピクセルの真ん中を、そのピクセルの UV にする
+    // ハイトマップの1ピクセルの真ん中を、そのピクセルのUVにする
     const Vector3 origin = GetOrigin();
     outOrigin = { origin.x - params_.cellSize * 0.5f, origin.z - params_.cellSize * 0.5f };
     outScale = {
@@ -158,7 +158,7 @@ bool Terrain::LoadFromHeightmap(const std::string& heightmapTextureName, float c
     const TextureHandleData* metaData = TextureManager::GetInstance().GetMetaData(heightmapTextureName);
     if (!metaData) return false;
 
-    // GPU に送ったものとは別に、高さを調べるために CPU 側でも画像を読む
+    // GPUに送ったものとは別に、高さを調べるためにCPU側でも画像を読む
     DirectX::ScratchImage image = TextureLoader::LoadTexture(metaData->fullPath);
     const DirectX::TexMetadata& imageMetaData = image.GetMetadata();
     const DirectX::Image* pixels = image.GetImage(0, 0, 0);
@@ -169,7 +169,7 @@ bool Terrain::LoadFromHeightmap(const std::string& heightmapTextureName, float c
     const uint32_t width = static_cast<uint32_t>(imageMetaData.width);
     const uint32_t height = static_cast<uint32_t>(imageMetaData.height);
 
-    // 16bit なら段差が出にくいのでそのまま使い、それ以外は先頭のチャンネルを高さにする
+    // 16bitなら段差が出にくいのでそのまま使い、それ以外は先頭のチャンネルを高さにする
     const bool is16Bit = imageMetaData.format == DXGI_FORMAT_R16_UNORM;
     const size_t bytesPerPixel = DirectX::BitsPerPixel(imageMetaData.format) / 8;
 
@@ -187,7 +187,7 @@ bool Terrain::LoadFromHeightmap(const std::string& heightmapTextureName, float c
 
     RebuildFromHeights(width, height, cellSize);
 
-    // 最初の Draw より前に草や植物が生成されても、地形の設定が入っているようにする
+    // 最初のDrawより前に草や植物が生成されても、地形の設定が入っているようにする
     engine_->GetRendererManager()->SubmitTerrain(CreateDrawData(), {});
     return true;
 }
@@ -322,7 +322,7 @@ void Terrain::CreateMesh()
         }
     }
 
-    // GetHeightAt と同じく、(x + 1, z) と (x, z + 1) を結ぶ対角線で三角形に分ける
+    // GetHeightAtと同じく、(x + 1, z)と(x, z + 1)を結ぶ対角線で三角形に分ける
     std::vector<uint32_t> indices;
     indices.reserve(chunkCellsX_ * chunkCellsZ_ * 6);
     for (uint32_t z = 0; z < chunkCellsZ_; ++z)

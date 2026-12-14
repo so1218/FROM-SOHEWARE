@@ -69,7 +69,7 @@ void Mesh::CreateDynamicMesh(ID3D12Device* device, size_t maxVertexCount, size_t
 	// 最大頂点数を保存
 	vertexCount_ = maxVertexCount;
 
-	// バッファサイズ計算 (最大数 × 1頂点のサイズ)
+	// バッファサイズ計算(最大数 × 1頂点のサイズ)
 	size_t bufferSize = stride * vertexCount_;
 
 	// リソース作成

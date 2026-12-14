@@ -37,7 +37,7 @@ private:
     std::unique_ptr<FS::Sprite> timeBarStorm_;
     std::unique_ptr<FS::Sprite> timeBarFill_;
 
-    /// timeText_ の書式
+    /// timeText_の書式
     std::string timeFormat_;
     /// 分をこの単位で切り捨てて出す
     int minuteStep_ = 1;

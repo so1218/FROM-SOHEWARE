@@ -21,10 +21,10 @@ public:
     /// 回避しようとしたのに足りなかったことを知らせる
     void NotifyInsufficient();
 
-    /// 足りていれば amount だけ減らして true を返す
+    /// 足りていればamountだけ減らしてtrueを返す
     bool TryConsume(float amount);
     void Refill();
-    /// 1 秒あたり amountPerSecond の割合で減らす
+    /// 1秒あたりamountPerSecondの割合で減らす
     void Drain(float amountPerSecond);
 
     /// 使い切ってから一定量まで戻るまでの間

@@ -40,7 +40,7 @@ float3 CalculateTerrainNormal(int2 texel)
 }
 
 // 地形のメッシュと同じ三角形の上で補間した、ワールドの高さ
-// C++ の Terrain::GetHeightAt と同じ計算
+// C++のTerrain::GetHeightAtと同じ計算
 float SampleTerrainHeight(float2 worldXZ)
 {
     float2 grid = (worldXZ - gTerrainSettings.origin.xz) / gTerrainSettings.cellSize;

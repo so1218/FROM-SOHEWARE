@@ -13,7 +13,7 @@ inline Vector2 ResolveScreenPosition(const Vector2& screenAnchor, const Vector2&
         screenAnchor.y * Engine::GetUIHeight() + offset.y);
 }
 
-/// UTF-8 を 1 文字ずつに分解
+/// UTF-8を1文字ずつに分解
 inline std::u32string DecodeUtf8(std::string_view utf8Text)
 {
     std::u32string codepoints;
@@ -46,7 +46,7 @@ inline std::u32string DecodeUtf8(std::string_view utf8Text)
             break;
         }
 
-        // 2 バイト目以降は下位 6 ビットずつつなげる
+        // 2バイト目以降は下位6ビットずつつなげる
         for (size_t followIndex = 1; followIndex < byteLength; ++followIndex)
         {
             codepoint = (codepoint << 6) | (utf8Text[byteIndex + followIndex] & 0x3F);

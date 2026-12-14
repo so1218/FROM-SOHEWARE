@@ -21,7 +21,6 @@ BaseScene::BaseScene(Engine* engine, const std::string& sceneName, const std::st
 
 void BaseScene::Initialize()
 {
-    // 共通の初期化
     OnInitialize();
 
     if (camera_)
@@ -42,16 +41,12 @@ void BaseScene::Initialize()
 
 void BaseScene::Update()
 {
-    // シーンごとの独自処理
     OnUpdate();
 
-    // 全オブジェクト更新
     objectManager_.Update();
 
-    // 衝突判定
     collisionManager_->CheckAllCollisions();
 
-    // カメラを更新
     if (cameraManager_)
     {
         cameraManager_->Update();

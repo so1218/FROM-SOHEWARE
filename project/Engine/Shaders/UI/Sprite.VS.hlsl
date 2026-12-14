@@ -21,7 +21,7 @@ SpriteVSOutput main(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID
     SpriteInstance instance = gInstances[instanceId];
     float2 cornerPosition = kQuadCorners[vertexId];
 
-    // pivot を原点にして大きさを掛ける
+    // pivotを原点にして大きさを掛ける
     float2 localPosition = (cornerPosition - instance.pivot) * instance.size;
 
     float cosRotation = cos(instance.rotation);

@@ -4,7 +4,6 @@
 namespace FS
 {
 
-// 複合代入演算子の定義
 Vector3& Vector3::operator+=(const Vector3& other)
 {
     x += other.x;
@@ -31,8 +30,8 @@ Vector3& Vector3::operator*=(float scalar)
 
 Vector3& Vector3::operator/=(float scalar)
 {
-    // ゼロ除算を避けるための厳密な比較は、EPSILON値を使いたい
-    if (scalar != 0.0f && std::fabs(scalar) > 1e-6f) // 小さすぎる値も0
+    // 0に近い値で割ると大きくなりすぎるので、0ベクトルにする
+    if (scalar != 0.0f && std::fabs(scalar) > 1e-6f)
     {
         x /= scalar;
         y /= scalar;
@@ -45,7 +44,6 @@ Vector3& Vector3::operator/=(float scalar)
     return *this;
 }
 
-// 二項演算子の定義
 
 Vector3 Vector3::operator+(const Vector3& other) const
 {
@@ -77,7 +75,6 @@ Vector3 Vector3::operator-() const
     return Vector3(-x, -y, -z);
 }
 
-// 比較演算子の定義
 bool Vector3::operator==(const Vector3& other) const
 {
     return x == other.x && y == other.y && z == other.z;
@@ -88,7 +85,6 @@ bool Vector3::operator!=(const Vector3& other) const
     return !(*this == other);
 }
 
-// その他のメンバ関数の定義
 float Vector3::Length() const
 {
     return std::sqrtf(x * x + y * y + z * z);
@@ -102,7 +98,7 @@ float Vector3::LengthSq() const
 Vector3 Vector3::Normalize() const
 {
     float len = Length();
-    if (len == 0.0f) // ゼロ除算防止
+    if (len == 0.0f)
     {
         return Vector3(0, 0, 0);
     }
@@ -123,7 +119,6 @@ Vector3 Vector3::Cross(const Vector3& other) const
     );
 }
 
-// 静的メンバ関数の定義
 Vector3 Vector3::Scale(const Vector3& a, const Vector3& b)
 {
     return Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
@@ -148,13 +143,13 @@ Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t) {
     const float EPSILON = 1e-6f;
     if (theta < EPSILON) 
     {
-        return startN * (1.0f - t) + endN * t; // 通常の線形補間にフォールバック
+        return startN * (1.0f - t) + endN * t;
     }
 
     float sinTheta = std::sin(theta);
     if (std::abs(sinTheta) < EPSILON)
     {
-        return startN * (1.0f - t) + endN * t; // sin(theta)がほぼ0の場合
+        return startN * (1.0f - t) + endN * t;
     }
 
     float s0 = std::sin((1.0f - t) * theta) / sinTheta;
@@ -168,13 +163,11 @@ Vector3 Vector3::Lerp(const Vector3& current, const Vector3& target, float maxDe
     Vector3 delta = target - current;
     float distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z; 
 
-    // maxDeltaよりも距離が小さいなら、目標地点に到達
     if (distanceSq <= maxDelta * maxDelta)
     { 
         return target;
     }
 
-    // 距離に対して maxDelta 分だけ進めた位置を返す
     float distance = std::sqrt(distanceSq);
     float scale = maxDelta / distance;
 

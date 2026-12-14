@@ -15,7 +15,7 @@ public:
     void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) override;
 
-    /// 置いた霧の数を 0 に戻す
+    /// 置いた霧の数を0に戻す
     void BeginFrame();
 
     VolumetricFogSettings* GetSettings() { return settings_; }
@@ -71,13 +71,13 @@ public:
     };
 
     /// 置いた霧を、このフレームの描画に加える
-    /// 上限を超えたら false
+    /// 上限を超えたらfalse
     bool SubmitFogVolume(const FogVolumeData& volumeData);
 
     std::vector<FogVolumeData>& GetFogVolumesData() { return editorVolumes_; }
 
     /// 高さの霧を沿わせる地形を、このフレームの描画に渡す
-    /// 毎フレーム呼ぶ (呼ばないフレームは世界の高さだけで決める)
+    /// 毎フレーム呼ぶ(呼ばないフレームは世界の高さだけで決める)
     void SubmitGroundTerrain(const Terrain& terrain);
 
     /// バッファビューアー用
@@ -93,7 +93,7 @@ public:
         ID3D12Resource* resource = nullptr;
         uint32_t srvIndex = 0;
     };
-    /// まだ一度も Execute していなければ resource は null
+    /// まだ一度もExecuteしていなければresourceはnull
     DebugFroxel GetDebugFroxel(DebugFroxelStage stage) const;
     uint32_t GetFroxelDepth() const { return kFroxelDepth; }
 
@@ -124,10 +124,10 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> passHeap_;
 
-    FroxelTexture injectTexture_;      // 各フロクセルの光と濃さ
-    FroxelTexture filteredTexture_;    // となりとならしたもの
+    FroxelTexture injectTexture_; // 各フロクセルの光と濃さ
+    FroxelTexture filteredTexture_; // となりとならしたもの
     FroxelTexture historyTextures_[2]; // 前のフレームと混ぜたもの
-    FroxelTexture accumulateTexture_;  // 手前から積み上げたもの
+    FroxelTexture accumulateTexture_; // 手前から積み上げたもの
 
     uint32_t frameCounter_ = 0;
 
@@ -135,10 +135,10 @@ private:
     FogVolumeBuffer* volumeBuffer_ = nullptr;
     std::vector<FogVolumeData> editorVolumes_;
 
-    /// SubmitGroundTerrain で渡された地形の高さの地図
+    /// SubmitGroundTerrainで渡された地形の高さの地図
     uint32_t terrainHeightMapSrvIndex_ = 0;
 
-    /// 霧の押しのけの値を GPU に渡す
+    /// 霧の押しのけの値をGPUに渡す
     void UpdateInteractionData();
 
     InteractionSettings interactionSettings_;

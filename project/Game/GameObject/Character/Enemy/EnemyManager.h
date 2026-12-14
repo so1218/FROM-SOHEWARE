@@ -73,7 +73,7 @@ private:
     ZombieConfig zombieConfig_;
     std::unique_ptr<FS::PropertyBinder> zombieBinder_;
     /// 全員で共有するマテリアルを持つモデル
-    /// 描かずに ImGui での調整だけに使う
+    /// 描かずにImGuiでの調整だけに使う
     std::unique_ptr<FS::AnimationModel> zombieMaterialSource_;
     float zombieSpawnTimer_ = 0.0f;
     bool hasZombieAssets_ = false;

@@ -20,7 +20,7 @@ struct Entry
 std::vector<Entry> entries;
 // 一度ログに出したもので、一覧をクリアしても残す
 std::unordered_set<std::string> reportedKeys;
-// ScopedContext で積まれた場所
+// ScopedContextで積まれた場所
 std::vector<std::string> contexts;
 
 std::string MakePlace(const std::source_location& location)

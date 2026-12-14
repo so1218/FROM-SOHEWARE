@@ -20,7 +20,7 @@ public:
     /// 途中でやめて何も出していない状態に戻す
     void Cancel();
 
-    /// 画面が真っ暗になった瞬間に一度だけ true を返す
+    /// 画面が真っ暗になった瞬間に一度だけtrueを返す
     bool TakeRestartRequest();
     /// 暗転が明けきるまでの残り時間
     float GetFadeRemainingTime() const { return fader_.GetRemainingTime(); }

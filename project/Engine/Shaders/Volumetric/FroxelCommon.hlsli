@@ -20,13 +20,13 @@ float FroxelSliceToDistance(float slice, float sliceCount, float nearDistance, f
     return nearDistance * pow(farDistance / nearDistance, slice / sliceCount);
 }
 
-// 距離から 0~1 の奥行き座標へ
+// 距離から0~1の奥行き座標へ
 float FroxelDistanceToDepthUV(float distance, float nearDistance, float farDistance)
 {
     return log2(distance / nearDistance) / log2(farDistance / nearDistance);
 }
 
-// 画面の UV から、カメラが見ている方向
+// 画面のUVから、カメラが見ている方向
 float3 GetViewRayDirection(float2 screenUV, float4x4 inverseViewProjection, float3 cameraPosition)
 {
     float2 clipXY = float2(screenUV.x * 2.0f - 1.0f, (1.0f - screenUV.y) * 2.0f - 1.0f);
@@ -41,13 +41,13 @@ float CalculateSceneDistance(float2 screenUV, float sceneDepth, float4x4 inverse
     return length(sceneWorld.xyz / sceneWorld.w - cameraPosition);
 }
 
-// 通った跡の地図の UV
+// 通った跡の地図のUV
 float2 CalculateTrailUV(float3 worldPosition, float2 trailCenter, float trailWorldSize)
 {
     return (worldPosition.xz - trailCenter) / trailWorldSize + 0.5f;
 }
 
-// 跡の強さを、体の近くだけに絞った 0 ~ 1 にする
+// 跡の強さを、体の近くだけに絞った0~1にする
 float NormalizeTrailStrength(float trail, float threshold)
 {
     return saturate((trail - threshold) / max(1.0f - threshold, 1e-3f));

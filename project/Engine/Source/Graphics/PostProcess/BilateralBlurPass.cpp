@@ -84,7 +84,7 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     cmdList->SetPipelineState(psoManager_->GetPSO("BilateralBlur"));
     cmdList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
 
-    // 横方向のブラー (SSAO -> 中間バッファ)
+    // 横方向のブラー(SSAO ->中間バッファ)
 
     // 中間バッファをSRVからRTVに変更
     auto barrierToRTV = CD3DX12_RESOURCE_BARRIER::Transition(
@@ -116,7 +116,7 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     cmdList->ResourceBarrier(1, &barrierToSRV);
 
-    // 縦方向のブラー (中間バッファ -> 最終バッファ)
+    // 縦方向のブラー(中間バッファ->最終バッファ)
 
     PreDraw(cmdList);
 

@@ -42,7 +42,7 @@ void FontManager::LoadFromCSV(Engine* engine, const std::string& csvPath)
     }
 
     std::string line;
-    std::getline(csvFile, line);   // ヘッダー
+    std::getline(csvFile, line); // ヘッダー
 
     while (std::getline(csvFile, line))
     {
@@ -72,7 +72,7 @@ void FontManager::LoadFromCSV(Engine* engine, const std::string& csvPath)
             charsetFileName = columns[3];
         }
 
-        // std::stof は書式が違うと例外を投げるので、from_chars で読む
+        // std::stofは書式が違うと例外を投げるので、from_charsで読む
         float pixelHeight = 0.0f;
         const std::string& heightText = columns[2];
         const auto [parseEnd, parseError] = std::from_chars(heightText.data(), heightText.data() + heightText.size(), pixelHeight);
@@ -124,13 +124,13 @@ std::u32string FontManager::BuildCharacterList(const std::string& charsetPath)
             }
         };
 
-    appendRange(0x0020, 0x007E);   // ASCII
-    appendRange(0x3000, 0x303F);   // 記号
-    appendRange(0x3040, 0x309F);   // ひらがな
-    appendRange(0x30A0, 0x30FF);   // カタカナ
-    appendRange(0xFF01, 0xFF5E);   // 全角英数字
+    appendRange(0x0020, 0x007E); // ASCII
+    appendRange(0x3000, 0x303F); // 記号
+    appendRange(0x3040, 0x309F); // ひらがな
+    appendRange(0x30A0, 0x30FF); // カタカナ
+    appendRange(0xFF01, 0xFF5E); // 全角英数字
 
-    // 漢字は Charset.txt から
+    // 漢字はCharset.txtから
     std::ifstream charsetFile(charsetPath, std::ios::binary);
     if (!charsetFile)
     {
@@ -141,7 +141,7 @@ std::u32string FontManager::BuildCharacterList(const std::string& charsetPath)
     std::string charsetText((std::istreambuf_iterator<char>(charsetFile)), std::istreambuf_iterator<char>());
     for (char32_t codepoint : UI::DecodeUtf8(charsetText))
     {
-        // 改行などの制御文字と BOM は飛ばす
+        // 改行などの制御文字とBOMは飛ばす
         if (codepoint < U' ' || codepoint == 0xFEFF)
         {
             continue;

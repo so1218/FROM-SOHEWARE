@@ -10,7 +10,7 @@ enum class LogLevel
     Error
 };
 
-/// ログをファイルと VS の出力に書き、ImGui で見られるように残す
+/// ログをファイルとVSの出力に書き、ImGuiで見られるように残す
 class Logger
 {
 public:
@@ -22,14 +22,15 @@ public:
 
     void Initialize();
 
-    /// ふつうは LOG_INFO などのマクロから呼ぶ
+    /// 製品版でLOG_INFOとLOG_WARNを消せるように、直接は呼ばずにマクロを使う
+    /// 別のスレッドから同時に書くことは考えていないので、メインのスレッドからだけ呼ぶ
     template<typename... Args>
     void Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args);
 
-    /// 落ちたときに Dumps フォルダへダンプを書く
+    /// 落ちたときにDumpsフォルダへダンプを書く
     static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
 
-    /// これまでのログを、種類と文字で絞り込んで ImGui に出す
+    /// これまでのログを、種類と文字で絞り込んでImGuiに出す
     void DrawGui(bool* isOpen);
 
 private:
@@ -54,19 +55,17 @@ private:
         std::string place;
         std::string message;
     };
-    /// ファイルと VS の出力と履歴に書く
-    /// 別のスレッドからも呼ばれるので、ファイルと履歴は mutex_ で守る
+    /// ファイルとVSの出力と履歴に書く
     void Write(LogLevel level, std::string_view fileName, uint32_t line, std::string message);
 
     std::ofstream logStream_;
 
     /// これを超えたら古いものから捨てる
     static constexpr size_t kMaxHistoryCount = 2000;
-    std::mutex mutex_;
     std::deque<HistoryEntry> history_;
     std::chrono::steady_clock::time_point startTime_ = std::chrono::steady_clock::now();
 
-    // ImGui の表示の状態
+    // ImGuiの表示の状態
     std::array<bool, 3> isLevelShown_ = { true, true, true };
     bool isAutoScroll_ = true;
     ImGuiTextFilter filter_;
@@ -85,8 +84,8 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
     Write(level, fileName, location.line(), std::format(format, std::forward<Args>(args)...));
 }
 
-/// start から今までの秒数で、読み込みのまとめのログに使う
-/// 製品版では LOG_INFO が消えるので、start は [[maybe_unused]] を付けて持つ
+/// startから今までの秒数で、読み込みのまとめのログに使う
+/// 製品版ではLOG_INFOが消えるので、startは[[maybe_unused]]を付けて持つ
 inline float SecondsSince(std::chrono::steady_clock::time_point start)
 {
     return std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();

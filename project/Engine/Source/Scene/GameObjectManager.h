@@ -6,6 +6,7 @@ namespace FS
 
 class CollisionManager;
 
+/// シーンのGameObjectを持ち、優先度の順にUpdateする
 class GameObjectManager
 {
 public:
@@ -14,9 +15,10 @@ public:
     void Draw();
     void DebugGui();
 
+    /// Updateなどの最中に足した物は、そのUpdateの終わりに加わる
     void AddObject(std::unique_ptr<GameObject> obj);
 
-    /// 生成関数
+    /// 作ってマネージャーに足し、ポインタを返す
     template <typename T, typename... Args>
     T* Create(Args&&... args)
     {
@@ -37,7 +39,7 @@ public:
         return dynamic_cast<T*>(FindObjectWithTag(tag));
     }
 
-    /// 型で探す 
+    /// 型で探し、最初に見つかった物を返す
     template <typename T>
     T* FindObject()
     {
@@ -61,7 +63,7 @@ public:
         return result;
     }
 
-    /// ID から取得
+    /// Destroyした物はnullptrを返す
     template <typename T = GameObject>
     T* Get(uint64_t id) const
     {
@@ -78,20 +80,20 @@ public:
 private:
     static bool IsAlive(const GameObject* obj) { return !obj->IsDead() && obj->IsActive(); }
 
-    void SetupNewObject(GameObject* obj);   // 初期化
+    void SetupNewObject(GameObject* obj);
     void RemoveDeadObjects();
     void MergePendingObjects();
 
     std::vector<std::unique_ptr<GameObject>> objects_;
-    std::vector<std::unique_ptr<GameObject>> pendingObjects_;   // 追加待機リスト
-    std::unordered_map<uint64_t, GameObject*> idMap_;           // IDからオブジェクト
+    std::vector<std::unique_ptr<GameObject>> pendingObjects_;
+    std::unordered_map<uint64_t, GameObject*> idMap_;
     uint64_t nextId_ = 1;                              
 
-    /// Update・Draw・DebugGui で objects_ を回している間は true
-    /// その間に作られた物は pendingObjects_ に入れる
+    /// UpdateとDrawとDebugGuiでobjects_を回している間はtrue
+    /// その間に作られた物はpendingObjects_に入れる
     bool isIterating_ = false;
-    bool isSortNeeded_ = false;   // 次の Update で並べ替えるか
-    bool isInitialized_ = false;  // シーンの Initialize が済んだか
+    bool isSortNeeded_ = false;
+    bool isInitialized_ = false; // シーンのInitializeが済んだか
     CollisionManager* collisionManager_ = nullptr;
 };
 

@@ -5,6 +5,7 @@
 namespace FS
 {
 
+/// エンジンのParticleSystemを、シーンのGameObjectとして毎フレーム更新して描く
 class ParticleSystemWrapper : public GameObject
 {
 public:

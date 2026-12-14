@@ -11,7 +11,7 @@ namespace FS
 namespace
 {
 
-// 持ち主が無いときと、持ち主が有効で消されていないときに true を返す
+// 持ち主が無いときと、持ち主が有効で消されていないときにtrueを返す
 bool IsOwnerAlive(const Collider* collider)
 {
     const GameObject* owner = collider->GetOwner();
@@ -59,7 +59,7 @@ void CollisionManager::CheckAllCollisions()
 {
     std::set<CollisionPair> currentCollisionPairs;
 
-    // 同じ組を 2 回調べないよう、自分より後ろとだけ比べる
+    // 同じ組を2回調べないよう、自分より後ろとだけ比べる
     for (size_t i = 0; i < colliders_.size(); ++i)
     {
         Collider* colliderA = colliders_[i];
@@ -134,7 +134,7 @@ void CollisionManager::RemoveCollider(Collider* collider)
     }
 
     // 消えたコライダーは指せないので、前のフレームの組からも外す
-    // そのため、この組には Exit が来ない
+    // そのため、この組にはExitが来ない
     for (auto itHistory = previousCollisionPairs_.begin(); itHistory != previousCollisionPairs_.end(); )
     {
         if (itHistory->first == collider || itHistory->second == collider)
@@ -190,7 +190,7 @@ void CollisionManager::DrawColliders() const
 
 bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal)
 {
-    // rayDir の長さが 1 なので、2 次方程式の t² の係数が 1 になり、解の公式が短くなる
+    // rayDirの長さが1なので、2次方程式のt² の係数が1になり、解の公式が短くなる
     Vector3 oc = rayOrigin - sphereCenter;
     float b = oc.Dot(rayDir);
     float c = oc.Dot(oc) - sphereRadius * sphereRadius;

@@ -30,7 +30,7 @@ public:
     void Destroy();
     /// 今の再生が終わったら自動で消す
     /// 再生していないとき・ループするとき・長さが決まっていないときはすぐ消す
-    /// 出た粒は ParticleSystem が持っているので、エミッターが消えても寿命まで残る
+    /// 出た粒はParticleSystemが持っているので、エミッターが消えても寿命まで残る
     /// 呼んだあとはポインターを使わないこと
     void DestroyWhenFinished();
 
@@ -63,8 +63,8 @@ public:
     int amount_;
     float duration_;
     bool looping_;
-    bool isPlaying_ = false;  // 現在再生中か
-    float elapsedTime_ = 0.0f;// 再生開始からの経過時間
+    bool isPlaying_ = false; // 現在再生中か
+    float elapsedTime_ = 0.0f; // 再生開始からの経過時間
     WorldTransform* targetToFollow_ = {};
     Vector3 followOffset_ = { 0.0f, 0.0f, 0.0f };
     Vector3 offsetScale_ = { 1.0f, 1.0f, 1.0f };

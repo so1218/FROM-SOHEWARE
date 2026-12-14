@@ -104,7 +104,7 @@ public:
     void TakeBurnDamage(int damage);
 
     void ResetToSpawn();
-    /// HP が無くなって倒れている
+    /// HPが無くなって倒れている
     bool IsDead() const;
     int GetShotCount() const { return shotCount_; } 
 
@@ -142,7 +142,7 @@ public:
     FollowCamera* GetFollowCamera() const { return followCamera_; }
     StateMachine<Player>* GetStateMachine() { return stateMachine_.get(); }
 
-    /// FollowCamera はプレイヤーを追いかけるので、プレイヤーを作ったあとで渡す
+    /// FollowCameraはプレイヤーを追いかけるので、プレイヤーを作ったあとで渡す
     void SetFollowCamera(FollowCamera* followCamera) { followCamera_ = followCamera; }
     /// オブジェクト上の接地フラグ設定
     void SetGroundedOnObject(bool grounded) { isGroundedOnObject_ = grounded; }
@@ -180,17 +180,17 @@ public:
     void SetGrassField(const GrassField* grassField);
     PlayerWeapon* GetWeapon() const { return weapon_.get(); }
 
-    /// false の間は入力を受け付けず、HUD も出さない
+    /// falseの間は入力を受け付けず、HUDも出さない
     void SetControllable(bool isControllable) { isControllable_ = isControllable; }
-    /// true の間は、周りの音を隠れているときと同じにする
+    /// trueの間は、周りの音を隠れているときと同じにする
     void SetWorldSoundMuffled(bool isMuffled);
-    /// true の間は、周りの音をだんだん消す
+    /// trueの間は、周りの音をだんだん消す
     void SetWorldSoundSilenced(bool isSilenced);
-    /// false の間は、攻撃や炎でダメージを受けない (チュートリアルなど)
+    /// falseの間は、攻撃や炎でダメージを受けない(チュートリアルなど)
     void SetDamageEnabled(bool isEnabled) { isDamageEnabled_ = isEnabled; }
     bool IsControllable() const { return isControllable_; }
 
-    /// true の間は敵に気づかれず、狙われていても見失われる
+    /// trueの間は敵に気づかれず、狙われていても見失われる
     void SetIgnoredByEnemies(bool isIgnored) { isIgnoredByEnemies_ = isIgnored; }
     bool IsIgnoredByEnemies() const { return isIgnoredByEnemies_; }
     /// 敵が気づける状態か

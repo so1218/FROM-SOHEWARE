@@ -14,7 +14,7 @@ TitleMenu::TitleMenu(Engine* engine)
 {
     binder_ = std::make_unique<PropertyBinder>(engine_, "TitleMenu");
 
-    // 文字の中身・配置・見た目は、Initialize で登録して保存している値を使う
+    // 文字の中身・配置・見た目は、Initializeで登録して保存している値を使う
     titleText_ = std::make_unique<Text>(engine_, "Title");
     subtitleText_ = std::make_unique<Text>(engine_, "Title");
     startText_ = std::make_unique<Text>(engine_, "Maru");
@@ -78,7 +78,7 @@ void TitleMenu::Initialize()
     binder_->Bind("StageArrowBobDistance", &stageArrowBobDistance_, 5.0f, 0.1f, 0.0f, 100.0f);
     binder_->Bind("StageArrowBobSpeed", &stageArrowBobSpeed_, 3.0f, 0.05f, 0.0f, 20.0f);
 
-    // ステージごとの名前と色は ImGui で決める
+    // ステージごとの名前と色はImGuiで決める
     const std::vector<StageDefinition>& stages = StageCatalog::GetStages();
     for (int stageIndex = 0; stageIndex < static_cast<int>(stages.size()); ++stageIndex)
     {
@@ -228,7 +228,7 @@ void TitleMenu::Draw()
     subtitleText_->Draw();
     DrawStartPrompt(startOpacity);
 
-    // ステージが 2 つ以上あるときだけ、左右で選べることを見せる
+    // ステージが2つ以上あるときだけ、左右で選べることを見せる
     if (StageCatalog::GetStages().size() >= 2)
     {
         DrawStageSelect(textOpacity);

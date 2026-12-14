@@ -19,7 +19,7 @@ void ModelManager::LoadAllModels(Engine* engine)
 
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf", ".obj" }))
     {
-        // メッシュがない glTF は AnimationManager が読む
+        // メッシュがないglTFはAnimationManagerが読む
         if (!ContainsMesh(path)) continue;
 
         Load(GetAssetName(path), path.generic_string());
@@ -40,13 +40,13 @@ void ModelManager::Load(const std::string& name, const std::string& path)
     ModelLoader loader;
     ModelData data = loader.LoadModel(path.c_str());
 
-    // 読めなかったときは ModelLoader が知らせているので、登録しない
+    // 読めなかったときはModelLoaderが知らせているので、登録しない
     if (data.meshes.empty())
     {
         return;
     }
 
-    // Model が最初に使うマテリアルを、メッシュごとに作っておく
+    // Modelが最初に使うマテリアルを、メッシュごとに作っておく
     auto& texManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {

@@ -10,7 +10,7 @@ namespace
 {
 constexpr const char* kCategoryNames[] = { "モデル (メッシュ)", "木 (幹と葉のメッシュ)", "草", "植物 (Foliage)" };
 
-// 桁が多いので 3 桁ごとに区切る
+// 桁が多いので3桁ごとに区切る
 std::string FormatCount(uint64_t count)
 {
     std::string digits = std::to_string(count);
@@ -67,7 +67,7 @@ uint64_t RenderStatistics::CalculateCounterOffset(uint32_t slotIndex) const
 uint64_t RenderStatistics::CalculatePipelineStatisticsOffset(uint32_t slotIndex) const
 {
     // 数を写す所のあとに、枠ごとの統計を並べる
-    // どちらも 8 の倍数になる
+    // どちらも8の倍数になる
     return CalculateCounterOffset(kFrameSlotCount) + static_cast<uint64_t>(slotIndex) * sizeof(D3D12_QUERY_DATA_PIPELINE_STATISTICS);
 }
 
@@ -98,7 +98,7 @@ void RenderStatistics::BeginFrame(uint64_t completedFenceValue)
 
     currentSlot_ = static_cast<uint32_t>(frameNumber_ % kFrameSlotCount);
     FrameSlot& slot = slots_[currentSlot_];
-    // GPU がまだ使っている枠には書けないので、このフレームは数えない
+    // GPUがまだ使っている枠には書けないので、このフレームは数えない
     isRecording_ = slot.state == SlotState::Free;
     if (isRecording_)
     {
@@ -290,7 +290,7 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
     ImGui::Text("頂点シェーダーの実行: %s", FormatCount(statistics.VSInvocations).c_str());
     ImGui::Text("ピクセルシェーダーの実行: %s", FormatCount(statistics.PSInvocations).c_str());
 
-    // 1 ピクセルを何回塗ったか
+    // 1ピクセルを何回塗ったか
     const double pixelCount = static_cast<double>(screenWidth) * static_cast<double>(screenHeight);
     if (pixelCount > 0.0)
     {

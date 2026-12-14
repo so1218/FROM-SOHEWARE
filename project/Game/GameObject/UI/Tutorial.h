@@ -47,7 +47,7 @@ private:
         Finished,
     };
 
-    /// 1 つの説明の表示の流れ
+    /// 1つの説明の表示の流れ
     enum class Phase
     {
         Delay,     
@@ -57,7 +57,7 @@ private:
         FadeOut,
     };
 
-    /// 説明 1 つ分の文章と、キー・ボタンの画像
+    /// 説明1つ分の文章と、キー・ボタンの画像
     struct StepContent
     {
         std::string saveKey;   

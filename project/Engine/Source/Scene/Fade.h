@@ -7,6 +7,7 @@ namespace FS
 class Sprite;
 class PropertyBinder;
 
+/// 画面全体を黒で覆い、シーンの切り替えを隠す
 class Fade
 {
 public:
@@ -25,6 +26,7 @@ public:
     void Draw();
     void DebugGui();
 
+    /// FadeOutで暗くなり、FadeInで明るくなる
     void Start(Status status);
     void Stop();
     bool IsFinished() const;

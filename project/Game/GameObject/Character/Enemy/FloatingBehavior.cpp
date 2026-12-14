@@ -132,7 +132,7 @@ void FloatingBehavior::Update(Enemy* owner)
     case State::Crash:  UpdateCrash(owner, deltaTime);  break;
     }
 
-    // Crash の中で Die() されたときはここで終わる
+    // Crashの中でDie()されたときはここで終わる
     if (!owner->IsActive())
     {
         return;
@@ -182,7 +182,7 @@ void FloatingBehavior::Update(Enemy* owner)
     // 銃口の位置を合わせるときの印
     if (config_.showMuzzleMarker)
     {
-        // 3 本の軸の交わる所が銃口
+        // 3本の軸の交わる所が銃口
         constexpr float kMarkerSize = 0.5f;
         const Vector3 muzzle = GetMuzzlePosition(owner);
         const uint32_t markerColor = Math::ColorVectorToUint32({ 0.2f, 1.0f, 0.2f, 1.0f });
@@ -523,7 +523,7 @@ void FloatingBehavior::FaceDirection(Enemy* owner, const Vector3& direction, flo
         return;
     }
 
-    // 真上や真下を向くと LookRotation が崩れるので水平に寄せる
+    // 真上や真下を向くとLookRotationが崩れるので水平に寄せる
     Vector3 forward = direction.Normalize();
     if (std::abs(forward.y) > 0.95f)
     {
@@ -535,7 +535,7 @@ void FloatingBehavior::FaceDirection(Enemy* owner, const Vector3& direction, flo
         forward = forward.Normalize();
     }
 
-    // モデルは -Z が正面
+    // モデルは-Zが正面
     WorldTransform& transform = owner->GetTransform();
     const Quaternion targetRotation = Quaternion::LookRotation(-forward, { 0.0f, 1.0f, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
@@ -561,7 +561,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
     Vector3 shotEnd = muzzle + shotDirection * shotDistance;
     bool hasHitPlayer = false;
 
-    // プレイヤーの当たり判定 (箱) を、縦は高さ、横は円として扱う
+    // プレイヤーの当たり判定(箱)を、縦は高さ、横は円として扱う
     const Vector3 playerCenter = player_->GetColliderCenter();
     const Vector3 playerHalfSize = player_->GetColliderHalfSize();
     const float distanceAlongShot = (playerCenter - muzzle).Dot(shotDirection);
@@ -642,7 +642,7 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         {
             DestroyThruster(owner, thrusterIndex);
         }
-        // スラスターへのダメージは本体の HP には入れない
+        // スラスターへのダメージは本体のHPには入れない
         // 落とすにはスラスターを壊す
         return 0;
     }
@@ -653,7 +653,7 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
 void FloatingBehavior::DestroyThruster(Enemy* owner, int thrusterIndex)
 {
     thrusterHP_[thrusterIndex] = 0;
-    thrusterColliders_[thrusterIndex]->SetEnable(false);   // 同じフレームの次の弾が当たらないよう、すぐ外す
+    thrusterColliders_[thrusterIndex]->SetEnable(false); // 同じフレームの次の弾が当たらないよう、すぐ外す
     ++destroyedThrusterCount_;
 
     if (thrusterFireEmitterPtrs_[thrusterIndex])
@@ -703,7 +703,7 @@ Vector3 FloatingBehavior::GetThrusterLocalPosition(int thrusterIndex) const
     return { config_.thrusterOffset.x * signX, config_.thrusterOffset.y, config_.thrusterOffset.z * signZ };
 }
 
-// 調整中に ImGui で位置や大きさを変えても、すぐ当たり判定と見た目に反映されるよう毎フレーム設定する
+// 調整中にImGuiで位置や大きさを変えても、すぐ当たり判定と見た目に反映されるよう毎フレーム設定する
 void FloatingBehavior::UpdateThrusters(Enemy* owner)
 {
     const WorldTransform& body = owner->GetTransform();

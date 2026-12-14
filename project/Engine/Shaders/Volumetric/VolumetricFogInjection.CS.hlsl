@@ -8,13 +8,13 @@ Texture3D<float4> gNoiseVolume : register(t2);
 // 地形の高さの地図
 Texture2D<float> gTerrainHeightMap : register(t3);
 // プレイヤーなどの通った跡の地図
-// a が跡の強さ
+// aが跡の強さ
 Texture2D<float4> gTrailMap : register(t4);
 SamplerState gSampler : register(s0);
 SamplerComparisonState gShadowSampler : register(s1);
 SamplerState gClampSampler : register(s2);
 
-// rgb: 散乱した光, a: 減衰係数
+// rgb:散乱した光, a:減衰係数
 RWTexture3D<float4> gVoxelInject : register(u0);
 
 ConstantBuffer<FrameData> gFrameData : register(b0);
@@ -67,7 +67,7 @@ float PhaseDualHenyeyGreenstein(float cosTheta, float forwardAnisotropy)
     return lerp(backward, forward, kForwardScatterRatio);
 }
 
-// 毎フレーム模様をずらした IGN
+// 毎フレーム模様をずらしたIGN
 float TemporalInterleavedGradientNoise(float2 pixelCoord, uint frameIndex)
 {
     pixelCoord += frameIndex * 5.588238f;
@@ -85,13 +85,13 @@ float CalculateNoiseShape(float4 noise, float coverage, float softness, float er
     float erosionAmount = noise.b * erosion;
     shape = saturate((shape - erosionAmount) / max(1.0f - erosionAmount, kEpsilon));
 
-    // coverage が霧のある範囲、softness が境目のぼかし
+    // coverageが霧のある範囲、softnessが境目のぼかし
     float coverageStart = 1.0f - coverage;
     return smoothstep(coverageStart, coverageStart + max(softness, kMinSafeDistance), shape) * shape;
 }
 
-// 置いた霧の内側なら 1、外側なら 0
-// 端は blendDistance でぼかす
+// 置いた霧の内側なら1、外側なら0
+// 端はblendDistanceでぼかす
 float CalculateVolumeMask(FogVolume volume, float3 localPosition)
 {
     if (volume.type == 1) // 箱
@@ -132,13 +132,13 @@ float2 Rotate2D(float2 value, float angle)
     return float2(value.x * c - value.y * s, value.x * s + value.y * c);
 }
 
-// 跡の強さを、体の近くだけに絞った 0 ~ 1 にする
+// 跡の強さを、体の近くだけに絞った0~1にする
 float SampleTrail(float2 uv)
 {
     return NormalizeTrailStrength(gTrailMap.SampleLevel(gClampSampler, uv, 0).a, gFogInteraction.trailThreshold);
 }
 
-// isDetailed が false (自分の影を調べるとき) は、模様のずれを省いて安くする
+// isDetailedがfalse (自分の影を調べるとき)は、模様のずれを省いて安くする
 FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
 {
     FogInteraction result;
@@ -195,7 +195,7 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
     return result;
 }
 
-// detailRatio が 0 に近いほど細かい模様を省く
+// detailRatioが0に近いほど細かい模様を省く
 FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
 {
     FogMedia media;
@@ -252,7 +252,7 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
         }
         float4 noise = gNoiseVolume.SampleLevel(gSampler, noisePosition, 0);
 
-        // 端ほど coverage を下げて、輪郭のある塊にする
+        // 端ほどcoverageを下げて、輪郭のある塊にする
         float shape = CalculateNoiseShape(noise, volume.coverage * volumeMask, volume.noiseFeather, volume.erosion * detailRatio);
 
         float heightInVolume = localPosition.y * 0.5f + 0.5f;
@@ -325,7 +325,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float sceneDistance = CalculateSceneDistance(screenUV, sceneDepth, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
     // スライス内の1点だけ調べる
-    // 位置は毎フレーム変えて、TemporalResolve で平均する
+    // 位置は毎フレーム変えて、TemporalResolveで平均する
     float sampleDistance = sliceStart + sliceThickness * TemporalInterleavedGradientNoise(dispatchThreadId.xy, gFrameData.frameIndex);
 
     // 物より奥には霧を置かない
@@ -340,7 +340,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float visibleWeight = saturate((sceneDistance - sampleDistance) / edgeFadeRange);
     visibleWeight *= smoothstep(kCameraNearFadeStart, kCameraNearFadeEnd, sampleDistance);
 
-    // 最大距離で霧がぷつりと切れないよう、最後の 2 割で薄くする
+    // 最大距離で霧がぷつりと切れないよう、最後の2割で薄くする
     float fadeStart = farDistance * 0.8f;
     visibleWeight *= saturate((farDistance - sampleDistance) / max(farDistance - fadeStart, kMinSafeDistance));
 
@@ -356,7 +356,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         return;
     }
 
-    // 完全に影なら自己影を掛けても 0 なので、自己影の計算を飛ばす
+    // 完全に影なら自己影を掛けても0なので、自己影の計算を飛ばす
     float3 toSun = normalize(-gFrameData.mainLightDirection);
     float sunVisibility = SampleSunShadow(samplePosition, sampleDistance);
     if (sunVisibility > 0.0f)

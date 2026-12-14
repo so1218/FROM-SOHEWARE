@@ -17,8 +17,8 @@ public:
     /// 初期化：スワップチェーンのバックバッファ用RTVを作成
     void Initialize(ID3D12Device* device, IDXGISwapChain4* swapChain, DescriptorHeapManager* descriptorManager);
 
-    D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};      // RTVの基本設定
-    std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> rtvHandles;  // 各バックバッファ用RTVハンドル
+    D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{}; // RTVの基本設定
+    std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> rtvHandles; // 各バックバッファ用RTVハンドル
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_; // RTVヒープ
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> swapChainResources; // スワップチェーンのバックバッファ
     uint32_t descriptorSizeRTV_;
@@ -69,13 +69,13 @@ private:
     ID3D12Device* device_ = nullptr;  
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_; // RTVヒープ
-    uint32_t rtvDescriptorSize_ = 0;       // 1ディスクリプタのサイズ
-    uint32_t createdRTVCount_ = 0;         // 作成済みRTV数
+    uint32_t rtvDescriptorSize_ = 0; // 1ディスクリプタのサイズ
+    uint32_t createdRTVCount_ = 0; // 作成済みRTV数
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHeapStart_; // ヒープ先頭のCPUハンドル
 
-    std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> offscreenRTVHandles_;  // オフスクリーンRTVハンドル
+    std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> offscreenRTVHandles_; // オフスクリーンRTVハンドル
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> offscreenTextures_; // オフスクリーンテクスチャ
-    Vector4 clearColor_;  // 作成時に設定するクリアカラー
+    Vector4 clearColor_; // 作成時に設定するクリアカラー
     SRVManager* srvManager_ = nullptr;
 
     std::vector<uint32_t> offscreenSrvIndices_;

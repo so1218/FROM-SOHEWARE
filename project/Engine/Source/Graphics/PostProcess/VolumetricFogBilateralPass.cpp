@@ -24,7 +24,7 @@ void VolumetricFogBilateralPass::Initialize(Engine* engine, uint32_t width, uint
     cbData_->spatialSigma = 2.0f;
     cbData_->depthSigma = 0.001f;
 
-    // ぼかす前の霧、深度、出力の 3 つ
+    // ぼかす前の霧、深度、出力の3つ
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 3;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;

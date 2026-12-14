@@ -51,7 +51,7 @@ ParticleVSOutput main(uint vID : SV_VertexID, uint instID : SV_InstanceID)
     }
     else
     {
-        // 板を XY 平面に置き、回転モジュールの向きへ回す
+        // 板をXY平面に置き、回転モジュールの向きへ回す
         float3 local = float3(localPos.x * inst.scale.x, localPos.y * inst.scale.y, 0.0f);
         float3 axis = inst.rotation.xyz;
         local += 2.0f * cross(axis, cross(axis, local) + inst.rotation.w * local);

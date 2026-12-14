@@ -14,7 +14,7 @@ ParticleConfigManager::ParticleConfigManager(ParticleSystem* particleSystem)
 
 namespace
 {
-// JSON からプリセット 1 つ分を読む
+// JSONからプリセット1つ分を読む
 void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 {
     // ParticleConfigの読み込み
@@ -268,7 +268,7 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
     // ディレクトリ内の全ファイルを走査
     for (const auto& entry : std::filesystem::directory_iterator(directoryPath))
     {
-        // .json ファイルのみを対象
+        // .jsonファイルのみを対象
         if (entry.is_regular_file() && entry.path().extension() == ".json")
         {
             std::string presetName = entry.path().stem().string(); // ファイル名がプリセット名
@@ -279,7 +279,7 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
             // 読めなかったときもプリセットは作っておく
             auto& definition = particleSystem_->definitions_[presetName];
 
-            // 書き間違えた JSON でも落とさずに知らせる
+            // 書き間違えたJSONでも落とさずに知らせる
             nlohmann::json j = nlohmann::json::parse(file, nullptr, false);
             if (j.is_discarded())
             {

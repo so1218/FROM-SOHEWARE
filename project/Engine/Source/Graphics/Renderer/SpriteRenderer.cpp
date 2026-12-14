@@ -19,7 +19,7 @@ void SpriteRenderer::Initialize(const RenderEnvironment& env, int clientWidth, i
 {
     ID3D12Device* device = env.device->GetDevice();
 
-    // インスタンス用のバッファ (フレームごとに 1 つ)
+    // インスタンス用のバッファ(フレームごとに1つ)
     for (uint32_t frameIndex = 0; frameIndex < kFrameBufferCount; ++frameIndex)
     {
         instanceBuffers_[frameIndex] =

@@ -40,7 +40,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     auto* srvManager = env.srvManager;
     ReleaseDescriptors(env);
 
-    // GPU-Driven Rendering 用リソース
+    // GPU-Driven Rendering用リソース
     D3D12_DRAW_ARGUMENTS drawArgs = { 8, 0, 0, 0 };
     D3D12_DRAW_ARGUMENTS* mappedArgs = nullptr;
     indirectArgsUploadBuffer_ = BufferManager::CreateMappedBuffer<D3D12_DRAW_ARGUMENTS>(device, 1, &mappedArgs);
@@ -89,7 +89,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
     device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_));
 
-    // ExecuteIndirect用 コマンドシグネチャ (DrawInstanced用)
+    // ExecuteIndirect用 コマンドシグネチャ(DrawInstanced用)
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
 
@@ -119,7 +119,7 @@ void GrassRenderer::GenerateGrass(
     generationData.maxGrassCount = std::min<uint32_t>(generationData.maxGrassCount, kMaxInstances);
     memcpy(mappedGenData_, &generationData, sizeof(GrassGenerationData));
 
-    // 生成先バッファを UAV ステートへ遷移
+    // 生成先バッファをUAVステートへ遷移
     D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         generatedGrassBuffer_.Get(),
         D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
@@ -140,14 +140,14 @@ void GrassRenderer::GenerateGrass(
     cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(densityMapSrvHandle));
     cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(generatedUavIndex_));
 
-    // 1 グループ 64 スレッドで、X は 1024 グループまで
-    // シェーダーの kThreadsPerRow と合わせる
+    // 1グループ64スレッドで、Xは1024グループまで
+    // シェーダーのkThreadsPerRowと合わせる
     uint32_t groupCount = (generationData.maxGrassCount + 63) / 64;
     uint32_t groupCountX = std::min(groupCount, 1024u);
     uint32_t groupCountY = (groupCount + 1023) / 1024;
     cmdList->Dispatch(groupCountX, std::max(groupCountY, 1u), 1);
 
-    // 次のカリングフェーズで読み込むため SRV ステートへ遷移
+    // 次のカリングフェーズで読み込むためSRVステートへ遷移
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         generatedGrassBuffer_.Get(),
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
@@ -292,7 +292,7 @@ void GrassRenderer::Draw(
         cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
 
-    // カリングを通った数は、カリングの CS が引数の InstanceCount に足している
+    // カリングを通った数は、カリングのCSが引数のInstanceCountに足している
     if (env.statistics)
     {
         env.statistics->AddCpuCount(RenderStatistics::Category::Grass, RenderStatistics::CountKind::Candidate, totalGeneratedCount_);

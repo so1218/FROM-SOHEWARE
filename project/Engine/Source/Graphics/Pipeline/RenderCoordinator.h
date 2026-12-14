@@ -36,7 +36,7 @@ public:
     void TransitionDepthToShaderResource();
     void TransitionDepthToDepthWrite();
 
-    /// 深度の SRV は DSVManager::GetDSVTextureSRVIndex にこの番号を渡して取る
+    /// 深度のSRVはDSVManager::GetDSVTextureSRVIndexにこの番号を渡して取る
     uint32_t GetOffscreenDsvIndex() const { return offscreenDsvIndex_; }
 
 private:

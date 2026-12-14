@@ -91,7 +91,7 @@ public:
     void Draw();
     void DebugGui(); 
 
-    /// terrain を渡すと、弾が地面で止まる
+    /// terrainを渡すと、弾が地面で止まる
     bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* colManager,
         TreeField* treeField, const FS::Terrain* terrain);
 

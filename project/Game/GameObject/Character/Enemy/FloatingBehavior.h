@@ -139,11 +139,11 @@ public:
 private:
     enum class State
     {
-        Patrol,   // フィールドを徘徊する
-        Chase,    // プレイヤーの周りを回りながら近づく
-        LockOn,   // ライトを絞って狙う
-        Fire,     // 連射
-        Crash,    // 墜落
+        Patrol, // フィールドを徘徊する
+        Chase, // プレイヤーの周りを回りながら近づく
+        LockOn, // ライトを絞って狙う
+        Fire, // 連射
+        Crash, // 墜落
     };
 
     static constexpr int kThrusterCount = 4;
@@ -210,7 +210,7 @@ private:
     std::unique_ptr<FS::Model> thrusterModels_[kThrusterCount];
     float propellerAngle_ = 0.0f;
     int destroyedThrusterCount_ = 0;
-    /// ModifyDamage で分かった当たった場所を、OnTakeDamage で音を選ぶのに使う
+    /// ModifyDamageで分かった当たった場所を、OnTakeDamageで音を選ぶのに使う
     bool wasThrusterHit_ = false;
 
     // 今のライトの色と絞り

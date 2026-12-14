@@ -54,10 +54,10 @@ Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateUAVBufferResource(ID
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 
-    // UAVバッファは通常GPUのみが読み書きするため DEFAULT ヒープを指定
+    // UAVバッファは通常GPUのみが読み書きするためDEFAULTヒープを指定
     CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
 
-    // ALLOW_UNORDERED_ACCESS フラグを立てるのが最重要
+    // ALLOW_UNORDERED_ACCESSフラグを立てるのが最重要
     CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Buffer(
         size,
         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
@@ -67,7 +67,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateUAVBufferResource(ID
         &heapProps,
         D3D12_HEAP_FLAG_NONE,
         &desc,
-        D3D12_RESOURCE_STATE_COMMON, // または D3D12_RESOURCE_STATE_UNORDERED_ACCESS
+        D3D12_RESOURCE_STATE_COMMON, // またはD3D12_RESOURCE_STATE_UNORDERED_ACCESS
         nullptr,
         IID_PPV_ARGS(&resource)
     );

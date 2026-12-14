@@ -6,7 +6,7 @@
 namespace FS
 {
 
-/// テクスチャの UV をずらす・回す・伸ばすための値
+/// テクスチャのUVをずらしたり回したり伸ばしたりする値
 struct UVTransform
 {
     Vector3 scale = { 1.0f, 1.0f, 1.0f };

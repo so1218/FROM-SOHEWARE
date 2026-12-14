@@ -76,7 +76,7 @@ Tutorial::Tutorial(Engine* engine, Player* player)
         sprite->SetLayerOrder(21);
     }
 
-    // 説明の表は Step と同じ順・同じ数で並べる
+    // 説明の表はStepと同じ順・同じ数で並べる
     static_assert(std::size(kDefaultStepContents) == static_cast<size_t>(Step::Finished));
     for (const auto& defaultContent : kDefaultStepContents)
     {
@@ -165,7 +165,7 @@ void Tutorial::Begin()
 
 void Tutorial::CreatePanelTexture()
 {
-    // 横 1 列の白い画像を作り、左右の端だけ透明にしていく
+    // 横1列の白い画像を作り、左右の端だけ透明にしていく
     constexpr int kTextureWidth = 256;
     DirectX::ScratchImage gradientImage;
     if (FAILED(gradientImage.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, kTextureWidth, 1, 1, 1)))

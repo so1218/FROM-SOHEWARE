@@ -73,7 +73,7 @@ void GpuProfiler::BeginFrame(uint64_t completedFenceValue)
 
     currentSlot_ = static_cast<uint32_t>(frameNumber_ % kFrameSlotCount);
     FrameSlot& slot = slots_[currentSlot_];
-    // GPU がまだ使っている枠には書けないので、このフレームは測らない
+    // GPUがまだ使っている枠には書けないので、このフレームは測らない
     isRecording_ = slot.state == SlotState::Free;
     if (isRecording_)
     {
@@ -215,7 +215,7 @@ void GpuProfiler::DebugGui(bool* isOpen)
 
     ImGui::Checkbox("表示を止める", &isPaused_);
 
-    // 一番上の範囲を 1 フレーム全体として扱う
+    // 一番上の範囲を1フレーム全体として扱う
     const float frameMilliseconds = (!results_.empty() && results_.front().depth == 0) ? results_.front().averageMilliseconds : 0.0f;
     ImGui::Text("GPU の 1 フレーム: %.2f ms (平均)", frameMilliseconds);
 

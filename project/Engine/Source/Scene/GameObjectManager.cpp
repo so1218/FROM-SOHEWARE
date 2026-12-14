@@ -41,7 +41,6 @@ void GameObjectManager::Update()
         if (IsAlive(objects_[i].get())) objects_[i]->Update();
     }
 
-    // 削除されるオブジェクトの OnDestroy
     for (size_t i = 0; i < objects_.size(); ++i)
     {
         if (objects_[i]->IsDead()) 
@@ -61,7 +60,7 @@ void GameObjectManager::RemoveDeadObjects()
     auto it = std::remove_if(objects_.begin(), objects_.end(),
         [](const std::unique_ptr<GameObject>& obj) { return obj->IsDead(); });
 
-    // ID の登録を先に消す
+    // 消すと物が壊れるので、先にIDの登録を外す
     for (auto i = it; i != objects_.end(); ++i)
     {
         idMap_.erase((*i)->GetId());
@@ -77,12 +76,12 @@ void GameObjectManager::MergePendingObjects()
 
     for (auto& obj : pending)
     {
-        // 生成された同じフレームに Destroy されたもの
+        // 作ったフレームのうちにDestroyされた物は、足さずに捨てる
         if (obj->IsDead())
         {
             obj->OnDestroy();
             idMap_.erase(obj->GetId());
-            continue;   // obj はこのループの終わりで破棄
+            continue;
         }
 
         GameObject* raw = obj.get();
@@ -128,7 +127,7 @@ void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
 
     if (isIterating_)
     {
-        pendingObjects_.push_back(std::move(obj));   // 回している最中は待機リストへ、次の Update の最後に足す
+        pendingObjects_.push_back(std::move(obj)); // 回している最中は待機リストへ、次のUpdateの最後に足す
         return;
     }
 
@@ -138,7 +137,7 @@ void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
 
     if (isInitialized_)
     {
-        SetupNewObject(raw);   // シーン開始後に追加されたものはすぐ初期化
+        SetupNewObject(raw); // シーン開始後に追加されたものはすぐ初期化
     }
 }
 

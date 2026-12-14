@@ -32,7 +32,7 @@ public:
         RootSignatureManager* rootSignatureManager
     );
 
-    /// PSO を名前で取得
+    /// PSOを名前で取得
     ID3D12PipelineState* GetPSO(const std::string& psoName);
 
 private:

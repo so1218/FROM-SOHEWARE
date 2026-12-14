@@ -14,7 +14,7 @@ namespace
 const std::filesystem::path kTextureSettingsPath = "Cache/TextureSettings.txt";
 const std::string kTextureSettings = "ColorSpaceByType 1";
 
-// 色として見るものは sRGB、法線・ノイズ・トゥーンランプのように値として使うものはリニア
+// 色として見るものはsRGB、法線・ノイズ・トゥーンランプのように値として使うものはリニア
 bool IsSRGBType(TextureType type)
 {
     switch (type)
@@ -28,7 +28,7 @@ bool IsSRGBType(TextureType type)
     }
 }
 
-// 種類に合わせて、フォーマットだけを sRGB かリニアに付け替える
+// 種類に合わせて、フォーマットだけをsRGBかリニアに付け替える
 void ApplyColorSpace(DirectX::ScratchImage& image, TextureType type)
 {
     const DXGI_FORMAT format = image.GetMetadata().format;
@@ -49,7 +49,7 @@ void TextureLoader::Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* 
     srvManager_ = srvManager;
 
 #ifdef ENABLE_DEV_TOOLS
-    // DDS は元の画像より新しければ使い回すので、変換の決まりを変えただけでは作り直されない
+    // DDSは元の画像より新しければ使い回すので、変換の決まりを変えただけでは作り直されない
     // 決まりが違うキャッシュは消す
     std::string savedSettings;
     if (std::ifstream settingsFile(kTextureSettingsPath); settingsFile)
@@ -79,7 +79,7 @@ bool TextureLoader::ConvertAndSaveToDDS(
     DirectX::ScratchImage srcImage{};
     HRESULT hr = E_FAIL;
 
-    // WICロード (WIC_FLAGS_NONE に変更して読み込み失敗を防止)
+    // WICロード(WIC_FLAGS_NONEに変更して読み込み失敗を防止)
     hr = DirectX::LoadFromWICFile(srcPathW.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, srcImage);
     if (FAILED(hr)) return false;
 
@@ -106,14 +106,14 @@ bool TextureLoader::ConvertAndSaveToDDS(
         mipImages = std::move(srcImage);
     }
 
-    // BCn 圧縮
+    // BCn圧縮
     // BC7 (最も高品質な圧縮)
     const DXGI_FORMAT compressFormat = isSRGB ? DXGI_FORMAT_BC7_UNORM_SRGB : DXGI_FORMAT_BC7_UNORM;
     DirectX::ScratchImage compressedImage{};
 
     if (!DirectX::IsCompressed(mipImages.GetMetadata().format))
     {
-        // TEX_COMPRESS_BC7_QUICK を付与して CPU 圧縮を爆速化
+        // TEX_COMPRESS_BC7_QUICKを付与してCPU圧縮を爆速化
         DirectX::TEX_COMPRESS_FLAGS compressFlags = DirectX::TEX_COMPRESS_PARALLEL;
 
         if (compressFormat == DXGI_FORMAT_BC7_UNORM || compressFormat == DXGI_FORMAT_BC7_UNORM_SRGB)
@@ -137,7 +137,7 @@ bool TextureLoader::ConvertAndSaveToDDS(
         }
     }
 
-    // DDS ファイルとして保存
+    // DDSファイルとして保存
     hr = DirectX::SaveToDDSFile(
         mipImages.GetImages(), mipImages.GetImageCount(), mipImages.GetMetadata(),
         DirectX::DDS_FLAGS_NONE, dstPathW.c_str()
@@ -154,11 +154,11 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
     std::filesystem::path srcPath(filePath);
     std::string finalLoadPath = filePath;
 
-    // PNG / JPG / TGA などの非DDSファイルの場合
+    // PNG / JPG / TGAなどの非DDSファイルの場合
     if (srcPath.extension() != ".dds")
     {
-        // 元のフォルダの構成のまま Cache に置く
-        // エンジンのテクスチャは Cache/EngineTextures に分ける
+        // 元のフォルダの構成のままCacheに置く
+        // エンジンのテクスチャはCache/EngineTexturesに分ける
         const std::filesystem::path engineRelativePath = std::filesystem::relative(srcPath, "Engine/Assets/Textures");
         const bool isEngineTexture = !engineRelativePath.empty() && *engineRelativePath.begin() != "..";
         std::filesystem::path ddsPath = isEngineTexture
@@ -198,7 +198,7 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
     }
 
     DirectX::ScratchImage mipImages = LoadTexture(finalLoadPath);
-    // DDS に変換できずに元の画像を読んだときも、種類に合わせる
+    // DDSに変換できずに元の画像を読んだときも、種類に合わせる
     if (std::filesystem::path(finalLoadPath).extension() != ".dds")
     {
         ApplyColorSpace(mipImages, type);
@@ -244,29 +244,29 @@ Microsoft::WRL::ComPtr<ID3D12Resource> TextureLoader::CreateTextureResource(ID3D
 {
     // metadataを基にResourceの設定
     D3D12_RESOURCE_DESC resourceDesc{};
-    resourceDesc.Width = uint32_t(metadata.width);// Textureの幅
-    resourceDesc.Height = uint32_t(metadata.height);// Textureの高さ
-    resourceDesc.MipLevels = uint16_t(metadata.mipLevels);// mipmapの数
-    resourceDesc.DepthOrArraySize = uint16_t(metadata.arraySize);// 奥行き or 配列Textureの配列数
-    resourceDesc.Format = metadata.format;// TextureのFormat
-    resourceDesc.SampleDesc.Count = 1;// サンプリングカウント、1固定
-    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION(metadata.dimension);// Textureの次元数、普段使っているのは2次元
+    resourceDesc.Width = uint32_t(metadata.width); // Textureの幅
+    resourceDesc.Height = uint32_t(metadata.height); // Textureの高さ
+    resourceDesc.MipLevels = uint16_t(metadata.mipLevels); // mipmapの数
+    resourceDesc.DepthOrArraySize = uint16_t(metadata.arraySize); // 奥行きor配列Textureの配列数
+    resourceDesc.Format = metadata.format; // TextureのFormat
+    resourceDesc.SampleDesc.Count = 1; // サンプリングカウント、1固定
+    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION(metadata.dimension); // Textureの次元数、普段使っているのは2次元
 
     // 利用するHeapの設定
     D3D12_HEAP_PROPERTIES heapProperties{};
-    heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;// 細かい設定を行う
-    heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;// 無効
-    heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;// 無効
+    heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT; // 細かい設定を行う
+    heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN; // 無効
+    heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN; // 無効
 
     // Resourceの生成
     Microsoft::WRL::ComPtr <ID3D12Resource> resource = nullptr;
     HRESULT hr = device->CreateCommittedResource(
-        &heapProperties,// Heapの設定
-        D3D12_HEAP_FLAG_NONE,//Heapの特殊な設定
-        &resourceDesc,// Resourceの設定
-        D3D12_RESOURCE_STATE_COPY_DEST,// データ転送される設定
-        nullptr,// 使わないのでnullptr
-        IID_PPV_ARGS(&resource));// 作成するResourceポインタへのポインタ
+        &heapProperties, // Heapの設定
+        D3D12_HEAP_FLAG_NONE, // Heapの特殊な設定
+        &resourceDesc, // Resourceの設定
+        D3D12_RESOURCE_STATE_COPY_DEST, // データ転送される設定
+        nullptr, // 使わないのでnullptr
+        IID_PPV_ARGS(&resource)); // 作成するResourceポインタへのポインタ
     assert(SUCCEEDED(hr));
     resource->SetName(L"TextureResource");
 
@@ -330,7 +330,7 @@ TextureLoader::TextureResources TextureLoader::UploadTexture(DirectX::ScratchIma
 
     result.srvIndex = srvManager_->CreateSRV(result.texture.Get(), srvDesc);
 
-    // 中間バッファは GPU がコピーし終わるまで要る
+    // 中間バッファはGPUがコピーし終わるまで要る
     result.intermediate = intermediate;
     newUploads_.push_back(result);
 

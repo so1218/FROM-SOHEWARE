@@ -37,7 +37,7 @@ std::string StringUtils::ConvertString(const std::wstring& str)
 std::string StringUtils::Trim(const std::string& str)
 {
     std::string s = str;
-    // Windows の改行のファイルを getline で読むと、行の末尾に \r が残る
+    // Windowsの改行のファイルをgetlineで読むと、行の末尾に\rが残る
     if (!s.empty() && s.back() == '\r') s.pop_back();
 
     size_t first = s.find_first_not_of(" \t\"");
@@ -49,7 +49,7 @@ std::string StringUtils::Trim(const std::string& str)
 
 std::string StringUtils::ToLower(std::string_view text)
 {
-    // std::tolower は日本語の文字 (負の値の char) を渡すと未定義動作になるので、英字だけを自分で変える
+    // std::tolowerは日本語の文字(負の値のchar)を渡すと未定義動作になるので、英字だけを自分で変える
     std::string result(text);
     for (char& character : result)
     {

@@ -207,7 +207,7 @@ void PlayerReticle::DrawAmmoPips(bool isIncendiary, float centerX, float centerY
         return;
     }
 
-    // リロード中は弾が 1 発ずつ戻っていくように見せる
+    // リロード中は弾が1発ずつ戻っていくように見せる
     int filledCount = ammo_;
     if (isReloading_)
     {
@@ -238,7 +238,7 @@ void PlayerReticle::DrawAmmoPips(bool isIncendiary, float centerX, float centerY
         Vector4 color = isFilled ? filledColor : emptyPipColor_;
         color.w *= reticleAlpha_;
 
-        // 画面は下向きが +y なので、角度が小さいほど上になる
+        // 画面は下向きが+yなので、角度が小さいほど上になる
         const float angle = Math::ToRadians(startAngle + step * static_cast<float>(pipIndex));
         sprite_->SetPosition({ centerX + std::cos(angle) * pipRadius_, centerY + std::sin(angle) * pipRadius_ });
         sprite_->SetColor(color);
@@ -270,7 +270,7 @@ void PlayerReticle::DrawAmmoHint(bool isIncendiary, float centerX, float centerY
     }
     switchIcon_->SetTexture(GameInput::IsUsingController() ? "xbox_button_y" : "keyboard_q");
 
-    // ボタンの絵と 2 つの弾の名前をひとまとまりにして、レティクルの真下の中央にそろえる
+    // ボタンの絵と2つの弾の名前をひとまとまりにして、レティクルの真下の中央にそろえる
     const float normalWidth = normalNameText_->MeasureSize().x;
     const float separatorWidth = separatorText_->MeasureSize().x;
     const float incendiaryWidth = incendiaryNameText_->MeasureSize().x;

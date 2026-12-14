@@ -72,7 +72,7 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
 
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // Downsample パス（多段階でぼかしながら縮小）
+    // Downsampleパス（多段階でぼかしながら縮小）
     cmdList->SetPipelineState(psoManager_->GetPSO("Downsample"));
 
     D3D12_GPU_DESCRIPTOR_HANDLE currentInputSRV = inputSRV;
@@ -81,7 +81,7 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
     {
         auto& mip = mipChain_[i];
 
-        // 描画先を mip[i] の RT に変更 (ResourceBarrier: SRV -> RT)
+        // 描画先をmip[i]のRTに変更(ResourceBarrier: SRV -> RT)
         CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             mip.resource.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET
         );
@@ -97,17 +97,17 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
 
         cmdList->DrawInstanced(3, 1, 0, 0);
 
-        // 状態を戻す (ResourceBarrier: RT -> SRV)
+        // 状態を戻す(ResourceBarrier: RT -> SRV)
         barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             mip.resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
         );
         cmdList->ResourceBarrier(1, &barrier);
 
-        // 次の Mip の入力として使用
+        // 次のMipの入力として使用
         currentInputSRV = context.GetGPUHandle(mip.srvIndex);
     }
 
-    // Upsample パス（拡大しながら加算合成）
+    // Upsampleパス（拡大しながら加算合成）
     cmdList->SetPipelineState(psoManager_->GetPSO("Upsample"));
 
     for (int i = static_cast<int>(mipChain_.size()) - 2; i >= 0; --i)

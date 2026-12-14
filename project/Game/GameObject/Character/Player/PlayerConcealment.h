@@ -18,9 +18,9 @@ public:
     void Update(const FS::Vector3& footPosition, const FS::Vector3& bodyCenter, bool isCrawling, bool isControllable);
     /// 隠れていないことにして、画面の演出も消す
     void Reset();
-    /// true の間は、隠れていなくても周りの音を隠れているときと同じにする
+    /// trueの間は、隠れていなくても周りの音を隠れているときと同じにする
     void SetWorldSoundMuffled(bool isMuffled) { isWorldSoundMuffled_ = isMuffled; }
-    /// true の間は、周りの音をだんだん消す
+    /// trueの間は、周りの音をだんだん消す
     void SetWorldSoundSilenced(bool isSilenced) { isWorldSoundSilenced_ = isSilenced; }
 
     bool IsHidden() const { return isHidden_; }

@@ -37,7 +37,6 @@ void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, Deb
 void DebugGuiManager::Update()
 {
 #ifdef ENABLE_IMGUI
-    // メインのデバッグウィンドウ
     ImGui::Begin(EditorWindowName::kGlobalDebug);
 
     DrawPerformanceSummary();
@@ -233,7 +232,7 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
         ImGui::TableSetupColumn("使っている割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableHeadersRow();
 
-        // 8 割を超えたら上限が近いので色を変える
+        // 8割を超えたら上限が近いので色を変える
         constexpr float kWarningRatio = 0.8f;
         for (const CapacityRow& row : capacityRows)
         {
@@ -299,13 +298,11 @@ void DebugGuiManager::BeginSceneView(
     uint32_t srvIndexToShow)
 {
 #ifdef ENABLE_IMGUI
-    // GUIがオフの時は SceneView ウィンドウを生成しない
     if (!ImGuiManager::IsGuiVisible()) return;
 
-    // GPUハンドル取得
     D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = srvManager->GetSRVHandleGPU(srvIndexToShow);
 
-    // リセット要求などのロジック
+    // 「レイアウトの初期化」のあとは、位置と大きさを戻す
     ImGuiCond cond = ImGuiCond_FirstUseEver;
     if (ImGuiManager::GetSceneResetRequested())
     {
@@ -313,20 +310,18 @@ void DebugGuiManager::BeginSceneView(
         ImGuiManager::ClearSceneResetRequested();
     }
 
-    // ウィンドウ設定
     ImGui::SetNextWindowSize(ImVec2(800, 450), cond);
     ImGui::SetNextWindowPos(ImVec2(0, 0), cond);
 
-    // パディングなしで開始
+    // 絵をウィンドウの端まで出すため、余白を0にする
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::Begin(EditorWindowName::kScene);
     ImGui::PopStyleVar();
     isSceneViewBegun_ = true;
 
-    // ウィンドウの利用可能なサイズを取得
     ImVec2 windowSize = ImGui::GetContentRegionAvail();
 
-    // アスペクト比計算
+    // 画面と同じ比率のまま、ウィンドウに収める
     float targetAspect = static_cast<float>(Engine::GetClientWidth()) / static_cast<float>(Engine::GetClientHeight());
     float windowAspect = windowSize.x / windowSize.y;
 
@@ -340,7 +335,7 @@ void DebugGuiManager::BeginSceneView(
         finalSize.y = windowSize.x / targetAspect;
     }
 
-    // 画像描画位置のオフセット計算
+    // 余った分の真ん中に置く
     ImVec2 cursorStart = ImGui::GetCursorPos();
     ImVec2 offset;
     offset.x = (windowSize.x - finalSize.x) * 0.5f;
@@ -350,16 +345,14 @@ void DebugGuiManager::BeginSceneView(
 
     ImGui::Image(reinterpret_cast<ImTextureID>(reinterpret_cast<void*>(gpuHandle.ptr)), finalSize);
 
-    // 座標計算
     ImVec2 vMin = ImGui::GetItemRectMin();
     ImVec2 vMax = ImGui::GetItemRectMax();
     bool isHovered = ImGui::IsItemHovered();
 
-    // ImGuizmoのセットアップ 
+    // Gizmoは絵の範囲に重ねて描く
     ImGuizmo::SetRect(vMin.x, vMin.y, vMax.x - vMin.x, vMax.y - vMin.y);
     ImGuizmo::SetDrawlist();
 
-    // 計算結果をImGuiManagerへ
     ImGuiManager::SetSceneViewRect(
         Vector2(vMin.x, vMin.y),
         Vector2(vMax.x - vMin.x, vMax.y - vMin.y),

@@ -100,7 +100,7 @@ Vector2 GetMoveAxis()
 {
     Vector2 move = Input::GetInstance().GetStick(Input::Stick::Left, kMoveDeadzone) + GetKeyDirection(kMoveKeys);
 
-    // キーの斜めやスティックとの同時入力で 1 を超えないようにする
+    // キーの斜めやスティックとの同時入力で1を超えないようにする
     const float length = std::sqrt(move.x * move.x + move.y * move.y);
     return (length > 1.0f) ? move / length : move;
 }

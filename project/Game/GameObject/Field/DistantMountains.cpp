@@ -25,8 +25,8 @@ float SmoothStep(float edge0, float edge1, float value)
     return t * t * (3.0f - 2.0f * t);
 }
 
-// 0 ~ 1 のなめらかなノイズ
-// 格子の角の乱数を 5 次の曲線で補間する
+// 0~1のなめらかなノイズ
+// 格子の角の乱数を5次の曲線で補間する
 float ValueNoise(float x, float z, int seed)
 {
     const float cellX = std::floor(x);
@@ -48,7 +48,7 @@ float ValueNoise(float x, float z, int seed)
 }
 
 // 折り返したノイズを重ねて、尾根のある山の形にする
-// 0 ~ 1
+// 0~1
 float RidgedNoise(float x, float z, int seed, float sharpness)
 {
     constexpr int kOctaveCount = 5;
@@ -145,8 +145,8 @@ void DistantMountains::Generate()
         }
     }
 
-    // 高さを 0 ~ 1 に直す
-    // 地形の位置の Y を真ん中の高さにする
+    // 高さを0~1に直す
+    // 地形の位置のYを真ん中の高さにする
     const float heightRange = std::max(maxHeight - minHeight, 1.0f);
     const float middleHeight = (minHeight + maxHeight) * 0.5f;
     for (float& value : heights)

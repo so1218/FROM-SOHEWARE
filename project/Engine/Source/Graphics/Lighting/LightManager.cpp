@@ -49,7 +49,7 @@ void LightManager::Initialize(ID3D12Device* device)
 
 void LightManager::BeginFrame()
 {
-    // カウントを 0 にリセット
+    // カウントを0にリセット
     activePointLightCount_ = 0;
     activeSpotLightCount_ = 0;
 
@@ -248,10 +248,10 @@ void LightManager::DrawDebugLights()
         up = dir.Cross(right).Normalize();
 
         // 描画パラメータ
-        float sunRadius = 0.5f;   // 中心の球の大きさ
-        float ringRadius = 1.5f;  // 光の束の太さ
-        float rayLength = 5.0f;   // 光の線の長さ
-        int segments = 8;         // 円の分割数
+        float sunRadius = 0.5f; // 中心の球の大きさ
+        float ringRadius = 1.5f; // 光の束の太さ
+        float rayLength = 5.0f; // 光の線の長さ
+        int segments = 8; // 円の分割数
 
         // 中心の太陽
         DebugDraw::DrawSphere(virtualPos, sunRadius, color);

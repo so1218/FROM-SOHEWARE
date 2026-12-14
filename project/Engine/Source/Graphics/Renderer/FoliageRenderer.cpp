@@ -195,8 +195,8 @@ void FoliageRenderer::GenerateFoliage(
         cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(res.config.densityMapSrvHandle));
         cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(res.generatedUavIndex));
 
-        // 1 グループ 64 スレッドで、X は 1024 グループまで
-        // シェーダーの kThreadsPerRow と合わせる
+        // 1グループ64スレッドで、Xは1024グループまで
+        // シェーダーのkThreadsPerRowと合わせる
         uint32_t groupCount = (generationData.maxInstanceCount + 63) / 64;
         uint32_t groupCountX = std::min(groupCount, 1024u);
         uint32_t groupCountY = (groupCount + 1023) / 1024;
@@ -352,7 +352,7 @@ void FoliageRenderer::Draw(
             };
             cmdList->ResourceBarrier(2, restoreBarriers);
 
-            // 生成した数は Append のカウンター、カリングを通った数は引数の InstanceCount にある
+            // 生成した数はAppendのカウンター、カリングを通った数は引数のInstanceCountにある
             if (env.statistics)
             {
                 env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Foliage, RenderStatistics::CountKind::Candidate,

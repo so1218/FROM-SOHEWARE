@@ -9,9 +9,9 @@ namespace FS
 namespace
 {
 
-// Debug は最適化せず、シェーダーのデバッガーで 1 行ずつ追えるようにする
-// Development は最適化してコンパイルし、Release はその結果を読む
-// 保存先を分けて、Release が最適化していないものを使わないようにする
+// Debugは最適化せず、シェーダーのデバッガーで1行ずつ追えるようにする
+// Developmentは最適化してコンパイルし、Releaseはその結果を読む
+// 保存先を分けて、Releaseが最適化していないものを使わないようにする
 #ifdef _DEBUG
 const fs::path kShaderCacheDirectory = L"Cache/ShadersDebug";
 const wchar_t* const kOptimizationArgument = L"-Od";
@@ -30,7 +30,7 @@ const std::string kCompileSettings = "-Zpr -Zi -Qembed_debug -O3";
 
 }
 
-// blob をファイルに書き出す
+// blobをファイルに書き出す
 bool SaveBlobToFile(const fs::path& filePath, IDxcBlob* blob)
 {
     fs::create_directories(filePath.parent_path());
@@ -40,7 +40,7 @@ bool SaveBlobToFile(const fs::path& filePath, IDxcBlob* blob)
     return true;
 }
 
-// ファイルから blob を読み込む
+// ファイルからblobを読み込む
 Microsoft::WRL::ComPtr<IDxcBlob> LoadBlobFromFile(const fs::path& filePath, IDxcUtils* dxcUtils)
 {
     Microsoft::WRL::ComPtr<IDxcBlobEncoding> blob;
@@ -63,7 +63,7 @@ void ShaderManager::Initialize()
     assert(SUCCEEDED(hr));
 
 #ifdef ENABLE_DEV_TOOLS
-    // .cso は元のファイルより新しければ使い回すので、設定を変えただけでは作り直されない
+    // .csoは元のファイルより新しければ使い回すので、設定を変えただけでは作り直されない
     // 設定が違うキャッシュは消す
     const fs::path settingsPath = kShaderCacheDirectory / L"CompileSettings.txt";
     std::string savedSettings;
@@ -79,7 +79,7 @@ void ShaderManager::Initialize()
         std::ofstream(settingsPath) << kCompileSettings;
     }
 
-    // どれかの .hlsli を変えたら全部作り直す
+    // どれかの.hlsliを変えたら全部作り直す
     std::error_code errorCode;
     for (fs::recursive_directory_iterator it(L"Engine/Shaders", errorCode), end; !errorCode && it != end; it.increment(errorCode))
     {
@@ -100,7 +100,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     csoPath.replace_extension(L".cso");
 
 #ifndef ENABLE_DEV_TOOLS
-    // 製品ビルド 直接 Cache を読み込む
+    // 製品ビルド 直接Cacheを読み込む
     auto csoBlob = LoadBlobFromFile(csoPath, dxcUtils_.Get());
     if (!csoBlob) {
         DevError::Fatal(std::format("シェーダーのキャッシュが無いので、起動できない: {}\n先に Development で一度起動して、Cache にシェーダーを作っておく", csoPath.generic_string()));
@@ -114,11 +114,11 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         const fs::file_time_type sourceWriteTime = (std::max)(fs::last_write_time(srcPath), latestIncludeWriteTime_);
         if (fs::last_write_time(csoPath) >= sourceWriteTime)
         {
-            needCompile = false; // .cso の方が新しいのでコンパイル不要
+            needCompile = false; // .csoの方が新しいのでコンパイル不要
         }
     }
 
-    // 最新の CSO があれば即時ロード
+    // 最新のCSOがあれば即時ロード
     if (!needCompile)
     {
         if (auto cachedBlob = LoadBlobFromFile(csoPath, dxcUtils_.Get()))
@@ -128,7 +128,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     }
 
     LOG_INFO("シェーダーをコンパイルする: {}", StringUtils::ConvertString(filePath));
-    // DXC によるコンパイル実行
+    // DXCによるコンパイル実行
     std::wstring absoluteShaderDir = fs::absolute(L"Engine/Shaders").wstring();
     std::vector<LPCWSTR> arguments = {
         filePath.c_str(),
@@ -136,7 +136,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         L"-T", profile,
         L"-Zpr",
         L"-I", absoluteShaderDir.c_str(),
-        L"-Zi", L"-Qembed_debug", // PIX などでシェーダーを調べられるようにデバッグ情報を埋め込む
+        L"-Zi", L"-Qembed_debug", // PIXなどでシェーダーを調べられるようにデバッグ情報を埋め込む
         kOptimizationArgument,
     };
 
@@ -161,7 +161,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         includeHandler_.Get(),
         IID_PPV_ARGS(&shaderResult));
 
-    // DXC 自体を呼べなかったときは結果が無いので、前回のキャッシュがあればそれを使う
+    // DXC自体を呼べなかったときは結果が無いので、前回のキャッシュがあればそれを使う
     if (FAILED(hr) || !shaderResult)
     {
         LOG_ERROR("DXC を呼べなかったので、前回のキャッシュがあれば使う: {}", StringUtils::ConvertString(filePath));
@@ -208,7 +208,7 @@ IDxcBlob* ShaderManager::GetShader(const std::wstring& relativePath, const wchar
 
     std::wstring fullPath = L"Engine/Shaders/" + relativePath;
 
-    // CompileShader に一任（ディスクキャッシュの確認・コンパイル・保存・フォールバックを完結）
+    // CompileShaderに一任（ディスクキャッシュの確認・コンパイル・保存・フォールバックを完結）
     auto shaderBlob = CompileShader(fullPath, profile);
     if (shaderBlob)
     {

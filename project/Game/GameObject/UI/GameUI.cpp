@@ -11,7 +11,7 @@ GameUI::GameUI(Engine* engine) : engine_(engine)
 {
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "GameUI");
 
-    // 文字の配置と見た目は、Initialize で登録して保存している値を使う
+    // 文字の配置と見た目は、Initializeで登録して保存している値を使う
     timeText_ = std::make_unique<Text>(engine_, "Title");
     messageText_ = std::make_unique<Text>(engine_, "Maru");
 
@@ -92,14 +92,14 @@ void GameUI::Update()
         ? std::min(objectiveVisibility_ + fadeStep, 1.0f)
         : std::max(objectiveVisibility_ - fadeStep, 0.0f);
 
-    // ゲームの中の時刻 (0 ~ 24 時間)
+    // ゲームの中の時刻(0~24時間)
     const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
     const int totalMinutes = static_cast<int>(timeOfDay * 60.0f) % (24 * 60);
     const int hours = totalMinutes / 60;
     const int step = std::max(minuteStep_, 1);
     const int minutes = (totalMinutes % 60) / step * step;
 
-    // 書式を ImGui で編集している途中は 崩れることがあるので、そのときは書式をそのまま出す
+    // 書式をImGuiで編集している途中は 崩れることがあるので、そのときは書式をそのまま出す
     try
     {
         timeText_->SetText(std::vformat(timeFormat_, std::make_format_args(hours, minutes)));

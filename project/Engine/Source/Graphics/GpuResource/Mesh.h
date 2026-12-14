@@ -10,7 +10,7 @@ public:
     /// 初期化(頂点のみ)
     void InitializeVertexOnly(ID3D12Device* device, const std::vector<VertexData>& vertices);
 
-    /// 初期化(頂点 + インデックス)
+    /// 初期化(頂点+インデックス)
     void Initialize(ID3D12Device* device, const std::vector<VertexData>& vertices, const std::vector<uint32_t>& indies);
 
     /// Trail用（頂点カラー付き）の初期化関数

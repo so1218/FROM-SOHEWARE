@@ -68,7 +68,7 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     noiseTexture_ = noiseGenerator.Generate3DPerlinNoise(engine->GetCommandManager()->GetCommandList(),
         kNoiseResolution, kNoiseResolution, kNoiseResolution);
 
-    // 画面に戻した結果は、InitializeBase が作った画面の半分の大きさのテクスチャに書く
+    // 画面に戻した結果は、InitializeBaseが作った画面の半分の大きさのテクスチャに書く
     textureResource_->SetName(L"VolumetricFog_ResolveOutput");
 }
 
@@ -76,7 +76,7 @@ VolumetricFogPass::DebugFroxel VolumetricFogPass::GetDebugFroxel(DebugFroxelStag
 {
     if (frameCounter_ == 0) return {};
 
-    // Execute の最後で frameCounter_ を進めるので、このフレームに書いた履歴は 1 つ前の番号
+    // Executeの最後でframeCounter_を進めるので、このフレームに書いた履歴は1つ前の番号
     const uint32_t writtenHistory = (frameCounter_ + 1) % 2;
     const FroxelTexture* texture = nullptr;
     switch (stage)
@@ -152,7 +152,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
             cmdList->ResourceBarrier(1, &barrier);
         };
 
-    // 結果は次のコンピュート (ぼかし) と合成のピクセルシェーダーの両方で読む
+    // 結果は次のコンピュート(ぼかし)と合成のピクセルシェーダーの両方で読む
     constexpr D3D12_RESOURCE_STATES kOutputReadState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
 
     const bool isFirstFrame = (frameCounter_ == 0);
@@ -160,7 +160,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     const uint32_t previousHistory = (frameCounter_ + 1) % 2;
 
     // 影はピクセルシェーダー用の状態なので、コンピュートでも読めるようにする
-    // 初回だけはまだ一度も書いていないので COMMON から
+    // 初回だけはまだ一度も書いていないのでCOMMONから
     D3D12_RESOURCE_BARRIER beginBarriers[3] = {
         CD3DX12_RESOURCE_BARRIER::Transition(engine_->GetShadowMap()->GetResource(),
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
@@ -186,11 +186,11 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         CopyToHeap(1, engine_->GetShadowMap()->GetSRVHandleCPU());
         CopyToHeap(2, srvManager->GetSRVHandleCPU_ForCopying(noiseTexture_.srvIndex));
         CopyToHeap(3, srvManager->GetSRVHandleCPU_ForCopying(injectTexture_.uavIndex));
-        // 地形が渡されていないフレームも、何かの 2D テクスチャをつないでおく (シェーダーは読まない)
+        // 地形が渡されていないフレームも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
         CopyToHeap(14, settings_->hasTerrain != 0
             ? srvManager->GetSRVHandleCPU_ForCopying(terrainHeightMapSrvIndex_)
             : context.GetCPUHandle(context.sceneDepthSrvIndex));
-        // 跡の地図が無いシーンも、何かの 2D テクスチャをつないでおく (シェーダーは読まない)
+        // 跡の地図が無いシーンも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
         UpdateInteractionData();
         const uint32_t trailMapSrvIndex = engine_->GetRendererManager()->GetWorldInteractionData().srvIndex;
         CopyToHeap(15, interactionData_->hasTrailMap != 0
@@ -278,7 +278,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         cmdList->SetComputeRootDescriptorTable(2, HeapGPU(11));
         cmdList->SetComputeRootDescriptorTable(3, HeapGPU(13));
 
-        // 出力は画面の半分の大きさなので、画面全体の数で Dispatch しない
+        // 出力は画面の半分の大きさなので、画面全体の数でDispatchしない
         const uint32_t outputWidth = static_cast<uint32_t>(viewport_.Width);
         const uint32_t outputHeight = static_cast<uint32_t>(viewport_.Height);
         cmdList->Dispatch((outputWidth + 7) / 8, (outputHeight + 7) / 8, 1);
@@ -342,7 +342,7 @@ void VolumetricFogPass::SubmitGroundTerrain(const Terrain& terrain)
     }
 
     terrain.GetTexcoordTransform(settings_->terrainTexcoordOrigin, settings_->terrainTexcoordScale);
-    // 高さの割合 0.5 が、地形の位置の高さになる
+    // 高さの割合0.5が、地形の位置の高さになる
     settings_->terrainBaseY = terrain.GetCenterY();
     settings_->terrainMaxHeight = terrain.GetHeightScale();
     terrainHeightMapSrvIndex_ = terrain.GetHeightmapHandle();

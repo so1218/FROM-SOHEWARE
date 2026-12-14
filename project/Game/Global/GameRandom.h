@@ -10,7 +10,7 @@ inline std::mt19937& GetEngine()
     return engine;
 }
 
-/// min 以上 max 以下の値
+/// min以上max以下の値
 inline float Range(float min, float max)
 {
     if (min > max)

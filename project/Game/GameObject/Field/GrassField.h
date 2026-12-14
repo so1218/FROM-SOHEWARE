@@ -20,7 +20,7 @@ public:
 
 private:
     void GenerateGrass();
-    /// 密度マップを CPU でも読めるように持っておく
+    /// 密度マップをCPUでも読めるように持っておく
     void LoadDensityMapForQuery();
     float SampleQueryDensity(float u, float v) const;
 

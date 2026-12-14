@@ -26,7 +26,7 @@ TreeField::TreeField(Engine* engine, Terrain* terrain, const std::string& groupN
 
 void TreeField::Initialize()
 {
-    // メッシュ 0 が幹、1 が葉
+    // メッシュ0が幹、1が葉
     if (model_)
     {
         if (model_->GetMaterialCount() > 0)
@@ -138,7 +138,7 @@ void TreeField::GenerateTrees()
     const ModelData* modelData = model_->GetModelData();
     if (!modelData) return;
 
-    // マテリアルは全部の木で 1 つを共有
+    // マテリアルは全部の木で1つを共有
     if (!treeMaterialHandle_.leafMaterialBuffer)
     {
         treeMaterialHandle_ = treeSystem_->CreateTreeMaterial(
@@ -177,7 +177,7 @@ bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
 
     for (const TreeCollider& tree : colliders_)
     {
-        // 幹は縦に長いので XZ 平面の円で押し戻す
+        // 幹は縦に長いのでXZ平面の円で押し戻す
         const float offsetX = playerPos.x - tree.position.x;
         const float offsetZ = playerPos.z - tree.position.z;
         const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
@@ -208,7 +208,7 @@ bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDir, float ma
 
     for (const TreeCollider& tree : colliders_)
     {
-        // XZ 平面でレイと幹の円が交わるか
+        // XZ平面でレイと幹の円が交わるか
         const Vector2 fromCenter = rayStartXZ - Vector2(tree.position.x, tree.position.z);
         const float a = rayDirXZ.Dot(rayDirXZ);
         const float b = 2.0f * fromCenter.Dot(rayDirXZ);
@@ -242,7 +242,7 @@ void TreeField::DebugGui()
 {
     ImGui::Begin("森林");
 
-    // 配置を変えたら木を作り直し、マテリアルを変えたら GPU に送り直す
+    // 配置を変えたら木を作り直し、マテリアルを変えたらGPUに送り直す
     bool isPlacementChanged = false;
     bool isMaterialChanged = false;
 

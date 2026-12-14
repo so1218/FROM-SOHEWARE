@@ -93,25 +93,25 @@ struct RenderSettings
 namespace RenderingPreset
 {
 
-/// 通常 (不透明・裏面カリング・Z書き込み)
+/// 通常(不透明・裏面カリング・Z書き込み)
 static const RenderSettings Standard =
 {
     BlendMode::kBlendModeNone, CullMode::Back, DepthMode::Write, RenderGroup::Opaque
 };
 
-/// 草 (不透明・両面)
+/// 草(不透明・両面)
 static const RenderSettings StandardNoCull =
 {
     BlendMode::kBlendModeNone, CullMode::None, DepthMode::Write, RenderGroup::Opaque
 };
 
-/// ガラス (半透明・裏面カリング)
+/// ガラス(半透明・裏面カリング)
 static const RenderSettings Transparent =
 {
     BlendMode::kBlendModeNormal, CullMode::Back, DepthMode::ReadOnly, RenderGroup::Transparent
 };
 
-/// 爆発 (加算・両面・Z書き込みなし)
+/// 爆発(加算・両面・Z書き込みなし)
 static const RenderSettings AddNoCull =
 {
     BlendMode::kBlendModeAdd, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent

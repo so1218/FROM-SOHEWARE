@@ -21,7 +21,7 @@ public:
     explicit TreeSystem(Engine* engine, const std::string& windMapTextureName = "noise_39");
     ~TreeSystem() = default;
 
-    /// 頂点シェーダで群葉の Wind アニメーションを計算するためのグローバルノイズマップ
+    /// 頂点シェーダで群葉のWindアニメーションを計算するためのグローバルノイズマップ
     void SetWindMapTexture(const std::string& textureName);
 
     void Clear();

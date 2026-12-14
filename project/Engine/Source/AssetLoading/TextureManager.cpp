@@ -17,7 +17,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
     textures_.clear();
     nameToIndex_.clear();
 
-    // 読み込み中に DDS を作るとフォルダの走査が壊れるので、先に一覧にしてから読む
+    // 読み込み中にDDSを作るとフォルダの走査が壊れるので、先に一覧にしてから読む
     const std::vector<fs::path> allFiles = CollectAssetFiles("Textures", { ".png", ".jpg", ".dds", ".tga" });
 
     for (const auto& filePath : allFiles)
@@ -26,7 +26,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
         const std::string stem = filePath.stem().string();
         const std::string stemLower = StringUtils::ToLower(stem);
 
-        // 元の画像と同じ名前の .dds が並んでいるときは、元の画像のほうを読む
+        // 元の画像と同じ名前の.ddsが並んでいるときは、元の画像のほうを読む
         if (extLower == ".dds")
         {
             if (fs::exists(filePath.parent_path() / (stem + ".png")) ||
@@ -49,7 +49,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
         data.type = DetectTypeFromPath(filePath);
 
         LOG_INFO("テクスチャを読む: {}", data.fullPath);
-        // 初回は Cache に DDS を作り、次からはそれを読む
+        // 初回はCacheにDDSを作り、次からはそれを読む
         data.handle = engine->GetTextureLoader()->LoadWithAutoDDS(data.fullPath, data.type);
 
         textures_.push_back(data);

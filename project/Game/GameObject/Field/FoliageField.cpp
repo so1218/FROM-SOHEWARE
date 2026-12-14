@@ -31,7 +31,7 @@ void FoliageField::Initialize()
     float maxRadius = 0.0f;
     float maxYOffset = 0.0f;
 
-    // 初回構築時のみ AddFoliageType と InitializeRenderer を呼ぶ
+    // 初回構築時のみAddFoliageTypeとInitializeRendererを呼ぶ
     for (const auto& layer : layers_)
     {
         const FS::ModelData* modelData = FS::ModelManager::GetInstance().Get(layer.modelName);
@@ -61,7 +61,7 @@ void FoliageField::Initialize()
         }
     }
 
-    // 計算したカリング用サイズを設定 (小さすぎる場合は最低1.0f)
+    // 計算したカリング用サイズを設定(小さすぎる場合は最低1.0f)
     cullingData_.modelRadius = std::max(maxRadius, 1.0f);
     cullingData_.modelCenterYOffset = maxYOffset;
 

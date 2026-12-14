@@ -302,7 +302,7 @@ void GrassField::LoadDensityMapForQuery()
 
 float GrassField::SampleQueryDensity(float u, float v) const
 {
-    // 画素の中心を基準に 4 画素を混ぜる
+    // 画素の中心を基準に4画素を混ぜる
     const float pixelX = std::clamp(u * queryWidth_ - 0.5f, 0.0f, static_cast<float>(queryWidth_ - 1));
     const float pixelY = std::clamp(v * queryHeight_ - 0.5f, 0.0f, static_cast<float>(queryHeight_ - 1));
     const uint32_t x0 = static_cast<uint32_t>(pixelX);

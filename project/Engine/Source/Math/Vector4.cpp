@@ -5,7 +5,6 @@
 namespace FS
 {
 
-// デフォルトコンストラクタ
 Vector4::Vector4() : x(0), y(0), z(0), w(0) {}
 
 Vector4::Vector4(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
@@ -28,7 +27,7 @@ Vector4& Vector4::operator*=(float scalar)
 Vector4& Vector4::operator/=(float scalar) 
 {
     if (scalar != 0) { x /= scalar; y /= scalar; z /= scalar; w /= scalar; }
-    else { x = y = z = w = 0; } // ゼロ除算の場合は全要素を0に
+    else { x = y = z = w = 0; }
     return *this;
 }
 

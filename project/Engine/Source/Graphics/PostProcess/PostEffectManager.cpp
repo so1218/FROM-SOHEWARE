@@ -30,7 +30,7 @@ void PostEffectManager::Initialize(
     srvManager_ = srvManager;
     rootSignatureManager_ = rootSigManager;
 
-    // シーンカラー / 深度SRV
+    // シーンカラー/深度SRV
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
     sceneDepthIndex_ = sceneDepthSrvIndex;
 
@@ -45,7 +45,7 @@ void PostEffectManager::Initialize(
     bloomPass_ = std::make_unique<BloomPass>();
     bloomPass_->Initialize(engine, width, height, psoManager);
 
-    // DOF の初期化
+    // DOFの初期化
     uint32_t halfW = std::max(1u, width / 2);
     uint32_t halfH = std::max(1u, height / 2);
 
@@ -60,7 +60,7 @@ void PostEffectManager::Initialize(
     ssaoPass_ = std::make_unique<SSAOPass>();
     ssaoPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // SSAO のノイズ除去
+    // SSAOのノイズ除去
     ssaoBlurPass_ = std::make_unique<BilateralBlurPass>();
     ssaoBlurPass_->Initialize(engine, halfW, halfH, psoManager);
 
@@ -90,7 +90,7 @@ void PostEffectManager::Initialize(
     finalPassRTVHandle_ = finalRtvHandle;
     finalPassSRVIndex_ = finalSrvIndex;
 
-    // GPU に渡す値を一度作っておく
+    // GPUに渡す値を一度作っておく
     screenResolution_ = Vector2(float(width), float(height));
     ComposeScreenEffects();
 }
@@ -112,7 +112,7 @@ ScreenEffectHandle PostEffectManager::PlayScreenEffect(const ScreenEffectRequest
 {
     ActiveScreenEffect effect;
     effect.handle = nextScreenEffectHandle_++;
-    // 一周して 0 にならないようにする
+    // 一周して0にならないようにする
     if (nextScreenEffectHandle_ == 0)
     {
         nextScreenEffectHandle_ = 1;
@@ -349,7 +349,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
 
         for (const auto& volume : volumetricFogPass_->GetFogVolumesData())
         {
-            // 球は scale.x が半径
+            // 球はscale.xが半径
             float radius = (volume.type == 0) ? volume.scale.x : volume.scale.Length();
             radius += kSelfShadowReach;
 
@@ -390,7 +390,7 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
     GpuProfiler* profiler = engine_->GetGpuProfiler();
 
-    // SSAO とノイズ除去
+    // SSAOとノイズ除去
     if (compositeSettings->enableSSAO != 0)
     {
         GpuProfileScope profileScope(profiler, cmdList, "SSAO");
@@ -493,7 +493,7 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     VolumetricFogSettings* volFogSettings = GetVolumetricFogSettings();
     FogBilateralSettings* fogBilateralSettings = GetFogBilateralSettings();
 
-    // 画面演出は ScreenEffectSettings に保存し、GPU に渡す値は ComposeScreenEffects で毎フレーム作る
+    // 画面演出はScreenEffectSettingsに保存し、GPUに渡す値はComposeScreenEffectsで毎フレーム作る
     ScreenEffectSettings& screen = screenEffectSettings_;
     binder.Bind(p + "Vignette/Enable", &screen.isVignetteEnabled, false);
     binder.Bind(p + "Vignette/Amount", &screen.vignetteAmount, 0.0f, 0.1f, 0.0f, 10.0f);

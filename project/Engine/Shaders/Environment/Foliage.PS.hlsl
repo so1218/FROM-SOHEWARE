@@ -35,7 +35,7 @@ PixelShaderOutput main(FoliagePSInput input, bool isFrontFace : SV_IsFrontFace)
     float4 albedoAlpha = gAlbedoAlphaTex.Sample(gAnisoSampler, input.texcoord);
     float3 albedo = albedoAlpha.rgb * gMaterial.baseColor * gMaterial.colorIntensity;
 
-    // 1 ピクセル分のアルファの変化量で割って、拡大しても輪郭がぼやけないように抜く
+    // 1ピクセル分のアルファの変化量で割って、拡大しても輪郭がぼやけないように抜く
     float alpha = (albedoAlpha.a - gMaterial.alphaCutoff) / max(fwidth(albedoAlpha.a), kEpsilon) + 0.5f;
     clip(alpha - 0.5f);
 
@@ -48,7 +48,7 @@ PixelShaderOutput main(FoliagePSInput input, bool isFrontFace : SV_IsFrontFace)
     shadowFactor = lerp(shadowFactor, 1.0f, CalculateShadowDistanceFade(viewDepth, gShadowData.cascadeSplits));
     float3 lightColor = gDirectionalLights[0].color.rgb * gDirectionalLights[0].intensity * shadowFactor;
 
-    // Half-Lambert で光の裏側も少し明るくする
+    // Half-Lambertで光の裏側も少し明るくする
     float3 diffuse = albedo * lightColor * saturate(dot(normal, lightDirection) * 0.5f + 0.5f);
 
     // 空と地面の色による環境光
@@ -89,7 +89,7 @@ float CalculateShadow(float3 worldPosition, float3 normal, float viewDepth)
         }
     }
 
-    // 光に対して斜めな面ほど法線方向にずらして、縞模様の影 (シャドウアクネ) を防ぐ
+    // 光に対して斜めな面ほど法線方向にずらして、縞模様の影(シャドウアクネ)を防ぐ
     float3 biasedPosition = worldPosition + normal * (gMaterial.shadowNormalBias * saturate(1.0f - NdotL));
 
     float4 shadowPosition = mul(float4(biasedPosition, 1.0f), gShadowData.cascadeLightViewProj[cascadeIndex]);

@@ -28,11 +28,9 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
     assert(modelData != nullptr);
     assert(animation != nullptr);
 
-    // データのセットアップ
     animeModelData_.modelData = modelData;
     animeModelData_.currentAnimation = animation;
 
-    // マテリアル初期化
     materials_.reserve(animeModelData_.modelData->meshes.size());
     for (const auto& mesh : animeModelData_.modelData->meshes)
     {
@@ -40,7 +38,6 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
 
         auto& texManager = TextureManager::GetInstance();
 
-        // デフォルト設定
         newMaterial.textureHandle = texManager.Get("white1x1");
         newMaterial.envMapHandle = texManager.Get("pureSky"); 
         newMaterial.toonRampHandle = texManager.Get("toonRamp_01");    
@@ -55,7 +52,6 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
         materials_.push_back(newMaterial);
     }
 
-    // スケルトン・スキンクラスター生成
     skeleton_ = CreateSkeleton(animeModelData_.modelData->rootNode);
     skinCluster_ = CreateSkinCluster(
         engine_->GetGraphicsDevice()->GetDevice(),
@@ -64,14 +60,12 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
         engine_->GetSRVManager()
     );
 
-    // 初期状態の設定
     animationTime_ = 0.0f;
-    isPlaying_ = true; // 生成と同時に再生開始
+    isPlaying_ = true;
 }
 
 AnimationModel::~AnimationModel()
 {
-    // SRVの解放
     if (engine_ && engine_->GetSRVManager())
     {
         engine_->GetSRVManager()->FreeSRV(skinCluster_.paletteSrvIndex);
@@ -90,7 +84,6 @@ void AnimationModel::Update()
         const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
         const float animationDeltaTime = deltaTime * speedScale_;
 
-        // 新しいアニメーションの時間を進める
         if (hasDuration && !isFinished_)
         {
             const float duration = animation->duration;
@@ -159,7 +152,6 @@ void AnimationModel::Update()
 
     ApplyInPlace();
 
-    // 行列更新とスキニング更新
     UpdateSkeleton(skeleton_);
     UpdateSkinCluster(skinCluster_, skeleton_);
 }
@@ -168,7 +160,7 @@ void AnimationModel::Draw()
 {
     if (!engine_ || !animeModelData_.modelData) return;
 
-    // 首や腕の補正まで終わった最終的な姿勢を、ここで1回だけ GPU に送る
+    // 首や腕の補正まで終わった最終的な姿勢を、ここで1回だけGPUに送る
     UploadSkinCluster(skinCluster_);
 
     engine_->GetRendererManager()->SubmitAnimationModel(
@@ -182,7 +174,6 @@ void AnimationModel::Draw()
     );
 }
 
-// アニメーション制御
 
 void AnimationModel::Play(const std::string& animationName, bool isLoop, float speedScale, float blendTime)
 {
@@ -197,7 +188,6 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
 {
     if (!animation) return;
 
-    // すでに同じアニメーションが再生中の場合はパラメータのみ更新
     if (animeModelData_.currentAnimation == animation)
     {
         isLoop_ = isLoop;
@@ -206,11 +196,10 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
         return;
     }
 
-    // ブレンド時間が指定されており、現在アニメーションが再生されている場合はブレンドを開始
     if (blendTime > 0.0f && animeModelData_.currentAnimation != nullptr)
     {
         prevAnimation_ = animeModelData_.currentAnimation;
-        prevAnimationTime_ = animationTime_; // 遷移開始時点の時間を保持
+        prevAnimationTime_ = animationTime_;
         // 前のアニメーションは、前の再生のしかたのまま流す
         prevIsLoop_ = isLoop_;
         prevSpeedScale_ = speedScale_;
@@ -227,16 +216,14 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
     isLoop_ = isLoop;
     speedScale_ = speedScale;
 
-    ResetAnimation(); // 新しいアニメーションの時間を0にリセット
+    ResetAnimation();
     isPlaying_ = true;
 }
 
 void AnimationModel::SetAnimation(const std::string& animationName)
 {
-    // Managerから検索
     const Animation* anim = AnimationManager::GetInstance().Get(animationName);
 
-    // 見つかればセット
     if (anim)
     {
         SetAnimation(anim);
@@ -245,7 +232,6 @@ void AnimationModel::SetAnimation(const std::string& animationName)
 
 void AnimationModel::SetAnimation(const Animation* animation)
 {
-    // 違うアニメーションなら切り替え
     if (animeModelData_.currentAnimation != animation)
     {
         animeModelData_.currentAnimation = animation;
@@ -265,7 +251,7 @@ void AnimationModel::AddJointRotationOffset(const std::string& jointName, const 
     if (it != skeleton_.jointMap.end())
     {
         size_t jointIndex = it->second;
-        // アニメーションによる元の回転に、オフセット回転を合成 (Quaternion乗算)
+        // オフセットで回してから、アニメーションの回転で回す
         skeleton_.joints[jointIndex].transform.rotation_ =
             skeleton_.joints[jointIndex].transform.rotation_ * offsetRotation;
     }
@@ -273,7 +259,6 @@ void AnimationModel::AddJointRotationOffset(const std::string& jointName, const 
 
 void AnimationModel::PostUpdateSkeleton()
 {
-    // 追加したボーン回転を子ボーン（腕や手首）へ伝搬計算
     UpdateSkeleton(skeleton_);
     UpdateSkinCluster(skinCluster_, skeleton_);
 }
@@ -329,7 +314,6 @@ std::string AnimationModel::FindJointName(std::string_view boneName) const
     return {};
 }
 
-// マテリアル一括設定
 
 void AnimationModel::SetUVTransform(const UVTransform& uvTransform)
 {
@@ -345,10 +329,8 @@ void AnimationModel::SetUVTransform(const UVTransform& uvTransform)
 
 void AnimationModel::SetTexture(const std::string& textureName)
 {
-    // 文字列からGPUハンドルを検索して取得
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
 
-    // 全マテリアルに適用
     for (auto& mat : materials_) mat.textureHandle = handle;
 }
 
@@ -443,7 +425,6 @@ void AnimationModel::UpdateUV()
     }
 }
 
-// マテリアル個別設定・ゲッター
 
 void AnimationModel::ShareMaterialsFrom(const AnimationModel* sourceModel)
 {
@@ -463,7 +444,7 @@ void AnimationModel::CopyMaterialsFrom(const AnimationModel* sourceModel)
         if (!source.materialData) continue;
 
         MaterialHandle& material = materials_[i];
-        // ShareMaterialsFrom で共有していたら、書き換えると相手も変わるので作り直す
+        // ShareMaterialsFromで共有していたら、書き換えると相手も変わるので作り直す
         if (!material.materialData || material.resource == source.resource)
         {
             MaterialHandle created = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
@@ -503,10 +484,8 @@ float AnimationModel::GetNormalizedTime() const
 
 Matrix4x4 AnimationModel::GetJointWorldMatrix(const std::string& jointName) const
 {
-    // ボーンの名前でマップを検索
     auto it = skeleton_.jointMap.find(jointName);
 
-    // 見つかった場合
     if (it != skeleton_.jointMap.end())
     {
         size_t jointIndex = (*it).second;
@@ -553,32 +532,26 @@ Vector3 AnimationModel::GetSkinnedVertexPosition(size_t meshIndex, size_t vertex
 {
     const auto& mesh = animeModelData_.modelData->meshes[meshIndex];
 
-    // オリジナルの頂点座標
     const Vector4& origPos = mesh.vertices[vertexIndex].position;
 
-    // この頂点にかかるウェイト情報
     const auto& influence = skinCluster_.meshInfluences[meshIndex].mappedInfluence[vertexIndex];
 
     Vector3 skinnedPos = { 0.0f, 0.0f, 0.0f };
 
-    // 影響を受けるボーン（最大4つ）の計算を合成
     for (int i = 0; i < kNumMaxInfluence; ++i)
     {
         float weight = influence.weights[i];
-        if (weight <= 0.0f) continue; // ウェイトが0なら計算をスキップ
+        if (weight <= 0.0f) continue;
 
         int32_t jointIndex = influence.jointIndices[i];
 
-        // パレットから対象ボーンのスキニング用行列を取得
         const Matrix4x4& jointMatrix = skinCluster_.palette[jointIndex].skeletonSpaceMatrix;
 
-        // 頂点座標に行列を掛ける
         Vector3 transformedPos;
         transformedPos.x = origPos.x * jointMatrix.m[0][0] + origPos.y * jointMatrix.m[1][0] + origPos.z * jointMatrix.m[2][0] + 1.0f * jointMatrix.m[3][0];
         transformedPos.y = origPos.x * jointMatrix.m[0][1] + origPos.y * jointMatrix.m[1][1] + origPos.z * jointMatrix.m[2][1] + 1.0f * jointMatrix.m[3][1];
         transformedPos.z = origPos.x * jointMatrix.m[0][2] + origPos.y * jointMatrix.m[1][2] + origPos.z * jointMatrix.m[2][2] + 1.0f * jointMatrix.m[3][2];
 
-        // ウェイトを掛けて足し合わせる
         skinnedPos.x += transformedPos.x * weight;
         skinnedPos.y += transformedPos.y * weight;
         skinnedPos.z += transformedPos.z * weight;

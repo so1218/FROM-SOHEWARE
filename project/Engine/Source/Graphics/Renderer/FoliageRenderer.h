@@ -44,7 +44,7 @@ public:
     }
 
 private:
-    /// ステージを切り替えるたびに Initialize し直すので、前のディスクリプタを返す
+    /// ステージを切り替えるたびにInitializeし直すので、前のディスクリプタを返す
     void ReleaseDescriptors(const RenderEnvironment& env);
 
     static constexpr int32_t kMaxInstances = 200000;
@@ -65,7 +65,7 @@ private:
         /// 生成されたインスタンスの総数を後段のカリングCSへ渡すためのSRV
         uint32_t counterSrvIndex = 0;
 
-        /// Culling & 描画パス用リソース
+        /// Culling &描画パス用リソース
         /// CSで視錐台カリングを行い、可視インスタンスの抽出とExecuteIndirectの引数構築をGPU上で完結
         Microsoft::WRL::ComPtr<ID3D12Resource> outputInstanceBuffer[kFrameCount];
         Microsoft::WRL::ComPtr<ID3D12Resource> indirectArgsBuffer[kFrameCount];

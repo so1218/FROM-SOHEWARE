@@ -85,7 +85,7 @@ void EnvironmentProp::SetupProperties()
     binder_->Bind("LightRadius", &lightRadius_, 10.0f);
     binder_->Bind("LightVolumetricScatteringIntensity", &lightVolumetricScatteringIntensity_, 1.0f);
 
-    // パーティクル 1 つ目
+    // パーティクル1つ目
     binder_->Bind("HasParticle", &hasParticle_, false);
     binder_->Bind("IsParticleFollowing", &isParticleFollowing_, true);
     std::string loadedParticle = parameterStore->GetStringValue(groupPath, "ParticleName");
@@ -98,7 +98,7 @@ void EnvironmentProp::SetupProperties()
         parameterStore->SetValue(groupPath, "ParticleName", particleName_);
     }
 
-    // パーティクル 2 つ目
+    // パーティクル2つ目
     binder_->Bind("HasParticle2", &hasParticle2_, false);
     binder_->Bind("IsParticleFollowing2", &isParticleFollowing2_, true);
     std::string loadedParticle2 = parameterStore->GetStringValue(groupPath, "ParticleName2");
@@ -139,7 +139,7 @@ void EnvironmentProp::ApplySettings()
 void EnvironmentProp::ResetState()
 {
     SetActive(true);
-    // 消えたときに外したパーティクルは、ApplySettings で作り直される
+    // 消えたときに外したパーティクルは、ApplySettingsで作り直される
     ApplySettings();
 }
 
@@ -178,7 +178,7 @@ void EnvironmentProp::Update()
 {
     if (!IsActive()) return;
 
-    // GameObject の位置をモデルに合わせる
+    // GameObjectの位置をモデルに合わせる
     SetTransform(model_->GetTransform());
 
     // 調整中に変えた色をすぐ反映する
@@ -440,7 +440,7 @@ void EnvironmentProp::ReassignID(int newID)
     id_ = newID;
     const std::string childGroupName = "Prop_" + std::to_string(id_);
 
-    // 番号が変わったので、PropertyBinder を新しい保存先で作り直す
+    // 番号が変わったので、PropertyBinderを新しい保存先で作り直す
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, parentGroupName_, childGroupName);
 
     SetupProperties();

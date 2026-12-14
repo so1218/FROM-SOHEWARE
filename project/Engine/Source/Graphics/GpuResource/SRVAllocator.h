@@ -8,14 +8,14 @@ class SRVAllocator
 public:
     explicit SRVAllocator(uint32_t maxDescriptors)
     {
-        // index 0 はImGui用に予約
+        // index 0はImGui用に予約
         for (uint32_t i = 1; i < maxDescriptors; ++i)
         {
             freeIndices_.push(i);
         }
     }
 
-    /// 空きが無いときは nullopt
+    /// 空きが無いときはnullopt
     std::optional<uint32_t> Allocate()
     {
         if (freeIndices_.empty())

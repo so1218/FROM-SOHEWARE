@@ -8,6 +8,7 @@ namespace FS
 class WorldTransform;
 class Camera;
 
+/// ImGuiとImGuizmoを動かし、エディターのドッキングとメニューとGizmoを出す
 class ImGuiManager
 {
 public:
@@ -23,53 +24,49 @@ public:
     static void BeginFrame();
     static void DrawMenuBar();
     static void EndFrame(ID3D12GraphicsCommandList* commandList);
-    /// ImGuiの終了処理
     static void Finalize();
-    // リセット要求を確認・取得
+    /// 「レイアウトの初期化」のあと、Sceneのウィンドウの位置と大きさを戻すか
     static bool GetSceneResetRequested() { return resetSceneSize_; }
     static void ClearSceneResetRequested() { resetSceneSize_ = false; }
 
-    /// 毎フレーム、現在有効なカメラ行列をセットする関数
+    /// Gizmoを描く前に、毎フレーム今のカメラの行列を渡す
     static void SetGizmoCamera(const Matrix4x4& view, const Matrix4x4& proj);
 
-    /// Gizmoを出せるようにする関数
+    /// transformのGizmoを出し、ドラッグした分をtransformに書き戻す
     static void DrawGizmo(WorldTransform& transform);
 
+    /// ドラッグしている間はtrueを返す
     static bool DrawGizmoMatrix(Matrix4x4& worldMatrix);
 
-    /// シーンビューの情報をセット
+    /// Sceneのウィンドウでゲームの絵を描いた範囲と、マウスが上にあるかを受け取る
     static void SetSceneViewRect(const Vector2& min, const Vector2& size, bool isHovered);
 
-    // GUI全体の表示状態
     static bool IsGuiVisible() { return showGui_; }
     static void SetGuiVisible(bool visible) { showGui_ = visible; }
     /// エディター表示とゲーム画面を切り替える
     static void ToggleGui();
 
-    // 外部から情報を取る用
     static bool IsSceneHovered() { return isSceneHovered_; }
     static Vector2 GetSceneViewportMin() { return sceneRectMin_; }
     static Vector2 GetSceneViewportSize() { return sceneRectSize_; }
 
 private:
-    /// 1・2・3 キーで、Gizmo の移動・回転・拡大を切り替える
+    /// 1、2、3キーで、Gizmoの移動と回転と拡大を切り替える
     static void UpdateGizmoOperation();
-    /// ImGuizmo は右手系なので、Z を反転したビュー行列とプロジェクション行列を作る
+    /// ImGuizmoは右手系なので、Zを反転したビュー行列とプロジェクション行列を作る
     static void MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection);
 
     static bool dockInitialized_;
     static bool resetSceneSize_;
-    static bool showGui_; // GUI表示フラグ
+    static bool showGui_;
 
-    /// 操作モードを保持する変数
+    /// ImGuizmo::OPERATIONの値
     static int gizmoOperation_;
 
-    // 状態保持用
     static Vector2 sceneRectMin_;
     static Vector2 sceneRectSize_;
     static bool isSceneHovered_;
 
-    // Gizmo計算用の行列
     static Matrix4x4 gizmoViewMatrix_;
     static Matrix4x4 gizmoProjMatrix_;
 };

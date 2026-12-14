@@ -101,7 +101,7 @@ void EnvironmentPropManager::BindGroup(PropGroup& group)
     // モデルを作り直したときに古いモデルを指したままにならないよう、いったん全部外してから結び付ける
     group.binder->Clear();
 
-    // ImGui の描画中にモデルを作り直すと表示が崩れるので、ここでは覚えておくだけにする
+    // ImGuiの描画中にモデルを作り直すと表示が崩れるので、ここでは覚えておくだけにする
     group.binder->BindModelName("ModelName", &group.modelName, group.modelName,
         [this, prefabName = group.prefabName](const std::string& newName) {
             this->pendingModelChangePrefab_ = prefabName;
@@ -113,7 +113,7 @@ void EnvironmentPropManager::BindGroup(PropGroup& group)
 
 void EnvironmentPropManager::Update()
 {
-    // ImGui で選ばれたモデルへの差し替えは、フレームの頭で行う
+    // ImGuiで選ばれたモデルへの差し替えは、フレームの頭で行う
     ExecutePrefabModelChange();
 
     for (auto& [prefabName, group] : groups_)
@@ -199,7 +199,7 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
         }
     }
 
-    // 後ろのプロップの番号を、小さい順に 1 つずつ詰める
+    // 後ろのプロップの番号を、小さい順に1つずつ詰める
     std::vector<std::pair<EnvironmentProp*, std::string>> shiftedProps;
     for (auto& [prefabName, group] : groups_)
     {
@@ -219,7 +219,7 @@ void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
     {
         const int newId = prop->GetID() - 1;
 
-        // 新しい番号の保存先には 1 つ前のプロップの値が残っている
+        // 新しい番号の保存先には1つ前のプロップの値が残っている
         CopySavedGroup({ managerGroupName_, "Prop_" + std::to_string(prop->GetID()) }, { managerGroupName_, "Prop_" + std::to_string(newId) });
         prop->ReassignID(newId);
         parameterStore.SetValue({ managerGroupName_, "Prop_" + std::to_string(newId) }, "PrefabName", prefabName);
@@ -242,7 +242,7 @@ void EnvironmentPropManager::ExecutePrefabModelChange()
         auto& group = it->second;
         group.modelName = pendingModelChangeNewName_;
 
-        // 元のモデルを作り直し、PropertyBinder を新しいモデルに付け直してから、同じグループの全プロップにもう一度渡す
+        // 元のモデルを作り直し、PropertyBinderを新しいモデルに付け直してから、同じグループの全プロップにもう一度渡す
         group.masterModel = std::make_unique<FS::Model>(engine_, group.modelName);
         BindGroup(group);
         for (auto& prop : group.instances)
@@ -389,7 +389,7 @@ void EnvironmentPropManager::DebugGui()
         }
     }
 
-    // ImGui で選ばれたモデルに差し替える
+    // ImGuiで選ばれたモデルに差し替える
     ExecutePrefabModelChange();
 }
 
@@ -410,6 +410,6 @@ void EnvironmentProp::ChangeMasterModel(FS::Model* newMaster)
     // 覚えておいた位置に戻す
     model_->SetTransform(currentTransform);
 
-    // モデルを作り直したので、PropertyBinder も登録し直す
+    // モデルを作り直したので、PropertyBinderも登録し直す
     SetupProperties();
 }

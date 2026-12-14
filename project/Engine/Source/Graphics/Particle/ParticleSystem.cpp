@@ -69,7 +69,7 @@ void ParticleSystem::SpawnParticle(
     ParticleState particle;
     particle.config = &config; 
 
-    // Shape オフセット計算
+    // Shapeオフセット計算
     Vector3 localOffset = config.shape.GetInitialPositionOffset();
     Matrix4x4 transformMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, { 0.0f, 0.0f, 0.0f });
     Vector3 worldOffset = transformMatrix.TransformVector(localOffset);
@@ -177,7 +177,7 @@ void ParticleSystem::Update()
 
     gNoiseGen.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 
-    // パーティクル更新 ＆ GPU送信
+    // パーティクル更新 ＆GPU送信
     for (size_t i = 0; i < particles_.size(); )
     {
         ParticleState& particleState = particles_[i];
@@ -198,12 +198,12 @@ void ParticleSystem::Update()
         bool isTrailEmpty = particleState.trailHistory.empty();
         bool shouldDelete = config.trail.enabled ? (isExpired && isTrailEmpty) : isExpired;
 
-        // Swap & Pop-back による O(1) 削除
+        // Swap & Pop-backによるO(1)削除
         if (shouldDelete)
         {
             particles_[i] = std::move(particles_.back());
             particles_.pop_back();
-            continue; // i をインクリメントせず次のループへ
+            continue; // iをインクリメントせず次のループへ
         }
 
         if (!isExpired)
@@ -388,7 +388,7 @@ void ParticleSystem::Draw()
     {
         // ポインタチェック
         if (!particle.config || !particle.config->trail.enabled) continue; // トレイル無効ならスキップ
-        if (particle.trailHistory.size() < 2) continue;                    // 頂点が足りなければスキップ
+        if (particle.trailHistory.size() < 2) continue; // 頂点が足りなければスキップ
 
         // 描画用ポイントリストを作成
         std::vector<TrailPoint> drawPoints;

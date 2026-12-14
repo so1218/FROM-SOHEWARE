@@ -14,7 +14,7 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
     std::filesystem::path path(filePath);
     std::string directoryPath = path.parent_path().string();
 
-    // DirectX は UV の原点が左上なので、上下を反転して読む
+    // DirectXはUVの原点が左上なので、上下を反転して読む
     const aiScene* scene = importer.ReadFile(
         filePath,
         aiProcess_Triangulate |
@@ -76,7 +76,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         vertex.position.z = mesh->mVertices[i].z;
         vertex.position.w = 1.0f;
 
-        // glTF と obj は右手系なので、X を反転して左手系にする
+        // glTFとobjは右手系なので、Xを反転して左手系にする
         // 法線と接線、ノード、骨も同じように反転する
         vertex.position.x *= -1;
 
@@ -135,7 +135,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
     outMeshData.localAABB.min = minPos;
     outMeshData.localAABB.max = maxPos;
 
-    // X を反転すると面が裏返るので、頂点の順番を入れ替える
+    // Xを反転すると面が裏返るので、頂点の順番を入れ替える
     for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
     {
         aiFace face = mesh->mFaces[i];
@@ -162,7 +162,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         );
         jointWeightData.inverseBindPoseMatrix = Matrix4x4::Inverse(bindPoseMatrix);
 
-        // 頂点はメッシュごとに持つので、vertexId はそのまま使える
+        // 頂点はメッシュごとに持つので、vertexIdはそのまま使える
         for (uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex)
         {
             outMeshData.skinClusterData[jointName].vertexWeights.push_back(
@@ -187,7 +187,7 @@ void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshDa
 
     const std::string pathStr = texturePath.C_Str();
 
-    // "*0" のような名前は、モデルに埋め込まれたテクスチャ
+    // "*0"のような名前は、モデルに埋め込まれたテクスチャ
     if (!pathStr.empty() && pathStr[0] == '*')
     {
         DevError::Report(std::format("モデルに埋め込まれたテクスチャには対応していない: {}\nテクスチャを別のファイルにして書き出し直す", directoryPath));

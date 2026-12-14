@@ -16,14 +16,14 @@ public:
 
     /// フェンスの値はここだけで数える
     uint64_t Signal();
-    /// GPU が指定した値まで終わるのを待つ
+    /// GPUが指定した値まで終わるのを待つ
     void WaitForFenceValue(uint64_t fenceValue);
     /// コマンドキューに積まれた全ての処理が終わるまで待つ
     void WaitForGPU();
 
     /// 最後に積んだフェンスの値
     uint64_t GetLastSignaledFenceValue() const { return fenceValue_; }
-    /// GPU が終わっているフェンスの値
+    /// GPUが終わっているフェンスの値
     uint64_t GetCompletedFenceValue() const { return fence_->GetCompletedValue(); }
 
 private:

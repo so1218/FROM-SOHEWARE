@@ -8,67 +8,66 @@ class Collider;
 class CollisionManager;
 class GameObjectManager;
 
+/// GameObjectManagerに足すと、毎フレームUpdateとDrawが呼ばれる
 class GameObject 
 {
 public:
     GameObject();
     virtual ~GameObject();
 
+    /// シーンが始まるときに呼ばれ、始まったあとに足した物は足したときに呼ばれる
     virtual void Initialize() {}
     virtual void Update() {}
     virtual void Draw() {}
     virtual void DebugGui() {}
+    /// Destroyしたフレームで、全員のUpdateが終わったあとに呼ばれる
     virtual void OnDestroy() {}
 
-    // 生存フラグ
+    // Destroyすると、そのフレームのUpdateの終わりにマネージャーから消える
     bool IsDead() const { return isDead_; }
     void Destroy() { isDead_ = true; }
 
-    // タグ
     void SetTag(uint32_t tag) { tag_ = tag; }
     uint32_t GetTag() const { return tag_; }
     bool CompareTag(uint32_t tag) const { return tag_ == tag; }
 
-    // 優先度
+    /// 小さいほど先にUpdateする
     void SetUpdatePriority(int priority);
     int GetUpdatePriority() const { return updatePriority_; }
 
-    // Transform
     WorldTransform& GetTransform() { return transform_; }
     const WorldTransform& GetTransform() const { return transform_; }
     void SetTransform(const WorldTransform& transform) { transform_ = transform; }
 
-    // 衝突コールバック
     virtual void OnCollisionEnter(Collider* mine, Collider* other) {}
     virtual void OnCollisionStay(Collider* mine, Collider* other) {}
     virtual void OnCollisionExit(Collider* mine, Collider* other) {}
 
-    /// 球のコライダーを付ける
     Collider* AddSphereCollider(float radius);
-    /// 箱のコライダーを付ける
     Collider* AddBoxCollider(const Vector3& size);
-    /// AddCollider で付けたコライダーを外す
+    /// AddSphereColliderなどで付けたコライダーを外す
     void RemoveCollider(Collider* collider);
     const std::vector<std::unique_ptr<Collider>>& GetColliders() const { return colliders_; }
 
-    /// マネージャーへの追加時に 1 回だけ呼ばれる
+    /// マネージャーへの追加時に1回だけ呼ばれる
     void AttachToManager(GameObjectManager* manager, uint64_t id);
 
-    /// owner が自分で持って Update などを呼ぶ子にする
+    /// ownerが自分で持ってUpdateなどを呼ぶ子にする
+    /// ownerをマネージャーに足してから呼ぶ
     void AttachAsChild(const GameObject& owner);
 
-    /// オブジェクトごとに一意な ID 
+    /// マネージャーに足す前と、AttachAsChildした子は0
     uint64_t GetId() const { return id_; }
 
-    /// マネージャー
     GameObjectManager* GetManager() const { return manager_; }
 
+    /// falseの間はUpdateとDrawが呼ばれず、Findでも見つからない
     bool IsActive() const { return isActive_; }
     void SetActive(bool active) { isActive_ = active; }
 
 private:
     Collider* AddColliderWithShape(std::unique_ptr<Collider> collider);
-    /// コンストラクタで付けたコライダーも、collisionManager に登録
+    /// コンストラクタで付けたコライダーも、collisionManagerに登録
     void JoinCollisionManager(CollisionManager* collisionManager);
 
     WorldTransform transform_;

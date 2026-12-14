@@ -59,8 +59,8 @@ public:
         const std::string& nameForLogging = "");
 
 private:
-    std::vector<D3D12_ROOT_PARAMETER> parameters_;                 // ルートパラメータ一覧
-    std::vector<D3D12_STATIC_SAMPLER_DESC> staticSamplers_;       // 静的サンプラー一覧
+    std::vector<D3D12_ROOT_PARAMETER> parameters_; // ルートパラメータ一覧
+    std::vector<D3D12_STATIC_SAMPLER_DESC> staticSamplers_; // 静的サンプラー一覧
     std::vector<std::vector<D3D12_DESCRIPTOR_RANGE>> descriptorRangeStorage_; // ディスクリプタ範囲ストレージ
 };
 

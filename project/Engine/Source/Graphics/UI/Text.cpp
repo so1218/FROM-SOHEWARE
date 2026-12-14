@@ -11,7 +11,7 @@ namespace FS
 
 namespace
 {
-    // 縦書きで 90 度回す文字
+    // 縦書きで90度回す文字
     bool IsRotatedInVertical(char32_t codepoint)
     {
         static const std::u32string kRotatedCharacters =
@@ -71,7 +71,7 @@ float Text::GetDisplayScale() const
 
 float Text::GetAdvance(char32_t codepoint, const Glyph& glyph) const
 {
-    // 縦書きの普通の文字は全角 1 文字分ずつ進む
+    // 縦書きの普通の文字は全角1文字分ずつ進む
     if (direction_ == TextDirection::Vertical && !IsRotatedInVertical(codepoint))
     {
         return font_->GetEmSize() * GetDisplayScale();
@@ -186,7 +186,7 @@ Text::TextLayout Text::BuildLayout() const
             }
             else if (IsRotatedInVertical(character.codepoint))
             {
-                // 横書きの文字枠の中心からのずれを 90 度回して、縦の枠に置く
+                // 横書きの文字枠の中心からのずれを90度回して、縦の枠に置く
                 const float shiftX = offsetX + placement.size.x * 0.5f - character.advance * 0.5f;
                 const float shiftY = emAscent + topFromBaseline + placement.size.y * 0.5f - emSize * 0.5f;
 
@@ -195,7 +195,7 @@ Text::TextLayout Text::BuildLayout() const
             }
             else
             {
-                // 全角 1 文字分の枠の中に置く
+                // 全角1文字分の枠の中に置く
                 float glyphLeft = (emSize - glyph.advance * displayScale) * 0.5f + offsetX;
                 float glyphTop = emAscent + topFromBaseline;
 
@@ -249,7 +249,7 @@ void Text::Draw()
         // 影は縁取りも含めた形で落とす
         const float shadowThickness = ToSdfDistance(std::max(outlineWidth_, 0.0f) + shadowSpread_);
         // 太らせた分とぼかした分を合わせても、アトラスの余白からはみ出さないようにする
-        // ToSdfDistance が返す最大の値と同じ
+        // ToSdfDistanceが返す最大の値と同じ
         const float maxDistance = static_cast<float>(Font::kSdfPadding - 1) * Font::kSdfDistancePerPixel;
         const float shadowSoftness = std::min(ToSdfDistance(shadowSoftness_), maxDistance - shadowThickness);
         SubmitGlyphs(layout, blockTopLeft + shadowOffset_, shadowColor, shadowThickness, shadowSoftness);

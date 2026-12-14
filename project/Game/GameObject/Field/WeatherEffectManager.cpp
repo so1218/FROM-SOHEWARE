@@ -92,16 +92,16 @@ void WeatherEffectManager::Update()
     fog->ambientLight = visual.fog.ambientLight;
     fog->windSpeedMultiplier = visual.fog.windSpeedMultiplier;
 
-    // 各天候のパーティクル強さを計算 & 制御
+    // 各天候のパーティクル強さを計算&制御
     auto CalculateIntensity = [&](WeatherState checkState) -> float
         {
             bool isTarget = (target == checkState);
             bool isCurrent = (current == checkState);
 
-            if (isTarget && !isCurrent) return t;           // 降り始め
-            if (!isTarget && isCurrent) return 1.0f - t;    // 止み始め
-            if (isTarget && isCurrent)  return 1.0f;        // 完全に降っている
-            return 0.0f;                                    // 降っていない
+            if (isTarget && !isCurrent) return t; // 降り始め
+            if (!isTarget && isCurrent) return 1.0f - t; // 止み始め
+            if (isTarget && isCurrent)  return 1.0f; // 完全に降っている
+            return 0.0f; // 降っていない
         };
 
     float rainIntensity = CalculateIntensity(WeatherState::Rain);

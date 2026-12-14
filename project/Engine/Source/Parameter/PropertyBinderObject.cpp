@@ -14,7 +14,7 @@ namespace FS
 
 void PropertyBinder::BindModel(const std::string& groupName, Model* model)
 {
-    // 自分専用にする
+    // 同じモデルを使うほかの物と、マテリアルを分ける
     model->MakeMaterialUnique();
 
     modelBindMap_[groupName] = { model };
@@ -29,7 +29,7 @@ void PropertyBinder::BindModel(const std::string& groupName, Model* model)
     size_t matCount = model->GetMaterialCount();
     for (size_t i = 0; i < matCount; ++i)
     {
-        // マテリアルが1つなら Mat0 を省略、複数なら Mat0_, Mat1_ と付与
+        // マテリアルが1つのときは、キーにMat番号を付けない
         std::string matPrefix = (matCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
         BindMaterialProperties(matPrefix, model->GetMaterialHandle(i));
     }
@@ -61,7 +61,7 @@ void PropertyBinder::BindModelName(
 {
     auto* parameterStore = &ParameterStore::GetInstance();
 
-    // ロード処理または初期値の設定
+    // 保存した名前が無ければ、初期値を入れておく
     std::string loadedName = parameterStore->GetStringValue(groupPath_, key);
     if (loadedName.empty()) {
         *currentModelName = defaultName;
@@ -83,7 +83,6 @@ void PropertyBinder::BindModelName(
         std::vector<std::string> modelNames = ModelManager::GetInstance().GetLoadedModelNames();
         if (modelNames.empty()) return false;
 
-        // 現在のモデル名が何番目にあるか検索
         int currentIndex = 0;
         for (int i = 0; i < modelNames.size(); ++i) {
             if (modelNames[i] == *currentModelName) {
@@ -92,7 +91,6 @@ void PropertyBinder::BindModelName(
             }
         }
 
-        // C文字列ポインタの配列を構築
         std::vector<const char*> items(modelNames.size());
         for (size_t i = 0; i < modelNames.size(); ++i) {
             items[i] = modelNames[i].c_str();
@@ -120,7 +118,6 @@ bool PropertyBinder::DrawModel(const std::string& groupName, const std::string& 
     std::string prefix = groupName + "_";
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
 
-    // マップに存在すればモデルを取得
     Model* targetModel = modelBindMap_.count(groupName) ? modelBindMap_[groupName].model : nullptr;
     bool isChanged = false;
 
@@ -417,15 +414,14 @@ void PropertyBinder::BindTexture(
 {
     auto* parameterStore = &ParameterStore::GetInstance();
 
-    // デフォルト値の決定と登録
+    // initialValueが空なら、defaultNameを初期値にする
     std::string valToSave = initialValue.empty() ? defaultName : initialValue;
     parameterStore->AddItem(groupPath_, key, valToSave);
 
-    // 保存されている値を取得し、コールバックを実行
     std::string savedValue = parameterStore->GetStringValue(groupPath_, key);
     if (onValueChanged) 
     {
-        // 保存されていた名前のテクスチャがなければ、どの JSON のどの項目かを出す
+        // 保存されていた名前のテクスチャがなければ、どのJSONのどの項目かを出す
         DevError::ScopedContext context(DescribeKey(key));
         onValueChanged(savedValue);
     }
@@ -435,10 +431,9 @@ void PropertyBinder::BindTexture(
         });
 
 #ifdef ENABLE_IMGUI
-    // 項目名と画像を縦に並べて自分で描くので、Draw に項目名を左へ描かせない
+    // 項目名と画像を縦に並べて自分で描くので、Drawに項目名を左へ描かせない
     selfLabeledKeys_.insert(key);
 
-    // 描画処理の登録
     items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride) 
         {
         auto& texManager = TextureManager::GetInstance();
@@ -454,7 +449,6 @@ void PropertyBinder::BindTexture(
         bool valueChanged = false;
         std::string newName = currentName;
 
-        // ラベル表示
         std::string displayLabel = nameOverride.empty() ? key : nameOverride;
         ImGui::Text("%s", displayLabel.c_str());
 
@@ -491,7 +485,7 @@ void PropertyBinder::BindTexture(
 
         ImGui::SameLine();
 
-        // テキストボックス入力
+        // 名前を直接入力する欄
         char buffer[256];
         strncpy_s(buffer, currentName.c_str(), _TRUNCATE);
 
@@ -501,7 +495,7 @@ void PropertyBinder::BindTexture(
             valueChanged = true;
         }
 
-        // 選択パレット
+        // 一覧から選ぶポップアップ
         std::string popupId = "Popup_" + key;
         if (openPopup) 
         {
@@ -519,7 +513,7 @@ void PropertyBinder::BindTexture(
             for (size_t i = 0; i < allTextures.size(); i++) 
             {
                 const auto& data = allTextures[i];
-                if (data.type != filterType) continue; // フィルタに合わないものはスキップ
+                if (data.type != filterType) continue;
 
                 auto hGPU = srvManager->GetSRVHandleGPU(data.handle);
                 bool isSelected = (currentName == data.name);
@@ -546,7 +540,6 @@ void PropertyBinder::BindTexture(
                     ImGui::CloseCurrentPopup();
                 }
 
-                // ポップアップ内ツールチップ
                 if (ImGui::IsItemHovered()) 
                 {
                     ImGui::BeginTooltip();
@@ -559,7 +552,7 @@ void PropertyBinder::BindTexture(
                 }
                 ImGui::PopID();
 
-                // 折り返し処理
+                // 入りきらなくなったら次の行へ折り返す
                 float nextBtnX2 = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + btnSize.x;
                 if (nextBtnX2 < windowVisibleX2) 
                 {
@@ -572,7 +565,6 @@ void PropertyBinder::BindTexture(
             ImGui::EndPopup();
         }
 
-        // 値の更新と通知
         if (valueChanged)
         {
             parameterStore->SetValue(groupPath_, key, newName);
@@ -611,7 +603,6 @@ void PropertyBinder::BindTexture(
     );
 }
 
-// マテリアルのプロパティを登録する関数
 void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialHandle* handle)
 {
     if (!handle || !handle->materialData) return;
@@ -680,10 +671,10 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 #ifdef ENABLE_IMGUI
     if (!targetModel) return false;
 
-    bool isChanged = false; // 変更検知用フラグ
+    bool isChanged = false;
     size_t matCount = targetModel->GetMaterialCount();
 
-    // 一括操作
+    // すべてのマテリアルにまとめて掛ける操作
     if (matCount > 1 && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "一括操作 (全マテリアル適用)"))
     {
         static Vector4 batchColor = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -691,7 +682,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
         ImGui::SameLine();
         if (ImGui::Button("適用##ApplyBatchColor", ImVec2(60, 0))) {
             targetModel->SetColor(batchColor);
-            isChanged = true; // ボタン押下で変更あり
+            isChanged = true;
         }
 
         ImGui::Separator();
@@ -873,7 +864,7 @@ void PropertyBinder::BindString(
 
     if (onChange)
     {
-        // 保存されていた名前でモデルなどを探すときに、どの JSON のどの項目かを出せるようにする
+        // 保存されていた名前でモデルなどを探すときに、どのJSONのどの項目かを出せるようにする
         DevError::ScopedContext context(DescribeKey(key));
         onChange(parameterStore->GetStringValue(groupPath_, key));
     }

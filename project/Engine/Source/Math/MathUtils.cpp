@@ -23,10 +23,8 @@ Vector3 Project(
     float viewportX, float viewportY, float viewportWidth, float viewportHeight,
     const Matrix4x4 viewProjection)
 {
-    // ワールド座標をクリップ座標に変換
     Vector4 clipPos = viewProjection * Vector4(worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 
-    // クリップ座標を正規化デバイス座標(NDC)に変換(w除算)
     Vector3 ndcPos;
     if (clipPos.w != 0.0f)
     {
@@ -39,10 +37,9 @@ Vector3 Project(
         return Vector3(-FLT_MAX, -FLT_MAX, 0.0f);
     }
 
-    // 正規化デバイス座標(NDC)をビューポート座標(スクリーン座標)に変換
     Vector3 screenPos;
     screenPos.x = (ndcPos.x + 1.0f) * 0.5f * viewportWidth + viewportX;
-    screenPos.y = (1.0f - ndcPos.y) * 0.5f * viewportHeight + viewportY; // Y軸反転
+    screenPos.y = (1.0f - ndcPos.y) * 0.5f * viewportHeight + viewportY; // 画面は下が正なのでYを反転する
     screenPos.z = ndcPos.z;
 
     return screenPos;
@@ -95,16 +92,13 @@ float ToRadians(float degrees)
 
 Vector2 WorldToScreen(const Vector3& worldPos, const Matrix4x4& viewProjection, float screenWidth, float screenHeight)
 {
-    // クリップ座標へ変換
     Vector4 clipPos = viewProjection * Vector4(worldPos.x, worldPos.y, worldPos.z, 1.0f);
 
-    // カメラ背面にある場合は無効値を返す
     if (clipPos.w <= 0.0f)
     {
         return { -10000.0f, -10000.0f };
     }
 
-    // NDC (正規化デバイス座標) へ変換
     Vector3 ndcPos = 
     {
         clipPos.x / clipPos.w,
@@ -112,7 +106,6 @@ Vector2 WorldToScreen(const Vector3& worldPos, const Matrix4x4& viewProjection, 
         clipPos.z / clipPos.w
     };
 
-    // スクリーン座標へ変換
     float screenX = (ndcPos.x + 1.0f) * 0.5f * screenWidth;
     float screenY = (1.0f - ndcPos.y) * 0.5f * screenHeight;
 

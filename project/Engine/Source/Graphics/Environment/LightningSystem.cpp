@@ -89,7 +89,7 @@ float LightningSystem::CalculateFlicker(float flickerPhase) const
         return 1.0f;
     }
 
-    // 1秒に flickerSpeed 回、明るさを変える
+    // 1秒にflickerSpeed回、明るさを変える
     const float step = std::floor(TimeManager::GetInstance().GetTotalTime() * config_.flickerSpeed + flickerPhase);
     const float noise = std::sin(step * 12.9898f) * 43758.5453f;
     return std::lerp(config_.flickerMin, config_.flickerMax, noise - std::floor(noise));

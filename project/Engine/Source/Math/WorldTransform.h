@@ -6,14 +6,14 @@
 namespace FS
 {
 
+/// 位置と回転と大きさを持ち、親をたどってワールド行列を作る
+/// ワールド行列は、値が変わったときだけGetWorldMatrixの中で作り直す
 class WorldTransform
 {
 public:
-    /// ローカルスケール
+    // 親から見た大きさ、位置、回転
     Vector3 scale_;
-    /// ローカル座標
     Vector3 translation_;
-    /// ローカル回転
     Quaternion rotation_;
 
 public:
@@ -26,13 +26,14 @@ public:
     WorldTransform(const WorldTransform& other);
     WorldTransform& operator=(const WorldTransform& other);
 
-    /// 初期化関数(オイラー角を使用)
+    /// rotationはラジアンのオイラー角
+    /// 親は外れる
     void Initialize(
         const Vector3& scale = { 1, 1, 1 },
         const Vector3& rotation = { 0, 0, 0 },
         const Vector3& translation = { 0, 0, 0 });
 
-    /// 初期化関数(クォータニオンを使用)
+    /// 親は外れる
     void Initialize(
         const Vector3& scale,
         const Quaternion& rotation,
@@ -46,7 +47,8 @@ public:
     void ApplyWorldMatrix();
 
     const Matrix4x4& GetWorldMatrix() const;
-    // 行列を直接決める
+    /// ワールド行列を直接決める
+    /// あとでscale_などを変えると、そこから作り直して上書きされる
     void SetWorldMatrix(const Matrix4x4& worldMatrix);
     const Matrix4x4& GetPrevWorldMatrix() const { return matWorldPrev_; }
     Vector3 GetWorldPosition() const;
@@ -55,8 +57,7 @@ public:
     void SetTranslation(const Vector3& translation) { translation_ = translation; }
     void SetRotation(const Quaternion& rotation) { rotation_ = rotation; }
 
-    /// オイラー角
-    /// クォータニオンに変換して持つ
+    /// eulerはラジアンで、クォータニオンに変換して持つ
     void SetRotationEuler(const Vector3& euler) { SetRotation(Quaternion::FromEuler(euler)); }
     Vector3 GetRotationEuler() const { return Quaternion::ToEuler(rotation_); }
 
@@ -73,7 +74,7 @@ private:
     /// 1フレーム前のワールド行列
     Matrix4x4 matWorldPrev_ = Matrix4x4::MakeIdentity();
 
-    /// 最後に計算したときの値を覚えておき、変わったかを比べる
+    // 最後に計算したときの値を覚えておき、変わったかを比べる
     mutable Matrix4x4 matWorld_;
     mutable Vector3 computedScale_;
     mutable Vector3 computedTranslation_;

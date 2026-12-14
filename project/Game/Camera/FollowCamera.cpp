@@ -167,7 +167,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
     }
 
     // 反動オフセットの復元
-    // フレームレートによらず同じ速さで戻し、重いフレームでも 0 を通り過ぎない
+    // フレームレートによらず同じ速さで戻し、重いフレームでも0を通り過ぎない
     const float recoilBlend = 1.0f - std::exp(-recoilRecoverySpeed_ * dt);
     recoilPitch_ = Math::Lerp(recoilPitch_, 0.0f, recoilBlend);
     recoilYaw_ = Math::Lerp(recoilYaw_, 0.0f, recoilBlend);
@@ -372,7 +372,7 @@ void FollowCamera::AddRecoil(float pitchAmount, float yawAmount)
 float FollowCamera::SmoothDamp(float current, float target, float& currentVelocity,
     float smoothTime, float deltaTime, float maxSpeed)
 {
-    // エディタの一時停止中は 0 になる
+    // エディタの一時停止中は0になる
     if (deltaTime <= 0.0f)
     {
         return current;
@@ -406,7 +406,7 @@ float FollowCamera::SmoothDamp(float current, float target, float& currentVeloci
 // 速めるときと緩めるときで、最高速度までにかかる時間を変える
 float FollowCamera::ApproachRotationRate(float currentRate, float targetRate, float maxRate, float deltaTime) const
 {
-    // 逆向きに倒したときは、まず 0 まで減速する
+    // 逆向きに倒したときは、まず0まで減速する
     const bool isSpeedingUp = std::abs(targetRate) > std::abs(currentRate) && targetRate * currentRate >= 0.0f;
     const float time = isSpeedingUp ? rotationAccelerationTime_ : rotationDecelerationTime_;
     if (time <= 0.0f)

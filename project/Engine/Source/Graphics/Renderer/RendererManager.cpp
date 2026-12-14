@@ -146,7 +146,7 @@ void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& pro
 		modelRenderer_->SetCameraState(viewMatrix_, viewProjectionMatrix_);
 	}
 
-	// 木は行列を GPU カリングの視錐台にだけ使う
+	// 木は行列をGPUカリングの視錐台にだけ使う
 	if (treeRenderer_)
 	{
 		treeRenderer_->SetCameraState(viewMatrix_, cullingViewProjection_);
@@ -158,7 +158,7 @@ void RendererManager::UpdateCullingFrustums()
 	// カメラのフラスタムを更新
 	cameraFrustum_.ExtractFromMatrix(cullingViewProjection_);
 
-	// 影用のフラスタム (カスケードの段の数だけ) を更新
+	// 影用のフラスタム(カスケードの段の数だけ)を更新
 	shadowFrustums_.resize(MAX_CASCADE_COUNT);
 	if (lightManager_)
 	{
@@ -180,7 +180,7 @@ void RendererManager::DrawPostEffectsProcess(uint32_t inputSrvIndex)
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
 	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	// フルスクリーン用PSO / ルートシグネチャ
+	// フルスクリーン用PSO /ルートシグネチャ
 	cmdList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
 	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostEffects"));
 
@@ -210,11 +210,11 @@ void RendererManager::DrawFinalResult(uint32_t srvIndex)
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
 	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	// バックバッファ用の FinalCopy PSO / ルートシグネチャをセット
+	// バックバッファ用のFinalCopy PSO /ルートシグネチャをセット
 	cmdList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
 	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
 
-	// 転送元の最終合成テクスチャを t0 にバインド
+	// 転送元の最終合成テクスチャをt0にバインド
 	cmdList->SetGraphicsRootDescriptorTable(0, srvManager_->GetSRVHandleGPU(srvIndex));
 
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -265,7 +265,7 @@ void RendererManager::Draw3D()
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	// 不透明モデルをまとめて描画
-	// 不透明オブジェクトの最序盤にTerrainを描画 (Early-Z最適化)
+	// 不透明オブジェクトの最序盤にTerrainを描画(Early-Z最適化)
 	if (terrainRenderer_)
 	{
 		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "地形");
@@ -417,7 +417,7 @@ void RendererManager::SubmitSprite(const SpriteInstance& instance, int layerOrde
 {
 	if (spriteRenderer_ && isSpriteDrawEnabled_)
 	{
-		// UI は高さ 720 の画面を基準に置いているので、実際の解像度に合わせて拡大する
+		// UIは高さ720の画面を基準に置いているので、実際の解像度に合わせて拡大する
 		SpriteInstance scaledInstance = instance;
 		const float uiScale = Engine::GetUIScale();
 		scaledInstance.position = instance.position * uiScale;
@@ -516,7 +516,7 @@ float RendererManager::SampleGrassReadback(const std::vector<float>& readback, f
 		return 0.0f;
 	}
 
-	// 地図の向きは、燃え具合の地図と同じく u が X、v が Z
+	// 地図の向きは、燃え具合の地図と同じくuがX、vがZ
 	const float u = (worldX - grassFireSettings_.areaCenter.x) / grassFireSettings_.areaSize.x + 0.5f;
 	const float v = (worldZ - grassFireSettings_.areaCenter.y) / grassFireSettings_.areaSize.y + 0.5f;
 	if (u < 0.0f || u >= 1.0f || v < 0.0f || v >= 1.0f)

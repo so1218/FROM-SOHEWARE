@@ -370,7 +370,7 @@ void ResultScreen::DrawContent(float opacity)
         titleText_->Draw();
     }
 
-    // 所持金は 0 から数え上げる
+    // 所持金は0から数え上げる
     const float moneyTime = revealTimer_ - moneyDelay_;
     if (moneyTime > 0.0f)
     {

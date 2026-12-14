@@ -266,7 +266,7 @@ void PlayScene::BeginPlayingOrObjective(float objectiveDelay)
 
 void PlayScene::UpdateGameClock()
 {
-    // ポーズ中は時間の速さが 0 なので、時計も止まる
+    // ポーズ中は時間の速さが0なので、時計も止まる
     playTimer_ += TimeManager::GetInstance().GetDeltaTime();
 
     EnvironmentManager* environment = &EnvironmentManager::GetInstance();
@@ -454,7 +454,7 @@ void PlayScene::ApplyPhaseSettings()
     player_->SetDamageEnabled(phase_ != Phase::Tutorial);
     // 本番の間だけ、左上に目的と制限時間を出す
     gameUI_->SetObjectiveVisible(phase_ == Phase::Playing);
-    // 戦闘の BGM は本番の間だけ
+    // 戦闘のBGMは本番の間だけ
     UpdateCombatBgm();
     // 目的の無線を聞いている間は、了解を押すまでカメラも回せない
     followCamera_->SetLookInputEnabled(phase_ != Phase::Intro);
@@ -599,7 +599,7 @@ void PlayScene::OnFinalize()
     AudioPlayer::GetInstance().SetWorldVolume(1.0f);
     AudioPlayer::GetInstance().SetWorldMuffle(0.0f);
 
-    // 戦闘の BGM とヘリの音を次のシーンに残さない
+    // 戦闘のBGMとヘリの音を次のシーンに残さない
     StopCombatBgm();
     StopHelicopterSound();
 

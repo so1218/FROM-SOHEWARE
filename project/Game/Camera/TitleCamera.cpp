@@ -9,7 +9,7 @@ namespace
 {
     constexpr float kDegToRad = Math::PI / 180.0f;
 
-    // 始めと終わりがなめらかに止まる 0〜1 の補間
+    // 始めと終わりがなめらかに止まる0〜1の補間
     float SmootherStep(float t)
     {
         return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
@@ -87,7 +87,7 @@ void TitleCamera::StartTransition(Camera* camera)
     startRotation_ = camera->GetRotation();
     startFov_ = camera->GetFov();
 
-    // FollowCamera の補間を落ち着いた状態から始める
+    // FollowCameraの補間を落ち着いた状態から始める
     followCamera_->PlaceBehindTarget();
     followCamera_->Reset(camera);
 

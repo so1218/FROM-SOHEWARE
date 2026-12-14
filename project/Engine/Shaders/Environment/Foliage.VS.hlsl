@@ -57,7 +57,7 @@ FoliageVSOutput main(FoliageVSInput input)
     float3 rootPosition = instance.posAndScale.xyz;
     float scale = instance.posAndScale.w;
 
-    // 根元 0 〜 植物の高さ 1
+    // 根元0〜 植物の高さ1
     float heightRatio = saturate(input.position.y / max(gMaterial.plantHeight, kEpsilon));
 
     float3 rotatedPosition = RotateVectorByQuat(input.position.xyz * scale, instance.rotationQuat);
@@ -77,7 +77,7 @@ FoliageVSOutput main(FoliageVSInput input)
         float pushLength = length(pushDirection);
         pushDirection = (pushLength > kEpsilon) ? pushDirection / pushLength : float2(0.0f, 0.0f);
 
-        // b = 今押されている強さ, a = 通った跡
+        // b =今押されている強さ, a =通った跡
         float pushPower = smoothstep(0.0f, 1.0f, max(interaction.b, interaction.a * gMaterial.trailFlattenWeight)) * edgeWeight;
 
         // 倒れている間は風で揺れにくくする
@@ -85,7 +85,7 @@ FoliageVSOutput main(FoliageVSInput input)
         offset.xz += pushDirection * pushPower * gMaterial.interactStrength * heightRatio;
     }
 
-    // 横にずれた分だけ低くして、長さを保つ (伸びて見えないように)
+    // 横にずれた分だけ低くして、長さを保つ(伸びて見えないように)
     float3 bentPosition = rotatedPosition + offset;
     float bentHeight = sqrt(max(0.0f, dot(rotatedPosition, rotatedPosition) - dot(bentPosition.xz, bentPosition.xz)));
     bentPosition.y = (rotatedPosition.y < 0.0f) ? -bentHeight : bentHeight;

@@ -100,7 +100,7 @@ void RootSignatureBuilder::AddStaticSampler(
     sampler.MaxLOD = maxLod;
     sampler.ShaderRegister = shaderRegister;
     sampler.ShaderVisibility = visibility;
-    // 異方性フィルタは MaxAnisotropy が 1 だと線形と変わらないので、異方性のときだけ上げる
+    // 異方性フィルタはMaxAnisotropyが1だと線形と変わらないので、異方性のときだけ上げる
     const bool isAnisotropic = (filter == D3D12_FILTER_ANISOTROPIC || filter == D3D12_FILTER_COMPARISON_ANISOTROPIC);
     sampler.MaxAnisotropy = isAnisotropic ? kMaxAnisotropy : 1;
 
@@ -108,7 +108,7 @@ void RootSignatureBuilder::AddStaticSampler(
     if (filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR ||
         filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT)
     {
-        // 影用設定：枠外は白（1.0 = 奥）
+        // 影用設定：枠外は白（1.0 =奥）
         sampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
     }
     else

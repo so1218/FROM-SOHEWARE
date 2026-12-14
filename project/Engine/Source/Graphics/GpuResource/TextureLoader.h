@@ -65,7 +65,7 @@ public:
     uint32_t LoadWithAutoDDS(const std::string& filePath, TextureType type);
 
     /// フレーム終了時に呼ぶ
-    /// 今フレームのアップロードを登録し、GPU が使い終わったものを解放
+    /// 今フレームのアップロードを登録し、GPUが使い終わったものを解放
     void OnFrameEnd(uint64_t submittedFenceValue, uint64_t completedFenceValue);
 
 private:

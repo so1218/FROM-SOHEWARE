@@ -20,7 +20,7 @@ public:
         const TreeMaterialHandle& treeMaterial
     );
 
-    /// 蓄積された Submission を評価し、Instancing 可能なバッチに結合
+    /// 蓄積されたSubmissionを評価し、Instancing可能なバッチに結合
     void PrepareBatches();
 
     void Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint32_t windMapSrvIndex);

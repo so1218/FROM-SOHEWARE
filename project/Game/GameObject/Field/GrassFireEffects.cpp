@@ -177,7 +177,7 @@ void GrassFireEffects::FindFirePeaks(const std::vector<float>& readback, uint32_
         return;
     }
 
-    // 強い順に並べ、近すぎる塊は 1 つにまとめる
+    // 強い順に並べ、近すぎる塊は1つにまとめる
     std::vector<std::pair<float, uint32_t>> candidates;
     for (uint32_t index = 0; index < resolution * resolution; ++index)
     {
@@ -350,7 +350,7 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
         smokeCredits_.assign(cellCount, 0.0f);
     }
 
-    // 1 マスの広さ
+    // 1マスの広さ
     const GrassFireConstants& fire = engine_->GetRendererManager()->GetGrassFireSettings();
     const float cellArea = (fire.areaSize.x / static_cast<float>(resolution)) * (fire.areaSize.y / static_cast<float>(resolution));
 

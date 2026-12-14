@@ -4,7 +4,6 @@
 namespace FS
 {
 
-// デフォルトコンストラクタ
 Vector2::Vector2() : x(0), y(0) {}
 
 Vector2::Vector2(float x, float y) : x(x), y(y) {}
@@ -27,7 +26,7 @@ Vector2& Vector2::operator*=(float scalar)
 Vector2& Vector2::operator/=(float scalar) 
 {
     if (scalar != 0) { x /= scalar; y /= scalar; }
-    else { x = y = 0; } // ゼロ除算の場合は全要素を0に
+    else { x = y = 0; }
     return *this;
 }
 

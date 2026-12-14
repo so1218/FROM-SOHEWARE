@@ -92,7 +92,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     previousPosition_ = transform.translation_;
 
     // 現れている間、組み上がる境目に光の輪を出す
-    // 高さは UpdateEmerge で合わせる
+    // 高さはUpdateEmergeで合わせる
     teleportEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kEmergeParticle);
     if (teleportEmitterPtr_)
     {
@@ -123,7 +123,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
 
 float ZombieBehavior::MeasureHeadHeight()
 {
-    // Mixamo のモデルは、書き出し方で骨の名前の頭が変わる
+    // Mixamoのモデルは、書き出し方で骨の名前の頭が変わる
     constexpr const char* kHeadJointNames[] = { "mixamorig1:HeadTop_End", "mixamorig:HeadTop_End", "mixamorig1:Head", "mixamorig:Head" };
     const auto& jointMap = animationModel_->GetSkeleton().jointMap;
 
@@ -167,7 +167,7 @@ void ZombieBehavior::Update(Enemy* owner)
     case State::Flinch: UpdateFlinch(owner, deltaTime); break;
     }
 
-    // Dying の中で Die() されたときはここで終わる
+    // Dyingの中でDie()されたときはここで終わる
     if (!owner->IsActive())
     {
         return;
@@ -190,7 +190,7 @@ void ZombieBehavior::Update(Enemy* owner)
     visual.scale_ = config_.body.scale;
 
     // テクスチャを変えたときも反映されるよう、毎フレーム写す
-    // ディゾルブは 1 体ずつ違うので共有せずに写す
+    // ディゾルブは1体ずつ違うので共有せずに写す
     animationModel_->CopyMaterialsFrom(materialSource_);
     ApplyDissolve(owner);
     animationModel_->Update();
@@ -225,7 +225,7 @@ void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
 void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
 {
     // 足元から組み上がる間は、その場で立って待つ
-    // 見た目は ApplyDissolve で変える
+    // 見た目はApplyDissolveで変える
     Vector3& position = owner->GetTransform().translation_;
     position.y = GetGroundHeight(position.x, position.z);
     PlayAnimation(kIdleAnimation, true, 1.0f);
@@ -658,7 +658,7 @@ void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float
         return;
     }
 
-    // モデルは +Z が正面
+    // モデルは+Zが正面
     WorldTransform& transform = owner->GetTransform();
     const float targetYaw = std::atan2(direction.x, direction.z);
     const Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetYaw, 0.0f });
@@ -690,7 +690,7 @@ void ZombieBehavior::PlayAnimation(const char* name, bool isLoop, float speed)
 
 void ZombieBehavior::RestartAnimation(const char* name, bool isLoop, float speed)
 {
-    // Play は同じアニメーションだと時間を戻さないので、ここで戻す
+    // Playは同じアニメーションだと時間を戻さないので、ここで戻す
     PlayAnimation(name, isLoop, speed);
     animationModel_->ResetAnimation();
 }

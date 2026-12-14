@@ -13,9 +13,9 @@ struct TreeCollider
 
 struct TreeRaycastHit
 {
-    FS::Vector3 point;   // 着弾座標
-    FS::Vector3 normal;  // 着弾面の法線
-    float distance;      // レイの始点からの距離
+    FS::Vector3 point; // 着弾座標
+    FS::Vector3 normal; // 着弾面の法線
+    float distance; // レイの始点からの距離
 };
 
 class TreeField : public FS::GameObject
@@ -33,7 +33,7 @@ public:
 
 private:
     void GenerateTrees();
-    /// 葉と幹のマテリアル、カリングの値を GPU 側へ送る
+    /// 葉と幹のマテリアル、カリングの値をGPU側へ送る
     void ApplyMaterials();
     void ApplyTextures();
 
@@ -45,9 +45,9 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     std::vector<TreeCollider> colliders_;
-    FS::TreeMaterialHandle treeMaterialHandle_;   // 全インスタンスで共有
+    FS::TreeMaterialHandle treeMaterialHandle_; // 全インスタンスで共有
 
-    /// 配置 (変えると木を作り直す)
+    /// 配置(変えると木を作り直す)
     int treeCount_ = 500;
     /// 配置の乱数の種
     /// 同じ種なら毎回同じ配置になり、ステージごとに変えられる
@@ -59,10 +59,10 @@ private:
     float maxScale_ = 1.4f;
     float trunkColliderRadius_ = 0.5f;  
 
-    /// false なら葉を描かない 
+    /// falseなら葉を描かない 
     bool isLeafVisible_ = true;
 
-    /// GPU に送る値をそのまま持ち、ImGui からも直接変える
+    /// GPUに送る値をそのまま持ち、ImGuiからも直接変える
     LeafMaterialData leafMaterial_{};
     TrunkMaterialData trunkMaterial_{};
 

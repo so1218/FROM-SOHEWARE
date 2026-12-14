@@ -7,7 +7,7 @@
 ConstantBuffer<BufferViewConstants> gBufferView : register(b0);
 RWTexture2D<float4> gOutput : register(u0);
 
-// 表示用の 1 ピクセルが、元のどのピクセルに当たるか
+// 表示用の1ピクセルが、元のどのピクセルに当たるか
 // 拡大も縮小も最も近いピクセルを読む
 uint2 CalculateSourceCoord(uint2 outputCoord, uint2 sourceSize)
 {
@@ -32,7 +32,7 @@ float3 Visualize(float4 value)
     }
     if (gBufferView.mode == BUFFER_VIEW_MODE_NORMAL)
     {
-        // a が 0 の所は何も描いていない
+        // aが0の所は何も描いていない
         return value.a > 0.0f ? value.rgb * 0.5f + 0.5f : float3(0.0f, 0.0f, 0.0f);
     }
     if (gBufferView.mode == BUFFER_VIEW_MODE_RANGE)
@@ -54,7 +54,7 @@ bool IsOutsideOutput(uint2 outputCoord)
 
 void WriteVisualized(uint2 outputCoord, float4 value)
 {
-    // そのままの値は a も透明度として残す
+    // そのままの値はaも透明度として残す
     if (gBufferView.mode == BUFFER_VIEW_MODE_RAW)
     {
         gOutput[outputCoord] = saturate(value);

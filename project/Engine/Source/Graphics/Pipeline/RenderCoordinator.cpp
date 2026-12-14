@@ -114,7 +114,7 @@ void RenderCoordinator::BeginOffscreenRender()
     // それぞれをクリアする
     Vector4 cc = offscreenRTVManager_->GetClearColor();
     float clearColorDefault[] = { cc.x, cc.y, cc.z, cc.w };
-    float clearColorZero[] = { 0.0f, 0.0f, 0.0f, 0.0f };    // 法線・材質用
+    float clearColorZero[] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 法線・材質用
 
     cmdList->ClearRenderTargetView(offscreenRtvColor_, clearColorDefault, 0, nullptr);
     cmdList->ClearRenderTargetView(offscreenRtvNormal_, clearColorZero, 0, nullptr);
@@ -137,7 +137,7 @@ void RenderCoordinator::EndOffscreenRender()
     
     commandManager_->GetCommandList()->ResourceBarrier(2, barriers);
 
-    // 次のフレームの BeginOffscreenRender のためにステートを更新
+    // 次のフレームのBeginOffscreenRenderのためにステートを更新
     currentOffscreenState_ = readState;
 }
 

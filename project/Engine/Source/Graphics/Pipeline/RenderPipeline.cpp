@@ -71,7 +71,7 @@ void RenderPipeline::Initialize(Engine* engine)
     grassFirePass_ = std::make_unique<GrassFirePass>();
     grassFirePass_->Initialize(engine, engine->GetPSOManager());
 
-    // パスごとの GPU 時間
+    // パスごとのGPU時間
     gpuProfiler_ = std::make_unique<GpuProfiler>();
     gpuProfiler_->Initialize(engine->GetGraphicsDevice()->GetDevice(), engine->GetCommandManager()->GetCommandQueue());
 
@@ -79,7 +79,7 @@ void RenderPipeline::Initialize(Engine* engine)
     bufferViewer_ = std::make_unique<BufferViewer>();
     bufferViewer_->Initialize(engine);
 
-    // カリングの前後の数と、シーンの GPU の統計
+    // カリングの前後の数と、シーンのGPUの統計
     renderStatistics_ = std::make_unique<RenderStatistics>();
     renderStatistics_->Initialize(engine->GetGraphicsDevice()->GetDevice());
 }
@@ -113,12 +113,12 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
     // 地形ハイトマップのSRVインデックスを取得
     uint32_t heightMapSRV = rendererManager->GetTerrainHeightMapSRVIndex();
 
-    // ハイトマップが有効な場合のみ WorldInteractionPass を実行
+    // ハイトマップが有効な場合のみWorldInteractionPassを実行
     if (heightMapSRV != 0)
     {
         GpuProfileScope profileScope(profiler, cmdList, "体の跡");
 
-        // WorldInteractionSystem から渡された定数パラメータを Pass に渡す
+        // WorldInteractionSystemから渡された定数パラメータをPassに渡す
         worldInteractionPass_->SetConstants(rendererManager->GetWorldInteractionConstants());
 
         // エンティティリストの転送
@@ -238,12 +238,12 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
     cmdList->OMSetRenderTargets(1, &backBufferRTV, FALSE, nullptr);
 
 #ifdef ENABLE_IMGUI
-    // 表示の切り替えに関係なく、このフレームで開いた Scene ウィンドウは必ず閉じる
+    // 表示の切り替えに関係なく、このフレームで開いたSceneウィンドウは必ず閉じる
     engine->GetDebugGuiManager()->EndSceneView();
 
     if (ImGuiManager::IsGuiVisible())
     {
-        // GUI オン時: ImGuiのエディタドッキング画面として描画
+        // GUIオン時: ImGuiのエディタドッキング画面として描画
         GpuProfileScope profileScope(profiler, cmdList, "ImGui");
         ID3D12DescriptorHeap* heaps[] = { engine->GetSRVManager()->GetSRVHeap() };
         cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
@@ -251,7 +251,7 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
     }
     else
     {
-        // GUI オフ時: 全画面にゲーム結果を直接描画 
+        // GUIオフ時:全画面にゲーム結果を直接描画 
         cmdList->RSSetViewports(1, &engine->GetRenderContext()->GetOutputViewport());
         cmdList->RSSetScissorRects(1, &engine->GetRenderContext()->GetOutputScissorRect());
         rendererManager->DrawFinalResult(postEffectManager_->GetFinalPassSRVIndex());
@@ -272,7 +272,7 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
 
     renderCoordinator_->EndFrame();
 
-    // GPU がこのフェンスの値まで終えたら、測った値を読む
+    // GPUがこのフェンスの値まで終えたら、測った値を読む
     profiler->OnFrameSubmitted(commandManager->GetLastSignaledFenceValue());
     renderStatistics_->OnFrameSubmitted(commandManager->GetLastSignaledFenceValue());
 }

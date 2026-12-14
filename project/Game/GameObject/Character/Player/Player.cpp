@@ -75,7 +75,7 @@ void Player::Initialize()
 
     animationModel_->Play("humanRun");
 
-    // PropertyBinder への登録
+    // PropertyBinderへの登録
     binder_->BindAnimationModel("PlayerModel", animationModel_.get());
     binder_->Bind("RunSpeed", &config.runSpeed, 0.2f, 0.01f);
     binder_->Bind("RotationSpeed", &config.rotationSpeed, 10.0f, 0.1f);
@@ -623,7 +623,7 @@ void Player::UpdateFootstepEvents()
     // 現在のアニメーション進捗率
     float currentNormalizedTime = animationModel_->GetNormalizedTime();
 
-    // humanRun アニメーションの足がつくタイミング
+    // humanRunアニメーションの足がつくタイミング
     const float leftFootStepTime = 0.10f;
     const float rightFootStepTime = 0.60f;
 

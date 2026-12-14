@@ -21,7 +21,7 @@ std::string JoinPath(const std::vector<std::string>& groupPath, const std::strin
 	return path + key;
 }
 
-// 見つからないときと型が違うときは、開発用のエラーを出して defaultValue を返す
+// 見つからないときと型が違うときは、開発用のエラーを出してdefaultValueを返す
 template <typename T>
 T GetValueOrDefault(const ParameterStore& parameterStore, const std::vector<std::string>& groupPath, const std::string& key, T defaultValue)
 {
@@ -50,7 +50,7 @@ T GetValueOrDefault(const ParameterStore& parameterStore, const std::vector<std:
 }
 
 #ifdef ENABLE_IMGUI
-// 長さに上限を作らないよう、足りなくなったら ImGui に std::string を広げさせて編集
+// 長さに上限を作らないよう、足りなくなったらImGuiにstd::stringを広げさせて編集
 bool InputString(const char* label, std::string* text)
 {
 	auto resize = [](ImGuiInputTextCallbackData* data) -> int
@@ -123,17 +123,13 @@ void ParameterStore::Update()
 void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group)
 {
 #ifdef ENABLE_IMGUI
-	// groupPathの末尾が現在のグループ名
 	const std::string& groupName = groupPath.back();
 
 	if (ImGui::TreeNode(groupName.c_str()))
 	{
-		// セーブボタン
-		// このグループ階層だけを保存
 		std::string saveButtonLabel = std::format("セーブ");
 		if (ImGui::Button(saveButtonLabel.c_str()))
 		{
-			// 新しい階層パスで保存するSaveFileを呼び出す
 			SaveFile(groupPath);
 			statusMessage_ = std::format("{}.json をセーブ(最終)", groupPath[0]);
 		}
@@ -145,7 +141,6 @@ void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPat
 			ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.5f, 1.0f), "%s", statusMessage_.c_str());
 		}
 
-		// items を表示
 		for (auto& [itemName, value] : group.items)
 		{
 			std::string label = itemName;
@@ -182,10 +177,8 @@ void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPat
 
 		ImGui::Spacing();
 
-		// サブグループを再帰的に描画
 		for (auto& [subGroupName, subGroup] : group.subGroups)
 		{
-			// 次の階層パスを作成して再帰呼び出し
 			std::vector<std::string> nextGroupPath = groupPath;
 			nextGroupPath.push_back(subGroupName);
 			DrawGroupRecursive(nextGroupPath, subGroup);
@@ -239,23 +232,18 @@ Vector4 ParameterStore::GetVector4Value(const std::vector<std::string>& groupPat
 
 std::string ParameterStore::GetStringValue(const std::vector<std::string>& groupPath, const std::string& key)
 {
-	// グループ検索
 	const Group* group = FindGroup(groupPath);
-	// グループ自体がない場合は空文字を返す
 	if (!group) 
 	{
 		return "";
 	}
 
-	// アイテム検索
 	auto itItem = group->items.find(key);
 
-	// アイテムが見つからない場合も空文字を返す
 	if (itItem == group->items.end()) {
 		return "";
 	}
 
-	// 値のキャスト
 	try
 	{
 		return std::any_cast<std::string>(itItem->second);
@@ -330,7 +318,7 @@ std::unordered_map<std::string, std::any> ParameterStore::LoadSavedGroup(const s
 		return savedValues;
 	}
 
-	// LoadFile と同じく、先頭のグループ名が無ければルートに直接値があるものとして読む
+	// LoadFileと同じく、先頭のグループ名が無ければルートに直接値があるものとして読む
 	auto itTop = root.find(groupPath[0]);
 	const json* node = itTop != root.end() ? &*itTop : &root;
 	for (size_t i = 1; i < groupPath.size(); ++i)
@@ -407,15 +395,14 @@ ParameterStore::Group& ParameterStore::FindOrCreateGroup(const std::vector<std::
 void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) {
-		return; // パスが空なら何もしない
+		return;
 	}
 
-	// ファイル名はパスの先頭要素から決まる ({"Player", "Stage1"} -> "Player.json")
+	// ファイル名は先頭のグループ名で決まり、{"Player", "Stage1"}ならPlayer.json
 	const std::string& topLevelName = groupPath[0];
 	std::string filePathStr = kDirectoryPath_ + topLevelName + ".json";
 	std::filesystem::path filePath = filePathStr;
 
-	// プログラム内のメモリから更新対象のGroupオブジェクトを見つける
 	Group* targetGroup = &datas_[topLevelName];
 	for (size_t i = 1; i < groupPath.size(); ++i) {
 		auto it = targetGroup->subGroups.find(groupPath[i]);
@@ -427,11 +414,10 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 		targetGroup = &it->second;
 	}
 
-	// 既存のJSONファイルを読み込む（なければ新しく作る）
+	// ほかのグループの値を消さないよう、今のファイルを読んでから一部だけ書きかえる
 	json rootJson;
 	std::ifstream ifs(filePath);
 	if (ifs.is_open()) {
-		// ファイルが存在すれば、その内容を読み込む
 		rootJson = json::parse(ifs, nullptr, false);
 		ifs.close();
 
@@ -443,24 +429,20 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 		}
 	}
 
-	// JSONデータ内で、更新したい階層まで移動する
-	//    (途中の階層がなければ自動的に作られる)
+	// 途中の階層が無ければ、[]が作る
 	json* currentJsonNode = &rootJson[topLevelName];
 	for (size_t i = 1; i < groupPath.size(); ++i) {
 		currentJsonNode = &(*currentJsonNode)[groupPath[i]];
 	}
 
-	// メモリ上のGroupをJSONに変換し、対象の階層を丸ごと上書きする
 	*currentJsonNode = GroupToJson(*targetGroup);
 
-	// パスからディレクトリ部分を取得し、存在しなければ作成する
 	std::filesystem::path dir = filePath.parent_path();
 	if (!std::filesystem::exists(dir))
 	{
 		std::filesystem::create_directories(dir);
 	}
 
-	// ファイルを開く
 	std::ofstream ofs(filePath);
 
 	if (ofs.fail()) {
@@ -474,14 +456,11 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 void ParameterStore::SaveAllFiles()
 {
-	// datas_の内容をすべて処理する
 	for (const auto& [topLevelName, group] : datas_)
 	{
-		// 各ファイルを丸ごと保存する
 		SaveFile({ topLevelName });
 	}
 
-	// ユーザーに完了を通知
 	statusMessage_ = std::format("全{}ファイルをセーブ(最終)", datas_.size());
 }
 
@@ -489,7 +468,6 @@ json ParameterStore::GroupToJson(const Group& group)
 {
 	json j;
 
-	// items を JSON に変換
 	for (const auto& [key, value] : group.items)
 	{
 		if (value.type() == typeid(int32_t)) {
@@ -521,7 +499,6 @@ json ParameterStore::GroupToJson(const Group& group)
 		}
 	}
 
-	// subGroups を再帰的に JSON に変換
 	for (const auto& [subGroupName, subGroup] : group.subGroups)
 	{
 		j[subGroupName] = GroupToJson(subGroup);
@@ -550,7 +527,7 @@ void ParameterStore::LoadFiles()
 
 		std::string filename = filePath.stem().string();
 
-		// ドットがある場合、最初のドット以降はカット
+		// 名前に.があるときは、最初の.までをグループ名にする
 		size_t dotPos = filename.find('.');
 		if (dotPos != std::string::npos)
 		{
@@ -580,7 +557,7 @@ void ParameterStore::LoadFile(const std::string& groupName)
 		return;
 	}
 
-	// 壊れた JSON が 1 つあっても、起動は止めない
+	// 壊れたJSONが1つあっても、起動は止めない
 	const json root = json::parse(ifs, nullptr, false);
 	ifs.close();
 	if (root.is_discarded())
@@ -590,10 +567,9 @@ void ParameterStore::LoadFile(const std::string& groupName)
 	}
 
 	auto itGroup = root.find(groupName);
-	// グループが見つからない場合は、ルート全体を読み込む
+	// ファイル名のグループが無いときは、ルートに直接値が書いてあるものとして読む
 	if (itGroup == root.end())
 	{
-		// JSONファイルのルートに直接データがある場合
 		if (!root.empty())
 		{
 			LoadGroupRecursive({ groupName }, root);
@@ -601,7 +577,6 @@ void ParameterStore::LoadFile(const std::string& groupName)
 		return;
 	}
 
-	// 最上位グループ名から再帰的に読み込み開始
 	LoadGroupRecursive({ groupName }, *itGroup);
 }
 
@@ -614,15 +589,13 @@ void ParameterStore::LoadGroupRecursive(const std::vector<std::string>& groupPat
 
 		if (value.is_object())
 		{
-			// サブグループの場合は再帰的に処理
 			std::vector<std::string> nextGroupPath = groupPath;
 			nextGroupPath.push_back(key);
 			LoadGroupRecursive(nextGroupPath, value);
 		}
 		else if (std::optional<std::any> item = JsonToAny(value))
 		{
-			// 値は型に合わせて入れる
-			// 保存されている値を読むときも同じ変換を使う
+			// 保存されている値を読むときも、同じJsonToAnyで型を決める
 			SetAnyValue(groupPath, key, *item);
 		}
 	}
@@ -630,7 +603,6 @@ void ParameterStore::LoadGroupRecursive(const std::vector<std::string>& groupPat
 
 void ParameterStore::RemoveGroup(const std::string& groupName)
 {
-	// datas_から該当するグループを削除
 	auto it = datas_.find(groupName);
 	if (it != datas_.end()) {
 		datas_.erase(it);
@@ -641,21 +613,18 @@ void ParameterStore::ClearGroup(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) return;
 
-	// トップレベルの検索
 	auto itTop = datas_.find(groupPath[0]);
-	if (itTop == datas_.end()) return; // 存在しなければ何もしない
+	if (itTop == datas_.end()) return;
 
 	Group* current = &itTop->second;
 
-	// 指定された階層まで潜る
 	for (size_t i = 1; i < groupPath.size(); ++i)
 	{
 		auto itSub = current->subGroups.find(groupPath[i]);
-		if (itSub == current->subGroups.end()) return; // 途中で見つからなければ終了
+		if (itSub == current->subGroups.end()) return;
 		current = &itSub->second;
 	}
 
-	// 対象グループの中身をすべて消去
 	current->items.clear();
 	current->subGroups.clear();
 }

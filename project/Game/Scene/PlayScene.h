@@ -62,10 +62,10 @@ private:
     /// 時計を最初の時刻・晴れに戻して止める
     void ResetGameClock();
     /// 目的を見せてから本番を始める
-    /// 暗転しないときは startDelay 秒待ってから無線を入れる
+    /// 暗転しないときはstartDelay秒待ってから無線を入れる
     void BeginObjective(bool withFade, float startDelay);
     /// チュートリアルを終えていれば目的を見せ、まだならそのまま遊ばせる
-    /// objectiveDelay はほかの画面の暗転が明けきるまでの時間
+    /// objectiveDelayはほかの画面の暗転が明けきるまでの時間
     void BeginPlayingOrObjective(float objectiveDelay);
     /// 倒れたらゲームオーバーにする
     void EnterGameOver();
@@ -121,7 +121,7 @@ private:
     /// 雷雨の時刻ちょうどに降り終わっているよう、何秒前から天候を変え始めるか
     float stormLeadTime_ = 10.0f;
 
-    /// 本番の間だけ、環境の BGM の上に戦闘の BGM を重ねる
+    /// 本番の間だけ、環境のBGMの上に戦闘のBGMを重ねる
     void UpdateCombatBgm();
     void StopCombatBgm();
     int combatBgmHandle_ = -1;

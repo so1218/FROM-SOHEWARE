@@ -36,7 +36,7 @@ public:
     void Reset() { totalGeneratedCount_ = 0; }
 
 private:
-    /// ステージを切り替えるたびに Initialize し直すので、前のディスクリプタを返す
+    /// ステージを切り替えるたびにInitializeし直すので、前のディスクリプタを返す
     void ReleaseDescriptors(const RenderEnvironment& env);
 
     static const int32_t kMaxInstances = 2000000;
@@ -45,10 +45,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> cullingHeap_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> generationHeap_;
 
-    /// GenerationCSが生成した全草の基本バッファ (Default Heap)
+    /// GenerationCSが生成した全草の基本バッファ(Default Heap)
     Microsoft::WRL::ComPtr<ID3D12Resource> generatedGrassBuffer_;
 
-    /// CullingCSが生き残った草を書き込むバッファ (Default Heap)
+    /// CullingCSが生き残った草を書き込むバッファ(Default Heap)
     Microsoft::WRL::ComPtr<ID3D12Resource> outputInstanceBuffer_[kFrameCount];
 
     /// CullingCSがカウントアップするバッファ
@@ -67,7 +67,7 @@ private:
     GrassCullingData* mappedCullingData_[kFrameCount] = {};
 
     /// SRV/UAVインデックス
-    /// 0 は確保していない印 (0 番は ImGui の予約で、解放しても何もしない)
+    /// 0は確保していない印(0番はImGuiの予約で、解放しても何もしない)
     uint32_t generatedSrvIndex_ = 0;
     uint32_t generatedUavIndex_ = 0;
     uint32_t outputUavIndex_[kFrameCount] = {};

@@ -9,7 +9,7 @@ Ground::Ground(Engine* engine, const std::string& groupName) : GameObject()
 {
     engine_ = engine;
 
-    // 保存したハイトマップがあれば、Initialize で読み直される
+    // 保存したハイトマップがあれば、Initializeで読み直される
     terrain_ = std::make_unique<FS::Terrain>(engine_);
     terrain_->LoadFromHeightmap("noise_39", 1.0f);
 

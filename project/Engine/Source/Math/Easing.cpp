@@ -4,7 +4,6 @@
 namespace FS
 {
 
-// イージングの関数群
 float Easing::EaseLinear(const float& t) {
     return t;
 }

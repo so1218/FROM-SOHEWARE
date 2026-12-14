@@ -1,7 +1,7 @@
 #ifndef TREE_WIND_HLSLI
 #define TREE_WIND_HLSLI
 
-// axis を軸に angle だけ回す行列
+// axisを軸にangleだけ回す行列
 float3x3 AngleAxisTo3x3(float3 axis, float angle)
 {
     float s, c;
@@ -15,13 +15,13 @@ float3x3 AngleAxisTo3x3(float3 axis, float angle)
     );
 }
 
-// 1 本の木にかかる風
+// 1本の木にかかる風
 struct TreeWind
 {
-    float3x3 bendRotation;  // 幹のしなり
-    float strength;         // 突風を足した風の強さ
+    float3x3 bendRotation; // 幹のしなり
+    float strength; // 突風を足した風の強さ
     float time;
-    float treePhase;        // 木ごとの揺れのずれ
+    float treePhase; // 木ごとの揺れのずれ
 };
 
 TreeWind EvaluateTreeWind(float3 rootPosition, float heightRatio,

@@ -33,7 +33,7 @@ enum class WeatherState
     Thunderstorm    
 };
 
-/// Volumetric Fog の見た目
+/// Volumetric Fogの見た目
 struct FogProfile
 {
     float noiseScale = 0.03f;
@@ -106,7 +106,7 @@ public:
     /// 初期化関数
     void Initialize(Engine* engine);
 
-    /// 時間・天候・霧などの設定を、groupName のグループから読み直す
+    /// 時間・天候・霧などの設定を、groupNameのグループから読み直す
     void LoadSettings(const std::string& groupName);
 
     void Update(LightManager* lightManager);
@@ -116,7 +116,7 @@ public:
 
     float GetTimeOfDay() const { return timeOfDay_; }
     void SetTimeOfDay(float time) { timeOfDay_ = time; }
-    /// false の間は時刻を自動で進めない
+    /// falseの間は時刻を自動で進めない
     void SetTimeFlowEnabled(bool isEnabled) { isTimeFlowEnabled_ = isEnabled; }
     Vector3 GetSunDirection() const { return sunDirection_; }
 
@@ -158,7 +158,7 @@ private:
 
     /// 天候のEnumから対応するプロファイルを返すヘルパー関数
     const WeatherProfile& GetWeatherProfile(WeatherState state) const;
-    /// 霧の設定を ImGui に並べる
+    /// 霧の設定をImGuiに並べる
     void DrawFogSettings(const std::string& prefix);
 
     Engine* engine_ = nullptr;

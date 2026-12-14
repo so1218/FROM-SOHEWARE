@@ -20,8 +20,8 @@ enum class TextAlign : int32_t
 
 enum class TextDirection : int32_t
 {
-    Horizontal = 0,   // 横書き
-    Vertical = 1,     // 縦書き
+    Horizontal = 0, // 横書き
+    Vertical = 1, // 縦書き
 };
 
 class Text
@@ -55,7 +55,7 @@ public:
     void SetLineSpacing(float lineSpacing) { lineSpacing_ = lineSpacing; }
     /// 文字と文字の間に足すすき間 
     void SetCharacterSpacing(float characterSpacing) { characterSpacing_ = characterSpacing; }
-    /// 1 行の長さがこれを超えたら折り返す
+    /// 1行の長さがこれを超えたら折り返す
     void SetWrapLength(float wrapLength) { wrapLength_ = wrapLength; }
     void SetColor(const Vector4& color) { color_ = color; }
     void SetOutline(float width, const Vector4& color)
@@ -78,7 +78,7 @@ public:
 
     Vector2 MeasureSize() const;
 
-    /// PropertyBinder 用
+    /// PropertyBinder用
     Vector2* GetPositionPtr() { return &position_; }
     Vector2* GetScreenAnchorPtr() { return &screenAnchor_; }
     Vector2* GetPivotPtr() { return &pivot_; }
@@ -99,7 +99,7 @@ public:
     bool* GetIsVisiblePtr() { return &isVisible_; }
 
 private:
-    /// 1 文字の配置 (文章の左上からの位置)
+    /// 1文字の配置(文章の左上からの位置)
     struct GlyphPlacement
     {
         const Glyph* glyph = nullptr;
@@ -118,7 +118,7 @@ private:
     float GetDisplayScale() const;
     /// 行の方向に進む量
     float GetAdvance(char32_t codepoint, const Glyph& glyph) const;
-    /// 画面のピクセルを SDF の距離に直す
+    /// 画面のピクセルをSDFの距離に直す
     float ToSdfDistance(float screenPixels) const;
     void SubmitGlyphs(const TextLayout& layout, const Vector2& blockTopLeft,
         const Vector4& color, float outlineThickness, float edgeSoftness = 0.0f) const;

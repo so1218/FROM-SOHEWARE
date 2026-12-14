@@ -86,7 +86,7 @@ bool ContainsMesh(const std::filesystem::path& path)
     std::ifstream file(path);
     const nlohmann::json gltf = nlohmann::json::parse(file, nullptr, false);
 
-    // 読めないファイルはモデルとして扱い、ModelLoader にエラーを出させる
+    // 読めないファイルはモデルとして扱い、ModelLoaderにエラーを出させる
     if (gltf.is_discarded())
     {
         return true;

@@ -69,7 +69,7 @@ PixelShaderOutput main(TreeFoliagePSInput input, bool isFrontFace : SV_IsFrontFa
     shadowFactor = lerp(shadowFactor, 1.0f, CalculateShadowDistanceFade(viewDepth, gShadowData.cascadeSplits));
     float3 attenuatedLight = (gDirectionalLights[0].color.rgb * gDirectionalLights[0].intensity) * shadowFactor;
 
-    // 光の裏側も少し明るくする (wrap)
+    // 光の裏側も少し明るくする(wrap)
     float wrap = gMaterial.diffuseWrap;
     float NdotL = saturate((dot(normal, lightDir) + wrap) / ((1.0f + wrap) * (1.0f + wrap)));
     float3 diffuse = albedoAlpha.rgb * attenuatedLight * NdotL;
@@ -108,7 +108,7 @@ PixelShaderOutput main(TreeFoliagePSInput input, bool isFrontFace : SV_IsFrontFa
 
     float3 finalColor = diffuse + transmission + directSpecular + ambientDiffuse + ambientSpecular;
 
-    // Alpha to Coverage で葉のふちをなめらかにする
+    // Alpha to Coverageで葉のふちをなめらかにする
     float outAlpha = (albedoAlpha.a - gMaterial.alphaCutoff) / max(fwidth(albedoAlpha.a), kEpsilon) + 0.5f;
     
     output.color = float4(finalColor, saturate(outAlpha));
@@ -161,7 +161,7 @@ float CalculateFastShadowCSM(float3 worldPos, float3 normal, float viewDepth)
         return 1.0f;
     }
 
-    // PCF サンプリング
+    // PCFサンプリング
     float shadowVisibility = gShadowMapArray.SampleCmpLevelZero(
         gShadowSampler,
         float3(projCoords.xy, cascadeIndex),

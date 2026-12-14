@@ -39,7 +39,7 @@ void BufferViewer::Initialize(Engine* engine)
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
     SRVManager* srvManager = engine_->GetSRVManager();
 
-    // ImGui が読む状態で置いておき、書くときだけ書ける状態にする
+    // ImGuiが読む状態で置いておき、書くときだけ書ける状態にする
     CD3DX12_HEAP_PROPERTIES heapProperties(D3D12_HEAP_TYPE_DEFAULT);
     CD3DX12_RESOURCE_DESC textureDesc = CD3DX12_RESOURCE_DESC::Tex2D(
         DXGI_FORMAT_R8G8B8A8_UNORM, kOutputSize, kOutputSize, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
@@ -63,7 +63,7 @@ void BufferViewer::Initialize(Engine* engine)
     uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
     outputUavIndex_ = srvManager->CreateUAV(outputTexture_.Get(), uavDesc);
 
-    // 読む元と書く先の 2 つだけを並べる
+    // 読む元と書く先の2つだけを並べる
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
     heapDesc.NumDescriptors = 2;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -138,7 +138,7 @@ bool BufferViewer::FindTarget(const Inputs& inputs, Target& target) const
         else
         {
             target.mode = BUFFER_VIEW_MODE_ALPHA_RANGE;
-            // 積み上げた後の a は透過率なので、はじめから 0 ~ 1
+            // 積み上げた後のaは透過率なので、はじめから0~1
             target.rangeMax = froxelStage_ == kAccumulatedStage ? 1.0f : froxelExtinctionMax_;
         }
         return true;
@@ -159,7 +159,7 @@ bool BufferViewer::FindTarget(const Inputs& inputs, Target& target) const
 
 void BufferViewer::Execute(ID3D12GraphicsCommandList* commandList, const Inputs& inputs)
 {
-    // DebugGui が毎フレーム立て直すので、閉じたら次のフレームから変換しない
+    // DebugGuiが毎フレーム立て直すので、閉じたら次のフレームから変換しない
     const bool isRequested = isRequested_;
     isRequested_ = false;
     lastNearClip_ = inputs.nearClip;
@@ -218,7 +218,7 @@ void BufferViewer::Execute(ID3D12GraphicsCommandList* commandList, const Inputs&
     commandList->SetComputeRootDescriptorTable(2, CD3DX12_GPU_DESCRIPTOR_HANDLE(heapStartGPU, 1, handleSize));
     commandList->Dispatch((outputWidth_ + 7) / 8, (outputHeight_ + 7) / 8, 1);
 
-    // 読んだ元は元の状態に、出力は ImGui が読める状態に戻す
+    // 読んだ元は元の状態に、出力はImGuiが読める状態に戻す
     barrierCount = 0;
     if (target.needsTransition)
     {

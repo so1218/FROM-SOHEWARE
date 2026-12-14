@@ -9,10 +9,10 @@ namespace FS
 namespace
 {
 
-// 箱の中にある点を、一番近い面から外へ出し、さらに radius だけ離すベクトル
+// 箱の中にある点を、一番近い面から外へ出し、さらにradiusだけ離すベクトル
 Vector3 CalculateEscapeVector(const Vector3& point, const Vector3& boxMin, const Vector3& boxMax, float radius)
 {
-    // 偶数番目は min 側の面、奇数番目は max 側の面までの距離
+    // 偶数番目はmin側の面、奇数番目はmax側の面までの距離
     const float distances[6] =
     {
         point.x - boxMin.x, boxMax.x - point.x,

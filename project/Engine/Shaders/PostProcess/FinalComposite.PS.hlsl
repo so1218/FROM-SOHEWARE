@@ -2,8 +2,8 @@
 #include "Common/ShaderConstants.hlsli"
 
 Texture2D gSceneTexture : register(t0); 
-Texture2D gBloomTexture : register(t1); // Bloom用 (光のみボケ)
-Texture2D gDoFTexture : register(t2); // DoF用 (全体ボケ)
+Texture2D gBloomTexture : register(t1); // Bloom用(光のみボケ)
+Texture2D gDoFTexture : register(t2); // DoF用(全体ボケ)
 Texture2D<float> gDepthTexture : register(t3);
 Texture2D gVolumetricFogTexture : register(t4);
 Texture2D gSSAOTexture : register(t5);
@@ -45,14 +45,14 @@ float4 main(VSOutput input) : SV_TARGET
     float3 sceneColor = gSceneTexture.Sample(gSampler, input.uv).rgb;
     float3 combinedScene = sceneColor;
 
-    // DoF の合成
+    // DoFの合成
     if (gCompositeSettings.enableDoF != 0)
     {
         float4 dofColor = gDoFTexture.Sample(gSampler, input.uv);
         combinedScene = lerp(combinedScene, dofColor.rgb, dofColor.a * gCompositeSettings.dofStrength);
     }
 
-    // SSAO の適用
+    // SSAOの適用
     if (gCompositeSettings.enableSSAO != 0)
     {
         float ssao = gSSAOTexture.Sample(gSampler, input.uv).r;
@@ -73,7 +73,7 @@ float4 main(VSOutput input) : SV_TARGET
         result = result * vFogTransmittance + vFogIllumination;
     }
 
-    // NaN のフォールバック処理
+    // NaNのフォールバック処理
     if (any(isnan(result)))
     {
         result = float3(0.0f, 0.0f, 0.0f);

@@ -44,7 +44,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
         }
     }
 
-    // 描画距離の最後の 2 割で、ディザで少しずつ消す
+    // 描画距離の最後の2割で、ディザで少しずつ消す
     if (isVisible)
     {
         float fadeStart = gTreeCullingData.maxDrawDistance * 0.8f;
@@ -53,7 +53,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     }
 
     // 見える木だけを出力に詰める
-    // アトミック加算は Wave (同時に動くスレッドのまとまり) ごとに 1 回だけ行う
+    // アトミック加算はWave (同時に動くスレッドのまとまり)ごとに1回だけ行う
     uint visibleCountInWave = WaveActiveCountBits(isVisible);
     uint waveOffset = 0;
     if (WaveIsFirstLane() && visibleCountInWave > 0)

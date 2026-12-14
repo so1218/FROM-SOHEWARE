@@ -161,7 +161,7 @@ void ObjectiveBanner::Update()
     const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     phaseTimer_ += deltaTime;
     subtitle_.Update(deltaTime);
-    // Show に移ったあとも、明けきるまで進める
+    // Showに移ったあとも、明けきるまで進める
     fader_.Update(deltaTime);
 
     switch (phase_)

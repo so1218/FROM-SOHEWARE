@@ -4,7 +4,6 @@
 namespace FS
 {
 
-/// イージングタイプの列挙クラス
 enum class EasingType
 {
     EaseLinear,
@@ -37,11 +36,12 @@ enum class EasingType
     EaseInOutBounce
 };
 
+/// 0~1の進み具合tを、EasingTypeの曲線で変える
 class Easing
 {
 public:
  
-    /// どのイージングを使うか、進捗はいくつか を渡す
+    /// BackとElasticは、途中で0~1の外に出る
     static float Evaluate(EasingType easingType, const float& t)
     {
         switch (easingType)
@@ -79,8 +79,6 @@ public:
     }
 
 private:
-    // イージング関数
-     // 静的メンバ関数として定義
     static float EaseLinear(const float& t);
     static float EaseInSine(const float& t);
     static float EaseOutSine(const float& t);

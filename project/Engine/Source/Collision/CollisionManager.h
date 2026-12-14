@@ -6,7 +6,7 @@ namespace FS
 
 class Collider;
 
-/// Raycast と SphereCast で当たったもの
+/// RaycastとSphereCastで当たったもの
 struct RaycastHit
 {
     Collider* hitCollider = nullptr;
@@ -18,23 +18,23 @@ struct RaycastHit
     float distance = 0.0f;
 };
 
-/// 重なった GameObject に OnCollision を呼ぶ
+/// 重なったGameObjectにOnCollisionを呼ぶ
 class CollisionManager
 {
 public:
-    /// GameObject がコライダーを作ったときと消したときに呼ぶので、自分では呼ばない
+    /// GameObjectがコライダーを作ったときと消したときに呼ぶので、自分では呼ばない
     void AddCollider(Collider* collider);
     void RemoveCollider(Collider* collider);
 
-    /// 呼んだあとは、重なっている物に Enter がもう一度来る
+    /// 呼んだあとは、重なっている物にEnterがもう一度来る
     void ResetCollisionHistory();
 
-    /// OnCollision の中で消した物には、そのフレームはもう当たらない
+    /// OnCollisionの中で消した物には、そのフレームはもう当たらない
     void CheckAllCollisions();
 
     void DrawColliders() const;
 
-    /// rayDirection は正規化しなくてよい
+    /// rayDirectionは正規化しなくてよい
     bool Raycast(
         const Vector3& rayOrigin,
         const Vector3& rayDirection,
@@ -67,7 +67,7 @@ private:
     /// 前のフレームで重なっていた組
     std::set<CollisionPair> previousCollisionPairs_;
 
-    /// rayDir は正規化しておく
+    /// rayDirは正規化しておく
     static bool RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal);
     /// スラブ法で調べる
     static bool RaycastBox(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal);

@@ -41,7 +41,7 @@ bool Font::Load(Engine* engine, const std::string& name, const std::string& font
         SaveCache(cachePath, cacheKey, distanceField);
     }
 
-    // A = 輪郭までの距離 (シェーダーは a だけを読む)
+    // A =輪郭までの距離(シェーダーはaだけを読む)
     DirectX::ScratchImage atlasImage;
     if (FAILED(atlasImage.Initialize2D(DXGI_FORMAT_A8_UNORM, kAtlasSize, kAtlasSize, 1, 1)))
     {
@@ -115,7 +115,7 @@ bool Font::BuildAtlas(const std::string& fontPath, const std::u32string& charact
         Glyph glyph;
         glyph.advance = advanceWidth * fontScale;
 
-        // 輪郭の値を 128 (≒ 0.5) にして、外側 kSdfPadding ピクセルまでの距離を持たせる
+        // 輪郭の値を128 (≒ 0.5)にして、外側kSdfPaddingピクセルまでの距離を持たせる
         int glyphWidth = 0;
         int glyphHeight = 0;
         int glyphLeft = 0;
@@ -215,7 +215,7 @@ bool Font::LoadCache(const std::string& cachePath, uint64_t cacheKey, std::vecto
         glyphs_[codepoint] = glyph;
     }
 
-    // 使っている段だけ保存してあるので、残りは 0 のまま
+    // 使っている段だけ保存してあるので、残りは0のまま
     distanceField.assign(static_cast<size_t>(kAtlasSize) * kAtlasSize, 0);
     cacheFile.read(reinterpret_cast<char*>(distanceField.data()), static_cast<std::streamsize>(usedHeight) * kAtlasSize);
 

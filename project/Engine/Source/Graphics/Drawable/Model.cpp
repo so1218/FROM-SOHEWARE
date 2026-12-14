@@ -103,7 +103,7 @@ void Model::ShareMaterialsFrom(const Model* sourceModel)
 {
     if (!sourceModel) return;
 
-    // そのままコピーすることで、同じ MaterialData を参照
+    // そのままコピーすることで、同じMaterialDataを参照
     this->materials_ = sourceModel->materials_;
 
     this->isMaterialsUnique_ = false;

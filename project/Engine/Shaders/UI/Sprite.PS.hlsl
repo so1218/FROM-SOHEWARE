@@ -16,16 +16,16 @@ float4 main(SpriteVSOutput input) : SV_TARGET0
 {
     SpriteInstance instance = gInstances[input.instanceId];
 
-    // uvMatrix は回転と拡縮、uvTranslate は移動
+    // uvMatrixは回転と拡縮、uvTranslateは移動
     float2 quadUV = input.texcoord;
     float2 transformedUV = float2(
         quadUV.x * instance.uvMatrix.x + quadUV.y * instance.uvMatrix.z + instance.uvTranslate.x,
         quadUV.x * instance.uvMatrix.y + quadUV.y * instance.uvMatrix.w + instance.uvTranslate.y);
 
-    // uvRect の範囲だけを使う
+    // uvRectの範囲だけを使う
     float2 atlasUV = instance.uvRect.xy + transformedUV * (instance.uvRect.zw - instance.uvRect.xy);
 
-    // UV 変換をしていなければ Clamp で読む
+    // UV変換をしていなければClampで読む
     bool isUVTransformed =
         any(instance.uvMatrix != float4(1.0f, 0.0f, 0.0f, 1.0f)) || any(instance.uvTranslate != float2(0.0f, 0.0f));
 
@@ -41,7 +41,7 @@ float4 main(SpriteVSOutput input) : SV_TARGET0
 
     float4 outputColor = textureColor * instance.color;
 
-    // SDF 文字
+    // SDF文字
     if (instance.drawMode == SPRITE_DRAW_MODE_SDF_TEXT)
     {
         float signedDistance = textureColor.a;

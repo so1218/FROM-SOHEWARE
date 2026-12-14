@@ -25,7 +25,7 @@ void EnvironmentManager::Initialize(Engine* engine)
 
 void EnvironmentManager::LoadSettings(const std::string& groupName)
 {
-    // 前の設定の ImGui の項目と値の結び付きは、PropertyBinder ごと作り直して捨てる
+    // 前の設定のImGuiの項目と値の結び付きは、PropertyBinderごと作り直して捨てる
     binder_ = std::make_unique<PropertyBinder>(engine_, groupName);
 
     // 時間進行パラメータ
@@ -125,7 +125,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
         };
 
     // 霧
-    // 初期値は defaults から取る
+    // 初期値はdefaultsから取る
     auto bindFog = [&](const std::string& p, FogProfile& fog, const FogProfile& defaults)
         {
             binder_->Bind((p + "_V_FogNoiseScale").c_str(), &fog.noiseScale, defaults.noiseScale, 0.001f, 0.001f, 1.0f);
@@ -184,7 +184,7 @@ inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float
 }
 
 // 昼の霧をどれだけ使うか
-// 空の色と同じく 5 ~ 7 時で夜から昼へ、17 ~ 19 時で昼から夜へ移る
+// 空の色と同じく5~7時で夜から昼へ、17~19時で昼から夜へ移る
 inline float CalculateDayFogRatio(float timeOfDay)
 {
     auto smooth = [](float value)
@@ -268,7 +268,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
     Vector3 moonDir = { -sunDir.x, -sunDir.y, -sunDir.z };
     sunDirection_ = sunDir;
 
-    // 時間帯ブレンド (見た目の時刻に応じて currentProfile_ を計算)
+    // 時間帯ブレンド(見た目の時刻に応じてcurrentProfile_を計算)
     if (visualTime >= 5.0f && visualTime < 6.0f) {
         float t = (visualTime - 5.0f) / 1.0f;
         currentProfile_ = BlendProfiles(profileNight_, profileSunrise_, t);
@@ -346,7 +346,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
     // 角度を線形補間
     float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 
-    // 補間した角度から方向ベクトルを作る (長さはすでに 1)
+    // 補間した角度から方向ベクトルを作る(長さはすでに1)
     currentWeatherProfile_.windDirection = { std::cos(lerpedAngle), std::sin(lerpedAngle) };
 
     // 濡れ具合は天候の遷移とは別に、濡れるときは早く、乾くときはゆっくり変える
@@ -380,7 +380,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
     // 大気散乱のGlow強さも天候によって減衰
     currentProfile_.sunAtmosphereGlow *= currentWeatherProfile_.atmosphereGlowDimmer;
 
-    // 風専用の累積時間を更新 (deltaTime × 現在の補間済み風速)
+    // 風専用の累積時間を更新(deltaTime × 現在の補間済み風速)
     accumulatedWindTime_ += currentWeatherProfile_.windSpeed * deltaTime;
     windOffset_.x += currentWeatherProfile_.windDirection.x * currentWeatherProfile_.windSpeed * deltaTime;
     windOffset_.y += currentWeatherProfile_.windDirection.y * currentWeatherProfile_.windSpeed * deltaTime;
@@ -593,7 +593,7 @@ void EnvironmentManager::DrawFogSettings(const std::string& prefix)
 
 void EnvironmentManager::Finalize()
 {
-    // ComPtr をすべて明示的に解放する
+    // ComPtrをすべて明示的に解放する
     constantBuffer_.Reset();
 }
 

@@ -3,21 +3,21 @@
 namespace FS
 {
 
+/// ゲームを出すWin32のウィンドウを作る
 class Window
 {
 public:
     Window(int width, int height)
         : clientWidth_(width), clientHeight_(height) {}
 
-	/// ウィンドウプロシージャ
 	static LRESULT CALLBACK WindowProc(HWND hwnd, uint32_t msg, WPARAM wParam, LPARAM lParam);
 
-    /// isFullscreen なら、メインモニター全体を覆う枠なしのウィンドウにする
+    /// isFullscreenなら、メインモニター全体を覆う枠なしのウィンドウにする
     void Create(const std::wstring& windowTitle, bool isFullscreen);
 
     HINSTANCE GetHInstance() const { return hInstance_; }
     HWND GetHwnd() const { return hwnd_; }
-    /// 実際のクライアント領域の大きさ (フルスクリーンならモニターの大きさ)
+    /// Createのあとの実際のクライアント領域の大きさで、フルスクリーンならモニターの大きさ
     int GetClientWidth() const { return clientWidth_; }
     int GetClientHeight() const { return clientHeight_; }
 

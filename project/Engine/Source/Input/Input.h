@@ -4,6 +4,7 @@
 namespace FS
 {
 
+/// キーボードとマウスをDirectInputで、パッドをXInputで読む
 class Input
 {
 public:
@@ -19,7 +20,7 @@ public:
         Middle,
     };
 
-    /// Xbox コントローラーのボタン
+    /// Xboxコントローラーのボタン
     enum class PadButton : uint32_t
     {
         Up = XINPUT_GAMEPAD_DPAD_UP,
@@ -36,6 +37,7 @@ public:
         B = XINPUT_GAMEPAD_B,
         X = XINPUT_GAMEPAD_X,
         Y = XINPUT_GAMEPAD_Y,
+        // トリガーはXInputのボタンに無いので、ボタンが使っていないビットを当てる
         LT = 0x10000,
         RT = 0x20000,
     };
@@ -58,6 +60,7 @@ public:
     void Finalize();
 
     // キーボード
+    // keyはVK_ではなく、DIK_SPACEなどのDirectInputの定数
     bool IsKeyPressed(BYTE key) const;
     bool IsKeyTriggered(BYTE key) const;
     bool IsKeyReleased(BYTE key) const;
@@ -66,14 +69,14 @@ public:
     bool IsMouseButtonPressed(MouseButton button) const;
     bool IsMouseButtonTriggered(MouseButton button) const;
     bool IsMouseButtonReleased(MouseButton button) const;
-    /// ウィンドウの左上からのカーソルの位置 (ピクセル)
+    /// ウィンドウの左上からのカーソルの位置(ピクセル)
     Vector2 GetMousePosition() const;
-    /// このフレームでマウスが動いた量
+    /// このフレームでマウスが動いた量で、単位はピクセルではない
     Vector2 GetMouseDelta() const;
     /// ホイールを回した量
-    /// 奥に回すと正で、1 目盛りで 120
+    /// 奥に回すと正で、1目盛りで120
     float GetMouseWheel() const;
-    /// true の間は、カーソルを隠してウィンドウの中から出ないようにする
+    /// trueの間は、カーソルを隠してウィンドウの中から出ないようにする
     void SetCursorLocked(bool isLocked) { isCursorLockRequested_ = isLocked; }
     /// 閉じ込める範囲をウィンドウの左上からのピクセルで決める
     void SetCursorLockArea(const Vector2& min, const Vector2& size) { cursorLockAreaMin_ = min; cursorLockAreaSize_ = size; }
@@ -87,11 +90,9 @@ public:
     bool IsPadButtonPressed(PadButton button, int padIndex = 0) const;
     bool IsPadButtonTriggered(PadButton button, int padIndex = 0) const;
     bool IsPadButtonReleased(PadButton button, int padIndex = 0) const;
-    /// スティックの傾き
-    /// 各軸 -1 ~ 1 で、倒した量が deadzone 以下なら 0
+    /// 各軸-1~1で上が正、倒した量がdeadzone以下なら0
     Vector2 GetStick(Stick stick, float deadzone, int padIndex = 0) const;
-    /// durationSeconds 秒たつと止まる
-    /// 強さは 0 ~ 1
+    /// 強さは0~1で、durationSeconds秒たつと止まる
     void StartVibration(float leftMotorSpeed, float rightMotorSpeed, float durationSeconds, int padIndex = 0);
 
     Device GetLastUsedDevice() const { return lastUsedDevice_; }

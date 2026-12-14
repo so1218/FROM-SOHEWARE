@@ -80,7 +80,7 @@ struct MaterialHandle
 };
 
 /// 地形専用のマテリアル
-/// MaterialHandle と違い、地形が使う値とテクスチャだけを持つ
+/// MaterialHandleと違い、地形が使う値とテクスチャだけを持つ
 struct TerrainMaterial
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -109,7 +109,7 @@ struct TreeMaterialHandle
     uint32_t trunkNormalMapHandle = 0;    
     uint32_t leafTextureHandle = 0;       
 
-    /// false のときは葉を描かない 
+    /// falseのときは葉を描かない 
     bool isLeafVisible = true;
 };
 
@@ -164,16 +164,16 @@ struct ModelData
 
 enum class CullMode
 {
-    Back,   // 裏面カリング
-    Front,  // 前面カリング
-    None    // カリングなし
+    Back, // 裏面カリング
+    Front, // 前面カリング
+    None // カリングなし
 };
 
 enum class DepthMode
 {
-    Write,      // 書き込みあり (通常)
-    ReadOnly,   // 書き込みなし・テストあり (半透明・エフェクト)
-    None        // テストも書き込みもなし (UI・常に最前面)
+    Write, // 書き込みあり(通常)
+    ReadOnly, // 書き込みなし・テストあり(半透明・エフェクト)
+    None // テストも書き込みもなし(UI・常に最前面)
 };
 
 /// 雷の見た目・形・寿命・光の設定

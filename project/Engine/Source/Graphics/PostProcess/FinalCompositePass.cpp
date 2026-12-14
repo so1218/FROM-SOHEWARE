@@ -35,7 +35,7 @@ void FinalCompositePass::Initialize(
     cbData_->enableVolumetricFog = false;
     cbData_->dofStrength = 1.0f;
 
-    // 入力テクスチャ用 SRV ヒープ
+    // 入力テクスチャ用SRVヒープ
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 6;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;

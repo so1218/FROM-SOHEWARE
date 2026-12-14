@@ -24,7 +24,7 @@ public:
 
     /// 本体のモデルのほかに描くもの
     virtual void Draw(Enemy* owner) {}
-    /// アニメーションするモデルを自分で描く敵は false にする
+    /// アニメーションするモデルを自分で描く敵はfalseにする
     virtual bool DrawsBodyModel() const { return true; }
 
     /// 衝突処理
@@ -41,7 +41,7 @@ public:
     /// 被弾時の固有処理
     virtual void OnTakeDamage(Enemy* owner, int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal) {}
 
-    /// HP が 0 になったとき
+    /// HPが0になったとき
     virtual bool OnHealthDepleted(Enemy* owner) { return false; }
 
     /// 死亡時の固有処理

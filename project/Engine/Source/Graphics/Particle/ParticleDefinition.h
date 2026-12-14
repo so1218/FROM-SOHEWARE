@@ -53,7 +53,7 @@ struct VelocityModule
 
             // 円錐状に広がるためのランダムな角度を2つ生成
             float phi = Math::RandomFloat(0.0f, 2.0f * Math::PI);
-            // theta: 中心軸からの広がり角度 (0° ～ angleRange/2)
+            // theta:中心軸からの広がり角度(0° ～angleRange/2)
             float maxAngleRad = (angleRange / 2.0f) * (Math::PI / 180.0f);
             float cosTheta = Math::RandomFloat(cosf(maxAngleRad), 1.0f);
             float theta = acosf(cosTheta);
@@ -88,11 +88,11 @@ struct RotationOverLifetimeModule
     bool enabled = false;             
     bool isBillboard = true;           
 
-    /// 2D (Billboard) 用の速度範囲
+    /// 2D (Billboard)用の速度範囲
     float minAngularVelocity2D = 0.0f;
     float maxAngularVelocity2D = 5.0f;
 
-    // 3D 用の速度範囲
+    // 3D用の速度範囲
     Vector3 minAngularVelocity3D = { 0.0f, 0.0f, 0.0f };
     Vector3 maxAngularVelocity3D = { 0.0f, 0.0f, 0.0f };
 

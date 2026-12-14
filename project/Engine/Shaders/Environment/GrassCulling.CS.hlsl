@@ -8,12 +8,12 @@ StructuredBuffer<GrassInstanceData> gInputGrassData : register(t0);
 RWStructuredBuffer<GrassInstanceData> gOutputGrassData : register(u0);
 
 // 描画引数
-// InstanceCount に見えた本数を足していく
+// InstanceCountに見えた本数を足していく
 RWByteAddressBuffer gIndirectDrawArgs : register(u1);
 
-// Dispatch の X は 65535 までなので、Y に折り返している
+// DispatchのXは65535までなので、Yに折り返している
 static const uint kThreadsPerRow = 65536;
-// D3D12_DRAW_ARGUMENTS の InstanceCount の位置 (バイト)
+// D3D12_DRAW_ARGUMENTSのInstanceCountの位置(バイト)
 static const uint kInstanceCountOffset = 4;
 static const uint kFrustumPlaneCount = 6;
 static const float kMinValidHeight = 0.001f;
@@ -22,7 +22,7 @@ static const float kBoundsRadiusScale = 1.2f;
 
 bool IsGrassVisible(float3 position, float height)
 {
-    // 生成のときに生やさなかった場所は高さが 0
+    // 生成のときに生やさなかった場所は高さが0
     if (height <= kMinValidHeight)
         return false;
 
@@ -56,7 +56,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     GrassInstanceData grass = gInputGrassData[instanceIndex];
     bool isVisible = IsGrassVisible(grass.posAndHeight.xyz, grass.posAndHeight.w);
 
-    // 1本ずつ足すと atomic が混み合うので、Wave ごとにまとめて書き込む場所を取る
+    // 1本ずつ足すとatomicが混み合うので、Waveごとにまとめて書き込む場所を取る
     uint visibleCount = WaveActiveCountBits(isVisible);
     uint writeStart = 0;
     if (WaveIsFirstLane() && visibleCount > 0)

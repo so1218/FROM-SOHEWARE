@@ -10,7 +10,6 @@ class Fade;
 class SceneManager
 {
 public:
-    /// Fade と BaseScene は前方宣言だけなので、コンストラクタとデストラクタは中身が見える .cpp で作る
     SceneManager();
     ~SceneManager();
 
@@ -22,7 +21,7 @@ public:
 
     /// シーンを作る関数を、シーンの名前で登録する
     void RegisterScene(const std::string& sceneName, std::function<std::unique_ptr<BaseScene>()> factory);
-    /// コンストラクタが Engine* だけを受け取るシーンを登録する
+    /// コンストラクタがEngine*だけを受け取るシーンを登録する
     template <typename SceneType>
     void RegisterScene(const std::string& sceneName)
     {
@@ -32,14 +31,14 @@ public:
     /// 最初のシーンを作り、フェードインで始める
     void SetInitialScene(const std::string& sceneName);
 
-    /// 画面を暗くしてから、sceneName のシーンを新しく作って切り替える
+    /// 画面を暗くしてから、sceneNameのシーンを新しく作って切り替える
     void RequestSceneChange(const std::string& sceneName);
     /// 今のシーンを作り直す
     void RequestSceneReload();
-    /// 切り替えを頼まれてから、暗転して明るくなりきるまで true
+    /// 切り替えを頼まれてから、暗転して明るくなりきるまでtrue
     bool IsTransitioning() const { return transition_ != Transition::None || nextSceneName_.has_value(); }
 
-    /// 登録順のシーン名一覧 (デバッグ UI 用)
+    /// 登録した順のシーン名
     const std::vector<std::string>& GetSceneNames() const { return sceneOrder_; }
     BaseScene* GetCurrentScene() const { return currentScene_.get(); }
 
@@ -51,7 +50,7 @@ private:
         FadeIn,
     };
 
-    /// 古いシーンを終わらせ、sceneName のシーンを作って始める
+    /// 古いシーンを終わらせ、sceneNameのシーンを作って始める
     void ChangeScene(const std::string& sceneName);
 
     Engine* engine_ = nullptr;

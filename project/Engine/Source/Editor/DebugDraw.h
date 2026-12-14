@@ -9,21 +9,21 @@ namespace FS
 class RendererManager;
 class Camera;
 
-/// デバッグ描画
+/// 開発用の構成でだけ線で形を描き、ほかの構成では何もしない
 class DebugDraw
 {
 public:
 #ifdef ENABLE_DEBUG_DRAW
     static void Initialize(RendererManager* rendererManager);
 
-    // デバッグ用描画
-    static void DrawLine(const Vector3& start, const Vector3& end, const Vector4& color); // 線分
-    static void DrawAABB(const Vector3& min, const Vector3& max, const Vector4& color); // 軸平行ボックス
-    static void DrawOBB(const Vector3& center, const Vector3& size, const Matrix4x4& rot, const Vector4& color); // 任意回転ボックス
-    static void DrawSphere(const Vector3& center, float radius, const Vector4& color); // 球
-    static void DrawFrustum(const Matrix4x4& viewProjectionMatrix, const Vector4& color); // カメラ視錐台
+    static void DrawLine(const Vector3& start, const Vector3& end, const Vector4& color);
+    static void DrawAABB(const Vector3& min, const Vector3& max, const Vector4& color);
+    /// sizeは箱の辺の長さ
+    static void DrawOBB(const Vector3& center, const Vector3& size, const Matrix4x4& rot, const Vector4& color);
+    static void DrawSphere(const Vector3& center, float radius, const Vector4& color);
+    static void DrawFrustum(const Matrix4x4& viewProjectionMatrix, const Vector4& color);
 #else
-    // リリース時は無効化
+    // ENABLE_DEBUG_DRAWが無い構成では、呼んでも何もしない
     static inline void Initialize(RendererManager*) {}
     static inline void DrawLine(const Vector3&, const Vector3&, const Vector4&) {}
     static inline void DrawAABB(const Vector3&, const Vector3&, const Vector4&) {}
@@ -32,7 +32,6 @@ public:
     static inline void DrawFrustum(const Matrix4x4&, const Vector4&) {}
 #endif
 
-    /// デバッグ描画全体のオン/オフ制御
     static void SetEnabled(bool enabled) { enabled_ = enabled; }
     static bool IsEnabled() { return enabled_; }
 

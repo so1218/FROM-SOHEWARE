@@ -18,7 +18,7 @@ using namespace FS;
 
 namespace
 {
-    constexpr float kEjectShrinkTime = 0.2f;    // 消える前に小さくなる時間
+    constexpr float kEjectShrinkTime = 0.2f; // 消える前に小さくなる時間
 }
 
 PlayerWeapon::PlayerWeapon(FS::Engine* engine)
@@ -388,7 +388,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
         if (trace.hitObject && trace.hitObject->CompareTag(ObjectTag::Enemy))
         {
             auto enemy = static_cast<Enemy*>(trace.hitObject);
-            // 当たった音は、敵の種類ごとに Behavior が鳴らす
+            // 当たった音は、敵の種類ごとにBehaviorが鳴らす
             enemy->TakeDamage(finalDamage, trace.point, trace.normal, trace.hitCollider);
         }
     }
@@ -412,7 +412,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
 
             bulletDir = bulletDir.Normalize();
 
-            // 銃口からターゲット方向を向く Quaternion を計算
+            // 銃口からターゲット方向を向くQuaternionを計算
             Quaternion tracerRot = Quaternion::LookRotation(bulletDir, { 0.0f, 1.0f, 0.0f });
 
             // エミッターの位置と向きをセット
@@ -440,7 +440,7 @@ void PlayerWeapon::Draw()
     }
 }
 
-// 0 = 構えたまま, 1 = いちばん傾けたところ
+// 0 =構えたまま, 1 =いちばん傾けたところ
 // 始めにすっと傾け、終わりに戻す
 float PlayerWeapon::CalculateReloadTilt() const
 {
@@ -512,7 +512,7 @@ void PlayerWeapon::UpdateEjectedObject(EjectedObject& ejectedObject, float delta
     transform.scale_ = settings.scale * std::clamp(remainingTime / kEjectShrinkTime, 0.0f, 1.0f);
 }
 
-// 初期値は Config に書いた値を使う
+// 初期値はConfigに書いた値を使う
 void PlayerWeapon::BindEjectSettings(const std::string& prefix, EjectSettings& settings)
 {
     binder_->Bind(prefix + " Offset", &settings.offset, settings.offset);

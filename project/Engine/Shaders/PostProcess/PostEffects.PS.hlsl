@@ -35,7 +35,7 @@ float3 ApplyVignette(float3 color, float2 uv)
     
     float blendAmount = saturate(darkness);
 
-    // 元の色から vignetteColor へ補間
+    // 元の色からvignetteColorへ補間
     return lerp(color, gData.vignetteColor.rgb, blendAmount);
 }
 
@@ -53,7 +53,7 @@ float4 SampleChromaticAberration(float2 uv)
     // UV上のオフセット量を計算
     float2 offset = gData.chromaOffset;
 
-    // offset でずらす
+    // offsetでずらす
     float r = gTexture.Sample(gSampler, saturate(uv + offset)).r;
     float g = gTexture.Sample(gSampler, uv).g;
     float b = gTexture.Sample(gSampler, saturate(uv - offset)).b;
@@ -75,7 +75,7 @@ float4 ApplyRadialBlur(float2 uv)
     {
         float t = float(i) / float(SAMPLES - 1);
         
-        // 強度に応じて UV をオフセット
+        // 強度に応じてUVをオフセット
         float2 sampleUV = uv - dir * (gData.radialBlurStrength * t);
         
         color += gTexture.Sample(gSampler, sampleUV);
@@ -89,13 +89,13 @@ float4 main(VSOutput input) : SV_TARGET
     float2 uv = input.uv;
     float4 finalColor = float4(0, 0, 0, 1);
 
-    // UV を更新
+    // UVを更新
     if (gData.flag & PIXELATION)
     {
         uv = ApplyPixelation(uv);
     }
 
-    // 変形された UV を使ってテクスチャをサンプリング
+    // 変形されたUVを使ってテクスチャをサンプリング
     if (gData.flag & CHROM_ABERRATION)
     {
         finalColor = SampleChromaticAberration(uv);

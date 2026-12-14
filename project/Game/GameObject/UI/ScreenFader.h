@@ -17,7 +17,7 @@ public:
     void Update(float deltaTime);
     void Draw();
 
-    /// 真っ暗になった瞬間に一度だけ true を返す
+    /// 真っ暗になった瞬間に一度だけtrueを返す
     bool TakeBlackedOut();
 
     /// 暗くし始めてから明けきるまで

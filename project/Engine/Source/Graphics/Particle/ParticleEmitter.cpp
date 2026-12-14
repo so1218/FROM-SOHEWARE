@@ -162,7 +162,7 @@ void ParticleEmitter::SetFollowAxes(bool x, bool y, bool z)
 
 void ParticleEmitter::SetEmissionRateMultiplier(float multiplier)
 {
-    // 倍率がほぼ 0 以下の場合は、発生間隔を極端に長くして実質ストップ
+    // 倍率がほぼ0以下の場合は、発生間隔を極端に長くして実質ストップ
     if (multiplier <= 0.001f)
     {
         spawnInterval_ = 999999.0f;

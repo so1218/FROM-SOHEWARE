@@ -129,10 +129,10 @@ ID3D12PipelineState* PSOManager::GetPSO(const std::string& psoName)
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::string& psoName)
 {
-    // 間違いを知らせるときに、どの PSO の定義かを出す
+    // 間違いを知らせるときに、どのPSOの定義かを出す
     DevError::ScopedContext context(std::format("PSO の定義 {}.json", psoName));
 
-    // JSON 読み込み
+    // JSON読み込み
     PSODescription desc = LoadPSODefinition(psoName);
     ID3D12RootSignature* rootSig = rootSignatureManager_->GetRootSignature(desc.RootSignature);
 
@@ -142,7 +142,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     if (!desc.ComputeShader.empty())
     {
         std::wstring csPath(desc.ComputeShader.begin(), desc.ComputeShader.end());
-        IDxcBlob* csBlob = shaderManager_->GetShader(csPath, L"cs_6_0"); // プロファイルは cs_6_0
+        IDxcBlob* csBlob = shaderManager_->GetShader(csPath, L"cs_6_0"); // プロファイルはcs_6_0
         if (!csBlob)
         {
             DevError::Fatal(std::format("シェーダーを読めなかった: {}\nログにコンパイルエラーが出ている", desc.ComputeShader));
@@ -187,7 +187,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     psoDesc.DepthStencilState = GetDepthStencilState(desc.DepthStencilState);
     psoDesc.PrimitiveTopologyType = GetTopologyType(desc.Topology);
 
-    // RTV / DSV 設定
+    // RTV / DSV設定
     psoDesc.DSVFormat = GetDSVFormat(desc.DSVFormat);
 
     if (desc.RTVFormats.empty() ||
@@ -210,7 +210,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     psoDesc.SampleDesc.Count = 1;
     psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
-    // PSO 生成
+    // PSO生成
     HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso));
     if (FAILED(hr))
     {
@@ -236,7 +236,7 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
         DevError::Fatal(std::format("PSO の定義を JSON として読めなかった: {}\nカンマや括弧の抜けが無いか確認する", filePath));
     }
 
-    PSODescription desc;   // 既定値入り
+    PSODescription desc; // 既定値入り
 
     // 共通の必須キーを処理
     if (!json.contains("RootSignature"))
@@ -273,7 +273,7 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
     desc.Topology = json.value("Topology", desc.Topology);
     if (json.contains("RTVFormats") && json["RTVFormats"].is_array())
     {
-        // "RTVFormats" : 配列で指定された場合
+        // "RTVFormats" :配列で指定された場合
         for (const auto& fmt : json["RTVFormats"])
         {
             desc.RTVFormats.push_back(fmt.get<std::string>());
@@ -391,7 +391,7 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         rtBlendDesc.DestBlendAlpha = D3D12_BLEND_ZERO;
         rtBlendDesc.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 
-        // アルファを無視して RGB のみ書き込む
+        // アルファを無視してRGBのみ書き込む
         rtBlendDesc.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_RED |
             D3D12_COLOR_WRITE_ENABLE_GREEN |
             D3D12_COLOR_WRITE_ENABLE_BLUE;
@@ -438,7 +438,7 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         blendDesc.AlphaToCoverageEnable = TRUE; 
         blendDesc.IndependentBlendEnable = FALSE;
 
-        // RenderTarget[0] はブレンドしない (FALSEのまま = Zソート不要)
+        // RenderTarget[0]はブレンドしない(FALSEのまま= Zソート不要)
         blendDesc.RenderTarget[0].BlendEnable = FALSE;
         blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
@@ -494,7 +494,7 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
         return rasterizerDesc;
     }
 
-    // アウトライン用 (前面カリング + 深度バイアス)
+    // アウトライン用(前面カリング+深度バイアス)
     if (name == "FrontCullBias")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};

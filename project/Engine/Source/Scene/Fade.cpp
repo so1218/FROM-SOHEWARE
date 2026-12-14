@@ -20,7 +20,6 @@ void Fade::Initialize()
 {
     spriteSize_ = { Engine::GetUIWidth(), Engine::GetUIHeight() };
 
-    // 通常スプライト
     sprite_->SetPosition(spritePos_);
     sprite_->SetSize(spriteSize_);
     sprite_->SetColor(0x000000FF);
@@ -29,7 +28,6 @@ void Fade::Initialize()
     sprite_->SetIsVisible(false);
     sprite_->SetDissolveTexture("noise_39");
 
-    // グローバル変数登録
     binder_ = std::make_unique<PropertyBinder>(engine_, "Fade");
 
     binder_->Bind("duration_", &duration_, 1.0f);
@@ -42,14 +40,12 @@ void Fade::Initialize()
 
 void Fade::Update()
 {
-    // フェードなしの状態なら非表示にして終了
     if (status_ == Status::None)
     {
         sprite_->SetIsVisible(false);
         return;
     }
 
-    // フェード中なら表示ON
     sprite_->SetIsVisible(true);
 
     // ポーズやスローで時間の速さが変わっても、フェードは同じ速さで進める
@@ -59,33 +55,26 @@ void Fade::Update()
         counter_ = duration_;
     }
 
-    // 進行度
     float t = (duration_ > 0.0f) ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
 
-    // 透明度フェード
     float alpha = 1.0f;
 
     if (useAlphaFade_)
     {
         if (status_ == Status::FadeIn)
         {
-            // フェードイン
             alpha = 1.0f - t;
         }
         else
         {
-            // フェードアウト
             alpha = t;
         }
     }
 
-    // 計算したアルファ値を色に反映
     sprite_->SetColor(Vector4{ 0.0f, 0.0f, 0.0f, alpha });
 
-    // ディゾルブの計算
     if (useDissolve_)
     {
-        // Dissolveを有効化
         sprite_->SetEnableDissolve(true);
 
         auto* material = sprite_->GetMaterial();
@@ -95,22 +84,18 @@ void Fade::Update()
             material->edgeIntensity = edgeIntensity_;
             material->edgeColor = edgeColor_;
 
-            // Thresholdの計算
             if (status_ == Status::FadeIn)
             {
-                // フェードイン
                 material->dissolveThreshold = t;
             }
             else
             {
-                // フェードアウト
                 material->dissolveThreshold = 1.0f - t;
             }
         }
     }
     else
     {
-        // ディゾルブを使わない場合は機能をOFF
         sprite_->SetEnableDissolve(false);
     }
 }
@@ -165,7 +150,6 @@ void Fade::Stop()
 
 bool Fade::IsFinished() const
 {
-    // フェード状態による分岐
     switch (status_)
     {
     case Status::FadeIn:

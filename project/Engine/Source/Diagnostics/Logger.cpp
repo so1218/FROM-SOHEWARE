@@ -40,7 +40,7 @@ void Logger::Initialize()
 
 void Logger::Write(LogLevel level, std::string_view fileName, uint32_t line, std::string message)
 {
-    // ダンプのファイル名と同じく、PC の時刻で書く
+    // ダンプのファイル名と同じく、PCの時刻で書く
     SYSTEMTIME localTime;
     GetLocalTime(&localTime);
     const std::string logMessage = std::format("[{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}] [{}] [{}:{}] {}",
@@ -48,12 +48,11 @@ void Logger::Write(LogLevel level, std::string_view fileName, uint32_t line, std
         localTime.wHour, localTime.wMinute, localTime.wSecond, localTime.wMilliseconds,
         LevelToString(level), fileName, line, message);
 
-    // OutputDebugStringA は Shift-JIS として読むので、UTF-8 の日本語が化ける
+    // OutputDebugStringAはShift-JISとして読むので、UTF-8の日本語が化ける
     OutputDebugStringW(StringUtils::ConvertString(logMessage + "\n").c_str());
 
     const float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - startTime_).count();
 
-    std::lock_guard<std::mutex> lock(mutex_);
     if (logStream_.is_open())
     {
         logStream_ << logMessage << std::endl;
@@ -74,8 +73,6 @@ void Logger::DrawGui(bool* isOpen)
         ImGui::End();
         return;
     }
-
-    std::lock_guard<std::mutex> lock(mutex_);
 
     std::array<int, 3> levelCounts{};
     for (const HistoryEntry& entry : history_)
@@ -127,7 +124,7 @@ void Logger::DrawGui(bool* isOpen)
             ImGui::TextDisabled("%8.2f", entry.seconds);
             ImGui::SameLine();
             ImGui::TextColored(levelColors[static_cast<size_t>(entry.level)], "%s", entry.message.c_str());
-            // 右クリックで 1 行をコピーする
+            // 右クリックで1行をコピーする
             if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
             {
                 ImGui::SetClipboardText(std::format("{} ({})", entry.message, entry.place).c_str());

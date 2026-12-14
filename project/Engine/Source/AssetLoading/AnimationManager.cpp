@@ -19,7 +19,7 @@ void AnimationManager::LoadAllAnimations()
 
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf" }))
     {
-        // メッシュがある glTF は ModelManager が読む
+        // メッシュがあるglTFはModelManagerが読む
         if (ContainsMesh(path)) continue;
 
         Load(GetAssetName(path), path.generic_string());

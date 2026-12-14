@@ -14,9 +14,9 @@ namespace FS
 
 namespace
 {
-// PropertyBinder::Draw と同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
+// PropertyBinder::Drawと同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
 // 戻り値は入力欄に渡すラベル
-// 項目名は出さずに、今までと同じ文字列を ID にする
+// 項目名は出さずに、今までと同じ文字列をIDにする
 std::string LeftLabel(const char* label)
 {
     std::string displayName = label;

@@ -28,7 +28,7 @@ struct TreePSInput
     float3 normal : NORMAL;
     float3 tangent : TANGENT;
     float3 worldPosition : WORLD_POSITION;
-    float ao : COLOR0;            // 根元ほど暗くする
+    float ao : COLOR0; // 根元ほど暗くする
     float lodFade : BLENDWEIGHT;
 };
 

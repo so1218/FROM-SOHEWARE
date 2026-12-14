@@ -59,7 +59,7 @@ struct ScreenEffectValues
     float vignetteStart = 0.25f;
     float vignetteEnd = 0.85f;
 
-    /// 1 より大きいときだけ、その大きさのドットにする
+    /// 1より大きいときだけ、その大きさのドットにする
     float pixelationSize = 0.0f;
     /// 砂嵐の量
     float noiseAmount = 0.0f;
@@ -74,11 +74,11 @@ struct ScreenEffectRequest
     float duration = 0.5f;
     float fadeInTime = 0.0f;
     float fadeOutTime = 0.2f;
-    /// true なら時間の速さが変わっても、そのまま進める
+    /// trueなら時間の速さが変わっても、そのまま進める
     bool useUnscaledTime = true;
 
     /// 揺れ
-    /// 1 秒に強弱を繰り返す回数
+    /// 1秒に強弱を繰り返す回数
     float pulseFrequency = 0.0f;
     /// どれだけ弱まるか
     float pulseDepth = 0.0f;
@@ -86,7 +86,7 @@ struct ScreenEffectRequest
     float pulseRandomness = 0.0f;
 };
 
-/// PlayScreenEffect が返す番号
+/// PlayScreenEffectが返す番号
 using ScreenEffectHandle = uint32_t;
 
 class PostEffectManager
@@ -140,10 +140,10 @@ public:
     void BeginFinalComposite(ID3D12GraphicsCommandList* cmdList);
     void EndFinalComposite(ID3D12GraphicsCommandList* cmdList);
 
-    /// シーン初期化時に PropertyBinder へパラメータを一括登録
+    /// シーン初期化時にPropertyBinderへパラメータを一括登録
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "PostEffect");
 
-    /// ImGui でのパラメータ描画
+    /// ImGuiでのパラメータ描画
     void DebugGui(PropertyBinder& binder);
     void BindFogVolumes(PropertyBinder& binder);
 
@@ -194,7 +194,7 @@ private:
         ScreenEffectHandle handle = 0;
         ScreenEffectRequest request;
         float elapsedTime = 0.0f;
-        /// StopScreenEffect が呼ばれた時刻
+        /// StopScreenEffectが呼ばれた時刻
         float stopTime = -1.0f;
     };
 
@@ -202,19 +202,19 @@ private:
     static float CalculateScreenEffectWeight(const ActiveScreenEffect& effect);
     /// 揺れの倍率
     static float CalculatePulse(const ScreenEffectRequest& request, float time);
-    /// 値に weight を掛けて、効果ごとに今の値より強いときだけ上書きする
+    /// 値にweightを掛けて、効果ごとに今の値より強いときだけ上書きする
     static void BlendScreenEffectValues(PostEffectData& data, const ScreenEffectValues& values, float weight);
-    /// 設定と重ねている演出を合わせて、GPU に渡す値を作る
+    /// 設定と重ねている演出を合わせて、GPUに渡す値を作る
     void ComposeScreenEffects();
 
     ScreenEffectSettings screenEffectSettings_;
     std::vector<ActiveScreenEffect> activeScreenEffects_;
-    /// AddFrameScreenEffect で渡された、このフレームの分
+    /// AddFrameScreenEffectで渡された、このフレームの分
     std::vector<ScreenEffectValues> frameScreenEffects_;
     ScreenEffectHandle nextScreenEffectHandle_ = 1;
     Vector2 screenResolution_ = { 0.0f, 0.0f };
 
-    /// SetOverlayVignette で渡された値
+    /// SetOverlayVignetteで渡された値
     float overlayVignetteAmount_ = 0.0f;
     Vector3 overlayVignetteColor_ = { 0.0f, 0.0f, 0.0f };
     float overlayVignetteStart_ = 0.25f;

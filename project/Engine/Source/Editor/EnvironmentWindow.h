@@ -3,7 +3,8 @@
 namespace FS
 {
 
-/// 空や天候などの設定は環境設定ウィンドウ1つにタブで並べる
+/// 「環境設定」ウィンドウにlabelのタブを開き、開いたときだけtrueを返す
+/// trueのときだけEndEnvironmentTabを呼ぶ
 inline bool BeginEnvironmentTab(const char* label)
 {
     if (ImGui::Begin("環境設定") && ImGui::BeginTabBar("EnvironmentTabs"))

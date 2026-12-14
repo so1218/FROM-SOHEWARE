@@ -8,7 +8,7 @@
 #include <random>
 #include <numbers>
 
-// C++ 標準ライブラリ
+// C++標準ライブラリ
 #include <cstdint>
 #include <cassert>
 #include <cstring>
@@ -59,7 +59,7 @@
 #include <dxcapi.h>
 #include <DirectXMath.h>
 
-// 開発用のビルドでだけ PIX のイベントを出す
+// 開発用のビルドでだけPIXのイベントを出す
 #ifdef ENABLE_DEV_TOOLS
 	#ifndef USE_PIX
 		#define USE_PIX

@@ -40,7 +40,7 @@ public:
 private:
     static constexpr uint32_t kMaxChunkCount = 4096;
 
-    /// 1 つの地形を描くのに使うバッファ
+    /// 1つの地形を描くのに使うバッファ
     struct Batch
     {
         bool isSubmitted = false;

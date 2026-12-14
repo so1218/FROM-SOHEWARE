@@ -20,10 +20,10 @@ void Enemy::Initialize()
 {
     SetTag(ObjectTag::Enemy);
 
-    // Behavior の初期化
+    // Behaviorの初期化
     if (behavior_) behavior_->Initialize(this);
 
-    // Behavior から敵固有の初期HPと被弾パーティクルを取得
+    // Behaviorから敵固有の初期HPと被弾パーティクルを取得
     if (behavior_)
     {
         hp_ = behavior_->GetBodyConfig().maxHP;
@@ -78,7 +78,7 @@ void Enemy::TakeDamage(int damage, const Vector3& hitPoint, const Vector3& hitNo
     }
 
     // 死亡判定
-    // 墜落などの演出がある敵は、演出のあとで自分から Die() する
+    // 墜落などの演出がある敵は、演出のあとで自分からDie()する
     if (hp_ <= 0 && !(behavior_ && behavior_->OnHealthDepleted(this)))
     {
         Die();

@@ -43,7 +43,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
     constantData_.terrainCenter = { -500.0f, -500.0f };
     constantData_.terrainSize = { 1000.0f, 1000.0f };
 
-    // エンティティ用 StructuredBuffer の初期化
+    // エンティティ用StructuredBufferの初期化
     const uint32_t elementSize = sizeof(InteractionEntity);
     const uint32_t bufferSize = elementSize * kMaxEntities;
 
@@ -100,7 +100,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
             );
             res->SetName(name);
 
-            // UAV 生成 (コピー用 / シェーダー参照用)
+            // UAV生成(コピー用/シェーダー参照用)
             D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
             uavDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
             uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
@@ -109,7 +109,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
             device->CreateUnorderedAccessView(res.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU_ForCopying(uavIdx));
             device->CreateUnorderedAccessView(res.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU(uavIdx));
 
-            // SRV 生成 (コピー用 / シェーダー参照用)
+            // SRV生成(コピー用/シェーダー参照用)
             D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
             srvDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
             srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
@@ -185,11 +185,11 @@ void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* cmdList, uint32_t 
     cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("WorldInteractionCS"));
     cmdList->SetPipelineState(psoManager_->GetPSO("WorldInteractionCS"));
 
-    // CBV のバインド
+    // CBVのバインド
     cmdList->SetComputeRootConstantBufferView(0, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
     cmdList->SetComputeRootConstantBufferView(1, constantBuffer_->GetGPUVirtualAddress());
 
-    // SRV テーブルの構築 
+    // SRVテーブルの構築 
     const D3D12_GPU_DESCRIPTOR_HANDLE srvTableStart = currentGPU;
     const uint32_t srvIndices[3] = { entitySrvIndex_, terrainHeightMapSrvIndex, interactionSrvIndices_[readIndex_] };
 
@@ -201,7 +201,7 @@ void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* cmdList, uint32_t 
     }
     cmdList->SetComputeRootDescriptorTable(2, srvTableStart);
 
-    // UAV テーブルの構築 
+    // UAVテーブルの構築 
     const D3D12_GPU_DESCRIPTOR_HANDLE uavTableStart = currentGPU;
     device->CopyDescriptorsSimple(1, currentCPU, engine_->GetSRVManager()->GetSRVHandleCPU_ForCopying(interactionUavIndices_[writeIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     currentCPU.ptr += handleSize;
@@ -209,7 +209,7 @@ void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* cmdList, uint32_t 
 
     cmdList->SetComputeRootDescriptorTable(3, uavTableStart);
 
-    // 書き込み対象リソースの状態遷移 (SRV -> UAV)
+    // 書き込み対象リソースの状態遷移(SRV -> UAV)
     const CD3DX12_RESOURCE_BARRIER preBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
         interactionRes_[writeIndex_].Get(),
         D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE,
@@ -217,12 +217,12 @@ void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* cmdList, uint32_t 
     );
     cmdList->ResourceBarrier(1, &preBarrier);
 
-    // コンピュートシェーダーの実行 (8x8 スレッドグループ)
+    // コンピュートシェーダーの実行(8x8スレッドグループ)
     const uint32_t dispatchX = (width_ + 7) / 8;
     const uint32_t dispatchY = (height_ + 7) / 8;
     cmdList->Dispatch(dispatchX, dispatchY, 1);
 
-    // 後続の描画パス参照用状態遷移 (UAV -> SRV)
+    // 後続の描画パス参照用状態遷移(UAV -> SRV)
     const CD3DX12_RESOURCE_BARRIER postBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
         interactionRes_[writeIndex_].Get(),
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS,

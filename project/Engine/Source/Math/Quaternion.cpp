@@ -5,10 +5,9 @@
 namespace FS
 {
 
-// 微小値定数（ゼロ除算防止用）
+// これより小さい長さは0とみなす
 static const float kEpsilon = 1e-6f;
 
-// クォータニオンの積
 Quaternion Quaternion::operator*(const Quaternion& rhs) const
 {
     return {
@@ -19,20 +18,17 @@ Quaternion Quaternion::operator*(const Quaternion& rhs) const
     };
 }
 
-// 単位クォータニオン
 Quaternion Quaternion::Identity()
 {
     return Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
 }
 
-// 2つのベクトル間の回転を作成
 Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to)
 {
-    // 入力ベクトルの長さをチェックして正規化
     float fromLenSq = from.LengthSq();
     float toLenSq = to.LengthSq();
 
-    // どちらかがゼロベクトルなら回転不能なので単位元を返す
+    // どちらかが0ベクトルなら、向きが決まらないので回さない
     if (fromLenSq < kEpsilon || toLenSq < kEpsilon)
     {
         return Quaternion::Identity();
@@ -43,20 +39,18 @@ Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to
 
     float dot = v0.Dot(v1);
 
-    // 完全に同じ方向 (1.0)
+    // 同じ向きなら回さない
     if (dot >= 1.0f - kEpsilon)
     {
         return Quaternion::Identity();
     }
 
-    // 完全に反対方向 (-1.0)
+    // 逆向きは外積で軸が決まらないので、v0に垂直な軸で180度回す
     if (dot <= -1.0f + kEpsilon)
     {
-        // 180度回転
-        // 回転軸はv0に垂直な任意のベクトルが必要
         Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(v0);
 
-        // もしX軸と平行で外積が0に近いなら、Y軸を試す
+        // v0がX軸と平行なら、Y軸との外積を使う
         if (axis.LengthSq() < kEpsilon)
         {
             axis = Vector3(0.0f, 1.0f, 0.0f).Cross(v0);
@@ -66,24 +60,21 @@ Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to
         return Quaternion::FromAxisAngle(axis, Math::PI);
     }
 
-    // 通常ケース
-    // 外積で回転軸を計算
     Vector3 cross = v0.Cross(v1);
     float crossLen = cross.Length();
 
-    // 外積が極端に小さい（平行に近い）場合の保護
+    // 平行に近くて軸が決まらないときは回さない
     if (crossLen < kEpsilon)
     {
         return Quaternion::Identity();
     }
 
-    Vector3 axis = cross / crossLen; // 手動正規化（再計算回避）
-    float angle = std::acos(std::clamp(dot, -1.0f, 1.0f)); // acosの入力域外エラー防止
+    Vector3 axis = cross / crossLen;
+    float angle = std::acos(std::clamp(dot, -1.0f, 1.0f)); // 誤差で1を少し超えるとacosがNaNを返す
 
     return Quaternion::FromAxisAngle(axis, angle);
 }
 
-// 行列からクォータニオン
 Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
 {
     Quaternion q;
@@ -91,7 +82,6 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
 
     if (trace > 0.0f) {
         float s = std::sqrt(trace + 1.0f) * 2.0f;
-        // ゼロ除算保護
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
 
@@ -134,26 +124,25 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
     return q;
 }
 
-// クォータニオンからオイラー角
 Vector3 Quaternion::ToEuler(const Quaternion& q)
 {
-    // 計算精度向上のため、処理前に正規化したコピーを使う
+    // 長さが1でないと式が合わないので、正規化してから使う
     Quaternion nq = q.Normalize();
     Vector3 euler;
 
-    // Y軸（ピッチ）
+    // Y軸まわり
     float sinp = 2.0f * (nq.w * nq.y - nq.z * nq.x);
     if (std::abs(sinp) >= 1.0f)
-        euler.y = std::copysign(Math::PI / 2.0f, sinp); // 90度クランプ
+        euler.y = std::copysign(Math::PI / 2.0f, sinp); // 真上と真下ではasinが使えないので ±90度にする
     else
         euler.y = std::asin(sinp);
 
-    // X軸（ロール）
+    // X軸まわり
     float sinr = 2.0f * (nq.w * nq.x + nq.y * nq.z);
     float cosr = 1.0f - 2.0f * (nq.x * nq.x + nq.y * nq.y);
     euler.x = std::atan2(sinr, cosr);
 
-    // Z軸（ヨー）
+    // Z軸まわり
     float siny = 2.0f * (nq.w * nq.z + nq.x * nq.y);
     float cosy = 1.0f - 2.0f * (nq.y * nq.y + nq.z * nq.z);
     euler.z = std::atan2(siny, cosy);
@@ -166,11 +155,9 @@ float Quaternion::Norm() const
     return std::sqrt(x * x + y * y + z * z + w * w);
 }
 
-// 正規化
 Quaternion Quaternion::Normalize() const
 {
     float n = Norm();
-    // ゼロ除算防止
     if (n < kEpsilon) return Identity();
 
     float invN = 1.0f / n;
@@ -182,11 +169,10 @@ Quaternion Quaternion::Conjugate() const
     return Quaternion(-x, -y, -z, w);
 }
 
-// 逆クォータニオン
 Quaternion Quaternion::Inverse() const
 {
-    float nSq = x * x + y * y + z * z + w * w; // Norm()の二乗
-    if (nSq < kEpsilon) return Identity(); // ゼロ除算防止
+    float nSq = x * x + y * y + z * z + w * w;
+    if (nSq < kEpsilon) return Identity();
 
     float invSq = 1.0f / nSq;
     return Quaternion(-x * invSq, -y * invSq, -z * invSq, w * invSq);
@@ -202,14 +188,12 @@ Vector3 Quaternion::RotateVector(const Vector3& v) const
     return { result.x, result.y, result.z };
 }
 
-// 軸と角度から作成
 Quaternion Quaternion::FromAxisAngle(const Vector3& axis, float angle)
 {
-    // 軸の長さチェック
     float axisLenSq = axis.LengthSq();
     if (axisLenSq < kEpsilon)
     {
-        // 軸が無効なら回転なし
+        // 軸の長さが0なら回さない
         return Identity();
     }
 
@@ -219,7 +203,6 @@ Quaternion Quaternion::FromAxisAngle(const Vector3& axis, float angle)
     return Quaternion(nAxis.x * s, nAxis.y * s, nAxis.z * s, cosf(half));
 }
 
-// 球面線形補間
 Quaternion Quaternion::Slerp(const Quaternion& q0, const Quaternion& q1, float t)
 {
     float cosTheta = Dot(q0, q1);
@@ -231,8 +214,7 @@ Quaternion Quaternion::Slerp(const Quaternion& q0, const Quaternion& q1, float t
         cosTheta = -cosTheta;
     }
 
-    // 角度が非常に小さい場合は線形補間
-    // 閾値を少し広げて安全性を高める
+    // ほとんど同じ向きなら、q0をそのまま返す
     if (cosTheta >= 1.0f - kEpsilon)
     {
         return q0;
@@ -241,10 +223,8 @@ Quaternion Quaternion::Slerp(const Quaternion& q0, const Quaternion& q1, float t
     float theta = std::acos(std::clamp(cosTheta, -1.0f, 1.0f));
     float sinTheta = std::sin(theta);
 
-    // ゼロ除算防止
     if (std::abs(sinTheta) < kEpsilon)
     {
-        // 線形補間して正規化
         Quaternion result(
             q0.x * (1.0f - t) + q1mod.x * t,
             q0.y * (1.0f - t) + q1mod.y * t,
@@ -272,46 +252,40 @@ float Quaternion::Dot(const Quaternion& q1, const Quaternion& q2)
 
 Quaternion Quaternion::FromEuler(const Vector3& euler)
 {
-    // FromAxisAngleが安全になったので、そのまま使用可能
     Quaternion qx = Quaternion::FromAxisAngle({ 1,0,0 }, euler.x);
     Quaternion qy = Quaternion::FromAxisAngle({ 0,1,0 }, euler.y);
     Quaternion qz = Quaternion::FromAxisAngle({ 0,0,1 }, euler.z);
 
-    // ZYX順
+    // X、Y、Zの順に回す
     return qz * qy * qx;
 }
 
-// LookRotation
 Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
 {
-    // 前方ベクトルの長さチェック
     float fLenSq = forward.LengthSq();
     if (fLenSq < kEpsilon)
     {
-        return Quaternion::Identity(); // 向きがない場合は回転なし
+        return Quaternion::Identity();
     }
 
     Vector3 f = forward.Normalize();
 
-    // アップベクトルのチェック
     Vector3 u = up;
     if (u.LengthSq() < kEpsilon)
     {
-        u = Vector3(0.0f, 1.0f, 0.0f); // デフォルトUp
+        u = Vector3(0.0f, 1.0f, 0.0f);
     }
     else
     {
         u = u.Normalize();
     }
 
-    // 外積で右ベクトルを計算
     Vector3 r = u.Cross(f);
     float rLenSq = r.LengthSq();
 
-    // 正規化でゼロ除算が発生
+    // upとforwardが平行だと右が決まらないので、別の上を使う
     if (rLenSq < kEpsilon)
     {
-        // 平行な場合の回避策
         if (std::abs(u.y) > 0.99f) 
         {
             u = Vector3(0.0f, 0.0f, 1.0f);
@@ -321,18 +295,15 @@ Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
             u = Vector3(0.0f, 1.0f, 0.0f);
         }
 
-        // 再計算
         r = u.Cross(f);
-        // それでもゼロならdentity
         if (r.LengthSq() < kEpsilon) return Quaternion::Identity();
     }
 
     r = r.Normalize();
 
-    // 正しいUpベクトルを再計算
     Vector3 newUp = f.Cross(r);
 
-    // FromMatrix に合わせて、上の 3 行に右・上・前の軸を入れる
+    // FromMatrixに合わせて、上の3行に右と上と前の軸を入れる
     Matrix4x4 mat;
     mat.m[0][0] = r.x;     mat.m[0][1] = r.y;     mat.m[0][2] = r.z;     mat.m[0][3] = 0.0f;
     mat.m[1][0] = newUp.x; mat.m[1][1] = newUp.y; mat.m[1][2] = newUp.z; mat.m[1][3] = 0.0f;

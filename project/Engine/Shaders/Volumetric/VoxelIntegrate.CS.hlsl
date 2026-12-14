@@ -38,7 +38,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         sliceStart = sliceEnd;
 
         // スライスの中で減っていく分も含めて積分する
-        // Frostbite の式
+        // Frostbiteの式
         accumulatedLight += scattering * (1.0f - sliceTransmittance) / extinction * transmittance;
         transmittance *= sliceTransmittance;
 

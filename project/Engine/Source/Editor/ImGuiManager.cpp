@@ -8,7 +8,7 @@
 namespace FS
 {
 
-// 開発用のビルドはエディター表示、リリースと ImGui なしのビルドはゲーム画面から始める
+// 開発用のビルドはエディター表示、リリースとImGuiなしのビルドはゲーム画面から始める
 #if defined(ENABLE_IMGUI) && defined(ENABLE_DEV_TOOLS)
 bool ImGuiManager::showGui_ = true;
 #else
@@ -37,7 +37,7 @@ void ImGuiManager::Initialize(
     ImGui::CreateContext();
 
     ImGuiIO& io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;      // ドッキング有効化
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigFlags |= ImGuiConfigFlags_DpiEnableScaleFonts;
 
     io.IniFilename = "imgui_layout.ini";
@@ -45,9 +45,9 @@ void ImGuiManager::Initialize(
     // デバッグ描画も、始まりの状態をそろえる
     DebugDraw::SetEnabled(showGui_);
 
-    // フォント設定
+    // フォント
     std::string fontPath = "Engine/Assets/Fonts/NotoSansJP-Bold.ttf";
-    // Windows の拡大率 (125% なら 1.25)
+    // Windowsの拡大率で、125%なら1.25
     // 最初から大きな文字で作るので、拡大してもぼやけない
     const float dpiScale = static_cast<float>(GetDpiForWindow(hwnd)) / USER_DEFAULT_SCREEN_DPI;
     float fontSize = 16.0f * dpiScale;
@@ -57,16 +57,16 @@ void ImGuiManager::Initialize(
 
     static const ImWchar ranges[] =
     {
-        0x0020, 0x00FF,   // 基本ラテン文字＋補助
-        0x2000, 0x206F,   // 一般の句読点 (… ― ‥ など)
-        0x2190, 0x21FF,   // 矢印 (→ ← など)
-        0x25A0, 0x25FF,   // 図形 (◆ ● ■ など)
-        0x2600, 0x26FF,   // その他の記号 (★ ☆ など)
-        0x3000, 0x303F,   // 和文の記号 (「」『』、、〜 など)
-        0x3040, 0x309F,   // ひらがな
-        0x30A0, 0x30FF,   // カタカナ
-        0x4E00, 0x9FFF,   // 漢字
-        0xFF00, 0xFFEF,   // 半角・全角記号
+        0x0020, 0x00FF, // 基本ラテン文字と、その補助
+        0x2000, 0x206F, // … ― ‥ などの句読点
+        0x2190, 0x21FF, // → ← などの矢印
+        0x25A0, 0x25FF, // ◆ ● ■ などの図形
+        0x2600, 0x26FF, // ★ ☆ などの記号
+        0x3000, 0x303F, // 「」『』、〜 などの和文の記号
+        0x3040, 0x309F, // ひらがな
+        0x30A0, 0x30FF, // カタカナ
+        0x4E00, 0x9FFF, // 漢字
+        0xFF00, 0xFFEF, // 全角の英数字と記号、半角カナ
         0,
     };
 
@@ -80,10 +80,10 @@ void ImGuiManager::Initialize(
 
     ImGuiStyle& style = ImGui::GetStyle();
 
-    // ベーススタイルをクリア
+    // 暗いテーマをもとに、下で色を上書きする
     ImGui::StyleColorsDark();
 
-    // カラーパレット
+    // 色
     const ImVec4 bgDark = ImVec4(0.03f, 0.03f, 0.03f, 0.95f); 
     const ImVec4 bgPanel = ImVec4(0.05f, 0.05f, 0.05f, 0.85f); 
     const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f); 
@@ -94,7 +94,7 @@ void ImGuiManager::Initialize(
     const ImVec4 navyActive = ImVec4(0.10f, 0.18f, 0.35f, 1.00f);
     const ImVec4 navyBorder = ImVec4(0.08f, 0.14f, 0.26f, 0.85f);
 
-    // ウィンドウ・背景
+    // ウィンドウと背景
     style.Colors[ImGuiCol_WindowBg] = bgDark;
     style.Colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     style.Colors[ImGuiCol_PopupBg] = ImVec4(0.04f, 0.04f, 0.04f, 0.96f);
@@ -109,7 +109,7 @@ void ImGuiManager::Initialize(
     style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.04f, 0.08f, 0.16f, 0.90f);
     style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.06f, 0.12f, 0.22f, 0.95f);
 
-    // タイトルバー・メニュー
+    // タイトルバーとメニュー
     style.Colors[ImGuiCol_TitleBg] = ImVec4(0.02f, 0.02f, 0.02f, 1.00f);
     style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.04f, 0.07f, 0.14f, 1.00f);
     style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.02f, 0.02f, 0.02f, 0.75f);
@@ -132,7 +132,7 @@ void ImGuiManager::Initialize(
     style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.03f, 0.03f, 0.03f, 1.00f);
     style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.03f, 0.06f, 0.12f, 1.00f);
 
-    // スライダー・スプリッター・チェックマーク
+    // スライダーと区切り線、チェックマーク
     style.Colors[ImGuiCol_SliderGrab] = navyBase;
     style.Colors[ImGuiCol_SliderGrabActive] = navyActive;
     style.Colors[ImGuiCol_CheckMark] = navyActive;
@@ -156,7 +156,7 @@ void ImGuiManager::Initialize(
     // ドッキングプレビュー
     style.Colors[ImGuiCol_DockingPreview] = ImVec4(0.08f, 0.14f, 0.26f, 0.40f);
 
-    // レイアウト・丸み・枠線
+    // 余白と角の丸み、枠線
     style.Alpha = 1.0f;
     style.WindowPadding = ImVec2(10, 10);
     style.FramePadding = ImVec2(6, 4);
@@ -184,7 +184,6 @@ void ImGuiManager::Initialize(
     // 余白やボタンの大きさも拡大率に合わせる
     style.ScaleAllSizes(dpiScale);
 
-    // ImGui初期化
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX12_Init(device,
         swapChainDesc.BufferCount,
@@ -197,7 +196,7 @@ void ImGuiManager::Initialize(
 
 void ImGuiManager::ToggleGui()
 {
-    // ImGui のないビルドにはエディターがないので、ゲーム画面のまま
+    // ImGuiのないビルドにはエディターがないので、ゲーム画面のまま
 #ifdef ENABLE_IMGUI
     showGui_ = !showGui_;
     DebugDraw::SetEnabled(showGui_);
@@ -211,17 +210,15 @@ void ImGuiManager::BeginFrame()
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
-    // ImGuizmoのフレーム開始処理
     ImGuizmo::BeginFrame();
     ImGuizmo::SetImGuiContext(ImGui::GetCurrentContext());
 
-    // F1 キーでエディター表示とゲーム画面を切り替える
+    // F1キーでエディター表示とゲーム画面を切り替える
     if (ImGui::IsKeyPressed(ImGuiKey_F1, false))
     {
         ToggleGui();
     }
 
-    // メニューバーは GUI 有効時のみ描画
     if (showGui_)
     {
         DrawMenuBar();
@@ -233,7 +230,7 @@ void ImGuiManager::BeginFrame()
     ImVec2 dockPos = viewport->Pos;
     ImVec2 dockSize = viewport->Size;
 
-    // メニューバーが表示されている場合のみ位置とサイズを調整
+    // メニューバーが出ているときは、その下からDockSpaceを置く
     if (showGui_ && ImGui::GetItemRectSize().y > 0.0f)
     {
         dockPos.y += ImGui::GetItemRectSize().y;
@@ -243,7 +240,7 @@ void ImGuiManager::BeginFrame()
     ImGuiIO& io = ImGui::GetIO();
     bool iniFileExists = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
 
-    // 初回のみDock構造を作成
+    // 保存したレイアウトが無いときだけ、最初の並びを作る
     if (!dockInitialized_ && !iniFileExists) {
         dockInitialized_ = true;
 
@@ -257,7 +254,6 @@ void ImGuiManager::BeginFrame()
         ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Right, 0.35f, &dock_id_right, &dock_main_id);
         ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Down, 0.3f, &dock_id_down, &dock_main_id);
 
-        // 割り当て
         ImGui::DockBuilderDockWindow(EditorWindowName::kGlobalDebug, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kScene, dock_main_id);
         ImGui::DockBuilderDockWindow(EditorWindowName::kParticleEditor, dock_id_down);
@@ -271,7 +267,7 @@ void ImGuiManager::BeginFrame()
         dockInitialized_ = true;
     }
 
-    // DockSpace自体は非表示時でも維持し続ける
+    // エディターを隠している間も、DockSpaceは作り続ける
     ImGui::SetNextWindowPos(dockPos);
     ImGui::SetNextWindowSize(dockSize);
     ImGui::SetNextWindowViewport(viewport->ID);
@@ -288,7 +284,6 @@ void ImGuiManager::BeginFrame()
     ImGui::Begin("DockSpaceWindow", nullptr, window_flags);
     ImGui::PopStyleVar(3);
 
-    // DockSpaceを作成
     ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
 
     ImGui::End();
@@ -304,7 +299,7 @@ void ImGuiManager::DrawMenuBar()
         {
             if (ImGui::MenuItem("終了", "Alt+F4"))
             {
-                // メッセージループが WM_QUIT を受け取って終了処理に進む
+                // メッセージループがWM_QUITを受け取って終了処理に進む
                 PostQuitMessage(0);
             }
             ImGui::EndMenu();
@@ -314,14 +309,13 @@ void ImGuiManager::DrawMenuBar()
         {
             if (ImGui::MenuItem("レイアウトの初期化")) 
             {
-                // .iniファイルを削除
                 ImGuiIO& io = ImGui::GetIO();
                 if (io.IniFilename != nullptr)
                 {
                     std::filesystem::remove(io.IniFilename);
                 }
 
-                // 再ビルド
+                // 次のフレームで最初の並びを作り直す
                 dockInitialized_ = false;
             }
 
@@ -340,19 +334,15 @@ void ImGuiManager::DrawMenuBar()
 void ImGuiManager::EndFrame(ID3D12GraphicsCommandList* commandList)
 {
 #ifdef ENABLE_IMGUI
-    // ImGuiの内部コマンドを生成する
     ImGui::Render();
 
-    // 実際のcommandListのImGuiの描画コマンドを積む
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
 #endif
 }
-// ImGuiの終了処理
 void ImGuiManager::Finalize()
 {
 #ifdef ENABLE_IMGUI
-    // ImGuiの終了処理
-    // 初期化と逆順に行う
+    // 初期化と逆の順に片付ける
     ImGui_ImplDX12_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
@@ -370,14 +360,14 @@ void ImGuiManager::UpdateGizmoOperation()
 
 void ImGuiManager::MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection)
 {
-    // 左手系を右手系にするため、View行列のZ列を反転
+    // 左手系を右手系にするため、ビュー行列はZの列を反転する
     outView = gizmoViewMatrix_;
     outView.m[0][2] = -outView.m[0][2];
     outView.m[1][2] = -outView.m[1][2];
     outView.m[2][2] = -outView.m[2][2];
     outView.m[3][2] = -outView.m[3][2];
 
-    // 左手系を右手系にするため、Proj行列のZ列を反転
+    // 射影行列はZの行を反転する
     outProjection = gizmoProjMatrix_;
     outProjection.m[2][0] = -outProjection.m[2][0];
     outProjection.m[2][1] = -outProjection.m[2][1];
@@ -394,14 +384,12 @@ void ImGuiManager::DrawGizmo(WorldTransform& transform)
     Matrix4x4 rhProjMatrix;
     MakeRightHandedCamera(rhViewMatrix, rhProjMatrix);
 
-    // Transform -> Matrix
     Matrix4x4 worldMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, transform.translation_);
 
     ImGuizmo::PushID(reinterpret_cast<void*>(&transform));
 
     ImGui::PushID(reinterpret_cast<void*>(&transform));
 
-    // Gizmo表示
     ImGuizmo::Manipulate(
         &rhViewMatrix.m[0][0],
         &rhProjMatrix.m[0][0],
@@ -410,7 +398,7 @@ void ImGuiManager::DrawGizmo(WorldTransform& transform)
         &worldMatrix.m[0][0]
     );
 
-    // 数値の書き戻し
+    // ドラッグしている間だけ、Gizmoの結果をtransformに戻す
     if (ImGuizmo::IsUsing())
     {
         Vector3 translation, rotationDeg, scale;
@@ -421,7 +409,6 @@ void ImGuiManager::DrawGizmo(WorldTransform& transform)
             &scale.x
         );
 
-        // 結果をTransformに反映
         transform.translation_ = translation;
         transform.scale_ = scale;
 

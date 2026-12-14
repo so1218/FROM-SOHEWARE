@@ -6,7 +6,7 @@ namespace FS
 class RenderContext
 {
 public:
-	/// renderWidth/Height はゲームを描く解像度、outputWidth/Height はスワップチェーンの大きさ
+	/// renderWidth/Heightはゲームを描く解像度、outputWidth/Heightはスワップチェーンの大きさ
 	RenderContext(uint32_t renderWidth, uint32_t renderHeight, uint32_t outputWidth, uint32_t outputHeight);
 
     // ゲームを描くとき

@@ -17,7 +17,7 @@ void DSVManager::Initialize(
     srvManager_ = srvManager;
     createdDSVCount_ = 0;
 
-    // DSV用ディスクリプタヒープを作成（Shader Visible なし）
+    // DSV用ディスクリプタヒープを作成（Shader Visibleなし）
     dsvHeap_ = descriptorManager->CreateDescriptorHeap(
         device_,
         D3D12_DESCRIPTOR_HEAP_TYPE_DSV,

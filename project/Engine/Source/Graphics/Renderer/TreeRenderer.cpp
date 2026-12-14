@@ -120,7 +120,7 @@ void TreeRenderer::Submit(
                 sub.treeMaterial = treeMaterial;
                 sub.worldMatrix = currentWorld;
 
-                // メッシュIndex 0 を幹、1以降を葉
+                // メッシュIndex 0を幹、1以降を葉
                 sub.isLeaf = (meshIndex >= 1);
                 if (sub.isLeaf && !treeMaterial.isLeafVisible)
                 {
@@ -161,17 +161,17 @@ void TreeRenderer::PrepareBatches()
     currentInstanceLocation_ = 0;
     auto& curRes = frameRes_[currentFrameIndex_];
 
-    // ソート済みの Submission を走査し、ステートが切り替わる境界でバッチを区切る（Instancingの準備）
+    // ソート済みのSubmissionを走査し、ステートが切り替わる境界でバッチを区切る（Instancingの準備）
     for (size_t i = 0; i < submissions_.size(); ++i)
     {
         const auto& sub = submissions_[i];
 
         if (currentInstanceLocation_ + instanceCount >= kMaxInstances) break;
 
-        // GPUに転送するための Upload バッファへ直接書き込む
+        // GPUに転送するためのUploadバッファへ直接書き込む
         auto& instanceGPU = curRes.mappedInputInstanceData[currentInstanceLocation_ + instanceCount];
         instanceGPU.worldMatrix = sub.worldMatrix;
-        instanceGPU.lodFade = 1.0f;   // カリングの CS が距離から上書きする
+        instanceGPU.lodFade = 1.0f; // カリングのCSが距離から上書きする
 
         instanceCount++;
 
@@ -471,7 +471,7 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
     };
     cmdList->ResourceBarrier(2, csBarriers);
 
-    // カリング CS 実行
+    // カリングCS実行
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Tree Shadow Culling CS");
 

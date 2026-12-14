@@ -127,7 +127,7 @@ public:
     static constexpr const char* kJumpImpactSound = "zombieImpact";
     static constexpr const char* kEmergeParticle = "zombieTeleport";
 
-    /// materialSource は全員で共有するマテリアルを持つモデル
+    /// materialSourceは全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);
 
     void Initialize(Enemy* owner) override;
@@ -170,7 +170,7 @@ private:
     void UpdateHeadCollider(Enemy* owner);
     void ChangeState(State state);
 
-    /// 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えて true
+    /// 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えてtrue
     bool TryNoticePlayer(const FS::Vector3& position);
     /// 地面に沿って歩き、進む向きを向く
     bool MoveToward(Enemy* owner, const FS::Vector3& target, float speed, float deltaTime);
@@ -205,7 +205,7 @@ private:
     std::unique_ptr<FS::AnimationModel> animationModel_;
     FS::Collider* headCollider_ = nullptr;
     std::string headJointName_;
-    /// ModifyDamage で頭に当たったかを覚え、OnTakeDamage で使う
+    /// ModifyDamageで頭に当たったかを覚え、OnTakeDamageで使う
     bool wasHeadHit_ = false;
     FS::ParticleEmitter* auraEmitterPtr_ = nullptr;
     FS::ParticleEmitter* teleportEmitterPtr_ = nullptr;
