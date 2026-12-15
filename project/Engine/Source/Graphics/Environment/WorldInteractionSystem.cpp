@@ -24,7 +24,7 @@ void WorldInteractionSystem::Initialize()
 
 void WorldInteractionSystem::Update()
 {
-    // Terrainがセットされていれば、ハイトマップの原点やサイズを動的に同期
+    // 地形があれば、ハイトマップの中心と大きさを合わせる
     if (terrain_) 
     {
         constants_.terrainCenter = terrain_->GetCenterXZ();
@@ -35,7 +35,6 @@ void WorldInteractionSystem::Update()
 
 void WorldInteractionSystem::Draw()
 {
-    // 今フレームのパラメータをRendererManagerに送信
     engine_->GetRendererManager()->SubmitWorldInteractionParams(constants_);
 }
 

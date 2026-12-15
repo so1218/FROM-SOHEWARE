@@ -14,7 +14,6 @@ namespace FS
 
 BilateralBlurPass::~BilateralBlurPass()
 {
-    // 中間バッファ用のSRVを解放
     if (engine_->GetSRVManager() && intermediateSRVIndex_ != 0)
     {
         engine_->GetSRVManager()->FreeSRV(intermediateSRVIndex_);
@@ -24,11 +23,9 @@ BilateralBlurPass::~BilateralBlurPass()
 
 void BilateralBlurPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager)
 {
-    // 縦ブラー結果（最終出力）用のバッファを初期化
     InitializeBase(engine, width, height, DXGI_FORMAT_R8_UNORM);
     psoManager_ = psoManager;
 
-    // 中間バッファ（横ブラー結果用）の生成
     Vector4 clearColor(0.0f, 0.0f, 0.0f, 1.0f);
     auto [resource, rtvHandle, srvIndex, uavIndex] = engine_->GetOffscreenRTVManager()->CreateOffscreenRenderTarget(
         width, height, clearColor, DXGI_FORMAT_R8_UNORM
@@ -37,7 +34,6 @@ void BilateralBlurPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     intermediateRTV_ = rtvHandle;
     intermediateSRVIndex_ = srvIndex;
 
-    // 定数バッファ生成
     auto device = engine->GetGraphicsDevice()->GetDevice();
    
     constantBufferBlurX_ = BufferManager::CreateMappedConstantBuffer<BilateralBlurSettings>(
@@ -50,16 +46,15 @@ void BilateralBlurPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
         &cbDataBlurY_
     );
 
-    // パラメータの初期化
     settingsData_->texelSize = { 1.0f / width, 1.0f / height };
     settingsData_->depthTolerance = 1.0f;
     settingsData_->normalTolerance = 16.0f;
 
     *cbDataBlurX_ = *settingsData_;
-    cbDataBlurX_->direction = { 1.0f, 0.0f }; // 横パス
+    cbDataBlurX_->direction = { 1.0f, 0.0f };
 
     *cbDataBlurY_ = *settingsData_;
-    cbDataBlurY_->direction = { 0.0f, 1.0f }; // 縦パス
+    cbDataBlurY_->direction = { 0.0f, 1.0f };
 }
 
 void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
@@ -73,27 +68,23 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     D3D12_GPU_DESCRIPTOR_HANDLE depthSRV = context.GetGPUHandle(context.sceneDepthSrvIndex);
     D3D12_GPU_DESCRIPTOR_HANDLE normalSRV = context.GetGPUHandle(context.normalSrvIndex);
 
-    // 定数バッファに反映
     cbDataBlurX_->depthTolerance = settingsData_->depthTolerance;
     cbDataBlurX_->normalTolerance = settingsData_->normalTolerance;
     cbDataBlurY_->depthTolerance = settingsData_->depthTolerance;
     cbDataBlurY_->normalTolerance = settingsData_->normalTolerance;
 
-    // ルートシグネチャとPSOをセット
     cmdList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("BilateralBlur"));
     cmdList->SetPipelineState(psoManager_->GetPSO("BilateralBlur"));
     cmdList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
 
-    // 横方向のブラー(SSAO ->中間バッファ)
+    // 横にぼかして中間バッファへ書き、そのあと縦にぼかして出力へ書く
 
-    // 中間バッファをSRVからRTVに変更
     auto barrierToRTV = CD3DX12_RESOURCE_BARRIER::Transition(
         intermediateResource_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_RENDER_TARGET);
     cmdList->ResourceBarrier(1, &barrierToRTV);
 
-    // 描画先を中間バッファに設定してクリア
     cmdList->RSSetViewports(1, &viewport_);
     cmdList->RSSetScissorRects(1, &scissorRect_);
     cmdList->OMSetRenderTargets(1, &intermediateRTV_, FALSE, nullptr);
@@ -109,14 +100,11 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     cmdList->DrawInstanced(3, 1, 0, 0);
 
-    // 中間バッファをRTVからSRVに
     auto barrierToSRV = CD3DX12_RESOURCE_BARRIER::Transition(
         intermediateResource_.Get(),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     cmdList->ResourceBarrier(1, &barrierToSRV);
-
-    // 縦方向のブラー(中間バッファ->最終バッファ)
 
     PreDraw(cmdList);
 

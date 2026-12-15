@@ -7,6 +7,7 @@
 namespace FS
 {
 
+/// パーティクルの跡の帯を、同じ設定ごとにまとめて描く
 class TrailRenderer
 {
 public:

@@ -21,13 +21,11 @@ public:
     WorldTransform(const Vector3& scale, const Vector3& rotation, const Vector3& translation);
     WorldTransform(const Vector3& scale, const Quaternion& rotation, const Vector3& translation);
 
-    /// 親はコピーしない
-    /// ワールド行列はコピーした時点のものを引き継ぐ
+    /// 親はコピーせず、ワールド行列はコピーした時点のものを引き継ぐ
     WorldTransform(const WorldTransform& other);
     WorldTransform& operator=(const WorldTransform& other);
 
-    /// rotationはラジアンのオイラー角
-    /// 親は外れる
+    /// rotationはラジアンのオイラー角で、親は外れる
     void Initialize(
         const Vector3& scale = { 1, 1, 1 },
         const Vector3& rotation = { 0, 0, 0 },
@@ -47,8 +45,7 @@ public:
     void ApplyWorldMatrix();
 
     const Matrix4x4& GetWorldMatrix() const;
-    /// ワールド行列を直接決める
-    /// あとでscale_などを変えると、そこから作り直して上書きされる
+    /// ワールド行列を直接決めるが、あとでscale_などを変えると、そこから作り直して上書きされる
     void SetWorldMatrix(const Matrix4x4& worldMatrix);
     const Matrix4x4& GetPrevWorldMatrix() const { return matWorldPrev_; }
     Vector3 GetWorldPosition() const;
@@ -65,8 +62,7 @@ private:
     /// 前に計算したときから自分か親が変わっていたら、ワールド行列を計算し直す
     void RefreshWorldMatrix() const;
     void ComputeWorldMatrix() const;
-    /// 子が親が変わったかを知るための番号
-    /// ワールド行列が変わるたびに進む
+    /// 子が親が変わったかを知るための番号で、ワールド行列が変わるたびに進む
     uint32_t GetWorldMatrixVersion() const;
 
     WorldTransform* parent_ = nullptr;

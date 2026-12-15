@@ -35,8 +35,7 @@ public:
 	void SetCenterOffset(const Vector3& offset) { centerOffset_ = offset; }
 	const Vector3& GetCenterOffset() const { return centerOffset_; }
 
-	/// 中心のずれを持ち主の回転に合わせて回すか
-	/// 箱そのものは回らない
+	/// 中心のずれを持ち主の回転に合わせて回すかで、箱そのものは回らない
 	void SetRotateCenterOffset(bool isRotate) { isRotateCenterOffset_ = isRotate; }
 	bool IsRotateCenterOffset() const { return isRotateCenterOffset_; }
 
@@ -46,8 +45,7 @@ public:
 	/// 自分が属するレイヤー
 	void SetCollisionLayer(uint32_t layer) { collisionLayer_ = layer; }
 	uint32_t GetCollisionLayer() const { return collisionLayer_; }
-	/// 当たる相手のレイヤー
-	/// お互いのマスクに相手のレイヤーが入っているときだけ当たる
+	/// 当たる相手のレイヤーで、お互いのマスクに相手のレイヤーが入っているときだけ当たる
 	void SetCollisionMask(uint32_t mask) { collisionMask_ = mask; }
 	uint32_t GetCollisionMask() const { return collisionMask_; }
 

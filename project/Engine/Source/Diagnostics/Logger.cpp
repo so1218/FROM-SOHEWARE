@@ -57,7 +57,7 @@ void Logger::Write(LogLevel level, std::string_view fileName, uint32_t line, std
     {
         logStream_ << logMessage << std::endl;
     }
-    history_.push_back({ level, seconds, std::format("{}:{}", fileName, line), std::move(message) });
+    history_.push_back({ level, seconds, std::format("{}:{}", fileName, line), std::move(message), nextSerial_++ });
     if (history_.size() > kMaxHistoryCount)
     {
         history_.pop_front();
@@ -80,26 +80,26 @@ void Logger::DrawGui(bool* isOpen)
         ++levelCounts[static_cast<size_t>(entry.level)];
     }
 
+    // 色を付けるのは種類の列だけにし、文は読みやすい地の色のままにする
     constexpr const char* kLevelNames[] = { "情報", "警告", "エラー" };
-    const ImVec4 levelColors[] = { ImVec4(0.85f, 0.85f, 0.85f, 1.0f), ImVec4(1.0f, 0.8f, 0.3f, 1.0f), ImVec4(1.0f, 0.45f, 0.4f, 1.0f) };
+    const ImVec4 levelColors[] = { ImGui::GetStyleColorVec4(ImGuiCol_Text), ImVec4(0.92f, 0.74f, 0.40f, 1.0f), ImVec4(0.93f, 0.48f, 0.40f, 1.0f) };
     for (size_t levelIndex = 0; levelIndex < isLevelShown_.size(); ++levelIndex)
     {
         if (levelIndex > 0) ImGui::SameLine();
-        ImGui::PushStyleColor(ImGuiCol_Text, levelColors[levelIndex]);
-        const std::string label = std::format("{} ({})", kLevelNames[levelIndex], levelCounts[levelIndex]);
+        const std::string label = std::format("{} {}", kLevelNames[levelIndex], levelCounts[levelIndex]);
         ImGui::Checkbox(label.c_str(), &isLevelShown_[levelIndex]);
-        ImGui::PopStyleColor();
     }
     ImGui::SameLine();
     if (ImGui::Button("クリア"))
     {
         history_.clear();
+        selectedSerial_.reset();
     }
     ImGui::SameLine();
-    ImGui::Checkbox("自動で下へ", &isAutoScroll_);
+    ImGui::Checkbox("自動スクロール", &isAutoScroll_);
 
-    filter_.Draw("絞り込み (- で除外)", ImGui::GetFontSize() * 16.0f);
-    ImGui::Separator();
+    filter_.Draw("検索", ImGui::GetFontSize() * 16.0f);
+    ImGui::SetItemTooltip("-を頭に付けた言葉は除く");
 
     // 絞り込んだ行だけを並べ、見えている行だけを描く
     std::vector<size_t> shownIndices;
@@ -112,35 +112,99 @@ void Logger::DrawGui(bool* isOpen)
         shownIndices.push_back(entryIndex);
     }
 
-    ImGui::BeginChild("LogLines", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
-    ImGuiListClipper clipper;
-    clipper.Begin(static_cast<int>(shownIndices.size()));
-    while (clipper.Step())
+    // 選んだ行が古くなって捨てられていたら、選んでいないことにする
+    const HistoryEntry* selectedEntry = nullptr;
+    if (selectedSerial_ && !history_.empty() && *selectedSerial_ >= history_.front().serial)
     {
-        for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
-        {
-            const HistoryEntry& entry = history_[shownIndices[static_cast<size_t>(row)]];
-            ImGui::PushID(row);
-            ImGui::TextDisabled("%8.2f", entry.seconds);
-            ImGui::SameLine();
-            ImGui::TextColored(levelColors[static_cast<size_t>(entry.level)], "%s", entry.message.c_str());
-            // 右クリックで1行をコピーする
-            if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
-            {
-                ImGui::SetClipboardText(std::format("{} ({})", entry.message, entry.place).c_str());
-            }
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", entry.place.c_str());
-            ImGui::PopID();
-        }
+        selectedEntry = &history_[static_cast<size_t>(*selectedSerial_ - history_.front().serial)];
     }
-    clipper.End();
+    else
+    {
+        selectedSerial_.reset();
+    }
 
-    if (isAutoScroll_ && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+    // 下に全文の欄を出すときは、その分だけ表を短くする
+    const float detailHeight = selectedEntry ? ImGui::GetTextLineHeightWithSpacing() * 8.0f : 0.0f;
+
+    // 線と見出しのない一覧にし、場所は選んだときの下の欄にだけ出す
+    constexpr ImGuiTableFlags kListFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
+    if (ImGui::BeginTable("LogLines", 3, kListFlags, ImVec2(0.0f, -detailHeight)))
     {
-        ImGui::SetScrollHereY(1.0f);
+        const float spacing = ImGui::GetStyle().ItemSpacing.x * 2.0f;
+        ImGui::TableSetupColumn("時刻", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("0000.00").x + spacing);
+        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("エラー").x + spacing);
+        ImGui::TableSetupColumn("内容", ImGuiTableColumnFlags_WidthStretch);
+
+        ImGuiListClipper clipper;
+        clipper.Begin(static_cast<int>(shownIndices.size()));
+        while (clipper.Step())
+        {
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
+            {
+                const HistoryEntry& entry = history_[shownIndices[static_cast<size_t>(row)]];
+                const size_t levelIndex = static_cast<size_t>(entry.level);
+                ImGui::PushID(row);
+                ImGui::TableNextRow();
+
+                // 時刻の欄を行全体の当たり判定にして、クリックで選べるようにする
+                ImGui::TableSetColumnIndex(0);
+                const std::string timeText = std::format("{:.2f}", entry.seconds);
+                const bool isSelected = selectedSerial_ == entry.serial;
+                if (ImGui::Selectable(timeText.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap))
+                {
+                    if (isSelected)
+                    {
+                        selectedSerial_.reset();
+                    }
+                    else
+                    {
+                        selectedSerial_ = entry.serial;
+                    }
+                }
+                // 右クリックで1行をコピーする
+                if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
+                {
+                    ImGui::SetClipboardText(std::format("{} ({})", entry.message, entry.place).c_str());
+                }
+
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextColored(levelColors[levelIndex], "%s", kLevelNames[levelIndex]);
+
+                // 改行のあるメッセージで表が縦に伸びないよう、表には1行目だけを出す
+                ImGui::TableSetColumnIndex(2);
+                const size_t lineEnd = entry.message.find('\n');
+                if (lineEnd == std::string::npos)
+                {
+                    ImGui::TextUnformatted(entry.message.c_str());
+                }
+                else
+                {
+                    const std::string firstLine = entry.message.substr(0, lineEnd) + " …";
+                    ImGui::TextUnformatted(firstLine.c_str());
+                }
+                ImGui::PopID();
+            }
+        }
+        clipper.End();
+
+        if (isAutoScroll_ && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+        {
+            ImGui::SetScrollHereY(1.0f);
+        }
+        ImGui::EndTable();
     }
-    ImGui::EndChild();
+
+    if (selectedEntry)
+    {
+        ImGui::BeginChild("LogDetail", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+        const size_t levelIndex = static_cast<size_t>(selectedEntry->level);
+        ImGui::TextColored(levelColors[levelIndex], "%s", kLevelNames[levelIndex]);
+        ImGui::SameLine();
+        ImGui::Text("%.2f  %s", selectedEntry->seconds, selectedEntry->place.c_str());
+        ImGui::Separator();
+        ImGui::TextWrapped("%s", selectedEntry->message.c_str());
+        ImGui::EndChild();
+    }
 
     ImGui::End();
 }

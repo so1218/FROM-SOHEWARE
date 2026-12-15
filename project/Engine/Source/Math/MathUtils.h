@@ -12,8 +12,7 @@ namespace Math
 
 inline constexpr float PI = std::numbers::pi_v<float>;
 
-/// ワールド座標をビューポートのピクセル座標にし、zには深度を入れる
-/// カメラの後ろの点は、正しい位置にならない
+/// ワールド座標をビューポートのピクセル座標にしてzに深度を入れるが、カメラの後ろの点は正しい位置にならない
 Vector3 Project(const Vector3 worldPosition,
     float viewportX, float viewportY,
     float viewportWidth, float viewportHeight,

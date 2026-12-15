@@ -30,8 +30,7 @@ public:
 
     /// Engine/Assets/TexturesとAssets/Texturesの.pngと.jpg、.tga、.ddsをすべて読む
     void LoadAllTextures(Engine* engine);
-    /// 名前の大文字と小文字は区別しない
-    /// 見つからないときはエラーを出してwhite1x1を返す
+    /// 名前の大文字と小文字は区別せず、見つからないときはエラーを出してwhite1x1を返す
     uint32_t Get(const std::string& name, std::source_location location = std::source_location::current());
     /// 見つからないときはnullptrを返す
     const TextureHandleData* GetMetaData(const std::string& name);

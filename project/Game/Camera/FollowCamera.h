@@ -6,6 +6,7 @@
 
 namespace FS { class CollisionManager; }
 
+/// プレイヤーを肩越しに追いかけ、エイムで寄り、物や地面に埋まらないようにする
 class FollowCamera : public FS::ICameraController
 {
 public:
@@ -14,8 +15,10 @@ public:
     void UpdateCamera(FS::Camera* camera) override;
     void DebugGui() override;
     void Reset(FS::Camera* camera) override;
+    /// プレイヤーのすぐ後ろへ置き直す
     void PlaceBehindTarget();
 
+    /// 撃った反動で照準を上へ跳ね上げ、左右にもぶらし、時間で戻す
     void AddRecoil(float pitchAmount, float yawAmount);
 
     void SetAiming(bool isAiming) { isAiming_ = isAiming; }
@@ -46,14 +49,14 @@ private:
 
     bool isAiming_ = false;
 
-    // 通常カメラ設定
+    // ふだんのカメラ
     float normalDistance_ = 45.0f;
     FS::Vector3 normalLookAtOffset_ = { 0.0f, 1.5f, 0.0f };
     FS::Vector3 normalShoulderOffset_ = { -2.0f, 0.0f, 0.0f };
     float normalFov_ = 0.45f;
     float normalDeadzone_ = 0.18f;
 
-    // エイムカメラ設定
+    // エイム中のカメラ
     float aimDistance_ = 18.0f;
     FS::Vector3 aimLookAtOffset_ = { 0.0f, 1.4f, 0.0f };
     FS::Vector3 aimShoulderOffset_ = { 1.8f, 0.1f, 0.0f };
@@ -72,7 +75,7 @@ private:
     float aimAssistExitTime_ = 0.15f;
     float aimAssistRatio_ = 0.0f;
 
-    // 倒れたときのカメラ設定
+    // 倒れたときのカメラ
     bool isDeathFocus_ = false;
     bool isLookInputEnabled_ = true;
     float deathDistance_ = 30.0f;
@@ -90,8 +93,7 @@ private:
     float currentFov_ = 0.45f;
     float fovVelocity_ = 0.0f;
 
-    /// エイム中は被写界深度を消す
-    /// 1で通常、0で無し
+    /// エイム中に被写界深度を消すための強さで、1でふだん、0で無し
     float dofStrength_ = 1.0f;
     float dofStrengthVelocity_ = 0.0f;
 
@@ -129,7 +131,7 @@ private:
     float minGroundOffset_ = 0.8f;
     float groundCheckRadius_ = 0.4f;
 
-    /// Propのコライダーとの当たり
+    // 岩や建物との当たり
     FS::CollisionManager* collisionManager_ = nullptr;
     bool isPropCollisionEnabled_ = true;
     float propCollisionRadius_ = 0.5f;
@@ -141,7 +143,7 @@ private:
     float distancePull_ = 0.0f;
     float distancePullVelocity_ = 0.0f;
 
-    // リコイル用オフセット
+    // 撃った反動で足している角度
     float recoilPitch_ = 0.0f;
     float recoilYaw_ = 0.0f;
     float recoilRecoverySpeed_ = 12.0f; 

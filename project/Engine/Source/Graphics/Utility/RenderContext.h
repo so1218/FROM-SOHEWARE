@@ -3,6 +3,7 @@
 namespace FS
 {
 
+/// ゲームを描く解像度と、画面に出すときのビューポートを持つ
 class RenderContext
 {
 public:
@@ -13,8 +14,7 @@ public:
     const D3D12_VIEWPORT& GetViewport() const { return viewport_; }
     const D3D12_RECT& GetScissorRect() const { return scissorRect_; }
 
-    /// 描いた画面をスワップチェーンに出すとき
-    /// 縦横比を保ち、余った所は黒い帯になる
+    /// 描いた画面をスワップチェーンに出すときに使い、縦横比を保って余った所は黒い帯になる
     const D3D12_VIEWPORT& GetOutputViewport() const { return outputViewport_; }
     const D3D12_RECT& GetOutputScissorRect() const { return outputScissorRect_; }
 

@@ -89,8 +89,7 @@ private:
     std::unordered_map<uint64_t, GameObject*> idMap_;
     uint64_t nextId_ = 1;                              
 
-    /// UpdateとDrawとDebugGuiでobjects_を回している間はtrue
-    /// その間に作られた物はpendingObjects_に入れる
+    /// UpdateとDrawとDebugGuiでobjects_を回している間はtrueで、その間に作られた物はpendingObjects_に入れる
     bool isIterating_ = false;
     bool isSortNeeded_ = false;
     bool isInitialized_ = false; // シーンのInitializeが済んだか

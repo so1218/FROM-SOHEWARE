@@ -10,7 +10,7 @@ class Engine;
 /// 1文字分の情報
 struct Glyph
 {
-    Vector4 uvRect = { 0.0f, 0.0f, 0.0f, 0.0f }; // アトラス上の位置(u0, v0, u1, v1)
+    Vector4 uvRect = { 0.0f, 0.0f, 0.0f, 0.0f }; // アトラス上の左上と右下のUV
     Vector2 size = { 0.0f, 0.0f }; // 文字の画像の大きさ
     Vector2 offset = { 0.0f, 0.0f }; // 行の左上からのずれ
     float advance = 0.0f; // 次の文字までの距離
@@ -29,12 +29,12 @@ public:
     float GetPixelHeight() const { return pixelHeight_; }
     float GetLineHeight() const { return lineHeight_; }
     float GetAscent() const { return ascent_; }
-    /// 全角1文字分の大きさと、その上端からベースラインまでの距離(縦書き用)
+    /// 縦書きに使う、全角1文字分の大きさ
     float GetEmSize() const { return emSize_; }
+    /// 縦書きに使う、全角1文字の上端からベースラインまでの距離
     float GetEmAscent() const { return emAscent_; }
 
-    /// 文字の外側に持つ距離の幅
-    /// 縁取りの太さの上限
+    /// 文字の外側に持つ距離の幅で、縁取りの太さの上限になる
     static constexpr int kSdfPadding = 10;
     /// アトラス1ピクセルあたりの距離の変化
     static constexpr float kSdfDistancePerPixel = (128.0f / kSdfPadding) / 255.0f;

@@ -5,6 +5,7 @@
 namespace FS
 {
 
+/// スプライトを重なり順に並べて、インスタンス描画する
 class SpriteRenderer
 {
 public:

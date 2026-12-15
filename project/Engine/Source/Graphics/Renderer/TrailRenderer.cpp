@@ -19,7 +19,6 @@ void TrailRenderer::Initialize(const RenderEnvironment& env)
     const uint32_t kMaxTotalVertices = kMaxTrailCount * kMaxTrailVertices * 2;
     trailBatch_.verticesCPU.reserve(kMaxTotalVertices);
 
-    // 最大頂点数分確保
     trailBatch_.mesh.InitializeVertexTrail(env.device->GetDevice(), kMaxTotalVertices);
 
     trailBatch_.materialResource = BufferManager::CreateMappedConstantBufferArray(
@@ -58,7 +57,7 @@ void TrailRenderer::Submit(const std::vector<TrailPoint>& points, const TrailMod
     matData.emissiveIntensity = config.emissiveIntensity;
     matData.instanceSeed = instanceSeed;
 
-    // 同一ステートであれば既存バッチを拡張
+    // 前と同じ設定なら、そのバッチに足す
     bool isNewBatch = trailBatches_.empty();
     if (!isNewBatch)
     {
@@ -143,7 +142,6 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
 
     auto* cmdList = env.commandManager->GetCommandList();
 
-    // トレイルパス全体のスコープ
     PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Trail Pass");
 
     TrailVertexData* mappedVertices = nullptr;
@@ -173,7 +171,6 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
         const auto& batch = trailBatches_[i];
         if (batch.vertexCount == 0) continue;
 
-        // バッチごとの個別スコープ（インデックスと頂点数を可視化）
         PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Trail Batch %zu (Vertices: %u)", i, batch.vertexCount);
 
         const uint32_t offset = static_cast<uint32_t>(i) * alignedSize;

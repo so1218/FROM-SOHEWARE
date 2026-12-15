@@ -6,13 +6,13 @@
 namespace FS
 {
 
+/// デバッグ用の線を1フレーム分ためて描く
 class LineRenderer 
 {
 public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    /// ラインの登録
     void Submit(const Vector3& start, const Vector3& end, uint32_t color);
 
     void Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection);

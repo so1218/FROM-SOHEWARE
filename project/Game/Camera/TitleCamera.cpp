@@ -9,7 +9,7 @@ namespace
 {
     constexpr float kDegToRad = Math::PI / 180.0f;
 
-    // 始めと終わりがなめらかに止まる0〜1の補間
+    // 始めと終わりがなめらかに止まる、0~1の補間
     float SmootherStep(float t)
     {
         return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
@@ -67,7 +67,7 @@ void TitleCamera::UpdateTransition(Camera* camera)
     const float progress = transitionTimer_ / transitionTime_;
     const float blend = SmootherStep(progress);
 
-    // 行き先は毎フレーム計算
+    // 行き先は、FollowCameraを毎フレーム動かして求める
     followCamera_->UpdateCamera(camera);
     const Vector3 endPosition = camera->GetTranslation();
     const Quaternion endRotation = camera->GetRotation();

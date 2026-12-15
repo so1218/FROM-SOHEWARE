@@ -73,8 +73,7 @@ public:
     Vector2 GetMousePosition() const;
     /// このフレームでマウスが動いた量で、単位はピクセルではない
     Vector2 GetMouseDelta() const;
-    /// ホイールを回した量
-    /// 奥に回すと正で、1目盛りで120
+    /// ホイールを回した量で、奥に回すと正、1目盛りで120
     float GetMouseWheel() const;
     /// trueの間は、カーソルを隠してウィンドウの中から出ないようにする
     void SetCursorLocked(bool isLocked) { isCursorLockRequested_ = isLocked; }

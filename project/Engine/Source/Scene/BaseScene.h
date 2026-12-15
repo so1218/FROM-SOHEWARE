@@ -15,8 +15,7 @@ class SceneManager;
 class BaseScene
 {
 public:
-    /// カメラとポストエフェクトとライトの設定は、settingsGroupNameのグループに保存する
-    /// 空ならシーン名のグループに保存する
+    /// カメラとポストエフェクトとライトの設定はsettingsGroupNameのグループに保存し、空ならシーン名のグループに保存する
     BaseScene(Engine* engine, const std::string& sceneName, const std::string& settingsGroupName = "");
     virtual ~BaseScene() = default;
 

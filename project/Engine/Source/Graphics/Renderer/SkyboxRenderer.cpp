@@ -21,15 +21,12 @@ void SkyboxRenderer::Initialize(const RenderEnvironment& env)
     std::vector<VertexData> vertices;
     std::vector<uint32_t> indices;
 
-    // ShapeGeneratorを使ってメッシュデータを生成
     ShapeGenerator::SkyBoxGenerator(vertices, indices);
     skyboxMesh_.Initialize(env.device->GetDevice(), vertices, indices);
 
-    // WVP行列用のバッファを作成
     skyboxWvpResource_ = BufferManager::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
     skyboxWvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedSkyboxWvp_));
 
-    // マテリアルバッファを作成
     skyboxMaterialHandle_ = CreateMaterial(env.device->GetDevice());
     skyboxMaterialHandle_.materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 }
@@ -55,7 +52,7 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
 
     PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Skybox Pass");
 
-    // WVP行列の計算（カメラの平行移動を除去して回転のみ反映）
+    // 空がカメラについてくるよう、ビュー行列から平行移動を除く
     Matrix4x4 view = viewMatrix;
     view.m[3][0] = 0.0f;
     view.m[3][1] = 0.0f;
@@ -64,10 +61,8 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
     Matrix4x4 wvpMatrix = currentTransform_.GetWorldMatrix() * view * projectionMatrix;
     memcpy(mappedSkyboxWvp_, &wvpMatrix, sizeof(TransformationMatrix));
 
-    // マテリアルカラー設定
     skyboxMaterialHandle_.materialData->color = Math::Uint32ToColorVector(currentColor_);
 
-    // パイプライン設定
     cmdList->SetPipelineState(env.psoManager->GetPSO("Skybox"));
     cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skybox"));
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

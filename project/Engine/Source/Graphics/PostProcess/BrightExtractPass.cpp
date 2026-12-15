@@ -14,13 +14,11 @@ void BrightExtractPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOMa
     InitializeBase(engine, w, h); 
     psoManager_ = pso;
 
-    // 定数バッファ作成
     constantBuffer_ = BufferManager::CreateMappedConstantBuffer<BrightExtractSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );
 
-    // 初期値設定
     cbData_->threshold = 1.0f;
     cbData_->intensity = 0.80f;
 }
@@ -43,7 +41,6 @@ void BrightExtractPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     cmdList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
     cmdList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress()); 
 
-    // フルスクリーン描画
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     cmdList->DrawInstanced(3, 1, 0, 0);
 

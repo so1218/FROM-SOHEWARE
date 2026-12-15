@@ -6,6 +6,7 @@ namespace FS
 
 class Engine;
 
+/// フォントを名前で読み込んで持つ
 class FontManager
 {
 public:
@@ -21,12 +22,13 @@ public:
     /// FontList.csvのフォントをすべて読み込む
     void LoadFromCSV(Engine* engine, const std::string& csvPath = "Assets/Data/FontList.csv");
 
+    /// かなと英数字と記号に、charsetPathの漢字を足してアトラスに入れる
     bool Load(Engine* engine, const std::string& name, const std::string& fontPath,
         float pixelHeight, const std::string& charsetPath);
 
     const Font* Get(const std::string& name) const;
 
-    // 読み込んだ順
+    /// 読み込んだ順
     const std::vector<std::string>& GetFontNames() const { return fontNames_; }
     std::string GetDefaultFontName() const { return fontNames_.empty() ? "" : fontNames_.front(); }
 

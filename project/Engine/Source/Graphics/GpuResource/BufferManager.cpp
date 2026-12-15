@@ -12,38 +12,33 @@ Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateBufferResource(
     D3D12_HEAP_TYPE heapType
 )
 {
-    // ヒーププロパティの設定
     D3D12_HEAP_PROPERTIES heapProperties = {};
     heapProperties.Type = heapType; 
 
-    // バッファリソースの設定
     D3D12_RESOURCE_DESC resourceDesc = {}; 
-    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER; // バッファリソース
-    resourceDesc.Width = sizeInBytes; // サイズを指定
-    resourceDesc.Height = 1; // バッファの場合は高さは1
-    resourceDesc.DepthOrArraySize = 1; // バッファの場合は1
-    resourceDesc.MipLevels = 1; // バッファにはミップマップレベルは不要
-    resourceDesc.SampleDesc.Count = 1; // サンプル数は1
-    resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR; // バッファのレイアウト
+    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+    resourceDesc.Width = sizeInBytes;
+    resourceDesc.Height = 1;
+    resourceDesc.DepthOrArraySize = 1;
+    resourceDesc.MipLevels = 1;
+    resourceDesc.SampleDesc.Count = 1;
+    resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     resourceDesc.Flags = flags; 
 
-    // 実際にバッファリソースを作成
     Microsoft::WRL::ComPtr<ID3D12Resource> bufferResource = nullptr;
     HRESULT hr = device->CreateCommittedResource(
-        &heapProperties, // ヒーププロパティ
-        D3D12_HEAP_FLAG_NONE, // ヒープフラグ
-        &resourceDesc, // リソースの説明
+        &heapProperties,
+        D3D12_HEAP_FLAG_NONE,
+        &resourceDesc,
         initialState,
         nullptr,
-        IID_PPV_ARGS(&bufferResource) // リソースのポインタを受け取る
+        IID_PPV_ARGS(&bufferResource)
     );
 
     assert(SUCCEEDED(hr));
 
-    // 成功したかどうかを確認
     if (FAILED(hr))
     {
-        // エラーハンドリング
         return nullptr;
     }
 
@@ -54,10 +49,9 @@ Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateUAVBufferResource(ID
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 
-    // UAVバッファは通常GPUのみが読み書きするためDEFAULTヒープを指定
+    // GPUだけが読み書きするので、DEFAULTヒープに作る
     CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
 
-    // ALLOW_UNORDERED_ACCESSフラグを立てるのが最重要
     CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Buffer(
         size,
         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
@@ -67,13 +61,13 @@ Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateUAVBufferResource(ID
         &heapProps,
         D3D12_HEAP_FLAG_NONE,
         &desc,
-        D3D12_RESOURCE_STATE_COMMON, // またはD3D12_RESOURCE_STATE_UNORDERED_ACCESS
+        D3D12_RESOURCE_STATE_COMMON,
         nullptr,
         IID_PPV_ARGS(&resource)
     );
 
     if (FAILED(hr)) {
-        // エラーハンドリング
+        // 失敗してもnullのまま返す
     }
 
     return resource;

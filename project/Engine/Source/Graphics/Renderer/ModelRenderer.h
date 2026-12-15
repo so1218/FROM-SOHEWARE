@@ -8,6 +8,7 @@
 namespace FS
 {
 
+/// モデルを視錐台で選び、同じ描き方のものをまとめてインスタンス描画する
 class ModelRenderer
 {
 public:
@@ -16,16 +17,14 @@ public:
 
     void BeginFrame();
 
-    /// カメラ情報の受け取り
     void SetCameraState(const Matrix4x4& view, const Matrix4x4& viewProjection);
 
-    /// モデル描画登録
+    /// カメラと影のカスケードの視錐台で調べ、どこにも映らなければ積まない
     void Submit(const WorldTransform& worldTransform, const ModelData& modelData,
         const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
         DepthMode depthMode, RenderGroup group, const Vector4& instanceColor,
         const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums);
 
-    /// アニメーションモデル描画登録
     void SubmitAnimation(
         const WorldTransform& worldTransform,
         const AnimatedModelData& instance,
@@ -39,10 +38,9 @@ public:
 
     void Draw(const RenderEnvironment& env, RenderGroup group, ShadowMap* shadowMap);
 
-    /// 影用パスの描画
     void DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex);
 
-    /// 描画前のバッチ準備（インスタンシングのためのデータ転送など）
+    /// 積んだものを並べかえ、インスタンス描画のバッチとバッファを作る
     void PrepareBatches();
 
     uint32_t GetCount() const { return prevCount_; }
@@ -71,14 +69,11 @@ private:
         uint32_t srvIndex = 0; 
     };
 
-    /// キャッシュ取得
     const std::vector<Mesh>& GetOrCreateBatch(const ModelData& modelData);
 
-    /// 実際の描画コマンド
     void DrawCore(const RenderEnvironment& env, const ModelSubmission& sub, ShadowMap* shadowMap,
         uint32_t instanceCount, uint32_t startInstanceLocation);
 
-    /// アドレス取得用ヘルパー関数
     TransformationMatrix* GetPerObjectMappedPtr(size_t index) const {
         return reinterpret_cast<TransformationMatrix*>(perObjectMappedData_ + (index * kAlignedPerObjectSize));
     }
@@ -111,11 +106,10 @@ private:
     uint32_t cameraCandidateCount_ = 0;
     uint32_t cameraVisibleCount_ = 0;
 
-    // 1本のバッファをまとめる
+    // 1つずつの行列を、1本のバッファに256バイトずつ並べる
     Microsoft::WRL::ComPtr<ID3D12Resource> perObjectBatchResource_;
-    uint8_t* perObjectMappedData_ = nullptr; // 256バイトアライメントアクセス用
+    uint8_t* perObjectMappedData_ = nullptr;
 
-    /// 256バイト境界に切り上げたアライメントサイズ
     static constexpr uint32_t kAlignedPerObjectSize = (sizeof(TransformationMatrix) + 255) & ~255;
 };
 

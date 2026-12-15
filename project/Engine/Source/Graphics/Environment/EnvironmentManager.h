@@ -9,23 +9,22 @@ class LightManager;
 class Engine;
 class PropertyBinder;
 
+/// 時間帯ごとの空とライトの色
 struct TimeOfDayProfile
 {
     // 空の色
     Vector3 zenithColor;
     Vector3 horizonColor;
-    /// 雲と大気
+    /// 太陽のまわりの大気の光の強さ
     float sunAtmosphereGlow;
     // ライト
     Vector3 directionalLightColor;
     float directionalLightIntensity;
-    /// 環境光
-    /// 空の見た目の色とは別に決める
+    // 環境光は、空の見た目の色とは別に決める
     Vector3 ambientSkyColor;
     Vector3 ambientGroundColor;
 };
 
-/// 天候の種類
 enum class WeatherState 
 {
     Sunny,          
@@ -33,7 +32,7 @@ enum class WeatherState
     Thunderstorm    
 };
 
-/// Volumetric Fogの見た目
+/// ボリュームフォグの見た目
 struct FogProfile
 {
     float noiseScale = 0.03f;
@@ -47,9 +46,10 @@ struct FogProfile
     float sunScattering = 13.0f; 
 };
 
+/// 天候で変わる地形の質感と霧
 struct WeatherVisualParams
 {
-    // Terrain
+    // 地形
     float metalness = 0.15f;
     float roughness = 1.00f;
     float environmentMapIntensity = 0.5f;
@@ -61,7 +61,7 @@ struct WeatherVisualParams
     FogProfile fog;
 };
 
-/// 天候が環境に与える影響のプロファイル
+/// 天候ごとの雲と光と風、空の色
 struct WeatherProfile
 {
     float cloudThreshold;       
@@ -81,7 +81,7 @@ struct WeatherProfile
     WeatherVisualParams visual;
 };
 
-/// プロファイル同士をブレンドする関数
+/// tが0でa、1でbになる
 inline TimeOfDayProfile BlendProfiles(const TimeOfDayProfile& a, const TimeOfDayProfile& b, float t)
 {
     TimeOfDayProfile result;
@@ -95,6 +95,7 @@ inline TimeOfDayProfile BlendProfiles(const TimeOfDayProfile& a, const TimeOfDay
     return result;
 }
 
+/// 時刻と天候を進め、空とライトと霧の色を決める
 class EnvironmentManager
 {
 public:
@@ -103,10 +104,9 @@ public:
         return instance;
     }
 
-    /// 初期化関数
     void Initialize(Engine* engine);
 
-    /// 時間・天候・霧などの設定を、groupNameのグループから読み直す
+    /// 時間と天候と霧などの設定を、groupNameのグループから読み直す
     void LoadSettings(const std::string& groupName);
 
     void Update(LightManager* lightManager);
@@ -122,7 +122,6 @@ public:
 
     const TimeOfDayProfile& GetCurrentProfile() const { return currentProfile_; }
 
-    /// Skydome側から現在の天候プロファイルを取得するための関数
     const WeatherProfile& GetCurrentWeatherProfile() const { return currentWeatherProfile_; }
 
     /// 天候を切り替え始める
@@ -134,14 +133,13 @@ public:
     WeatherState GetTargetWeather() const { return targetWeather_; }
     float GetWeatherTransitionProgress() const { return weatherTransitionT_; }
 
-    /// 現在の遷移状態に応じたスピードを返す
+    /// 向かっている天候の、切り替えの速さを返す
     float GetCurrentTransitionSpeed() const;
 
     ID3D12Resource* GetGlobalEnvironmentResource() const { return constantBuffer_.Get(); }
 
     const WeatherVisualParams& GetCurrentVisualParams() const { return currentVisualParams_; }
 
-    /// 現在の風のパラメータを取得するゲッター
     Vector2 GetWindDirection() const { return currentWeatherProfile_.windDirection; }
     float GetWindSpeed() const { return currentWeatherProfile_.windSpeed; }
 
@@ -152,11 +150,9 @@ private:
     EnvironmentManager();
     ~EnvironmentManager();
 
-    // コピー禁止
     EnvironmentManager(const EnvironmentManager&) = delete;
     EnvironmentManager& operator=(const EnvironmentManager&) = delete;
 
-    /// 天候のEnumから対応するプロファイルを返すヘルパー関数
     const WeatherProfile& GetWeatherProfile(WeatherState state) const;
     /// 霧の設定をImGuiに並べる
     void DrawFogSettings(const std::string& prefix);
@@ -165,7 +161,6 @@ private:
     std::unique_ptr<PropertyBinder> binder_;
     int32_t startWeather_ = 0; 
 
-    // パラメータ
     float timeOfDay_ = 12.0f;
     float timeSpeedMultiplier_ = 24.0f;
     // 夕方の移り変わりの時刻
@@ -182,7 +177,7 @@ private:
     TimeOfDayProfile profileDay_;     
     TimeOfDayProfile profileSunset_; 
 
-    /// ブレンドされた現在の結果を保存する変数
+    /// 時刻で混ぜた今の色
     TimeOfDayProfile currentProfile_;
 
     // 晴れのときの霧
@@ -216,7 +211,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     GlobalEnvironmentData* cbData_ = nullptr;
 
-    /// 今フレームの補間済みビジュアル結果
+    /// 天候で混ぜた今の地形の質感と霧
     WeatherVisualParams currentVisualParams_;
 };
 

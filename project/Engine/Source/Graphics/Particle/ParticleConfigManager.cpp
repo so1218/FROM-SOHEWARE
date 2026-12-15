@@ -17,7 +17,6 @@ namespace
 // JSONからプリセット1つ分を読む
 void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 {
-    // ParticleConfigの読み込み
     if (j.contains("ParticleConfig"))
     {
         auto& configJson = j["ParticleConfig"];
@@ -27,7 +26,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 
         config.blendMode = static_cast<BlendMode>(configJson.value("blendMode", static_cast<int>(BlendMode::kBlendModeAdd)));
 
-        // VelocityModuleの読み込み
         if (configJson.contains("velocityModule"))
         {
             auto& velJson = configJson["velocityModule"];
@@ -44,7 +42,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
                 };
             }
         }
-        // PhysicsModuleの読み込み
         if (configJson.contains("physicsModule"))
         {
             auto& physJson = configJson["physicsModule"];
@@ -63,7 +60,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             config.physics.windInfluence = physJson.value("windInfluence", 1.0f);
         }
 
-        // RotationOverLifetimeModuleの読み込み
         if (configJson.contains("rotationModule"))
         {
             auto& rotJson = configJson["rotationModule"];
@@ -92,7 +88,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             }
         }
 
-        // ShapeModuleの読み込み
         if (configJson.contains("shapeModule"))
         {
             auto& shapeJson = configJson["shapeModule"];
@@ -117,7 +112,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             }
         }
 
-        // TextureSheetAnimationModuleの読み込み
         if (configJson.contains("textureSheetModule"))
         {
             auto& texJson = configJson["textureSheetModule"];
@@ -125,7 +119,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             config.textureSheet.textureName = texJson.value("textureName", "white1x1");
         }
 
-        // ColorOverLifetimeModuleの読み込み
         if (configJson.contains("colorOverLifetimeModule"))
         {
             auto& colorJson = configJson["colorOverLifetimeModule"];
@@ -133,16 +126,13 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             config.colorOverLifetime.mode = static_cast<ColorOverLifetimeModule::Mode>(
                 colorJson.value("mode", static_cast<int>(ColorOverLifetimeModule::Mode::Single))
                 );
-            // グラデーション1
             config.colorOverLifetime.startColor = colorJson.value("startColor", 0xFFFFFFFF);
             config.colorOverLifetime.endColor = colorJson.value("endColor", 0xFFFFFF00);
 
-            // グラデーション2の読み込み 
             config.colorOverLifetime.startColor2 = colorJson.value("startColor2", config.colorOverLifetime.startColor);
             config.colorOverLifetime.endColor2 = colorJson.value("endColor2", config.colorOverLifetime.endColor);
         }
 
-        // SizeOverLifetimeModuleの読み込み
         if (configJson.contains("sizeOverLifetimeModule"))
         {
             auto& sizeJson = configJson["sizeOverLifetimeModule"];
@@ -156,7 +146,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             config.sizeOverLifetime.oscillate = sizeJson.value("oscillate", false);
             config.sizeOverLifetime.frequency = sizeJson.value("frequency", 1.0f);
         }
-        // AttractionModuleの読み込み
         if (configJson.contains("attractionModule"))
         {
             auto& attrJson = configJson["attractionModule"];
@@ -221,7 +210,6 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
         }
     }
 
-    // EmitterConfigの読み込み
     if (j.contains("EmitterConfig"))
     {
         auto& emitterJson = j["EmitterConfig"];
@@ -259,16 +247,13 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
 {
     const std::string& directoryPath = particleSystem_->kConfigDirectoryPath_;
 
-    // ディレクトリが存在しない場合は何もしない
     if (!std::filesystem::exists(directoryPath)) {
         LOG_WARN("パーティクルの設定のフォルダが無い: {}", directoryPath);
         return;
     }
 
-    // ディレクトリ内の全ファイルを走査
     for (const auto& entry : std::filesystem::directory_iterator(directoryPath))
     {
-        // .jsonファイルのみを対象
         if (entry.is_regular_file() && entry.path().extension() == ".json")
         {
             std::string presetName = entry.path().stem().string(); // ファイル名がプリセット名
@@ -303,12 +288,10 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
 
 void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& presetName)
 {
-    // 指定されたタイプのプリセットマップ、指定されたプリセットを取得
     const auto& definition = particleSystem_->definitions_.at(presetName);
     const auto& config = definition.particleConfig;
     const auto& emitterConfig = definition.emitterConfig;
 
-    // ParticleConfigをJSONに変換
     nlohmann::json particleConfigJson =
     {
         { "intensity", config.intensity },
@@ -424,7 +407,6 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         }}
     };
 
-    // EmitterConfigをJSONに変換
     nlohmann::json emitterConfigJson =
     {
         { "position", { emitterConfig.position.x, emitterConfig.position.y, emitterConfig.position.z }},
@@ -437,14 +419,12 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         { "playOnAwake", emitterConfig.playOnAwake },
     };
 
-    // プリセット名をキーとしてJSONを構築
     nlohmann::json rootJson =
     {
         { "ParticleConfig", particleConfigJson },
         { "EmitterConfig", emitterConfigJson }
     };
 
-    // ファイル名をプリセット名から生成
     std::string filename = particleSystem_->kConfigDirectoryPath_ + presetName + ".json";
     std::ofstream ofs(filename);
     if (!ofs)
@@ -453,7 +433,7 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         return;
     }
 
-    ofs << rootJson.dump(4); // 見やすくインデント付きで出力
+    ofs << rootJson.dump(4);
 }
 
 }

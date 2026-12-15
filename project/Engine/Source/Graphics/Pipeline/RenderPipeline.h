@@ -23,7 +23,7 @@ class GpuProfiler;
 class BufferViewer;
 class RenderStatistics;
 
-/// カメラ情報をまとめる構造体
+/// 描画に使うカメラの値
 struct RenderCameraState 
 {
     Matrix4x4 view;
@@ -33,6 +33,7 @@ struct RenderCameraState
     float farClip;
 };
 
+/// 影、シーン、ポストエフェクト、最終合成の順に1フレームを描く
 class RenderPipeline
 {
 public:
@@ -41,13 +42,11 @@ public:
 
     void Initialize(Engine* engine);
 
-    /// エンジンから毎フレーム呼ばれる描画の元締め
     void Render(Engine* engine,
         RendererManager* rendererManager,
         CommandManager* commandManager,
         const RenderCameraState& cameraState);
 
-    /// Engine側からアクセスが必要な場合のゲッター
     ShadowMap* GetShadowMap() const { return shadowMap_.get(); }
     PostEffectManager* GetPostEffectManager() const { return postEffectManager_.get(); }
     RenderCoordinator* GetRenderCoordinator() const { return renderCoordinator_.get(); }
@@ -58,7 +57,6 @@ public:
     uint32_t GetWorldInteractionSRVIndex() const;
 
 private:
-    /// 描画手順に特化したマネージャー群
     std::unique_ptr<ShadowMap> shadowMap_;
     std::unique_ptr<PostEffectManager> postEffectManager_;
     std::unique_ptr<RenderCoordinator> renderCoordinator_;

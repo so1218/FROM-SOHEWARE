@@ -44,8 +44,7 @@ struct Frustum
         }
     }
 
-    /// 少しでも視界に入っていればtrueを返す
-    /// 視界の外でも、角の近くではtrueになることがある
+    /// 少しでも視界に入っていればtrueを返すが、視界の外でも角の近くではtrueになることがある
     bool IntersectsAABB(const Vector3& min, const Vector3& max) const
     {
         for (int i = 0; i < 6; ++i) 

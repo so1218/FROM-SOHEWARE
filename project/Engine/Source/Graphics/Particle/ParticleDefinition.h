@@ -9,6 +9,7 @@
 namespace FS
 {
 
+/// 粒を出す場所の形
 struct ShapeModule
 {
     enum class Type { Point, Box, Sphere };
@@ -16,22 +17,24 @@ struct ShapeModule
     bool enabled = true;     
     Type type = Type::Point;  
 
-    // Sphere設定
+    /// 球の軸ごとの半径で、0の軸は平らになる
     Vector3 radius = { 10.0f, 10.0f, 10.0f }; 
+    /// trueなら表面だけ、falseなら中まで均一に出す
     bool emitFromEdge = false;              
 
-    /// Box設定
     Vector3 boxSize = { 20.0f, 20.0f, 20.0f };
 
-    /// 初期位置オフセットを形状に基づいて計算
+    /// 形の中からランダムに選んだ、エミッターから見た位置を返す
     Vector3 GetInitialPositionOffset() const;
 };
 
+/// 出たときの速さと向き
 struct VelocityModule
 {
     bool enabled = true;
     float speed = 4.0f;
     bool randomDirection = true;
+    /// directionを中心にした円錐の開き角(度)
     float angleRange = 60.0f;
     Vector3 direction = { 0.0f, 1.0f, 0.0f };
 
@@ -39,26 +42,23 @@ struct VelocityModule
     {
         if (randomDirection)
         {
-            // 中心となる方向ベクトルを正規化
             Vector3 d_norm = direction.Normalize();
 
-            // d_normと直交する2つのベクトル(u, v)を生成し、局所的な座標系を作る
+            // directionを軸にした座標を作る
             Vector3 up = { 0.0f, 1.0f, 0.0f };
-            // 中心軸がY軸とほぼ平行な場合は、別のベクトルを使って外積を計算
+            // 軸がYとほぼ平行だと外積が0になるので、Xを使う
             if (abs(d_norm.y) > 0.999f) {
                 up = { 1.0f, 0.0f, 0.0f };
             }
             Vector3 u = d_norm.Cross(up).Normalize();
             Vector3 v = d_norm.Cross(u);
 
-            // 円錐状に広がるためのランダムな角度を2つ生成
             float phi = Math::RandomFloat(0.0f, 2.0f * Math::PI);
-            // theta:中心軸からの広がり角度(0° ～angleRange/2)
+            // cosを一様に選ぶと、円錐の中に偏らずに散る
             float maxAngleRad = (angleRange / 2.0f) * (Math::PI / 180.0f);
             float cosTheta = Math::RandomFloat(cosf(maxAngleRad), 1.0f);
             float theta = acosf(cosTheta);
 
-            // 局所座標系でランダムな方向ベクトルを計算
             Vector3 randomDir =
                 (u * cosf(phi) * sinf(theta)) +
                 (v * sinf(phi) * sinf(theta)) +
@@ -73,36 +73,40 @@ struct VelocityModule
     }
 };
 
+/// 重力と空気抵抗と風
 struct PhysicsModule
 {
     bool enabled = false;              
     Vector3 gravity = { 0.0f, -9.8f, 0.0f }; 
+    /// 1秒あたりに速さを減らす割合
     float drag = 0.0f;                 
 
     bool affectedByWind = false;         
     float windInfluence = 1.0f;           
 };
 
+/// 粒を回す
 struct RotationOverLifetimeModule
 {
     bool enabled = false;             
     bool isBillboard = true;           
 
-    /// 2D (Billboard)用の速度範囲
+    /// ビルボードのときの、画面の上で回す角速度(度/秒)
     float minAngularVelocity2D = 0.0f;
     float maxAngularVelocity2D = 5.0f;
 
-    // 3D用の速度範囲
+    /// ビルボードでないときの、軸ごとの角速度(度/秒)
     Vector3 minAngularVelocity3D = { 0.0f, 0.0f, 0.0f };
     Vector3 maxAngularVelocity3D = { 0.0f, 0.0f, 0.0f };
 
-    // 初期角度
+    /// 出たときの角度(度)
     Vector3 minStartRotation = { 0.0f, 0.0f, 0.0f };
     Vector3 maxStartRotation = { 0.0f, 0.0f, 360.0f };
 
     bool randomStartRotation = true;    
 };
 
+/// 寿命に合わせて色を変え、色は0xRRGGBBAAで持つ
 struct ColorOverLifetimeModule
 {
     enum class Mode : int
@@ -112,6 +116,7 @@ struct ColorOverLifetimeModule
     };
 
     bool enabled = true;         
+    /// RandomBetweenTwoはエディターに2つ目の色を出すだけで、まだ色には使われない
     Mode mode = Mode::Single;   
 
     unsigned int startColor = 0xffffffff;  
@@ -129,6 +134,7 @@ struct ColorOverLifetimeModule
     }
 };
 
+/// 寿命に合わせて大きさを変える
 struct SizeOverLifetimeModule
 {
     bool enabled = true;
@@ -136,6 +142,7 @@ struct SizeOverLifetimeModule
     Vector3 endScale = { 0.0f, 0.0f, 0.0f };
     EasingType easingType = EasingType::EaseLinear;
 
+    /// trueならイージングを使わず、寿命のあいだにfrequency回行き来する
     bool oscillate = false;
     float frequency = 1.0f;
 
@@ -149,28 +156,28 @@ struct SizeOverLifetimeModule
         }
         else
         {
-            // 通常のイージング
             float eased_t = Easing::Evaluate(this->easingType, t);
 
-            // 加工された時間を使って補間
             return Math::Lerp(startScale, endScale, eased_t);
         }
     }
 };
 
+/// 粒に貼るテクスチャで、名前と違いコマ送りはしない
 struct TextureSheetAnimationModule
 {
     bool enabled = false;
     std::string textureName = "white1x1";
     uint32_t textureHandle = 0; 
 
-    /// テクスチャ名からハンドルを取得・更新
+    /// textureNameを変えたら呼ぶ
     void RefreshHandle()
     {
         textureHandle = TextureManager::GetInstance().Get(textureName);
     }
 };
 
+/// ノイズで速度を揺らす
 struct NoiseModule
 {
     enum class NoiseType
@@ -186,17 +193,22 @@ struct NoiseModule
     float frequency = 0.05f;   
     float scrollSpeed = 0.5f; 
 
+    /// Simplexのとき、falseなら3軸に同じ値を足す
     bool separateAxes = true;  
 };
 
+/// 粒を1点へ吸い寄せる
 struct AttractionModule
 {
     bool enabled = false;
+    /// 吸い寄せる先が渡されていないときに使う位置
     Vector3 target = { 0.0f, 0.0f, 0.0f }; 
+    /// 吸い寄せる先からのずれ
     Vector3 offset = { 0.0f, 0.0f, 0.0f };
     float strength = 1.0f;               
 };
 
+/// 跡の帯をカメラに向けるか、粒の向きに合わせるか
 enum class TrailAlignment
 {
     View,      
@@ -209,11 +221,14 @@ enum class JitterMode
     Random = 1  
 };
 
+/// 粒の通った跡に帯を描く
 struct TrailModule
 {
     bool enabled = false;
+    /// 跡の点が残る秒数
     float lifetime = 0.5f;
     float width = 1.0f;
+    /// 前の点からこれだけ動いたら点を足す
     float minVertexDistance = 0.1f;
     std::string textureName = "white1x1";
 
@@ -225,7 +240,7 @@ struct TrailModule
     float headWidthScale = 1.0f;
     float tailWidthScale = 1.0f;
 
-    // ジッターの設定
+    // 帯の揺れ
     JitterMode jitterMode = JitterMode::Smooth;
     float jitterStrength = 0.0f;
     float jitterFrequency = 10.0f;
@@ -239,9 +254,11 @@ struct TrailPoint
 {
     Vector3 position;
     Quaternion rotation;
+    /// 点を足したときの粒のage
     float time; 
 };
 
+/// プリセットの粒の見た目と動き
 struct ParticleConfig
 {
     uint32_t textureIndex;
@@ -267,13 +284,14 @@ struct ParticleConfig
         baseColor = { 1.0f,1.0f,1.0f,1.0f };
     }
 
-    /// ロード時や初期化時にハンドルを更新
+    /// テクスチャの名前を変えたら呼ぶ
     void RefreshResources()
     {
         textureSheet.RefreshHandle();
     }
 };
 
+/// 出ている粒1つ
 struct ParticleState
 {
     WorldTransform transform;
@@ -288,30 +306,32 @@ struct ParticleState
     float age = 0.0f;
     float trailSeed = 0.0f;
 
+    /// 指す先を消す前に、ParticleSystem::ReleaseAttractionTargetを呼ぶ
     const WorldTransform* attractionTarget = nullptr;
 
+    /// ParticleSystem::definitions_の中を指す
     const ParticleConfig* config = nullptr;
 
-    /// トレイル用の履歴バッファ
     std::deque<TrailPoint> trailHistory;
 
     ParticleState() = default;
 };
 
-/// エミッター設定
+/// エミッターの出し方で、時間は秒
 struct EmitterConfig
 {
     Vector3 position = { 0.0f, 0.0f, 0.0f };
     float spawnInterval = 0.1f;
     float lifetime = 4.0f;     
     int amount = 1;            
+    /// 負なら終わらない
     float duration = -0.1f;     
     bool looping = true;       
     bool playOnAwake = true;    
     Vector3 followOffset = { 0.0f, 0.0f, 0.0f };
 };
 
-/// パーティクル・エミッター設定のセット
+/// プリセット1つ分の、粒とエミッターの設定
 struct ParticleDefinition
 {
     ParticleConfig particleConfig;

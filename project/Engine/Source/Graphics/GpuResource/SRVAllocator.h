@@ -3,12 +3,13 @@
 namespace FS
 {
 
+/// ヒープの番号を空きの列から配り、返されたら列に戻す
 class SRVAllocator
 {
 public:
     explicit SRVAllocator(uint32_t maxDescriptors)
     {
-        // index 0はImGui用に予約
+        // 0はImGuiが使うので配らない
         for (uint32_t i = 1; i < maxDescriptors; ++i)
         {
             freeIndices_.push(i);
@@ -28,9 +29,10 @@ public:
         return index;
     }
 
+    /// 配っていない番号は無視する
     void Free(uint32_t index) 
     {
-        if (index == 0) return; // ImGui予約スロット
+        if (index == 0) return;
         if (usedIndices_.erase(index) > 0)
         {
             freeIndices_.push(index);

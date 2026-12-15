@@ -17,7 +17,6 @@ MaterialHandle CreateMaterial(ID3D12Device* device)
     std::wstring debugName = L"MaterialResource_" + std::to_wstring(s_materialId++);
     handle.resource->SetName(debugName.c_str());
 
-    // materialDataを初期化
     handle.materialData->color = Vector4(1, 1, 1, 1);
     handle.materialData->enableLighting = true;
     handle.materialData->lightMode = 1;

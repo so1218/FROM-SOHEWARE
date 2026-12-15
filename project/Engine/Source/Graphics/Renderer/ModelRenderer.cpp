@@ -19,7 +19,6 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
 {
     device_ = env.device;
 
-    // 定数バッファ一括確保
     const size_t totalPerObjectSize = static_cast<size_t>(kAlignedPerObjectSize) * kMaxCount;
     perObjectBatchResource_ = BufferManager::CreateMappedBuffer(
         device_->GetDevice(),
@@ -27,14 +26,12 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
         &perObjectMappedData_
     );
 
-    // StructuredBuffer一括確保
     instanceBuffer_.resource = BufferManager::CreateMappedBuffer(
         device_->GetDevice(),
         kMaxInstances, 
         &instanceBuffer_.mapped 
     );
 
-    // SRVの作成
     instanceBuffer_.srvIndex = env.srvManager->CreateStructuredBufferSRV(
         instanceBuffer_.resource.Get(),
         kMaxInstances,
@@ -88,10 +85,8 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
     DepthMode depthMode, RenderGroup group, const Vector4& instanceColor,
     const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums)
 {
-    // モデルに対応するGPUメッシュリストを取得
     const auto& meshes = GetOrCreateBatch(modelData);
 
-    // 再帰的にノードを巡回するラムダ関数
     std::function<void(const Node&, const Matrix4x4&, const Matrix4x4&)> Traverse =
         [&](const Node& node, const Matrix4x4& parentMatrix, const Matrix4x4& parentPrevMatrix)
         {
@@ -100,11 +95,10 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
 
             for (unsigned int meshIndex : node.meshIndices)
             {
-                if (indexModel_ >= kMaxCount) return; // 安全対策
+                if (indexModel_ >= kMaxCount) return; // 上限を超えた分は描かない
 
                 const auto& meshPart = modelData.meshes[meshIndex];
 
-                // カリング判定（AABBのワールド変換と交差判定）
                 Vector3 localCenter = {
                     (meshPart.localAABB.min.x + meshPart.localAABB.max.x) * 0.5f,
                     (meshPart.localAABB.min.y + meshPart.localAABB.max.y) * 0.5f,
@@ -118,7 +112,7 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
 
                 Vector3 worldCenter = currentWorldMatrix.TransformPoint(localCenter);
 
-                // 行列のスケール・回転を適用した広がりを計算
+                // 回したAABBを囲む箱の、半分の大きさ
                 Vector3 worldExtents;
                 worldExtents.x = std::abs(currentWorldMatrix.m[0][0]) * localExtents.x + std::abs(currentWorldMatrix.m[1][0]) * localExtents.y + std::abs(currentWorldMatrix.m[2][0]) * localExtents.z;
                 worldExtents.y = std::abs(currentWorldMatrix.m[0][1]) * localExtents.x + std::abs(currentWorldMatrix.m[1][1]) * localExtents.y + std::abs(currentWorldMatrix.m[2][1]) * localExtents.z;
@@ -127,10 +121,8 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 Vector3 worldMin = { worldCenter.x - worldExtents.x, worldCenter.y - worldExtents.y, worldCenter.z - worldExtents.z };
                 Vector3 worldMax = { worldCenter.x + worldExtents.x, worldCenter.y + worldExtents.y, worldCenter.z + worldExtents.z };
 
-                // カメラ・影フラスタムとの判定
                 uint8_t viewMask = 0;
 
-                // カメラフラスタム判定
                 ++cameraCandidateCount_;
                 if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
                 {
@@ -138,7 +130,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     ++cameraVisibleCount_;
                 }
 
-                // 影カスケード判定
                 for (uint32_t i = 0; i < shadowFrustums.size(); ++i)
                 {
                     if (shadowFrustums[i].IntersectsAABB(worldMin, worldMax))
@@ -147,7 +138,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     }
                 }
 
-                // どこからも見えない場合は描画対象から除外
                 if (viewMask == 0)
                 {
                     continue;
@@ -171,7 +161,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
 
                 TransformationMatrix* wvpMapped = GetPerObjectMappedPtr(indexModel_);
 
-                // 行列計算
                 Matrix4x4 wvp = currentWorldMatrix * viewProjectionMatrix_;
                 wvpMapped->WVP = wvp;
                 wvpMapped->World = currentWorldMatrix;
@@ -211,7 +200,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 submission.depthMode = depthMode;
                 submission.viewMask = viewMask;
 
-                // アルファ判定
                 bool hasAlpha = (Math::ColorVectorToUint32(submission.materialHandle.materialData->color) & 0xFF) < 255;
                 bool isBlend = submission.blendMode != BlendMode::kBlendModeNone;
 
@@ -228,7 +216,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     submission.group = group;
                 }
 
-                // 深度設定
                 Matrix4x4 worldView = currentWorldMatrix * viewMatrix_;
                 submission.depth = worldView.m[3][2];
 
@@ -257,18 +244,16 @@ void ModelRenderer::SubmitAnimation(
     const std::vector<Frustum>& shadowFrustums)  
 {
     const ModelData* modelData = instance.modelData;
-    // GPUメッシュ生成済みか確認
     GetOrCreateBatch(*modelData);
 
     for (size_t i = 0; i < modelData->meshes.size(); ++i)
     {
-        if (indexModel_ >= kMaxCount) return; // 安全対策
+        if (indexModel_ >= kMaxCount) return; // 上限を超えた分は描かない
 
         const auto& meshPart = modelData->meshes[i];
         Matrix4x4 world = worldTransform.GetWorldMatrix();
         Matrix4x4 prevWorld = worldTransform.GetPrevWorldMatrix();
 
-        // AABBワールド変換とviewMaskの算出（カリング処理）
         Vector3 localCenter = {
             (meshPart.localAABB.min.x + meshPart.localAABB.max.x) * 0.5f,
             (meshPart.localAABB.min.y + meshPart.localAABB.max.y) * 0.5f,
@@ -292,7 +277,7 @@ void ModelRenderer::SubmitAnimation(
 
         uint8_t viewMask = 0;
 
-        // メインカメラ判定(Bit 0)
+        // ビット0がカメラ、ビット1から先が影のカスケードに映っているか
         ++cameraCandidateCount_;
         if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
         {
@@ -300,7 +285,6 @@ void ModelRenderer::SubmitAnimation(
             ++cameraVisibleCount_;
         }
 
-        // 影カスケード判定 
         for (uint32_t s = 0; s < shadowFrustums.size(); ++s)
         {
             if (shadowFrustums[s].IntersectsAABB(worldMin, worldMax))
@@ -309,7 +293,6 @@ void ModelRenderer::SubmitAnimation(
             }
         }
 
-        // どこからも見えない場合は描画スキップ
         if (viewMask == 0)
         {
             continue;
@@ -317,7 +300,7 @@ void ModelRenderer::SubmitAnimation(
 
         TransformationMatrix* wvpMapped = GetPerObjectMappedPtr(indexModel_);
 
-        // 各パーツのWorld行列はモデル全体のWorldで統一
+        // どのメッシュもモデル全体のワールド行列を使う
         Matrix4x4 wvp = world * viewProjectionMatrix_;
         wvpMapped->WVP = wvp;
         wvpMapped->World = world;
@@ -325,7 +308,6 @@ void ModelRenderer::SubmitAnimation(
         wvpMapped->WorldColor = instanceColor;
         wvpMapped->PrevWorld = prevWorld;
 
-        // マテリアル決定
         MaterialHandle actualMaterialHandle;
         if (i < materials.size())
         {
@@ -336,14 +318,12 @@ void ModelRenderer::SubmitAnimation(
             actualMaterialHandle = materials.empty() ? meshPart.materialHandle : materials[0];
         }
 
-        // マテリアルからテクスチャ情報を取得
         uint32_t actualTextureHandle = actualMaterialHandle.textureHandle;
         if (actualTextureHandle == 0)
         {
             actualTextureHandle = meshPart.textureData.textureHandle;
         }
 
-        // 描画キュー登録
         ModelSubmission submission{};
         submission.type = RenderType::Skinning;
         submission.group = group;
@@ -374,7 +354,6 @@ void ModelRenderer::SubmitAnimation(
         submission.blendMode = blendMode;
         submission.viewMask = viewMask; 
 
-        // アルファ判定
         bool hasAlpha = (Math::ColorVectorToUint32(submission.materialHandle.materialData->color) & 0xFF) < 255;
         bool isBlend = submission.blendMode != BlendMode::kBlendModeNone;
 
@@ -391,7 +370,6 @@ void ModelRenderer::SubmitAnimation(
             submission.group = group;
         }
 
-        // 深度設定
         Matrix4x4 worldView = world * viewMatrix_;
         submission.depth = worldView.m[3][2];
 
@@ -409,18 +387,15 @@ void ModelRenderer::Draw(const RenderEnvironment& env, RenderGroup targetGroup, 
     cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // バッチ単位で回す
     for (const auto& batch : batches_)
     {
         const auto& sub = *batch.baseSubmission;
 
-        // メインカメラに映っていないバッチはメイン描画からスキップ
+        // カメラに映っていないバッチは描かない
         if ((sub.viewMask & (1 << 0)) == 0) continue;
 
-        // 指定のグループじゃなければスキップ
         if (sub.group != targetGroup) continue;
 
-        // バッチの情報を渡して描画コアを呼ぶ
         DrawCore(env, sub, shadowMap, batch.instanceCount, batch.startInstanceLocation);
     }
 }
@@ -460,7 +435,6 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
     if (sub.depthMode == DepthMode::ReadOnly) psoName += "_DepthRead";
     else if (sub.depthMode == DepthMode::None) psoName += "_DepthOff";
 
-    // アウトライン描画
     if (sub.enableOutline)
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Outline Pass (%s)", isSkinning ? "Skinning" : "Static");
@@ -484,14 +458,12 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
         }
         else
         {
-            // 静的モデルをインスタンシング描画
             cmdList->SetPipelineState(env.psoManager->GetPSO("OutlineInstanced"));
             cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Instancing3D"));
 
             cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
             cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
-            // インスタンシング用の共通定数とリソースをセット
             cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
             cmdList->SetGraphicsRootConstantBufferView(4, sub.materialHandle.resource->GetGPUVirtualAddress());
             cmdList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
@@ -503,7 +475,6 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
 
     if (isSkinning)
     {
-        // スキニング用設定
         ID3D12PipelineState* pso = env.psoManager->GetPSO(psoName);
         if (!pso) { pso = env.psoManager->GetPSO("Skinning"); }
         cmdList->SetPipelineState(pso);
@@ -525,7 +496,6 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
 
     cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
-    // 定数バッファ
     cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
     cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
     cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
@@ -533,7 +503,6 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
     cmdList->SetGraphicsRootConstantBufferView(4, sub.materialHandle.resource->GetGPUVirtualAddress());
     cmdList->SetGraphicsRootConstantBufferView(6, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
 
-    // テクスチャ
     cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(sub.textureHandle));
     cmdList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(sub.envMapSrvHandle));
     cmdList->SetGraphicsRootDescriptorTable(9, shadowMap->GetSRVHandle());
@@ -553,7 +522,6 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
     }
     else
     {
-        // 静的モデルはインスタンシング描画
         cmdList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
         cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
         cmdList->SetGraphicsRootConstantBufferView(14, environmentAddress);
@@ -569,17 +537,13 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
 
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // 作成済みのbatches_を回す
     for (const auto& batch : batches_)
     {
-        // バッチの基準となるデータを取得
         const auto& sub = *batch.baseSubmission;
 
-        // このカスケードに映らないバッチはスキップ
         uint8_t targetMask = (1 << (cascadeIndex + 1));
         if ((sub.viewMask & targetMask) == 0) continue;
 
-        // フィルタリング処理
         if (sub.type != RenderType::Model && sub.type != RenderType::Skinning) continue;
         if (sub.group == RenderGroup::Background || sub.group == RenderGroup::UI) continue;
         if (sub.materialHandle.materialData->color.w <= 0.0f) continue; // 透明度0なら影を描かない
@@ -598,12 +562,10 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
 
         uint32_t indexCount = static_cast<uint32_t>(mesh->GetIndexCount());
 
-        // ディゾルブ
         if (needDissolve)
         {
             if (isSkinning)
             {
-                // スキニング・ディゾルブ影
                 cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapSkinningDissolve"));
                 cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapSkinningDissolve"));
 
@@ -625,7 +587,6 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
             }
             else
             {
-                // 静的モデル・ディゾルブ影 
                 cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapDissolveInstanced"));
                 cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapDissolveInstanced"));
 
@@ -637,7 +598,6 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
                 cmdList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0);
                 cmdList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex)); 
 
-                // ディゾルブテクスチャ
                 cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(sub.dissolveTextureHandle)); 
 
                 cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
@@ -649,7 +609,6 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
         {
             if (isSkinning)
             {
-                // スキニング・通常影
                 cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapSkinning"));
                 cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapSkinning"));
 
@@ -669,7 +628,6 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
             }
             else
             {
-                // 静的モデル・通常影
                 cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapInstanced"));
                 cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapInstanced"));
 
@@ -694,7 +652,6 @@ void ModelRenderer::PrepareBatches()
     batches_.clear();
     if (modelSubmissions_.empty()) return;
 
-    // 全Submissionをソート
     std::sort(modelSubmissions_.begin(), modelSubmissions_.end(),
         [](const ModelSubmission& a, const ModelSubmission& b) {
             if (a.viewMask != b.viewMask) return a.viewMask < b.viewMask;
@@ -706,14 +663,12 @@ void ModelRenderer::PrepareBatches()
             return a.materialHandle.materialData < b.materialHandle.materialData;
         });
 
-    // バッチの作成とインスタンスバッファの構築
     uint32_t instanceCount = 0;
 
     for (size_t i = 0; i < modelSubmissions_.size(); ++i)
     {
         const auto& sub = modelSubmissions_[i];
 
-        // インスタンスデータをバッファに書き込む
         auto& instanceData = instanceBuffer_.mapped[currentInstanceLocation_ + instanceCount];
         instanceData.World = sub.worldMatrix;
         instanceData.WorldInverseTranspose = sub.worldInverseTranspose;
@@ -728,14 +683,13 @@ void ModelRenderer::PrepareBatches()
         if (!isLast)
         {
             const auto& nextSub = modelSubmissions_[i + 1];
-            // 描画条件が変わったらバッチを区切る
             if (sub.viewMask != nextSub.viewMask ||
                 sub.modelData != nextSub.modelData ||
                 sub.meshIndex != nextSub.meshIndex ||
                 sub.materialHandle.materialData != nextSub.materialHandle.materialData ||
                 sub.type != nextSub.type ||
                 sub.type == RenderType::Skinning ||
-                sub.group != nextSub.group) // グループが変わっても区切る
+                sub.group != nextSub.group)
             {
                 shouldFlush = true;
             }
@@ -743,7 +697,6 @@ void ModelRenderer::PrepareBatches()
 
         if (shouldFlush)
         {
-            // バッチを登録
             RenderBatch batch;
             batch.baseSubmission = &sub;
             batch.instanceCount = instanceCount;

@@ -16,6 +16,7 @@ class ResultScreen;
 class ObjectiveBanner;
 class EnvironmentPropManager;
 
+/// タイトルから本番、リザルトまでの流れを進めるゲームのシーン
 class PlayScene : public FS::BaseScene
 {
 public:
@@ -33,12 +34,11 @@ private:
         Title,
         /// タイトルからプレイヤーの後ろへカメラが移る間
         CameraMove,
-        /// 時計を止めて操作を覚える間
-        /// ダメージは受けない
+        /// 時計を止めて操作を覚える間で、ダメージは受けない
         Tutorial,
         /// 本番の前に目的を見せている間
         Intro,
-        // 時計が進む本番
+        /// 時計が進む本番
         Playing,
         GameOver,
         Result,
@@ -47,22 +47,21 @@ private:
     void EnterTitle();
     void StartPlaying();
     void ChangePhase(Phase phase);
-    /// フェーズごとの設定
+    /// UIと操作と音とカメラを、今のフェーズとポーズに合わせる
     void ApplyPhaseSettings();
-    /// 状態に戻してタイトルへ
+    /// 最初の状態に戻してタイトルへ
     void ReturnToTitle();
-    /// プレイヤー・敵・お金・置き物・燃えた草を最初の状態に戻す
+    /// プレイヤーと敵とお金と置き物と燃えた草を、最初の状態に戻す
     void ResetWorld();
     /// 倒れたあと、初期位置から遊び直す
     void RestartFromSpawn();
-    /// ポーズメニューの開け閉めに合わせてゲームを止める・動かす
+    /// ポーズメニューを開いたらゲームを止め、閉じたら動かす
     void UpdatePauseMenu();
     /// 遊んでいる間だけ、カーソルを隠して閉じ込める
     void UpdateCursorLock();
-    /// 時計を最初の時刻・晴れに戻して止める
+    /// 時計を最初の時刻と晴れに戻して止める
     void ResetGameClock();
-    /// 目的を見せてから本番を始める
-    /// 暗転しないときはstartDelay秒待ってから無線を入れる
+    /// 目的を見せてから本番を始め、暗転しないときはstartDelay秒待ってから無線を入れる
     void BeginObjective(bool withFade, float startDelay);
     /// チュートリアルを終えていれば目的を見せ、まだならそのまま遊ばせる
     /// objectiveDelayはほかの画面の暗転が明けきるまでの時間

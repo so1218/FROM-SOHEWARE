@@ -27,7 +27,6 @@ void SpriteRenderer::Initialize(const RenderEnvironment& env, int clientWidth, i
         instanceBuffers_[frameIndex]->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstanceBuffers_[frameIndex]));
     }
 
-    // 正射影行列
     frameConstantBuffer_ = BufferManager::CreateBufferResource(device, sizeof(SpriteFrameConstants));
     frameConstantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedFrameConstants_));
     mappedFrameConstants_->projection = Matrix4x4::MakeOrthographic(
@@ -63,14 +62,12 @@ void SpriteRenderer::Draw(const RenderEnvironment& env)
         return;
     }
 
-    // 重なり順で並べる
     std::stable_sort(submittedSprites_.begin(), submittedSprites_.end(),
         [](const SubmittedSprite& a, const SubmittedSprite& b)
         {
             return a.layerOrder < b.layerOrder;
         });
 
-    // 並べた順にバッファへコピー
     SpriteInstance* instanceDestination = mappedInstanceBuffers_[currentFrameIndex_];
     for (size_t i = 0; i < submittedSprites_.size(); ++i)
     {

@@ -53,6 +53,8 @@ private:
         float seconds = 0.0f;
         std::string place;
         std::string message;
+        /// 古いものを捨てても変わらない通し番号で、選んだ行を覚えるのに使う
+        uint64_t serial = 0;
     };
     /// ファイルとVSの出力と履歴に書く
     void Write(LogLevel level, std::string_view fileName, uint32_t line, std::string message);
@@ -68,6 +70,8 @@ private:
     std::array<bool, 3> isLevelShown_ = { true, true, true };
     bool isAutoScroll_ = true;
     ImGuiTextFilter filter_;
+    uint64_t nextSerial_ = 0;
+    std::optional<uint64_t> selectedSerial_;
 };
 
 template<typename... Args>

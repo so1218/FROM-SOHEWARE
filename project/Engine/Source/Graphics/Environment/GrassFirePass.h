@@ -7,6 +7,7 @@ namespace FS
 
 class Engine;
 
+/// 草が燃え広がる様子をGPUで計算する
 class GrassFirePass
 {
 public:
@@ -18,7 +19,7 @@ public:
 
     void Initialize(Engine* engine, PSOManager* psoManager);
 
-    /// settingsの範囲・燃え方と、このフレームの火種で1フレーム進める
+    /// settingsの範囲と燃え方、このフレームの火種で、1フレーム分燃え広げる
     void Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireConstants& settings,
         const std::vector<GrassFireIgnition>& ignitions, uint32_t densityMapSrvIndex, bool isResetRequested);
 
@@ -45,7 +46,7 @@ private:
     uint32_t latestIndex_ = 0;
     bool needsClear_ = true;
 
-    /// CPUへ読み戻す小さな地図と、その受け取り先
+    // CPUへ読み戻す小さな地図と、その受け取り先
     Microsoft::WRL::ComPtr<ID3D12Resource> readbackTexture_;
     uint32_t readbackSrvIndex_ = 0;
     uint32_t readbackUavIndex_ = 0;

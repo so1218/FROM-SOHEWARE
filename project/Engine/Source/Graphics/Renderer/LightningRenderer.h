@@ -6,6 +6,7 @@
 namespace FS
 {
 
+/// 雷の線を、カメラに向けた板で描く
 class LightningRenderer
 {
 public:

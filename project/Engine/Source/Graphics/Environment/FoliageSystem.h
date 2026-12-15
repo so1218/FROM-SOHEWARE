@@ -8,13 +8,14 @@ namespace FS
 
 class Engine;
 
+/// 地形の上に、密度マップに沿って植物をGPUで生やす
 class FoliageSystem
 {
 public:
     explicit FoliageSystem(Engine* engine);
     ~FoliageSystem() = default;
 
-    /// 描画パイプライン構築前に草木のアセットと生成パラメータを登録
+    /// InitializeRendererより前に呼び、植物の種類を足す
     void AddFoliageType(
         const std::string& albedoTextureName,
         const std::string& densityMapName,
@@ -24,16 +25,15 @@ public:
 
     void InitializeRenderer();
 
-    /// 密度マップとハイトマップを参照し、地形上にインスタンスを生成
+    /// 密度マップとハイトマップから、地形の上に植物を生やす
     void Generate(const std::string& heightMapName);
 
-    /// 視錐台やLOD算出用のカリング定数をGPUへ送出
+    /// 毎フレーム、カリングの設定をレンダラーに渡す
     void Update();
 
-    /// エディタからパラメータのみ即時反映
+    /// 生やし直さずに、設定の値だけを変える
     void UpdateConfigs(const std::vector<FoliageLayer>& layers);
 
-    /// リセット処理
     void Reset();
 
     [[nodiscard]] FoliageCullingData* GetCullingData() { return &cullingData_; }
@@ -43,7 +43,7 @@ private:
     Engine* engine_ = nullptr;
     FoliageCullingData cullingData_{};
 
-    /// レンダラーへ渡す状態と、システム側で保持するリソースのバインディング情報
+    /// 植物の種類1つ分
     struct FoliageTypeInfo 
     {
         uint32_t albedoSrvHandle = 0;

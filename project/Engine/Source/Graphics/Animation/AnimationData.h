@@ -93,11 +93,9 @@ struct SkinCluster
 
     std::vector<Matrix4x4> inverseBindPoseMatrices;
 
-    /// CPU側で計算した最新のパレット
-    /// GPU用のメモリは読むと遅いので、CPUから読むときはpaletteを使う
+    /// CPUで計算した最新のパレットで、GPU用のメモリより速く読める
     std::vector<WellForGPU> palette;
-    /// 最後にGPUへ書き込んだパレット
-    /// 次に書き込むときに、1フレーム前のパレットになる
+    /// 最後にGPUへ書き込んだパレットで、次に書き込むときに1フレーム前のパレットになる
     std::vector<WellForGPU> uploadedPalette;
 
     // 今のフレームのパレット
@@ -126,11 +124,9 @@ SkinCluster CreateSkinCluster(
     const Skeleton& skeleton,
     const ModelData& modelData,
     SRVManager* srvManager);
-/// スケルトンからパレットを計算する
-/// CPU側だけなので、1フレームに何度呼んでもよい
+/// CPUでスケルトンからパレットを計算するだけなので、1フレームに何度呼んでもよい
 void UpdateSkinCluster(SkinCluster& skinCluster, const Skeleton& skeleton);
-/// 計算したパレットをGPUに書き込む
-/// 前フレームのパレットもここで決まるので、1フレームに1回だけ呼ぶ
+/// 計算したパレットをGPUに書き込み、前フレームのパレットもここで決まるので1フレームに1回だけ呼ぶ
 void UploadSkinCluster(SkinCluster& skinCluster);
 
 }

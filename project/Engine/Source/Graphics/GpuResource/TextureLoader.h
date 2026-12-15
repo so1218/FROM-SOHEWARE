@@ -5,6 +5,7 @@ namespace FS
 
 class SRVManager;
 
+/// 種類でsRGBかリニアかが決まる
 enum class TextureType
 {
     Albedo,
@@ -17,6 +18,7 @@ enum class TextureType
     Unknown
 };
 
+/// 画像をGPUに上げてSRVの番号を返し、DDSへの変換とキャッシュもする
 class TextureLoader
 {
 public:
@@ -25,7 +27,7 @@ public:
         Microsoft::WRL::ComPtr<ID3D12Resource> texture;
         Microsoft::WRL::ComPtr<ID3D12Resource> intermediate;
         DirectX::TexMetadata metadata;
-        uint32_t srvIndex; // SRVヒープのインデックス番号を保存
+        uint32_t srvIndex;
     };
 
     struct UploadResourceEntry 
@@ -41,7 +43,7 @@ public:
 
     void Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* commandList, SRVManager* srvManager);
 
-    /// ゲーム側から呼ばれるメインのロード関数
+    /// DDSに変換せずにそのまま読み、DDSでなければsRGBとして読む
     uint32_t Load(const std::string& filePath);
 
     TextureResources UploadTexture(DirectX::ScratchImage& mipImages);
@@ -62,10 +64,10 @@ public:
         TextureType type
     );
 
+    /// DDSでなければCacheにDDSを作って読み、元の画像より古ければ作り直す
     uint32_t LoadWithAutoDDS(const std::string& filePath, TextureType type);
 
-    /// フレーム終了時に呼ぶ
-    /// 今フレームのアップロードを登録し、GPUが使い終わったものを解放
+    /// フレームの最後に呼び、今フレームのアップロードを登録して、GPUが使い終わった中間バッファを手放す
     void OnFrameEnd(uint64_t submittedFenceValue, uint64_t completedFenceValue);
 
 private:
@@ -78,13 +80,12 @@ private:
     std::vector<UploadResourceEntry> pendingUploadResources_;
     SRVManager* srvManager_ = nullptr;
 
-    /// 読み込み済みのテクスチャ
     std::vector<TextureResources> loadedTextures_;
 
     /// このフレームに作った中間バッファ
     std::vector<TextureResources> newUploads_;
 
-    /// 読み込み済みのテクスチャを記録するキャッシュ
+    /// パスからSRVの番号を引く
     std::unordered_map<std::string, uint32_t> textureCache_;
 };
 

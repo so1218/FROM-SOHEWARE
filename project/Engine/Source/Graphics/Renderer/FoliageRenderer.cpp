@@ -53,7 +53,6 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
     counterResetUploadBuffer_ = BufferManager::CreateMappedBuffer<uint32_t>(device, 1, &counterResetMapped);
     *counterResetMapped = 0;
 
-    // カリングCSのバインドに必要なディスクリプタを連続領域として確保
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 4 * static_cast<uint32_t>(numTypes) * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -77,7 +76,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
             res.generationDataResource[i] = BufferManager::CreateMappedConstantBuffer<FoliageGenerationData>(device, &res.mappedGenData[i]);
             res.materialResource[i] = BufferManager::CreateMappedConstantBuffer<FoliageMaterialData>(device, &res.mappedMaterial[i]);
 
-            // Generationパスのリソースは更新不要なため、初回フレームでのみ構築
+            // 生成用のバッファはフレームで分けないので、1つ目のときだけ作る
             if (i == 0)
             {
                 res.generatedBuffer = BufferManager::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
@@ -87,7 +86,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
                 res.generatedUavIndex = srvManager->CreateAppendStructuredBufferUAV(
                     res.generatedBuffer.Get(), res.appendCounterBuffer.Get(), kMaxInstances, sizeof(FoliageInstanceData));
 
-                // インスタンスの総数をCS側で間接参照するためのRawBufferビュー
+                // 生やした数をカリングのCSが読めるように、カウンターをRawBufferとして見る
                 res.counterSrvIndex = srvManager->CreateRawBufferSRV(res.appendCounterBuffer.Get(), sizeof(uint32_t));
             }
 
@@ -100,7 +99,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
             res.outputUavIndex[i] = srvManager->CreateStructuredBufferUAV(res.outputInstanceBuffer[i].Get(), kMaxInstances, sizeof(FoliageInstanceData));
             res.indirectUavIndex[i] = srvManager->CreateRawBufferUAV(res.indirectArgsBuffer[i].Get(), sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
 
-            // 実行時の動的コピーのオーバーヘッドを避けるため、初期化時にヒープへ事前コピー
+            // 毎フレーム写さなくていいように、初期化のときにカリング用のヒープへ写しておく
             device->CopyDescriptorsSimple(1, destCPU, env.srvManager->GetSRVHandleCPU_ForCopying(res.generatedSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             destCPU.ptr += handleSize;
 
@@ -115,7 +114,6 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
         }
     }
 
-    // CommandSignatureの設定
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
     D3D12_COMMAND_SIGNATURE_DESC cmdSigDesc = {};
@@ -140,7 +138,7 @@ void FoliageRenderer::GenerateFoliage(
     auto* cmdList = env.commandManager->GetCommandList();
     size_t numTypes = types_.size();
 
-    // 初回生成時と再生成時でリソースステートが異なるため、遷移元を動的に解決
+    // 初めて生やすときと生やし直すときで、今の状態が違う
     D3D12_RESOURCE_STATES beforeState = isGenerated_ ?
         D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE :
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
@@ -161,7 +159,7 @@ void FoliageRenderer::GenerateFoliage(
         cmdList->ResourceBarrier(static_cast<uint32_t>(barriers.size()), barriers.data());
     }
 
-    // AppendStructuredBufferのカウンタをCPUをストールさせずにGPU上でゼロクリア
+    // Appendのカウンターを、アップロードバッファから写して0にする
     for (size_t i = 0; i < numTypes; ++i) {
         cmdList->CopyBufferRegion(types_[i].appendCounterBuffer.Get(), 0, counterResetUploadBuffer_.Get(), 0, sizeof(uint32_t));
     }
@@ -182,7 +180,7 @@ void FoliageRenderer::GenerateFoliage(
     cmdList->SetComputeRootConstantBufferView(1, terrainSettingsAddress);
     cmdList->SetComputeRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(heightMapSrvHandle));
 
-    // 種類ごとに固有のDensityMapとパラメータをバインドし、地形上にインスタンスを動的生成
+    // 種類ごとに密度マップと設定を渡して生やす
     for (size_t i = 0; i < numTypes; ++i)
     {
         auto& res = types_[i];
@@ -195,15 +193,13 @@ void FoliageRenderer::GenerateFoliage(
         cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(res.config.densityMapSrvHandle));
         cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(res.generatedUavIndex));
 
-        // 1グループ64スレッドで、Xは1024グループまで
-        // シェーダーのkThreadsPerRowと合わせる
+        // 1グループ64スレッドでXは1024グループまでとし、シェーダーのkThreadsPerRowと合わせる
         uint32_t groupCount = (generationData.maxInstanceCount + 63) / 64;
         uint32_t groupCountX = std::min(groupCount, 1024u);
         uint32_t groupCountY = (groupCount + 1023) / 1024;
         cmdList->Dispatch(groupCountX, std::max(groupCountY, 1u), 1);
     }
 
-    // 後段のカリングパスでの読み取りに備えてSRVへ遷移
     std::vector<D3D12_RESOURCE_BARRIER> readBarriers(numTypes * 2);
     for (size_t i = 0; i < numTypes; ++i) {
         readBarriers[i * 2 + 0] = CD3DX12_RESOURCE_BARRIER::Transition(
@@ -237,7 +233,7 @@ void FoliageRenderer::Draw(
     memcpy(mappedCullingData_[currentFrameIndex_], &cullingData, sizeof(FoliageCullingData));
     uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-    // 前段で生成したインスタンス群に対し、視錐台/距離カリングを適用
+    // 生やしたものを、視錐台と距離で選ぶ
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Foliage GPU Culling CS Pass");
 
@@ -249,13 +245,11 @@ void FoliageRenderer::Draw(
 
         for (int typeIdx = 0; typeIdx < numTypes; ++typeIdx)
         {
-            // タイプごとのカリング処理用サブスコープ
             PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Culling CS [Type %d]", typeIdx);
 
             auto& res = types_[typeIdx];
             memcpy(res.mappedMaterial[currentFrameIndex_], &res.config.material, sizeof(FoliageMaterialData));
 
-            // ExecuteIndirect用の引数バッファ初期化
             D3D12_DRAW_INDEXED_ARGUMENTS drawArgs = {};
             drawArgs.IndexCountPerInstance = static_cast<uint32_t>(res.config.mesh->GetIndexCount());
             drawArgs.InstanceCount = 0;
@@ -276,7 +270,6 @@ void FoliageRenderer::Draw(
             };
             cmdList->ResourceBarrier(2, csBarriers);
 
-            // カリング専用に事前構築したDescriptorHeap上の連続領域を直接参照し、動的なバインドコストを回避
             uint32_t slotOffset = static_cast<uint32_t>((currentFrameIndex_ * numTypes + typeIdx) * 4);
             D3D12_GPU_DESCRIPTOR_HANDLE destGPU = cullingHeap_->GetGPUDescriptorHandleForHeapStart();
             destGPU.ptr += slotOffset * handleSize;
@@ -289,7 +282,7 @@ void FoliageRenderer::Draw(
             cmdList->SetComputeRootDescriptorTable(4, destGPU); destGPU.ptr += handleSize;
             cmdList->SetComputeRootDescriptorTable(5, destGPU);
 
-            // 巨大な地形でインスタンス数が超過した場合の安全策としてDispatchの上限をクリップ
+            // Dispatchの数の上限を超えないように切る
             uint32_t maxGroupsX = 1024;
             uint32_t dispatchX = std::min((uint32_t)(kMaxInstances + 63) / 64, maxGroupsX);
             uint32_t dispatchY = ((uint32_t)kMaxInstances + 65535) / 65536;
@@ -297,7 +290,7 @@ void FoliageRenderer::Draw(
         }
     }
 
-    // カリング済みのバッファを参照し、CPUを介さずにGPU上で描画コマンドを発行
+    // 描く数はカリングのCSが書いたので、ExecuteIndirectで描く
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Foliage Indirect Draw Pass");
 
@@ -323,7 +316,6 @@ void FoliageRenderer::Draw(
 
         for (int typeIdx = 0; typeIdx < numTypes; ++typeIdx)
         {
-            // タイプごとの描画処理用サブスコープ
             PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "ExecuteIndirect [Type %d]", typeIdx);
 
             auto& res = types_[typeIdx];
@@ -345,7 +337,7 @@ void FoliageRenderer::Draw(
                 commandSignature_.Get(), 1,
                 res.indirectArgsBuffer[currentFrameIndex_].Get(), 0, nullptr, 0);
 
-            // 次フレームのGenerateパスに向けたステート復元
+            // 次のフレームで生やし直せるように、状態を戻す
             D3D12_RESOURCE_BARRIER restoreBarriers[2] = {
                 CD3DX12_RESOURCE_BARRIER::Transition(res.generatedBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
                 CD3DX12_RESOURCE_BARRIER::Transition(res.appendCounterBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
@@ -367,7 +359,7 @@ void FoliageRenderer::Draw(
 
 void FoliageRenderer::UpdateConfigs(const std::vector<FoliageTypeConfig>& configs)
 {
-    // VRAM上のバッファ再確保を避けつつパラメータのみを更新
+    // バッファは作り直さず、設定の値だけを書きかえる
     size_t count = std::min(types_.size(), configs.size());
     for (size_t i = 0; i < count; ++i)
     {

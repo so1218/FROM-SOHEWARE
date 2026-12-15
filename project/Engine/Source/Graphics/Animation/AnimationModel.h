@@ -27,8 +27,7 @@ public:
 
     void Draw();
 
-    /// 再生中と同じアニメーションなら、ループと速度だけ変えて最初には戻さないので、毎フレーム呼んでもよい
-    /// 終わったものをもう一度流すときはResetAnimationを呼ぶ
+    /// 再生中と同じアニメーションなら最初に戻さないので毎フレーム呼んでもよく、もう一度流すときはResetAnimationを呼ぶ
     /// 名前が見つからないときは何もしない
     void Play(const std::string& animationName, bool isLoop = true, float speedScale = 1.0f, float blendTime = 0.2f);
     void Play(const Animation* animation, bool isLoop = true, float speedScale = 1.0f, float blendTime = 0.2f);

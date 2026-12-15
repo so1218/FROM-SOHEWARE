@@ -85,8 +85,7 @@ private:
 
 	void LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup);
 
-	/// JSONの1つの値を、読み込みと同じ型のstd::anyにする
-	/// 対応していない形ならstd::nulloptを返す
+	/// JSONの1つの値を読み込みと同じ型のstd::anyにし、対応していない形ならstd::nulloptを返す
 	static std::optional<std::any> JsonToAny(const json& value);
 
 	ParameterStore() = default;

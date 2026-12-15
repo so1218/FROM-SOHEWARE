@@ -4,13 +4,14 @@
 namespace FS
 {
 
+/// 空に使う箱と球のメッシュを作る
 class ShapeGenerator
 {
 public:
-    /// スカイボックスを作成する関数
+    /// 内側から見える、1辺が2の立方体
     static void SkyBoxGenerator(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices);
 
-    /// スカイドームを作成する関数
+    /// 内側から見える半径1の球で、UVは経度と緯度
     static void SkydomeGenerator(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices, uint32_t slices = 32, uint32_t stacks = 16);
 
 };

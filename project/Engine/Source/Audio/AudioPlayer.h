@@ -68,8 +68,7 @@ public:
     /// 世界の音のうち、1回だけ鳴らしている音を止める
     void StopWorldOneShotSounds();
 
-    /// 世界の音としてBGMを繰り返し鳴らす
-    /// 同じ名前のBGMがもう鳴っていれば、鳴らし直さずにそのハンドルを返す
+    /// 世界の音としてBGMを繰り返し鳴らし、同じ名前のBGMがもう鳴っていれば、鳴らし直さずにそのハンドルを返す
     int PlayBgm(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
     void StopBgm(const std::string& name);
 

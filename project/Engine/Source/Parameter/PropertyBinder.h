@@ -35,8 +35,7 @@ public:
 
     /// 保存先がgroupPathから始まる項目を、まとめて最後に保存した値に戻すボタン
     static void DrawRevertToSavedButton(const std::vector<std::string>& groupPath, const char* label);
-    /// まとめて戻したのを取り消すボタン
-    /// 取り消せるものがあるときだけ出す
+    /// まとめて戻したのを取り消すボタンで、取り消せるものがあるときだけ出す
     static void DrawUndoBulkRevertButton();
 
     // 保存した値があれば、defaultValueではなくその値をptrに入れる
@@ -78,8 +77,7 @@ public:
     /// スコアのように、コードが毎フレーム書きかえる文字は、bindContentをfalseにして保存しない
     void BindTextElement(const std::string& groupName, Text* text, bool bindContent = true);
 
-    /// 値を変えたフレームはtrueを返す
-    /// 項目を右クリックすると、最後に保存した値か初期値に戻すメニューが出る
+    /// 値を変えたフレームはtrueを返し、項目を右クリックすると最後に保存した値か初期値に戻すメニューが出る
     bool Draw(const std::string& key, const std::string& name = "", std::source_location location = std::source_location::current());
     /// Bindした順にすべて描く
     void DrawAll();
@@ -105,8 +103,7 @@ private:
     /// keyが保存されている場所を表す文字列
     std::string DescribeKey(const std::string& key) const;
 
-    /// ImGuiの項目に渡すラベル
-    /// Drawが項目名を左に描いているときは、項目名を出さずにIDだけにする
+    /// ImGuiの項目に渡すラベルで、Drawが項目名を左に描いているときはIDだけにする
     std::string MakeLabel(const std::string& key, const std::string& nameOverride) const {
         if (isLabelDrawnSeparately_)
         {
@@ -166,8 +163,7 @@ private:
 
     /// Drawが項目名を左に描いている間はtrue
     bool isLabelDrawnSeparately_ = false;
-    /// テクスチャの選択のように、自分で項目名を描く項目
-    /// Drawはこの項目の名前を左に描かない
+    /// テクスチャの選択のように自分で項目名を描く項目で、Drawはこの項目の名前を左に描かない
     std::unordered_set<std::string> selfLabeledKeys_;
 
     // 1つの項目を元に戻す

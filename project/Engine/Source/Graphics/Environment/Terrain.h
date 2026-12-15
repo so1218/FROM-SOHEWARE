@@ -43,7 +43,7 @@ public:
     uint32_t GetShapeVersion() const { return shapeVersion_; }
     void MarkShapeChanged() { ++shapeVersion_; }
 
-    /// 地面の高さ
+    /// 地形の外か、高さを持っていないときはfalseを返す
     bool GetHeightAt(float worldX, float worldZ, float& outHeight) const;
     /// 地形の外なら0
     float GetHeight(float worldX, float worldZ) const;
@@ -75,7 +75,7 @@ private:
     {
         uint32_t startX = 0;
         uint32_t startZ = 0;
-        // カリング用
+        // チャンクの高さの範囲で、カリングに使う
         float minHeightRatio = 0.0f;
         float maxHeightRatio = 0.0f;
     };

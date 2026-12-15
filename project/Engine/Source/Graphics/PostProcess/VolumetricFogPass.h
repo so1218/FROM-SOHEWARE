@@ -8,6 +8,7 @@ namespace FS
 
 class Terrain;
 
+/// 画面を区切ったフロクセルに霧の光と濃さを入れ、手前から積み上げて画面の霧を作る
 class VolumetricFogPass : public IPostEffect
 {
 public:
@@ -70,17 +71,15 @@ public:
         bool isVisible = true;
     };
 
-    /// 置いた霧を、このフレームの描画に加える
-    /// 上限を超えたらfalse
+    /// 置いた霧を、このフレームの描画に加え、上限を超えたらfalseを返す
     bool SubmitFogVolume(const FogVolumeData& volumeData);
 
     std::vector<FogVolumeData>& GetFogVolumesData() { return editorVolumes_; }
 
-    /// 高さの霧を沿わせる地形を、このフレームの描画に渡す
-    /// 毎フレーム呼ぶ(呼ばないフレームは世界の高さだけで決める)
+    /// 高さの霧を沿わせる地形を渡し、呼ばないフレームは世界の高さだけで決めるので毎フレーム呼ぶ
     void SubmitGroundTerrain(const Terrain& terrain);
 
-    /// バッファビューアー用
+    /// バッファビューアーで見る段階
     enum class DebugFroxelStage
     {
         Inject,
@@ -98,8 +97,7 @@ public:
     uint32_t GetFroxelDepth() const { return kFroxelDepth; }
 
 private:
-    /// フロクセルの数
-    /// 横と縦は画面の比率に合わせ、奥行きは指数で分ける
+    /// フロクセルの数で、横と縦は画面の比率に合わせ、奥行きは指数で分ける
     static constexpr uint32_t kFroxelWidth = 160;
     static constexpr uint32_t kFroxelHeight = 90;
     static constexpr uint32_t kFroxelDepth = 64;

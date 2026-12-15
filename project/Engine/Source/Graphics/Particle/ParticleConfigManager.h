@@ -5,15 +5,15 @@ namespace FS
 
 class ParticleSystem;
 
+/// パーティクルのプリセットをJSONで読み書きする
 class ParticleConfigManager
 {
 public:
     ParticleConfigManager(ParticleSystem* system);
 
-    /// ディレクトリ内の全パーティクル定義を読み込む関数
+    /// フォルダのJSONを全部読み、読めないものも初期値のプリセットとして作る
     void LoadAllParticleDefinitions();
 
-    /// 保存処理
     void SaveParticleDefinitionToJson(const std::string& presetName);
 
 private:

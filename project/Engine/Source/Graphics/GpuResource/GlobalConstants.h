@@ -4,13 +4,13 @@
 namespace FS
 {
 
-/// シーン全体で共有する定数バッファの管理
+/// カメラとライトと時間を、全シェーダー共通の定数バッファに毎フレーム書く
 class GlobalConstants
 {
 public:
-    /// シングルトンや所有権を持つクラスとして使用
     void Initialize(ID3D12Device* device);
 
+    /// 前フレームの行列と位置を残してから、今フレームの値を書く
     void Update(
         const Matrix4x4& viewMatrix,
         const Matrix4x4& projectionMatrix,

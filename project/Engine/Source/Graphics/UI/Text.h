@@ -20,10 +20,11 @@ enum class TextAlign : int32_t
 
 enum class TextDirection : int32_t
 {
-    Horizontal = 0, // 横書き
-    Vertical = 1, // 縦書き
+    Horizontal = 0,
+    Vertical = 1,
 };
 
+/// SDFのフォントで、文字列を画面に描く
 class Text
 {
 public:
@@ -31,7 +32,6 @@ public:
 
     void Draw();
 
-    // UTF-8
     void SetText(const std::string& utf8Text);
     const std::string& GetText() const { return text_; }
 
@@ -78,7 +78,7 @@ public:
 
     Vector2 MeasureSize() const;
 
-    /// PropertyBinder用
+    // PropertyBinderに渡すポインター
     Vector2* GetPositionPtr() { return &position_; }
     Vector2* GetScreenAnchorPtr() { return &screenAnchor_; }
     Vector2* GetPivotPtr() { return &pivot_; }
@@ -99,7 +99,7 @@ public:
     bool* GetIsVisiblePtr() { return &isVisible_; }
 
 private:
-    /// 1文字の配置(文章の左上からの位置)
+    /// 1文字の置き場所で、位置は文章の左上から
     struct GlyphPlacement
     {
         const Glyph* glyph = nullptr;

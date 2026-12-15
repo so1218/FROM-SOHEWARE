@@ -21,7 +21,6 @@ ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& n
         return it->second.Get();
     }
 
-    // なければ生成
     LOG_INFO("ルートシグネチャを作る: {}", name);
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSig = CreateRootSignature(name);
     assert(rootSig != nullptr);
@@ -748,7 +747,6 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
         return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
     }
 
-    // どれにも該当しない
     DevError::Fatal(std::format("ルートシグネチャ \"{}\" は定義されていない\nRootSignatureManager::CreateRootSignature に定義を足す", name));
 }
 

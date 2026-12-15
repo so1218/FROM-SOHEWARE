@@ -6,8 +6,7 @@ namespace FS
 inline constexpr std::string_view kEngineAssetDirectory = "Engine/Assets";
 inline constexpr std::string_view kGameAssetDirectory = "Assets";
 
-/// Engine/Assets/<subDirectory>、Assets/<subDirectory>の順に、指定した拡張子のファイルを集める
-/// extensionsは".png"のように、小文字でドットを付けて渡す
+/// Engine/Assets/<subDirectory>、Assets/<subDirectory>の順に集め、extensionsは".png"のように小文字でドットを付けて渡す
 std::vector<std::filesystem::path> CollectAssetFiles(
     std::string_view subDirectory, std::initializer_list<std::string_view> extensions);
 

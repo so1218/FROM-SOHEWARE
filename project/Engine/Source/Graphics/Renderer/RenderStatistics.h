@@ -20,7 +20,7 @@ public:
     {
         /// カリングにかけた数
         Candidate,
-        // カリングを通って描いた数
+        /// カリングを通って描いた数
         Drawn,
         Count,
     };
@@ -46,8 +46,7 @@ public:
     /// ResolveFrameを含むコマンドを送ったあと、そのフェンスの値を渡す
     void OnFrameSubmitted(uint64_t fenceValue);
 
-    /// ウィンドウの中身だけを描く
-    /// screenWidthとscreenHeightは重ね塗りの割合に使う
+    /// ウィンドウの中身だけを描き、screenWidthとscreenHeightは重ね塗りの割合に使う
     void DrawGui(uint32_t screenWidth, uint32_t screenHeight) const;
 
 private:

@@ -40,13 +40,11 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     auto* srvManager = env.srvManager;
     ReleaseDescriptors(env);
 
-    // GPU-Driven Rendering用リソース
     D3D12_DRAW_ARGUMENTS drawArgs = { 8, 0, 0, 0 };
     D3D12_DRAW_ARGUMENTS* mappedArgs = nullptr;
     indirectArgsUploadBuffer_ = BufferManager::CreateMappedBuffer<D3D12_DRAW_ARGUMENTS>(device, 1, &mappedArgs);
     *mappedArgs = drawArgs;
 
-    // GPU上でプロシージャル生成した全草データを保持するバッファ
     generatedGrassBuffer_ = BufferManager::CreateUAVBufferResource(
         device, sizeof(GrassInstanceData) * kMaxInstances);
 
@@ -58,14 +56,11 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     generationDataResource_ = BufferManager::CreateMappedConstantBuffer<GrassGenerationData>(
         device, &mappedGenData_);
 
-    // フレームリソース
     for (int i = 0; i < kFrameCount; ++i)
     {
-        // カリングを通過した可視インスタンスのみを格納するバッファ
         outputInstanceBuffer_[i] = BufferManager::CreateUAVBufferResource(
             device, sizeof(GrassInstanceData) * kMaxInstances);
 
-        // カリングCS内で有効数をアトミック加算して書き込む引数バッファ
         indirectArgsBuffer_[i] = BufferManager::CreateUAVBufferResource(
             device, sizeof(D3D12_DRAW_ARGUMENTS));
 
@@ -82,14 +77,12 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
             indirectArgsBuffer_[i].Get(), sizeof(D3D12_DRAW_ARGUMENTS));
     }
 
-    // CullingCS用 ローカルディスクリプタヒープ
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 16 * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
     device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_));
 
-    // ExecuteIndirect用 コマンドシグネチャ(DrawInstanced用)
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
 
@@ -119,14 +112,12 @@ void GrassRenderer::GenerateGrass(
     generationData.maxGrassCount = std::min<uint32_t>(generationData.maxGrassCount, kMaxInstances);
     memcpy(mappedGenData_, &generationData, sizeof(GrassGenerationData));
 
-    // 生成先バッファをUAVステートへ遷移
     D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         generatedGrassBuffer_.Get(),
         D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
     cmdList->ResourceBarrier(1, &barrier);
 
-    // ハイトマップ・密度マップを参照し、GPU上で草のインスタンスデータをプロシージャルに事前生成
     cmdList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("GrassGenerationCS"));
     cmdList->SetPipelineState(env.psoManager->GetPSO("GrassGenerationCS"));
 
@@ -140,14 +131,12 @@ void GrassRenderer::GenerateGrass(
     cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(densityMapSrvHandle));
     cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(generatedUavIndex_));
 
-    // 1グループ64スレッドで、Xは1024グループまで
-    // シェーダーのkThreadsPerRowと合わせる
+    // 1グループ64スレッドでXは1024グループまでとし、シェーダーのkThreadsPerRowと合わせる
     uint32_t groupCount = (generationData.maxGrassCount + 63) / 64;
     uint32_t groupCountX = std::min(groupCount, 1024u);
     uint32_t groupCountY = (groupCount + 1023) / 1024;
     cmdList->Dispatch(groupCountX, std::max(groupCountY, 1u), 1);
 
-    // 次のカリングフェーズで読み込むためSRVステートへ遷移
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         generatedGrassBuffer_.Get(),
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
@@ -168,7 +157,6 @@ void GrassRenderer::Draw(
     D3D12_GPU_VIRTUAL_ADDRESS fireCBAddress,
     D3D12_GPU_DESCRIPTOR_HANDLE fireSrvHandle)
 {
-    // 草が生成されていない場合は処理をスキップ
     if (totalGeneratedCount_ == 0)
     {
         return;
@@ -179,14 +167,13 @@ void GrassRenderer::Draw(
 
     PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Grass Pass (Total Generated: %u)", totalGeneratedCount_);
 
-    // 描画およびカリングパラメータの更新
     memcpy(mappedMaterial_[currentFrameIndex_], &materialData, sizeof(GrassMaterialData));
 
     GrassCullingData actualCullingData = cullingData;
     actualCullingData.totalInstanceCount = totalGeneratedCount_;
     memcpy(mappedCullingData_[currentFrameIndex_], &actualCullingData, sizeof(GrassCullingData));
 
-    // カリング実行前に間接描画のインスタンス数をゼロに初期化
+    // カリングのCSが数を足していくので、先に0にする
     D3D12_RESOURCE_BARRIER resetBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
         indirectArgsBuffer_[currentFrameIndex_].Get(),
         D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,
@@ -198,11 +185,9 @@ void GrassRenderer::Draw(
         indirectArgsUploadBuffer_.Get(), 0,
         sizeof(D3D12_DRAW_ARGUMENTS));
 
-    // 全草データから可視インスタンスのみを抽出し、間接描画バッファのカウンターを加算
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Grass Culling CS");
 
-        // 全草データから可視インスタンスのみを抽出し、間接描画バッファのカウンターを加算
         D3D12_RESOURCE_BARRIER csBarriers[2] = {};
         csBarriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(
             outputInstanceBuffer_[currentFrameIndex_].Get(),
@@ -220,7 +205,7 @@ void GrassRenderer::Draw(
         ID3D12DescriptorHeap* heaps[] = { cullingHeap_.Get() };
         cmdList->SetDescriptorHeaps(1, heaps);
 
-        // フレーム毎にディスクリプタの書き込み位置をずらし、GPU実行中のリソース競合を防止
+        // フレームごとに書く場所をずらし、GPUが読んでいる最中のディスクリプタを書きかえない
         uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         uint32_t destOffset = 3 * currentFrameIndex_;
 
@@ -246,7 +231,6 @@ void GrassRenderer::Draw(
         cmdList->Dispatch(groupX, groupY, 1);
     }
 
-    // カリングを通過した可視インスタンスの一括描画
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Grass ExecuteIndirect Draw");
 

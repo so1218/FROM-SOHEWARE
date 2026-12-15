@@ -7,7 +7,7 @@ namespace FS
 
 class Engine;
 
-/// 木のインスタンス情報
+/// 置いた木1本
 struct TreeInstance
 {
     WorldTransform transform;
@@ -15,13 +15,14 @@ struct TreeInstance
     TreeMaterialHandle treeMaterial;
 };
 
+/// 置いた木を持ち、まとめてレンダラーに渡す
 class TreeSystem
 {
 public:
     explicit TreeSystem(Engine* engine, const std::string& windMapTextureName = "noise_39");
     ~TreeSystem() = default;
 
-    /// 頂点シェーダで群葉のWindアニメーションを計算するためのグローバルノイズマップ
+    /// 葉を風で揺らすノイズのテクスチャ
     void SetWindMapTexture(const std::string& textureName);
 
     void Clear();
@@ -31,10 +32,10 @@ public:
         const TreeMaterialHandle& treeMaterial
     );
 
-    /// 登録されたインスタンス群をレンダラキューへ積む
+    /// 毎フレーム、置いた木をレンダラーに渡す
     void Update();
 
-    /// 葉と幹で分離された専用マテリアルバッファを生成し、ライフサイクルを管理
+    /// 葉と幹のマテリアルの定数バッファを作り、TreeSystemが消えるまで持つ
     [[nodiscard]] TreeMaterialHandle CreateTreeMaterial(
         const LeafMaterialData& leafData,
         const TrunkMaterialData& trunkData,
@@ -42,7 +43,7 @@ public:
         uint32_t trunkNormal = 0
     );
 
-    /// 時間帯変化や天候に応じた動的パラメータ更新用
+    /// 作ったマテリアルの値を書きかえる
     void UpdateLeafMaterial(TreeMaterialHandle& handle, const LeafMaterialData& data);
     void UpdateTrunkMaterial(TreeMaterialHandle& handle, const TrunkMaterialData& data);
 

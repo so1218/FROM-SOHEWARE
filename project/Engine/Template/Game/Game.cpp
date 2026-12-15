@@ -18,7 +18,7 @@ ProjectConfig MakeConfig()
     config.targetFPS = 60;
 
 #ifndef ENABLE_DEV_TOOLS
-    // Release は全画面で起動する
+    // 配布用のビルドだけ全画面
     config.isFullscreen = true;
 #endif
 

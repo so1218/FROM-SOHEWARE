@@ -25,7 +25,6 @@ ParticleSystem::ParticleSystem(Engine* engine)
 {
     engine_ = engine;
 
-    // エディタと設定マネージャを生成
     editor_ = std::make_unique<ParticleEditor>(this, engine_);
     configManager_ = std::make_unique<ParticleConfigManager>(this);
 }
@@ -34,10 +33,8 @@ ParticleSystem::~ParticleSystem() = default;
 
 void ParticleSystem::Initialize()
 {
-    // 全パーティクル設定をロード
     configManager_->LoadAllParticleDefinitions();
 
-    // ロードした全プリセットのテクスチャハンドルを一括更新
     for (auto& [name, definition] : definitions_)
     {
         definition.particleConfig.RefreshResources();
@@ -52,10 +49,9 @@ void ParticleSystem::SpawnParticle(
 {
     if (particles_.size() >= engine_->GetRendererManager()->GetMaxParticleCount()) return;
 
-    // パーティクル設定を取得
     const auto& config = GetConfig(presetName);
 
-    // 不可視チェック
+    // 見えない粒は出さず、粒の上限を使わない
     uint32_t startA = (config.colorOverLifetime.startColor) & 0xFF;
     uint32_t endA = (config.colorOverLifetime.endColor) & 0xFF;
     bool invisibleAlpha = (startA < 5 && endA < 5);
@@ -69,7 +65,6 @@ void ParticleSystem::SpawnParticle(
     ParticleState particle;
     particle.config = &config; 
 
-    // Shapeオフセット計算
     Vector3 localOffset = config.shape.GetInitialPositionOffset();
     Matrix4x4 transformMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, { 0.0f, 0.0f, 0.0f });
     Vector3 worldOffset = transformMatrix.TransformVector(localOffset);
@@ -77,18 +72,15 @@ void ParticleSystem::SpawnParticle(
     particle.transform.translation_ = transform.translation_ + worldOffset;
     particle.initialPosition = particle.transform.translation_;
 
-    // Velocity
     if (config.velocity.enabled)
     {
         Vector3 localVel = config.velocity.GetInitialVelocity();
         particle.velocity = transform.rotation_.RotateVector(localVel);
     }
 
-    // Color & Size
     particle.color = config.colorOverLifetime.enabled ? config.colorOverLifetime.Evaluate(0.0f) : config.baseColor;
     particle.transform.scale_ = config.sizeOverLifetime.enabled ? config.sizeOverLifetime.Evaluate(0.0f) : Vector3{ 1.0f, 1.0f, 1.0f };
 
-    // Rotation
     if (config.rotation.enabled)
     {
         const auto& rotConfig = config.rotation;
@@ -131,7 +123,6 @@ void ParticleSystem::SpawnParticle(
 
 std::unique_ptr<ParticleEmitter> ParticleSystem::CreateEmitter(const std::string& presetName, std::source_location location)
 {
-    // 定義が存在しなければデフォルトを作成して保存
     if (definitions_.find(presetName) == definitions_.end())
     {
         // 名前を打ち間違えても新しいプリセットができるだけで動いてしまうので、気付けるように知らせる
@@ -144,15 +135,14 @@ std::unique_ptr<ParticleEmitter> ParticleSystem::CreateEmitter(const std::string
     const auto& emitterConfig = definition.emitterConfig;
 
     auto emitter = std::make_unique<ParticleEmitter>();
-    emitter->presetName_ = presetName; // プリセット名を保持
-    emitter->Initialize(emitterConfig); // 設定で初期化
+    emitter->presetName_ = presetName;
+    emitter->Initialize(emitterConfig);
 
     return emitter;
 }
 
 void ParticleSystem::Update()
 {
-    // エミッター更新
     auto it = emitters_.begin();
     while (it != emitters_.end())
     {
@@ -169,7 +159,6 @@ void ParticleSystem::Update()
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     float totalTime = TimeManager::GetInstance().GetTotalTime();
 
-    // 風・ノイズパラメータの事前計算
     auto envManager = &EnvironmentManager::GetInstance();
     Vector2 globalWindDir = envManager->GetWindDirection();
     float globalWindSpeed = envManager->GetWindSpeed();
@@ -177,12 +166,10 @@ void ParticleSystem::Update()
 
     gNoiseGen.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 
-    // パーティクル更新 ＆GPU送信
     for (size_t i = 0; i < particles_.size(); )
     {
         ParticleState& particleState = particles_[i];
 
-        // 安全ガード：設定ポインタが無効なら削除
         if (!particleState.config)
         {
             particles_[i] = std::move(particles_.back());
@@ -198,19 +185,18 @@ void ParticleSystem::Update()
         bool isTrailEmpty = particleState.trailHistory.empty();
         bool shouldDelete = config.trail.enabled ? (isExpired && isTrailEmpty) : isExpired;
 
-        // Swap & Pop-backによるO(1)削除
+        // 最後の粒と入れかえて消すので、順番は変わる
         if (shouldDelete)
         {
             particles_[i] = std::move(particles_.back());
             particles_.pop_back();
-            continue; // iをインクリメントせず次のループへ
+            continue;
         }
 
         if (!isExpired)
         {
             float t = particleState.lifetime > 0.0f ? (particleState.age / particleState.lifetime) : 1.0f;
 
-            // Noise Module
             if (config.noise.enabled)
             {
                 const auto& noiseConfig = config.noise;
@@ -254,7 +240,6 @@ void ParticleSystem::Update()
                 particleState.velocity += noiseForce * noiseConfig.strength * deltaTime;
             }
 
-            // Physics Module
             if (config.physics.enabled)
             {
                 particleState.velocity += config.physics.gravity * deltaTime;
@@ -267,7 +252,6 @@ void ParticleSystem::Update()
                 particleState.velocity *= (1.0f - config.physics.drag * deltaTime);
             }
 
-            // Attraction Module
             if (config.attraction.enabled)
             {
                 Vector3 targetPos = particleState.attractionTarget ?
@@ -278,10 +262,8 @@ void ParticleSystem::Update()
                 particleState.velocity += directionToTarget.Normalize() * config.attraction.strength * deltaTime;
             }
 
-            // 位置更新
             particleState.transform.translation_ += particleState.velocity * deltaTime;
 
-            // Rotation Module
             if (config.rotation.enabled)
             {
                 Vector3 angularVelocity = particleState.currentAngularVelocity;
@@ -301,12 +283,10 @@ void ParticleSystem::Update()
                     };
                     particleState.rotation += velocityRadians * deltaTime;
 
-                    // クォータニオン変換
                     particleState.transform.rotation_ = Quaternion::FromEuler(particleState.rotation);
                 }
             }
 
-            // Color & Size Module
             if (config.colorOverLifetime.enabled)
                 particleState.color = config.colorOverLifetime.Evaluate(t);
 
@@ -314,7 +294,6 @@ void ParticleSystem::Update()
                 particleState.transform.scale_ = config.sizeOverLifetime.Evaluate(t);
         }
 
-        // Trail Module
         if (config.trail.enabled)
         {
             Vector3 currentPos = particleState.transform.translation_;
@@ -350,7 +329,6 @@ void ParticleSystem::Update()
             }
         }
 
-        // GPUサブミット
         if (!isExpired && !ShouldSkipDraw(particleState))
         {
             engine_->GetRendererManager()->SubmitParticleInstance(
@@ -383,25 +361,21 @@ void ParticleSystem::AddEmitter(std::unique_ptr<ParticleEmitter> emitter)
 
 void ParticleSystem::Draw()
 {
-    // トレイル描画
     for (const auto& particle : particles_)
     {
-        // ポインタチェック
-        if (!particle.config || !particle.config->trail.enabled) continue; // トレイル無効ならスキップ
-        if (particle.trailHistory.size() < 2) continue; // 頂点が足りなければスキップ
+        if (!particle.config || !particle.config->trail.enabled) continue;
+        if (particle.trailHistory.size() < 2) continue;
 
-        // 描画用ポイントリストを作成
         std::vector<TrailPoint> drawPoints;
         drawPoints.reserve(particle.trailHistory.size() + 1);
 
         for (const auto& tp : particle.trailHistory)
             drawPoints.push_back(tp);
 
-        // 生存中なら現在位置も追加
+        // 跡の点は少し動いてから足すので、今の位置もつないで先端を粒に合わせる
         if (particle.age < particle.lifetime)
             drawPoints.push_back({ particle.transform.translation_, particle.transform.rotation_, particle.age });
 
-        // Rendererに登録
         engine_->GetRendererManager()->SubmitTrail(drawPoints, particle.config->trail, particle.trailSeed);
     }
 
@@ -429,10 +403,8 @@ void ParticleSystem::ReleaseAttractionTarget(const WorldTransform* target)
 
 void ParticleSystem::Clear()
 {
-    // すべてのアクティブなパーティクルを削除
     particles_.clear();
 
-    // すべてのエミッターを削除
     emitters_.clear();
 
     // エディターのプレビューも一緒に消えたので、覚えているポインターを捨てる
@@ -452,17 +424,14 @@ std::vector<std::string> ParticleSystem::GetPresetNames() const
 
 bool ParticleSystem::ShouldSkipDraw(const ParticleState& particle) const
 {
-    // ポインタチェック
     if (!particle.config) return true;
 
     const auto& config = *particle.config;
 
-    // アルファ値のチェック
     uint32_t startA = (config.colorOverLifetime.startColor) & 0xFF;
     uint32_t endA = (config.colorOverLifetime.endColor) & 0xFF;
     if (startA < 5 && endA < 5) return true;
 
-    // スケールのチェック
     bool startZero = (config.sizeOverLifetime.startScale.x == 0.0f || config.sizeOverLifetime.startScale.y == 0.0f);
     bool endZero = (config.sizeOverLifetime.endScale.x == 0.0f || config.sizeOverLifetime.endScale.y == 0.0f);
     if (startZero && endZero) return true;

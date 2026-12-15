@@ -5,6 +5,7 @@
 namespace FS
 {
 
+/// 霧を、深度の縁を残しながらぼかす
 class VolumetricFogBilateralPass : public IPostEffect
 {
 public:

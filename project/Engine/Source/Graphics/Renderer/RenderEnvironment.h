@@ -15,6 +15,7 @@ class PostEffectManager;
 class RenderStatistics;
 class GpuProfiler;
 
+/// レンダラーに渡す、共通のマネージャー
 struct RenderEnvironment
 {
     GraphicsDevice* device = nullptr;

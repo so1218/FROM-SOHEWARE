@@ -33,8 +33,7 @@ public:
 
     /// sourceModelとマテリアルを共有する
     void ShareMaterialsFrom(const Model* sourceModel);
-    /// 共有しているマテリアルを、自分専用に作り直す
-    /// まとめて掛ける関数は中で呼ぶので、ふつうは自分で呼ばなくてよい
+    /// 共有しているマテリアルを自分専用に作り直すが、まとめて掛ける関数が中で呼ぶので、ふつうは呼ばなくてよい
     void MakeMaterialUnique();
 
     void SetUVTransform(const UVTransform& uvTransform);

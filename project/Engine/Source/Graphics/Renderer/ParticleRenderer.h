@@ -6,7 +6,7 @@
 namespace FS
 {
 
-/// 1つのパーティクルの描画に必要な情報をまとめたもの
+/// パーティクル1つの描画に要るもの
 struct ParticleRequest 
 {
     ParticleInstanceData data;
@@ -20,6 +20,7 @@ struct ParticleRequest
     }
 };
 
+/// パーティクルをブレンドの方法ごとにまとめて、インスタンス描画する
 class ParticleRenderer
 {
 public:

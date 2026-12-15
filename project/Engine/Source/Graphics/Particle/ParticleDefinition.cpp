@@ -12,7 +12,6 @@ Vector3 ShapeModule::GetInitialPositionOffset() const
         return { 0.0f, 0.0f, 0.0f }; 
 
     case Type::Box:
-        // ボックス内部のランダムな位置
         return {
             Math::RandomFloat(-boxSize.x / 2.0f, boxSize.x / 2.0f),
             Math::RandomFloat(-boxSize.y / 2.0f, boxSize.y / 2.0f),
@@ -21,7 +20,7 @@ Vector3 ShapeModule::GetInitialPositionOffset() const
 
     case Type::Sphere:
     {
-        // 単位球上のランダムな点を生成
+        // 球の表面から一様に選ぶ
         float phi = Math::RandomFloat(0.0f, 2.0f * Math::PI);
         float cosTheta = Math::RandomFloat(-1.0f, 1.0f);
         float theta = acosf(cosTheta);
@@ -32,22 +31,20 @@ Vector3 ShapeModule::GetInitialPositionOffset() const
             cosf(theta)
         };
 
-        // 半径0の軸は0に固定
+        // 半径0の軸を消し、円や線の上に出す
         if (radius.x == 0.0f) unitSpherePoint.x = 0.0f;
         if (radius.y == 0.0f) unitSpherePoint.y = 0.0f;
         if (radius.z == 0.0f) unitSpherePoint.z = 0.0f;
 
-        // 単位ベクトル化（縁上に配置）
         unitSpherePoint = unitSpherePoint.Normalize();
 
-        // 各軸に沿って拡大（楕円体化）
         Vector3 ellipsoidPoint = {
             unitSpherePoint.x * radius.x,
             unitSpherePoint.y * radius.y,
             unitSpherePoint.z * radius.z
         };
 
-        // emitFromEdgeがfalseなら中心寄りに縮小
+        // 立方根で縮めると、中まで均一に埋まる
         if (!emitFromEdge)
             ellipsoidPoint = ellipsoidPoint * cbrtf(Math::RandomFloat(0.0f, 1.0f));
 

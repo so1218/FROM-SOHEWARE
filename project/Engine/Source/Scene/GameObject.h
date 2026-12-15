@@ -8,7 +8,7 @@ class Collider;
 class CollisionManager;
 class GameObjectManager;
 
-/// GameObjectManagerに足すと、毎フレームUpdateとDrawが呼ばれる
+/// シーンに置く物の土台で、GameObjectManagerに足すと毎フレームUpdateとDrawが呼ばれる
 class GameObject 
 {
 public:
@@ -52,8 +52,7 @@ public:
     /// マネージャーへの追加時に1回だけ呼ばれる
     void AttachToManager(GameObjectManager* manager, uint64_t id);
 
-    /// ownerが自分で持ってUpdateなどを呼ぶ子にする
-    /// ownerをマネージャーに足してから呼ぶ
+    /// ownerをマネージャーに足したあとに呼び、ownerが自分でUpdateなどを呼ぶ子にする
     void AttachAsChild(const GameObject& owner);
 
     /// マネージャーに足す前と、AttachAsChildした子は0

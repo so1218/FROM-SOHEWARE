@@ -30,41 +30,33 @@ void PostEffectManager::Initialize(
     srvManager_ = srvManager;
     rootSignatureManager_ = rootSigManager;
 
-    // シーンカラー/深度SRV
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
     sceneDepthIndex_ = sceneDepthSrvIndex;
 
 	uint32_t width = Engine::GetClientWidth(); 
     uint32_t height = Engine::GetClientHeight();
 
-    // 輝度抽出
     brightPass_ = std::make_unique<BrightExtractPass>();
     brightPass_->Initialize(engine, width, height, psoManager);
 
-    // Bloom
     bloomPass_ = std::make_unique<BloomPass>();
     bloomPass_->Initialize(engine, width, height, psoManager);
 
-    // DOFの初期化
     uint32_t halfW = std::max(1u, width / 2);
     uint32_t halfH = std::max(1u, height / 2);
 
     dofPass_ = std::make_unique<DoFPass>();
     dofPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // 最終合成
     compositePass_ = std::make_unique<FinalCompositePass>();
     compositePass_->Initialize(engine, width, height, psoManager, srvManager);
 
-    // SSAO初期化
     ssaoPass_ = std::make_unique<SSAOPass>();
     ssaoPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // SSAOのノイズ除去
     ssaoBlurPass_ = std::make_unique<BilateralBlurPass>();
     ssaoBlurPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // VolumetricFog初期化
     uint32_t volFogW = std::max(1u, width / 2);
     uint32_t volFogH = std::max(1u, height / 2);
     volumetricFogPass_ = std::make_unique<VolumetricFogPass>();
@@ -73,14 +65,12 @@ void PostEffectManager::Initialize(
     volumetricFogBilateralPass_ = std::make_unique<VolumetricFogBilateralPass>();
     volumetricFogBilateralPass_->Initialize(engine, volFogW, volFogH, psoManager);
 
-    // ポストエフェクト定数バッファ
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
     constantBuffer_ = BufferManager::CreateMappedConstantBuffer<PostEffectData>(
         device,
         &cbData_
     );
 
-    // 最終出力用オフスクリーンRT（Create後にSRVIndexが更新される）
     auto [finalResource, finalRtvHandle, finalSrvIndex, uavIndex] =
         engine_->GetOffscreenRTVManager()->CreateOffscreenRenderTarget(
             width, height, Vector4(0, 0, 0, 1), DXGI_FORMAT_R16G16B16A16_FLOAT
@@ -374,7 +364,6 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     // ゲームの更新でこのフレームに渡された演出も入れるため、描く直前に値を作る
     ComposeScreenEffects();
 
-    // Contextセットアップとリソースバリア
     auto* offscreenRTV = engine_->GetOffscreenRTVManager();
     context_.srvManager = srvManager_;
     context_.rootSigManager = rootSignatureManager_;
@@ -382,15 +371,12 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
     context_.sceneDepthSrvIndex = sceneDepthIndex_;
     context_.normalSrvIndex = offscreenRTV->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Normal));
 
-    // 共通ヒープの設定
     ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
     cmdList->SetDescriptorHeaps(1, heaps);
 
-    // エフェクト実行
     const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
     GpuProfiler* profiler = engine_->GetGpuProfiler();
 
-    // SSAOとノイズ除去
     if (compositeSettings->enableSSAO != 0)
     {
         GpuProfileScope profileScope(profiler, cmdList, "SSAO");
@@ -398,34 +384,28 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
         ssaoBlurPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
     }
 
-    // Bloom
     {
         GpuProfileScope profileScope(profiler, cmdList, "ブルーム");
         brightPass_->Execute(cmdList, context_);
         bloomPass_->Execute(cmdList, context_, brightPass_->GetSRVHandleGPU());
     }
 
-    // Depth of Field
     if (compositeSettings->enableDoF != 0)
     {
         GpuProfileScope profileScope(profiler, cmdList, "被写界深度");
         dofPass_->Execute(cmdList, context_);
     }
 
-    // Volumetric Fog
     if (compositeSettings->enableVolumetricFog != 0)
     {
         GpuProfileScope profileScope(profiler, cmdList, "ボリュームフォグ");
 
-        // 生のフォグを生成
         volumetricFogPass_->Execute(cmdList, context_);
 
-        // フィルターパスに生フォグの情報を渡して実行
         volumetricFogBilateralPass_->SetRawFogSrvIndex(volumetricFogPass_->GetSRVIndex());
         volumetricFogBilateralPass_->Execute(cmdList, context_);
     }
 
-    // 最終合成
     {
         GpuProfileScope profileScope(profiler, cmdList, "合成");
         cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
@@ -451,7 +431,6 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
 
 void PostEffectManager::BeginFinalComposite(ID3D12GraphicsCommandList* cmdList)
 {
-    // SRV → RenderTarget (書き込み用)
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         finalPassResource_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
@@ -464,7 +443,6 @@ void PostEffectManager::BeginFinalComposite(ID3D12GraphicsCommandList* cmdList)
 
 void PostEffectManager::EndFinalComposite(ID3D12GraphicsCommandList* cmdList)
 {
-    // RenderTarget → SRV (バックバッファ等の描画リソースとして使う用)
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         finalPassResource_.Get(),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
@@ -483,7 +461,6 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     // 前のシーンで重ねていた演出は持ち越さない
     ClearScreenEffects();
 
-    // パス設定ポインタの取得
     BrightExtractSettings* brightSettings = GetBrightSettings();
     BloomSettings* bloomSettings = GetBloomSettings();
     FinalCompositeSettings* compositeSettings = GetCompositeSettings();
@@ -615,8 +592,7 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     }
 }
 
-// 配置式フォグの項目
-// ボリュームを足したり消したりしたら、要素の場所が変わるので登録し直す
+// 置いた霧の項目で、霧を足したり消したりしたら要素の場所が変わるので登録し直す
 void PostEffectManager::BindFogVolumes(PropertyBinder& binder)
 {
     if (!volumetricFogPass_) return;
@@ -902,13 +878,11 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
             drawColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         }
 
-        // 球体ボリューム
         if (vol.type == 0)
         {
             float radius = (std::max)(vol.scale.x, 0.1f);
             DebugDraw::DrawSphere(vol.position, radius, drawColor);
         }
-        // ボックスボリューム
         else if (vol.type == 1)
         {
             Matrix4x4 rotMat = Matrix4x4::MakeRotateXYZ({

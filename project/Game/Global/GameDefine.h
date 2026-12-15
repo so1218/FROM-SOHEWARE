@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 
+/// GameObjectに付けて探すためのタグ
 namespace ObjectTag
 {
     enum ID : uint32_t
@@ -11,6 +12,7 @@ namespace ObjectTag
     };
 }
 
+/// SceneManagerに登録するシーンの名前
 namespace SceneName
 {
     inline const std::string Play = "PlayScene";

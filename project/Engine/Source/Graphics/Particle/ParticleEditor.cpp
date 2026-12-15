@@ -15,8 +15,7 @@ namespace FS
 namespace
 {
 // PropertyBinder::Drawと同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
-// 戻り値は入力欄に渡すラベル
-// 項目名は出さずに、今までと同じ文字列をIDにする
+// 戻り値は入力欄に渡すラベルで、項目名は出さずに今までと同じ文字列をIDにする
 std::string LeftLabel(const char* label)
 {
     std::string displayName = label;
@@ -61,7 +60,6 @@ void ParticleEditor::ShowEditor()
 
     if (ImGui::Begin(EditorWindowName::kParticleEditor))
     {
-        // プリセット名リスト生成
         std::vector<const char*> presetNames;
         std::vector<std::string> presetNameStrings;
         for (const auto& [name, def] : particleSystem_->definitions_)
@@ -73,20 +71,17 @@ void ParticleEditor::ShowEditor()
             presetNames.push_back(name.c_str());
         }
 
-        // プリセットがない場合
         if (presetNames.empty())
         {
             ImGui::Text("利用可能なプリセットがない");
         }
         else
         {
-            // 選択インデックス調整
             if (selectedPresetIdx_ >= presetNames.size())
             {
                 selectedPresetIdx_ = 0;
             }
 
-            // プリセット選択
             ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIdx_, presetNames.data(), (int)presetNames.size());
 
             const std::string& selectedPresetName = presetNameStrings[selectedPresetIdx_];
@@ -111,34 +106,28 @@ void ParticleEditor::ShowEditor()
             auto& config = definition.particleConfig;
             auto& emitterConfig = definition.emitterConfig;
 
-            // パレット表示用の共通関数
             auto ShowTexturePalette = [&](const char* label, std::string& currentTexName, TextureType filterType)
                 {
                     if (ImGui::TreeNode(label))
                     {
-                        // 全テクスチャリストを取得
                         const auto& allTextures = TextureManager::GetInstance().GetAllTextures();
 
                         float windowVisibleX2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
                         ImGuiStyle& style = ImGui::GetStyle();
 
-                        // フィルタリングして表示
                         for (size_t i = 0; i < allTextures.size(); i++)
                         {
                             const auto& data = allTextures[i];
 
-                            // 指定されたタイプ以外はスキップ
                             if (data.type != filterType) {
                                 continue;
                             }
 
-                            // GPUハンドル取得
                             auto gpuHandle = engine_->GetSRVManager()->GetSRVHandleGPU(data.handle);
                             ImTextureID imTexID = (ImTextureID)gpuHandle.ptr;
 
                             ImGui::PushID((int)i);
 
-                            // 選択状態判定 
                             bool isSelected = (currentTexName == data.name);
 
                             if (isSelected) {
@@ -148,19 +137,16 @@ void ParticleEditor::ShowEditor()
                                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
                             }
 
-                            // 画像ボタン
                             if (ImGui::ImageButton("TexBtn", imTexID, ImVec2(32, 32),
                                 ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1)))
                             {
                                 currentTexName = data.name;
 
-                                // 変更された瞬間にハンドルを更新
                                 config.RefreshResources();
                             }
 
                             ImGui::PopStyleColor();
 
-                            // ツールチップ
                             if (ImGui::IsItemHovered())
                             {
                                 ImGui::BeginTooltip();
@@ -171,7 +157,6 @@ void ParticleEditor::ShowEditor()
 
                             ImGui::PopID();
 
-                            // 横並び計算
                             float lastButtonX2 = ImGui::GetItemRectMax().x;
                             float nextButtonX2 = lastButtonX2 + style.ItemSpacing.x + 32.0f;
 
@@ -190,7 +175,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // コンボボックス表示用の配列
                 const char* blendModeItems[] =
                 {
                     "None",
@@ -207,12 +191,10 @@ void ParticleEditor::ShowEditor()
 
             }
 
-            // エミッター設定
             if (ImGui::CollapsingHeader("エミッター設定"))
             {
                 bool valueChanged = false;
 
-                // エミッター基本設定
                 valueChanged |= ImGui::DragFloat3(LeftLabel("位置").c_str(), &emitterConfig.position.x, 0.1f);
                 ImGui::Separator();
                 valueChanged |= ImGui::DragFloat3(LeftLabel("追従オフセット").c_str(), &emitterConfig.followOffset.x, 0.1f);
@@ -247,17 +229,14 @@ void ParticleEditor::ShowEditor()
                 ImGui::Separator();
                 valueChanged |= ImGui::Checkbox(LeftLabel("生成時に再生").c_str(), &emitterConfig.playOnAwake);
 
-                // 設定変更をライブ反映
                 if (valueChanged)
                 {
                     ApplyEmitterConfigToLiveEmitters(selectedPresetName);
                 }
             }
 
-            // パーティクル設定
             if (ImGui::CollapsingHeader("パーティクル設定"))
             {
-                // 速度モジュール
                 if (ImGui::TreeNode("初速モジュール"))
                 {
                     auto& vel = config.velocity;
@@ -276,7 +255,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // 物理モジュール
                 if (ImGui::TreeNode("物理モジュール"))
                 {
                     auto& phys = config.physics;
@@ -296,7 +274,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // 回転モジュール
                 if (ImGui::TreeNode("回転モジュール"))
                 {
                     auto& rot = config.rotation;
@@ -328,7 +305,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // 形状モジュール
                 if (ImGui::TreeNode("エミッター形状モジュール"))
                 {
                     auto& shape = config.shape;
@@ -359,12 +335,10 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // テクスチャシート
                 ShowTexturePalette("テクスチャモジュール", config.textureSheet.textureName, TextureType::Particle);
 
                 ImGui::Separator();
 
-                // 色変化モジュール
                 if (ImGui::TreeNode("生存期間中の色"))
                 {
                     auto& color = config.colorOverLifetime;
@@ -376,7 +350,6 @@ void ParticleEditor::ShowEditor()
                     if (ImGui::Combo(LeftLabel("モード").c_str(), &mode, modes, IM_ARRAYSIZE(modes)))
                         color.mode = (ColorOverLifetimeModule::Mode)mode;
 
-                    // グラデーション1
                     Vector4 start1 = Math::Uint32ToColorVector(color.startColor);
                     if (ImGui::ColorEdit4(LeftLabel("開始色 1").c_str(), &start1.x))
                         color.startColor = Math::ColorVectorToUint32(start1);
@@ -385,7 +358,6 @@ void ParticleEditor::ShowEditor()
                     if (ImGui::ColorEdit4(LeftLabel("終了色 1").c_str(), &end1.x))
                         color.endColor = Math::ColorVectorToUint32(end1);
 
-                    // グラデーション2
                     if (color.mode == ColorOverLifetimeModule::Mode::RandomBetweenTwo)
                     {
                         Vector4 start2 = Math::Uint32ToColorVector(color.startColor2);
@@ -404,7 +376,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // サイズ変化モジュール
                 if (ImGui::TreeNode("生存期間中のサイズ"))
                 {
                     auto& size = config.sizeOverLifetime;
@@ -459,7 +430,6 @@ void ParticleEditor::ShowEditor()
 
                         ImGui::Separator();
 
-                        // メインテクスチャ選択
                         ShowTexturePalette("トレイルテクスチャ選択", trail.textureName, TextureType::Particle);
 
                         ImGui::Separator();
@@ -541,13 +511,10 @@ void ParticleEditor::ShowEditor()
 
 void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetName)
 {
-    // 指定プリセットのエミッター設定を取得
     const auto& emitterConfig = particleSystem_->definitions_.at(presetName).emitterConfig;
 
-    // すべてのライブエミッターをチェック
     for (auto& emitter : particleSystem_->emitters_)
     {
-        // プリセット名が一致するエミッターに設定を適用
         if (emitter->presetName_ == presetName)
         {
             // プレビューは置いた場所のまま見たいので、位置だけは変えない
@@ -561,7 +528,7 @@ void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetN
             emitter->duration_ = emitterConfig.duration;
             emitter->followOffset_ = emitterConfig.followOffset;
 
-            // ループ設定を更新し、停止中だったエミッターを再生
+            // ループにしたら、止まっていたものも再生し直す
             bool wasStopped = !emitter->isPlaying_;
             emitter->looping_ = emitterConfig.looping;
             if (wasStopped && emitter->looping_)
@@ -660,8 +627,7 @@ void ParticleEditor::UpdatePreview()
 
 Vector3 ParticleEditor::CalculatePreviewPosition() const
 {
-    // 画面を描いているカメラの前
-    // ビュー行列の逆がカメラの位置と向き
+    // ビュー行列の逆がカメラの位置と向きなので、そこから前に出した位置
     const Matrix4x4 cameraMatrix = Matrix4x4::Inverse(engine_->GetViewMatrix());
     const Vector3 cameraPosition = { cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2] };
     const Vector3 forward = Vector3(cameraMatrix.m[2][0], cameraMatrix.m[2][1], cameraMatrix.m[2][2]).Normalize();

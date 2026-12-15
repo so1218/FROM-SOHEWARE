@@ -22,7 +22,6 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
 
     GeneratedTextureData result;
 
-    // 3Dテクスチャリソースの作成
     D3D12_HEAP_PROPERTIES heapProps = {};
     heapProps.Type = D3D12_HEAP_TYPE_DEFAULT; 
 
@@ -41,15 +40,12 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
         &heapProps,
         D3D12_HEAP_FLAG_NONE,
         &resDesc,
-        D3D12_RESOURCE_STATE_UNORDERED_ACCESS, // 最初は書き込み状態
+        D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
         nullptr,
         IID_PPV_ARGS(&result.resource)
     );
     result.resource->SetName(L"3D_PerlinNoise_Texture");
 
-    // UAVとSRVを作成
-
-    // UAV (書き込み用)
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
     uavDesc.Format = resDesc.Format;
     uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE3D;
@@ -58,7 +54,6 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     uavDesc.Texture3D.WSize = depth;
     uint32_t uavIndex = srvManager->CreateUAV(result.resource.Get(), uavDesc);
 
-    // SRV (読み込み用)
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
     srvDesc.Format = resDesc.Format;
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -67,27 +62,20 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     srvDesc.Texture3D.MostDetailedMip = 0;
     result.srvIndex = srvManager->CreateSRV(result.resource.Get(), srvDesc);
 
-    // Compute Shaderで書き込み 
-
-    // ノイズ生成用のPSOとRootSignatureをセット
     cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("Generate3DNoiseCS"));
     cmdList->SetPipelineState(engine_->GetPSOManager()->GetPSO("Generate3DNoise.CS"));
 
-    // SRVManagerのヒープをセット
     ID3D12DescriptorHeap* heaps[] = { srvManager->GetSRVHeap() };
     cmdList->SetDescriptorHeaps(1, heaps);
 
-    // UAVをRootParameterにセット
     cmdList->SetComputeRootDescriptorTable(0, srvManager->GetSRVHandleGPU(uavIndex));
 
-    // Dispatch (8x8x8スレッドで処理)
     uint32_t dispatchX = (width + 7) / 8;
     uint32_t dispatchY = (height + 7) / 8;
     uint32_t dispatchZ = (depth + 7) / 8;
     cmdList->Dispatch(dispatchX, dispatchY, dispatchZ);
 
-    // リソースバリア(UAV -> SRV)
-    // 書き込みが終わったので、フォグから読み込めるように状態遷移
+    // 書き終えたので、霧のシェーダーから読めるようにする
     D3D12_RESOURCE_BARRIER barrier = {};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier.Transition.pResource = result.resource.Get();

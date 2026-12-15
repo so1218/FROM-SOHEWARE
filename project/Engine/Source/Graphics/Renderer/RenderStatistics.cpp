@@ -11,7 +11,6 @@ namespace
 {
 constexpr const char* kCategoryNames[] = { "モデル", "木", "草", "植物" };
 
-
 // 桁が多いので3桁ごとに区切る
 std::string FormatCount(uint64_t count)
 {
@@ -68,8 +67,7 @@ uint64_t RenderStatistics::CalculateCounterOffset(uint32_t slotIndex) const
 
 uint64_t RenderStatistics::CalculatePipelineStatisticsOffset(uint32_t slotIndex) const
 {
-    // 数を写す所のあとに、枠ごとの統計を並べる
-    // どちらも8の倍数になる
+    // 数を写す所のあとに枠ごとの統計を並べ、どちらも8の倍数になる
     return CalculateCounterOffset(kFrameSlotCount) + static_cast<uint64_t>(slotIndex) * sizeof(D3D12_QUERY_DATA_PIPELINE_STATISTICS);
 }
 

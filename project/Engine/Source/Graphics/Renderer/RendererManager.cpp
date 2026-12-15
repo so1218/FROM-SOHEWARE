@@ -42,7 +42,6 @@ void RendererManager::Initialize(
 	PostEffectManager* postEffectManager, RenderCoordinator* renderCoordinator,
 	int clientWidth, int clientHeight, ShadowMap* shadowMap)
 {
-	// ポインタをメンバ変数に保存
 	device_ = device;
 	commandManager_ = commandManager;
 	psoManager_ = psoManager;
@@ -126,7 +125,7 @@ void RendererManager::BeginFrame()
 	if (terrainRenderer_) { terrainRenderer_->BeginFrame(); }
 	if (lightningRenderer_) { lightningRenderer_->BeginFrame(); }
 
-	interactionEntities_.clear(); // フレーム開始時にリストをクリア
+	interactionEntities_.clear();
 }
 
 void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& projection, const Vector3& cameraPosition)
@@ -155,10 +154,8 @@ void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& pro
 
 void RendererManager::UpdateCullingFrustums()
 {
-	// カメラのフラスタムを更新
 	cameraFrustum_.ExtractFromMatrix(cullingViewProjection_);
 
-	// 影用のフラスタム(カスケードの段の数だけ)を更新
 	shadowFrustums_.resize(MAX_CASCADE_COUNT);
 	if (lightManager_)
 	{
@@ -176,18 +173,14 @@ void RendererManager::DrawPostEffectsProcess(uint32_t inputSrvIndex)
 
 	PIXScopedEvent(cmdList, FS::PIXColors::PostProcess, "Post Effects Pass");
 
-	// SRVヒープをセット（ポストプロセス入力用）
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
 	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	// フルスクリーン用PSO /ルートシグネチャ
 	cmdList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
 	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostEffects"));
 
-	// ポストエフェクト定数バッファ
 	cmdList->SetGraphicsRootConstantBufferView(0, postEffectManager_->GetPostEffectDataAddress());
 
-	// 最終入力テクスチャ（Bloom合成結果）
 	cmdList->SetGraphicsRootDescriptorTable(1, srvManager_->GetSRVHandleGPU(inputSrvIndex));
 
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -199,22 +192,18 @@ void RendererManager::DrawFullScreenQuadWithOffscreenTexture()
 	DrawPostEffectsProcess(postEffectManager_->GetFinalCompositeSRVIndex());
 }
 
-// 単純にテクスチャをそのまま画面に出すメソッド
 void RendererManager::DrawFinalResult(uint32_t srvIndex)
 {
 	auto cmdList = commandManager_->GetCommandList();
 
 	PIXScopedEvent(cmdList, FS::PIXColors::PostProcess, "Draw Final Result To BackBuffer");
 
-	// SRVヒープをセット
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
 	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	// バックバッファ用のFinalCopy PSO /ルートシグネチャをセット
 	cmdList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
 	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
 
-	// 転送元の最終合成テクスチャをt0にバインド
 	cmdList->SetGraphicsRootDescriptorTable(0, srvManager_->GetSRVHandleGPU(srvIndex));
 
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -259,13 +248,11 @@ void RendererManager::Draw3D()
 {
 	auto* cmdList = commandManager_->GetCommandList();
 
-	// 共通設定
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
 	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	// 不透明モデルをまとめて描画
-	// 不透明オブジェクトの最序盤にTerrainを描画(Early-Z最適化)
+	// 地形を不透明の最初に描き、後ろの物を深度で早く省く
 	if (terrainRenderer_)
 	{
 		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "地形");
@@ -334,7 +321,6 @@ void RendererManager::Draw3D()
 		}
 	}
 
-	// 半透明モデルをまとめて描画
 	{
 		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "半透明 (モデル・パーティクル・トレイル・雷)");
 
@@ -380,7 +366,6 @@ void RendererManager::SubmitModel(const WorldTransform& worldTransform, const Mo
 {
 	if (modelRenderer_)
 	{
-		// キャッシュされたフラスタム情報を渡す
 		modelRenderer_->Submit(
 			worldTransform, modelData, materials, blendMode, cullMode, depthMode, group, instanceColor,
 			cameraFrustum_, shadowFrustums_ 
@@ -474,7 +459,6 @@ void RendererManager::SetGrassRenderingParams(uint32_t windMapHandle, const Gras
 
 void RendererManager::GenerateGrass(const GrassGenerationData& genData, uint32_t heightMapSrvHandle, uint32_t densityMapSrvHandle)
 {
-	// 両方のレンダラーが存在しているか確認
 	if (grassRenderer_ && terrainRenderer_)
 	{
 		// TerrainRendererから地形設定のアドレスをもらい、GrassRendererに渡す

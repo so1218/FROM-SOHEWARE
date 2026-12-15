@@ -8,6 +8,7 @@ namespace FS
 class Engine;
 class PSOManager;
 
+/// 体が触れた跡を、プレイヤーのまわりの地図にGPUで描き込む
 class WorldInteractionPass
 {
 public:
@@ -20,14 +21,12 @@ public:
     void Execute(ID3D12GraphicsCommandList* cmdList, uint32_t terrainHeightMapSrvIndex, const Vector2& centerWorldPos);
     void UpdateEntities(const std::vector<InteractionEntity>& entities);
 
-    // パラメータアクセス
     float GetWorldSize() const { return constantData_.worldSize; }
     uint32_t GetWidth() const { return width_; }
     uint32_t GetHeight() const { return height_; }
     InteractionConstants* GetSettings() { return &constantData_; }
     void SetConstants(const InteractionConstants& constants);
 
-    // リソースアクセス
     uint32_t GetCurrentSRVIndex() const { return latestSrvIndex_; }
     D3D12_GPU_VIRTUAL_ADDRESS GetConstantBufferAddress() const
     {
@@ -42,7 +41,7 @@ private:
     uint32_t height_ = 1024;
     bool isFirstFrame_ = true;
 
-    // ピンポンバッファ管理
+    // 読む地図と書く地図を毎フレーム入れかえる
     uint32_t frameCounter_ = 0;
     uint32_t readIndex_ = 0;
     uint32_t writeIndex_ = 1;
@@ -52,12 +51,11 @@ private:
     uint32_t interactionSrvIndices_[2]{};
     uint32_t interactionUavIndices_[2]{};
 
-    // 定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     InteractionConstants* cbData_ = nullptr;
     InteractionConstants constantData_{};
 
-    /// StructuredBuffer
+    /// 触れている物の位置と大きさ
     Microsoft::WRL::ComPtr<ID3D12Resource> entityBuffer_;
     InteractionEntity* mappedEntityBuffer_ = nullptr;
     uint32_t entitySrvIndex_ = 0;

@@ -8,6 +8,7 @@
 namespace FS
 {
 
+/// 決まった間隔で粒を出し、ついていく相手がいれば位置を合わせる
 class ParticleEmitter
 {
 public:
@@ -15,7 +16,7 @@ public:
 
     void Update(ParticleSystem& particleSystem);
 
-    /// Emitterの位置設定
+    /// targetの位置と向きについていき、targetを消す前にnullptrを渡す
     void SetTargetToFollow(WorldTransform* target);
 
     void SetFollowOffset(const Vector3& offset) { followOffset_ = offset; }
@@ -24,18 +25,16 @@ public:
     void SetPosition(const Vector3& position) { position_ = position; }
     void SetRotation(const Quaternion& rotation) { rotation_ = rotation; }
 
-    void Play(); // エミッターの再生を開始/リスタート
-    void Stop(); // エミッターの再生を停止
+    void Play(); // 最初から出し直す
+    void Stop();
 
     void Destroy();
-    /// 今の再生が終わったら自動で消す
-    /// 再生していないとき・ループするとき・長さが決まっていないときはすぐ消す
-    /// 出た粒はParticleSystemが持っているので、エミッターが消えても寿命まで残る
-    /// 呼んだあとはポインターを使わないこと
+    /// 今の再生が終わったら消し、再生していないときや終わりがないときはすぐ消す
+    /// 出た粒は寿命まで残り、呼んだあとはポインターを使わない
     void DestroyWhenFinished();
 
     void SetFollowAxes(bool x, bool y, bool z);
-    /// 発生量の倍率を設定
+    /// JSONの間隔を倍率で割り、ほぼ0以下なら出さない
     void SetEmissionRateMultiplier(float multiplier);
 
     /// モデルの位置と向きについていく
@@ -63,8 +62,8 @@ public:
     int amount_;
     float duration_;
     bool looping_;
-    bool isPlaying_ = false; // 現在再生中か
-    float elapsedTime_ = 0.0f; // 再生開始からの経過時間
+    bool isPlaying_ = false;
+    float elapsedTime_ = 0.0f;
     WorldTransform* targetToFollow_ = {};
     Vector3 followOffset_ = { 0.0f, 0.0f, 0.0f };
     Vector3 offsetScale_ = { 1.0f, 1.0f, 1.0f };

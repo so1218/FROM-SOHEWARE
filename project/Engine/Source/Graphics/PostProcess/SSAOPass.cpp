@@ -15,7 +15,6 @@ void SSAOPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOMa
     InitializeBase(engine, width, height, DXGI_FORMAT_R8_UNORM);
     psoManager_ = psoManager;
 
-    // 定数バッファ生成
     constantBuffer_ = BufferManager::CreateMappedConstantBuffer<SSAOSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
@@ -40,7 +39,6 @@ void SSAOPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectConte
 
     PreDraw(cmdList);
 
-    // SSAO用のルートシグネチャとPSOをセット
     cmdList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("SSAO"));
     cmdList->SetPipelineState(psoManager_->GetPSO("SSAO"));
 
@@ -49,7 +47,6 @@ void SSAOPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectConte
     cmdList->SetGraphicsRootDescriptorTable(2, normalSRV);
     cmdList->SetGraphicsRootDescriptorTable(3, depthSRV);
 
-    // 全画面ポリゴン描画
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     cmdList->DrawInstanced(3, 1, 0, 0);
 

@@ -54,8 +54,7 @@ public:
     void SetIsVisible(bool isVisible) { isVisible_ = isVisible; }
     void SetUVTransform(const UVTransform& uvTransform) { uvTransform_ = uvTransform; }
 
-    /// テクスチャの一部だけを描く
-    /// xyに左上、zwに右下のUVを入れる
+    /// テクスチャの一部だけを描き、xyに左上、zwに右下のUVを入れる
     void SetUVRect(const Vector4& uvRect) { uvRect_ = uvRect; }
 
     /// colorは0xRRGGBBAA

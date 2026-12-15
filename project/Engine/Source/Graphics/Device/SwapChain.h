@@ -17,8 +17,7 @@ public:
 		Microsoft::WRL::ComPtr <IDXGIFactory7> dxgiFactory);
 	void Present();
 
-	/// VSyncを何回待ってから出すか
-	/// 0なら待たない
+	/// Presentで待つVSyncの回数で、0なら待たずに出す
 	void SetSyncInterval(uint32_t syncInterval) { syncInterval_ = syncInterval; }
 
 	IDXGISwapChain4* GetSwapChain() const { return dxgiSwapChain_.Get(); }

@@ -16,7 +16,7 @@ namespace FS
 
 void ParticleRenderer::Initialize(const RenderEnvironment& env)
 {
-    // インスタンスバッファをフレーム数分リングで確保
+    // インスタンスバッファをフレームの数だけ作り、順に使う
     for (int i = 0; i < kFrameCount; ++i)
     {
         particleInstanceBuffer_[i] = BufferManager::CreateMappedBuffer(
@@ -26,7 +26,7 @@ void ParticleRenderer::Initialize(const RenderEnvironment& env)
         );
     }
 
-    // 最大数分確保して、毎フレームのメモリ割り当てを防ぐ
+    // 毎フレーム確保しないように、上限の数だけ先に取る
     requests_.reserve(kMaxCount);
 }
 
@@ -55,12 +55,10 @@ void ParticleRenderer::Submit(const WorldTransform& worldTransform, uint32_t col
     req.data.rotation = { rotation.x, rotation.y, rotation.z, rotation.w };
     req.data.intensity = intensity;
 
-    // ビットパッキング処理 
+    // 最上位ビットにビルボードかどうか、下の31ビットにテクスチャの番号を詰める
     uint32_t billboardFlag = isBillboard ? 0x80000000 : 0x00000000;
-    // 下位31ビットにtextureIndexを格納して統合
     req.data.textureAndFlags = (textureIndex & 0x7FFFFFFF) | billboardFlag;
 
-    // リクエストの制御用データ
     req.blendMode = blendMode;
     req.textureIndex = textureIndex;
 
@@ -78,21 +76,16 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
     std::stable_sort(requests_.begin(), requests_.end(), [](const ParticleRequest& a, const ParticleRequest& b) {
         return a.blendMode < b.blendMode;
         });
-    // インスタンスデータの一括コピー
-    // 全パーティクルデータを一気にGPUバッファに送る
     ParticleInstanceData* dstBase = mappedInstanceData_[currentFrameIndex_];
     for (size_t i = 0; i < requests_.size(); ++i) {
         dstBase[i] = requests_[i].data;
     }
 
-    // バッチ描画
-    // 基本セットアップ
     cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Particle"));
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     cmdList->SetGraphicsRootConstantBufferView(1, env.globalConstants->GetResource()->GetGPUVirtualAddress());
     cmdList->SetGraphicsRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(0));
 
-    // インスタンスバッファの開始地点を取得
     D3D12_GPU_VIRTUAL_ADDRESS bufferGPUAddress = particleInstanceBuffer_[currentFrameIndex_]->GetGPUVirtualAddress();
 
     BlendMode lastBlendMode = static_cast<BlendMode>(-1);
@@ -118,14 +111,13 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
         {
             if (requests_[drawCallEnd].blendMode != startReq.blendMode)
             {
-                break; // ブレンドモードが変わったので区切る
+                break;
             }
             drawCallEnd++;
         }
 
         uint32_t instanceCount = static_cast<uint32_t>(drawCallEnd - drawCallStart);
 
-        // インスタンスバッファの現在のオフセットをセット
         cmdList->SetGraphicsRootShaderResourceView(0, bufferGPUAddress + (sizeof(ParticleInstanceData) * drawCallStart));
 
         cmdList->DrawInstanced(6, instanceCount, 0, 0);

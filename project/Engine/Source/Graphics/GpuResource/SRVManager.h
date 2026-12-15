@@ -4,52 +4,44 @@
 namespace FS
 {
 
+/// SRVとUAVを番号で配り、シェーダー用とコピー元用の2つのヒープに同じものを作る
 class SRVManager
 {
 public:
     /// SRV/UAV/CBVを置けるヒープの大きさ
     static constexpr uint32_t kMaxDescriptorCount = 1000;
 
-    /// SRVヒープとアロケータを初期化
     void Initialize(ID3D12Device* device);
 
-    /// リソースとSRV設定からSRVを作成し、ヒープ内のインデックスを返す
     uint32_t CreateSRV(ID3D12Resource* resource, const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc);
 
-    /// 構造化バッファ専用のSRV作成 
     uint32_t CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride);
 
-    /// 構造化バッファ専用のUAV作成
     uint32_t CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride);
 
-    /// Append / Consumeバッファ用（カウンタ付き）UAV作成
+    /// counterResourceを件数のカウンタにして、AppendとConsumeに使うUAVを作る
     uint32_t CreateAppendStructuredBufferUAV(ID3D12Resource* resource, ID3D12Resource* counterResource, uint32_t numElements, uint32_t stride);
 
-    /// ExecuteIndirect用など、Rawバッファ専用のSRV作成
     uint32_t CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeInBytes);
 
-    /// ExecuteIndirect用など、Rawバッファ専用のUAV作成
     uint32_t CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeInBytes);
 
-    /// UAVを作成してインデックスを返す
     uint32_t CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_ACCESS_VIEW_DESC& uavDesc);
 
-    /// 指定したインデックスのSRVを解放
+    /// UAVの番号もこれで返す
     void FreeSRV(uint32_t index);
 
-    /// インデックスからGPUハンドルを取得
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU(uint32_t index) const;
 
-    /// 可視（表側）SRVヒープのCPUハンドルを取得（デバッグ用）
+    /// シェーダーから見えるヒープの位置
     D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU_Visible(uint32_t index) const;
 
-    /// コピー処理用（裏側）SRVヒープのCPUハンドルを取得
+    /// シェーダーから見えるヒープは読むのが遅いので、CopyDescriptorsSimpleのコピー元にはこちらを使う
     D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU_ForCopying(uint32_t index) const;
 
-    /// 汎用CPUハンドル取得
+    /// GetSRVHandleCPU_Visibleと同じ位置を返す
     D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU(uint32_t index) const;
 
-    /// コマンドリストにセットするためのSRVヒープを取得
     ID3D12DescriptorHeap* GetSRVHeap() const { return srvHeap_.Get(); }
 
     uint32_t Allocate() { return AllocateIndex(); }
@@ -59,11 +51,11 @@ private:
     uint32_t AllocateIndex();
 
     ID3D12Device* device_ = nullptr;               
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_; // GPU可視用SRVヒープ
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeapCPU_; // CPU操作用SRVヒープ
-    uint32_t srvDescriptorSize_ = 0; // SRVディスクリプタのサイズ
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeapCPU_;
+    uint32_t srvDescriptorSize_ = 0;
 
-    std::unique_ptr<SRVAllocator> allocator_; // SRV割り当て・解放管理
+    std::unique_ptr<SRVAllocator> allocator_;
 };
 
 }

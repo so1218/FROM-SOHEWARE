@@ -7,20 +7,20 @@
 namespace FS
 {
 
+/// 木を幹と葉のメッシュごとにまとめ、GPUのカリングを通ったものだけを描く
 class TreeRenderer
 {
 public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    /// 描画リクエストの蓄積
     void Submit(
         const WorldTransform& worldTransform,
         const ModelData& modelData,
         const TreeMaterialHandle& treeMaterial
     );
 
-    /// 蓄積されたSubmissionを評価し、Instancing可能なバッチに結合
+    /// 同じメッシュとマテリアルをまとめて、インスタンス描画のバッチにする
     void PrepareBatches();
 
     void Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint32_t windMapSrvIndex);
@@ -58,7 +58,7 @@ private:
         uint32_t meshIndex = 0;
         TreeMaterialHandle treeMaterial;
 
-        /// 幹と葉でPSOが異なるため保持
+        /// 幹と葉でPSOが違う
         bool isLeaf = false;
 
         Matrix4x4 worldMatrix;
@@ -80,7 +80,7 @@ private:
         std::vector<Mesh> meshes;
     };
 
-    /// ExecuteIndirect用
+    /// ExecuteIndirectの引数を32バイトにそろえたもの
     struct AlignedDrawIndexedArguments
     {
         D3D12_DRAW_INDEXED_ARGUMENTS args;
@@ -92,7 +92,7 @@ private:
 private:
     static constexpr uint32_t kMaxInstances = 8000;
     static constexpr uint32_t kMaxBatches = 256;
-    /// CPU/GPUの非同期実行時のリソース競合を防ぐためのマルチバッファリング数
+    /// 今はCPUが毎フレームGPUを待つが、待たなくなっても使用中のバッファに書かないように分ける
     static constexpr uint32_t kFrameCount = 2;
     static constexpr uint32_t kMaxPasses = 5;
 
@@ -106,7 +106,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> commandSignature_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> cullingHeap_;
 
-    /// CPUから毎フレーム書き換えるリソースはフレーム単位で独立
+    /// CPUが毎フレーム書くバッファ
     struct FrameResource
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> indirectArgsBuffer;

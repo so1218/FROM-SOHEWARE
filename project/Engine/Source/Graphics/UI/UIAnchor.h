@@ -4,7 +4,7 @@
 namespace FS
 {
 
-/// 画面・UIのどこを基準にするか
+/// 画面やUIのどこを基準にするか
 enum class UIAnchor
 {
     TopLeft, TopCenter, TopRight,
@@ -12,7 +12,7 @@ enum class UIAnchor
     BottomLeft, BottomCenter, BottomRight,
 };
 
-/// (0,0) =左上, (1,1) =右下
+/// 左上が(0,0)、右下が(1,1)
 inline Vector2 ToAnchorVector(UIAnchor anchor)
 {
     switch (anchor)

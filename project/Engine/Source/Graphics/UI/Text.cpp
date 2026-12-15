@@ -241,15 +241,13 @@ void Text::Draw()
         anchorPosition.x - pivot_.x * layout.blockSize.x,
         anchorPosition.y - pivot_.y * layout.blockSize.y);
 
-    // 影、縁取り、文字の順に、それぞれ全部の文字を描く
-    // 隣の文字の影や縁取りが文字にかぶらないようにするため
+    // 隣の文字の影や縁取りが文字にかぶらないよう、影、縁取り、文字の順にそれぞれ全部の文字を描く
     if (shadowColor_.w > 0.0f)
     {
         const Vector4 shadowColor(shadowColor_.x, shadowColor_.y, shadowColor_.z, shadowColor_.w * opacity_);
         // 影は縁取りも含めた形で落とす
         const float shadowThickness = ToSdfDistance(std::max(outlineWidth_, 0.0f) + shadowSpread_);
-        // 太らせた分とぼかした分を合わせても、アトラスの余白からはみ出さないようにする
-        // ToSdfDistanceが返す最大の値と同じ
+        // ToSdfDistanceが返す最大の値で、太らせた分とぼかした分を合わせてもアトラスの余白からはみ出さないようにする
         const float maxDistance = static_cast<float>(Font::kSdfPadding - 1) * Font::kSdfDistancePerPixel;
         const float shadowSoftness = std::min(ToSdfDistance(shadowSoftness_), maxDistance - shadowThickness);
         SubmitGlyphs(layout, blockTopLeft + shadowOffset_, shadowColor, shadowThickness, shadowSoftness);

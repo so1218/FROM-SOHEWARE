@@ -7,13 +7,14 @@
 namespace FS
 {
 
+/// 草をGPUで生やし、GPUのカリングを通ったものだけを描く
 class GrassRenderer
 {
 public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    /// GPU上でハイトマップ・密度マップから草を全自動生成
+    /// ハイトマップと密度マップから、GPUで草を生やす
     void GenerateGrass(
         const RenderEnvironment& env,
         const GrassGenerationData& genData,
@@ -32,7 +33,7 @@ public:
         D3D12_GPU_VIRTUAL_ADDRESS fireCBAddress,
         D3D12_GPU_DESCRIPTOR_HANDLE fireSrvHandle);
 
-    /// 描画状態をクリア（草の数を0にする）
+    /// 草の数を0にして、描かないようにする
     void Reset() { totalGeneratedCount_ = 0; }
 
 private:
@@ -40,24 +41,24 @@ private:
     void ReleaseDescriptors(const RenderEnvironment& env);
 
     static const int32_t kMaxInstances = 2000000;
+    /// 今はCPUが毎フレームGPUを待つが、待たなくなっても使用中のバッファに書かないように分ける
     static constexpr int kFrameCount = 3;
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> cullingHeap_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> generationHeap_;
 
-    /// GenerationCSが生成した全草の基本バッファ(Default Heap)
+    /// 生やした全部の草
     Microsoft::WRL::ComPtr<ID3D12Resource> generatedGrassBuffer_;
 
-    /// CullingCSが生き残った草を書き込むバッファ(Default Heap)
+    /// カリングを通った草
     Microsoft::WRL::ComPtr<ID3D12Resource> outputInstanceBuffer_[kFrameCount];
 
-    /// CullingCSがカウントアップするバッファ
+    /// カリングのCSが数を足していく、ExecuteIndirectの引数
     Microsoft::WRL::ComPtr<ID3D12Resource> indirectArgsBuffer_[kFrameCount];
 
-    /// 間接描画引数を初期化するためのアップロードバッファ
+    /// 引数を0に戻すときの写し元
     Microsoft::WRL::ComPtr<ID3D12Resource> indirectArgsUploadBuffer_;
 
-    // 定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> generationDataResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_[kFrameCount];
     Microsoft::WRL::ComPtr<ID3D12Resource> cullingDataResource_[kFrameCount];
@@ -66,15 +67,13 @@ private:
     GrassMaterialData* mappedMaterial_[kFrameCount] = {};
     GrassCullingData* mappedCullingData_[kFrameCount] = {};
 
-    /// SRV/UAVインデックス
-    /// 0は確保していない印(0番はImGuiの予約で、解放しても何もしない)
+    /// 0は確保していない印で、0番はImGuiの枠なので返しても何もしない
     uint32_t generatedSrvIndex_ = 0;
     uint32_t generatedUavIndex_ = 0;
     uint32_t outputUavIndex_[kFrameCount] = {};
     uint32_t outputSrvIndex_[kFrameCount] = {};
     uint32_t indirectUavIndex_[kFrameCount] = {};
 
-    /// 間接描画コマンドシグネチャ
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> commandSignature_;
 
     int currentFrameIndex_ = 0;

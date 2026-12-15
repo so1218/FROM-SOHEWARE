@@ -77,7 +77,7 @@ struct ScreenEffectRequest
     /// trueなら時間の速さが変わっても、そのまま進める
     bool useUnscaledTime = true;
 
-    /// 揺れ
+    // 揺れ
     /// 1秒に強弱を繰り返す回数
     float pulseFrequency = 0.0f;
     /// どれだけ弱まるか
@@ -89,6 +89,7 @@ struct ScreenEffectRequest
 /// PlayScreenEffectが返す番号
 using ScreenEffectHandle = uint32_t;
 
+/// ポストエフェクトのパスを順に動かし、画面演出の値を合わせてGPUに渡す
 class PostEffectManager
 {
 public:
@@ -102,10 +103,8 @@ public:
 
     void Update(const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Vector3& cameraPosition);
 
-    /// ポストエフェクト実行
     void ExecutePostEffects(ID3D12GraphicsCommandList* cmdList);
 
-    /// 設定アクセス（ImGui用）
     BrightExtractSettings* GetBrightSettings() const { return brightPass_->GetSettings(); }
     BloomSettings* GetBloomSettings() const { return bloomPass_->GetSettings(); }
     FinalCompositeSettings* GetCompositeSettings() const { return compositePass_->GetSettings(); }
@@ -140,26 +139,22 @@ public:
     void BeginFinalComposite(ID3D12GraphicsCommandList* cmdList);
     void EndFinalComposite(ID3D12GraphicsCommandList* cmdList);
 
-    /// シーン初期化時にPropertyBinderへパラメータを一括登録
+    /// 前のシーンで重ねていた演出もここで消す
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "PostEffect");
 
-    /// ImGuiでのパラメータ描画
     void DebugGui(PropertyBinder& binder);
+    /// 置いた霧を足したり消したりしたら、登録し直す
     void BindFogVolumes(PropertyBinder& binder);
 
 private:
-    // 依存オブジェクト
     Engine* engine_ = nullptr;
     SRVManager* srvManager_ = nullptr;
     RootSignatureManager* rootSignatureManager_ = nullptr;
 
-    /// ポストエフェクトパス
     std::unique_ptr<BrightExtractPass> brightPass_;
 
-    /// Bloom用
     std::unique_ptr<BloomPass> bloomPass_;
 
-    /// DoF用
     std::unique_ptr<DoFPass> dofPass_;
 
     std::unique_ptr<FinalCompositePass> compositePass_;
@@ -171,7 +166,6 @@ private:
     std::unique_ptr<VolumetricFogPass> volumetricFogPass_;
     std::unique_ptr<VolumetricFogBilateralPass> volumetricFogBilateralPass_;
 
-    // 定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     PostEffectData* cbData_ = nullptr;
 
@@ -223,7 +217,7 @@ private:
     bool flagDoF_ = false;
     bool flagVolumetricFog_ = false;
 
-    /// 配置式フォグ個数管理用
+    /// BindFogVolumesで登録した霧の数
     int fogVolumeCount_ = 0;
 };
 

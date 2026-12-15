@@ -27,18 +27,15 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
 
     for (int i = 0; i < kFrameCount; ++i)
     {
-        // CPUから毎フレーム全インスタンスのトランスフォームを流し込むためのUploadバッファ
         frameRes_[i].inputInstanceBuffer = BufferManager::CreateMappedBuffer<TreeInstanceData>(
             device, maxTotalInstances, &frameRes_[i].mappedInputInstanceData);
 
-        // ComputeShaderによるカリング結果を格納するUAV
         frameRes_[i].outputInstanceBuffer = BufferManager::CreateUAVBufferResource(
             device, sizeof(TreeInstanceData) * maxTotalInstances);
 
         frameRes_[i].outputSrvIndex = srvManager->CreateStructuredBufferSRV(
             frameRes_[i].outputInstanceBuffer.Get(), maxTotalInstances, sizeof(TreeInstanceData));
 
-        // GPU Driven Rendering用の間接引数バッファ
         frameRes_[i].indirectArgsBuffer = BufferManager::CreateUAVBufferResource(
             device, sizeof(AlignedDrawIndexedArguments) * maxTotalBatches);
 
@@ -49,7 +46,6 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
             device, maxTotalBatches, &frameRes_[i].mappedCullingData);
     }
 
-    // カリング用CSで消費するディスクリプタヒープを事前確保
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = maxTotalBatches * 3 * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -73,7 +69,6 @@ void TreeRenderer::BeginFrame()
     currentInstanceLocation_ = 0;
     currentPassIndex_ = 0;
 
-    // 非同期実行中のGPUが使用しているリソースを上書きしないようフレームをインクリメント
     currentFrameIndex_ = (currentFrameIndex_ + 1) % kFrameCount;
 }
 
@@ -85,7 +80,6 @@ const std::vector<Mesh>& TreeRenderer::GetOrCreateBatch(const ModelData& modelDa
     ModelBatch batch;
     batch.meshes.resize(modelData.meshes.size());
 
-    // ジオメトリデータの初期化
     for (size_t i = 0; i < modelData.meshes.size(); ++i)
     {
         batch.meshes[i].Initialize(device_->GetDevice(), modelData.meshes[i].vertices, modelData.meshes[i].indices);
@@ -104,7 +98,7 @@ void TreeRenderer::Submit(
 {
     GetOrCreateBatch(modelData);
 
-    // 再帰的にノード階層を走査し、ワールド行列を展開しつつリストとして抽出
+    // ノードをたどり、メッシュごとのワールド行列を集める
     std::function<void(const Node&, const Matrix4x4&)> Traverse =
         [&](const Node& node, const Matrix4x4& parentMatrix)
         {
@@ -144,7 +138,7 @@ void TreeRenderer::PrepareBatches()
     batches_.clear();
     if (submissions_.empty()) return;
 
-    // ステート切り替えコストを最小化するためのソート
+    // 同じメッシュとマテリアルが並ぶように並べる
     std::sort(submissions_.begin(), submissions_.end(),
         [](const TreeSubmission& a, const TreeSubmission& b) {
             if (a.isLeaf != b.isLeaf) return a.isLeaf < b.isLeaf;
@@ -161,14 +155,13 @@ void TreeRenderer::PrepareBatches()
     currentInstanceLocation_ = 0;
     auto& curRes = frameRes_[currentFrameIndex_];
 
-    // ソート済みのSubmissionを走査し、ステートが切り替わる境界でバッチを区切る（Instancingの準備）
+    // 並べた順に見て、メッシュかマテリアルが変わったらバッチを区切る
     for (size_t i = 0; i < submissions_.size(); ++i)
     {
         const auto& sub = submissions_[i];
 
         if (currentInstanceLocation_ + instanceCount >= kMaxInstances) break;
 
-        // GPUに転送するためのUploadバッファへ直接書き込む
         auto& instanceGPU = curRes.mappedInputInstanceData[currentInstanceLocation_ + instanceCount];
         instanceGPU.worldMatrix = sub.worldMatrix;
         instanceGPU.lodFade = 1.0f; // カリングのCSが距離から上書きする
@@ -218,17 +211,14 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
 
     auto& curRes = frameRes_[currentFrameIndex_];
 
-    // 同一フレーム内でシャドウパス等とUAV/SRVが競合しないよう、パス単位でバッファ領域を分割
+    // カメラと影のカスケードで同じバッファを使うので、パスごとに場所を分ける
     uint32_t passIndex = currentPassIndex_++;
     uint32_t instanceOffset = passIndex * kMaxInstances;
     uint32_t batchOffset = passIndex * kMaxBatches;
 
-    // GPUフラストゥムカリング用
-    // カメラの視錐台6平面を抽出
     Frustum cameraFrustum;
     cameraFrustum.ExtractFromMatrix(viewProjectionMatrix_);
 
-    // CBV要件である256バイトアライメントの計算
     uint32_t alignedSize = (sizeof(TreeCullingData) + 255) & ~255;
     uint8_t* ptr = reinterpret_cast<uint8_t*>(curRes.mappedCullingData) + (batchOffset * alignedSize);
     AlignedDrawIndexedArguments* mappedArgs = curRes.mappedIndirectArgs + batchOffset;
@@ -241,7 +231,7 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         const Mesh* mesh = &meshes[batch.meshIndex];
 
         mappedArgs[i].args.IndexCountPerInstance = static_cast<uint32_t>(mesh->GetIndexCount());
-        // CS内でInterlockedAddを使って可視インスタンスを積むため、描画前に必ず0クリア
+        // CSがInterlockedAddで数を足していくので、描く前に必ず0にする
         mappedArgs[i].args.InstanceCount = 0;
         mappedArgs[i].args.StartIndexLocation = 0;
         mappedArgs[i].args.BaseVertexLocation = 0;
@@ -264,7 +254,6 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         *reinterpret_cast<TreeCullingData*>(ptr + i * alignedSize) = cullingData;
     }
 
-    // CPU側のUploadバッファから間接引数バッファへ初期値を転送
     D3D12_RESOURCE_BARRIER resetBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
         curRes.indirectArgsBuffer.Get(),
         D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,
@@ -276,14 +265,12 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         curRes.indirectArgsUploadBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
         sizeof(AlignedDrawIndexedArguments) * batches_.size());
 
-    // カリングCSの実行に向けて、引数バッファと出力バッファをUAVステートへ遷移
     D3D12_RESOURCE_BARRIER csBarriers[2] = {
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
     };
     cmdList->ResourceBarrier(2, csBarriers);
 
-    // カリングの実行
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Tree Culling CS");
 
@@ -316,7 +303,6 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         }
     }
 
-    // CSの書き込み完了を待ち、PSから参照可能なSRVと間接引数用ステートへバリアを張る
     D3D12_RESOURCE_BARRIER drawBarriers[2] = {
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)
@@ -419,7 +405,7 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
     uint32_t instanceOffset = passIndex * kMaxInstances;
     uint32_t batchOffset = passIndex * kMaxBatches;
 
-    // カスケードレベルに応じたライト視錐台を抽出し、シャドウ領域外の木を間引く
+    // そのカスケードのライトの視錐台で、影に映らない木を省く
     const ShadowData* shadowData = env.lightManager->GetShadowData();
     Frustum lightFrustum;
     lightFrustum.ExtractFromMatrix(shadowData->cascadeLightViewProj[cascadeIndex]);
@@ -471,7 +457,6 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
     };
     cmdList->ResourceBarrier(2, csBarriers);
 
-    // カリングCS実行
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Tree Shadow Culling CS");
 
@@ -504,14 +489,12 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
         }
     }
 
-    // 描画フェーズへのバリア
     D3D12_RESOURCE_BARRIER drawBarriers[2] = {
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
         CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)
     };
     cmdList->ResourceBarrier(2, drawBarriers);
 
-    // シャドウマップ描画
     {
         PIXScopedEvent(cmdList, FS::PIXColors::Shadow, "Tree Shadow Indirect Draw");
 

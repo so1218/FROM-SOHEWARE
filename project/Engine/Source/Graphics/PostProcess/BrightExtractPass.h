@@ -5,6 +5,7 @@
 namespace FS
 {
 
+/// しきい値より明るい所だけを取り出す
 class BrightExtractPass : public IPostEffect
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;

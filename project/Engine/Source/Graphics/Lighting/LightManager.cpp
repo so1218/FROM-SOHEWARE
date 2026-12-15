@@ -10,7 +10,6 @@ namespace FS
 
 void LightManager::Initialize(ID3D12Device* device)
 {
-    // Directional Light Buffer
     directionalLightResource_ = BufferManager::CreateBufferResource(
         device, sizeof(DirectionalLight) * MAX_DIRECTIONAL_LIGHTS);
     directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
@@ -25,17 +24,14 @@ void LightManager::Initialize(ID3D12Device* device)
         directionalLightPositions_[i] = { 0.0f, 10.0f, 0.0f };
     }
 
-    // Point Light Buffer
     pointLightResource_ = BufferManager::CreateBufferResource(
         device, sizeof(PointLight) * MAX_POINT_LIGHTS);
     pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
 
-    // Spot Light Buffer
     spotLightResource_ = BufferManager::CreateBufferResource(
         device, sizeof(SpotLight) * MAX_SPOT_LIGHTS);
     spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
 
-    // Shadow Buffer
     shadowDataResource_ = BufferManager::CreateMappedConstantBuffer(device, &shadowData_);
 
     for (int i = 0; i < MAX_CASCADE_COUNT; ++i)
@@ -49,11 +45,9 @@ void LightManager::Initialize(ID3D12Device* device)
 
 void LightManager::BeginFrame()
 {
-    // カウントを0にリセット
     activePointLightCount_ = 0;
     activeSpotLightCount_ = 0;
 
-    // 全ライトの有効化フラグをリセット
     for (int i = 0; i < MAX_POINT_LIGHTS; ++i)
     {
         pointLightData_[i].enable = false;
@@ -155,6 +149,7 @@ void LightManager::UpdateCascadedShadows(
 
     const float lambda = std::clamp(cascadeSplitLambda_, 0.0f, 1.0f);
 
+    // lambdaが1に近いほど対数で分けて手前を細かくし、0に近いほど均等に分ける
     for (int i = 1; i < MAX_CASCADE_COUNT; ++i)
     {
         float fraction = static_cast<float>(i) / static_cast<float>(MAX_CASCADE_COUNT);
@@ -172,6 +167,7 @@ void LightManager::UpdateCascadedShadows(
         float nearDist = splits[i];
         float farDist = splits[i + 1];
 
+        // カメラからの距離を、投影したあとの深度に直す
         float m22 = cameraProj.m[2][2];
         float m32 = cameraProj.m[3][2];
         float minZ = (nearDist * m22 + m32) / nearDist;
@@ -196,6 +192,7 @@ void LightManager::UpdateCascadedShadows(
             float distance = (frustumCorners[j] - center).Length();
             radius = (std::max)(radius, distance);
         }
+        // 球で囲んで切り上げるので、カメラが回っても範囲の大きさが変わらない
         radius = std::ceil(radius * 1.1f);
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
@@ -204,11 +201,13 @@ void LightManager::UpdateCascadedShadows(
         Vector3 lightPos = center - (normLightDir * radius);
         Matrix4x4 lightView = Matrix4x4::MakeLookAt(lightPos, center, up);
 
+        // ライトとカメラの範囲の間にある物も影を落とせるように、手前にも広げる
         float shadowNearZ = -radius * 2.0f;
         float shadowFarZ = radius * 2.0f;
         Matrix4x4 shadowProj = Matrix4x4::MakeOrthographic(radius * 2.0f, radius * 2.0f, shadowNearZ, shadowFarZ);
         Matrix4x4 shadowViewProj = lightView * shadowProj;
 
+        // 原点を影のテクセルの境目にそろえ、カメラが動いても影の縁がちらつかないようにする
         Vector3 shadowOrigin = { 0.0f, 0.0f, 0.0f };
         shadowOrigin = shadowViewProj.TransformPoint(shadowOrigin);
         shadowOrigin = shadowOrigin * (shadowMapResolution / 2.0f);
@@ -227,7 +226,6 @@ void LightManager::UpdateCascadedShadows(
 void LightManager::DrawDebugLights()
 {
 #ifdef ENABLE_DEBUG_DRAW
-    // Directional Lightの描画
     for (int i = 0; i < MAX_DIRECTIONAL_LIGHTS; ++i)
     {
         if (!directionalLightData_[i].enable) continue;
@@ -235,68 +233,55 @@ void LightManager::DrawDebugLights()
         Vector4 color = directionalLightData_[i].color;
         color.w = 1.0f;
 
-        // 仮想的な位置（太陽の位置）
+        // 平行光源には位置がないので、ギズモ用の仮の位置に描く
         Vector3 virtualPos = directionalLightPositions_[i];
 
-        // 方向ベクトルの正規化
         Vector3 dir = directionalLightData_[i].direction.Normalize();
 
-        // 座標軸の作成
         Vector3 up = { 0.0f, 1.0f, 0.0f };
         if (fabsf(dir.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
         Vector3 right = up.Cross(dir);
         up = dir.Cross(right).Normalize();
 
-        // 描画パラメータ
-        float sunRadius = 0.5f; // 中心の球の大きさ
-        float ringRadius = 1.5f; // 光の束の太さ
-        float rayLength = 5.0f; // 光の線の長さ
-        int segments = 8; // 円の分割数
+        float sunRadius = 0.5f;
+        float ringRadius = 1.5f;
+        float rayLength = 5.0f;
+        int segments = 8;
 
-        // 中心の太陽
         DebugDraw::DrawSphere(virtualPos, sunRadius, color);
 
-        // 光の束（円筒状の平行線）
+        // 平行な光に見えるよう、円の上から同じ向きの線を出す
         float step = (Math::PI * 2.0f) / segments;
         for (int j = 0; j < segments; ++j)
         {
             float theta = j * step;
             float nextTheta = (j + 1) * step;
 
-            // 円周上の点
             Vector3 offset1 = (right * cosf(theta) * ringRadius) + (up * sinf(theta) * ringRadius);
             Vector3 offset2 = (right * cosf(nextTheta) * ringRadius) + (up * sinf(nextTheta) * ringRadius);
 
-            // ワールド座標に変換
             Vector3 p1 = virtualPos + offset1;
             Vector3 p2 = virtualPos + offset2;
 
-            // リングを描く
             DebugDraw::DrawLine(p1, p2, color);
 
-            // リングから伸びる平行線を描く
             Vector3 p1End = p1 + (dir * rayLength);
             DebugDraw::DrawLine(p1, p1End, color);
         }
 
-        // 中心線（太陽からまっすぐ伸びる線）
         DebugDraw::DrawLine(virtualPos, virtualPos + (dir * rayLength), color);
     }
 
-    // Point Lightの描画
     for (int i = 0; i < MAX_POINT_LIGHTS; ++i)
     {
         if (!pointLightData_[i].enable) continue;
 
-        // ライトの色をデバッグ線の色にも反映
         Vector4 color = pointLightData_[i].color;
         color.w = 1.0f;
 
-        // 半径を表す球を描画
         DebugDraw::DrawSphere(pointLightData_[i].position, pointLightData_[i].radius, color);
     }
 
-    // Spot Lightの描画
     for (int i = 0; i < MAX_SPOT_LIGHTS; ++i)
     {
         if (!spotLightData_[i].enable) continue;
@@ -309,23 +294,18 @@ void LightManager::DrawDebugLights()
         float dist = spotLightData_[i].distance;
         float angleCos = spotLightData_[i].cosAngle;
 
-        // 円錐の底面の中心
         Vector3 baseCenter = startPos + (dir * dist);
 
-        // 円錐の底面の半径
         float angle = acosf(angleCos);
         float radius = dist * tanf(angle);
 
-        // 中心線を引く
         DebugDraw::DrawLine(startPos, baseCenter, color);
 
-        // 底面の円を描くための軸作成
         Vector3 up = { 0, 1, 0 };
         if (fabsf(dir.y) > 0.99f) up = { 1, 0, 0 }; 
         Vector3 right = up.Cross(dir); 
         up = dir.Cross(right).Normalize();
 
-        // 円を描画
         const int segments = 16;
         float step = (Math::PI * 2.0f) / segments;
         for (int j = 0; j < segments; ++j)
@@ -333,13 +313,11 @@ void LightManager::DrawDebugLights()
             float theta = j * step;
             float nextTheta = (j + 1) * step;
 
-            // 円周上の点
             Vector3 p1 = baseCenter + (right * (cosf(theta) * radius)) + (up * (sinf(theta) * radius));
             Vector3 p2 = baseCenter + (right * (cosf(nextTheta) * radius)) + (up * (sinf(nextTheta) * radius));
 
-            // 円周を描く
             DebugDraw::DrawLine(p1, p2, color);
-            // 始点から円周への線
+            // 4本おきに始点から円まで線を引き、円錐に見せる
             if (j % 4 == 0) {
                 DebugDraw::DrawLine(startPos, p1, color);
             }
@@ -359,11 +337,11 @@ void LightManager::DrawSelectedLightGizmo()
     Vector3 rot = { 0, 0, 0 };
     Vector3 pos = { 0, 0, 0 };
 
-    // 現在のライトの値からダミーの行列を作る
+    // ギズモはライトを直接扱えないので、ライトの値から行列を作る
     if (selectedLightType_ == SelectedLightType::Point) {
         PointLight& light = pointLightData_[selectedLightIndex_];
         pos = light.position;
-        scale = { light.radius, light.radius, light.radius }; // スケールを半径に
+        scale = { light.radius, light.radius, light.radius };
         lightMat = Matrix4x4::MakeAffine(scale, rot, pos);
     }
     else if (selectedLightType_ == SelectedLightType::Spot) {
@@ -377,34 +355,31 @@ void LightManager::DrawSelectedLightGizmo()
         lightMat = Matrix4x4::MakeFromDirection(light.direction, pos);
     }
 
-    // Gizmoを描画・操作
     if (ImGuiManager::DrawGizmoMatrix(lightMat))
     {
-        // 操作された場合、行列を分解してライトに書き戻す
         Vector3 outPos, outRotDeg, outScale;
         ImGuizmo::DecomposeMatrixToComponents(&lightMat.m[0][0], &outPos.x, &outRotDeg.x, &outScale.x);
 
         if (selectedLightType_ == SelectedLightType::Point) {
             PointLight& light = pointLightData_[selectedLightIndex_];
             light.position = outPos;
-            // Scaleの適用（X,Y,Zの平均値を半径にする）
+            // 拡大の3軸の平均を半径にする
             light.radius = std::max(0.1f, (outScale.x + outScale.y + outScale.z) / 3.0f);
         }
         else if (selectedLightType_ == SelectedLightType::Spot) {
             SpotLight& light = spotLightData_[selectedLightIndex_];
             light.position = outPos;
 
-            // Rotateの適用：行列のZ軸成分が前方ベクトル
+            // 行列のZ軸が前の向き
             Vector3 newDir = { lightMat.m[2][0], lightMat.m[2][1], lightMat.m[2][2] };
             light.direction = newDir.Normalize();
         }
         else if (selectedLightType_ == SelectedLightType::Directional) {
             DirectionalLight& light = directionalLightData_[selectedLightIndex_];
 
-            // 仮想位置を更新
             directionalLightPositions_[selectedLightIndex_] = outPos;
 
-            // 回転結果の行列のZ軸から新しい向きを計算
+            // 行列のZ軸が前の向き
             Vector3 newDir = { lightMat.m[2][0], lightMat.m[2][1], lightMat.m[2][2] };
             light.direction = newDir.Normalize();
         }
@@ -419,7 +394,6 @@ void LightManager::BindProperties(PropertyBinder& binder, const std::string& pre
 
     if (!directionalLightData_) return;
 
-    // ディレクショナルライトの数をバインド
     binder.Bind(p + "Directional/Count", &directionalLightCount_, directionalLightCount_, 1.0f, 0, MAX_DIRECTIONAL_LIGHTS);
 
     for (int i = 0; i < MAX_DIRECTIONAL_LIGHTS; ++i)
@@ -515,7 +489,6 @@ void LightManager::DebugGui(PropertyBinder& binder)
                         SetSelectedLight(SelectedLightType::Point, i);
                     }
 
-                    // 読み取り専用情報表示
                     ImGui::SameLine();
                     ImGui::TextDisabled("(Pos: %.1f, %.1f, %.1f)",
                         pointLightData_[i].position.x,

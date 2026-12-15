@@ -106,7 +106,6 @@ void TreeSystem::UpdateTrunkMaterial(TreeMaterialHandle& handle, const TrunkMate
 
 void TreeSystem::SetCullingParameters(float maxDrawDistance, float treeHeight, float treeRadius)
 {
-    // TreeRendererにパラメータを渡す
     if (engine_ && engine_->GetRendererManager()->GetTreeRenderer())
     {
         engine_->GetRendererManager()->GetTreeRenderer()->SetCullingParameters(maxDrawDistance, treeHeight, treeRadius);

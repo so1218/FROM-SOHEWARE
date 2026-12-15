@@ -8,18 +8,17 @@
 namespace FS
 { 
 
+/// どのパスにも渡す、共通のマネージャーと入力
 struct PostEffectContext
 {
-    // 各種マネージャー
     SRVManager* srvManager = nullptr;
     RootSignatureManager* rootSigManager = nullptr;
 
-    /// G-Buffer等のSRVインデックス
     uint32_t sceneColorSrvIndex = 0;
     uint32_t sceneDepthSrvIndex = 0;
     uint32_t normalSrvIndex = 0;
 
-    /// CPUハンドルの取得
+    /// コピー元用のヒープの位置を返す
     D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(uint32_t index) const {
         return srvManager->GetSRVHandleCPU_ForCopying(index);
     }

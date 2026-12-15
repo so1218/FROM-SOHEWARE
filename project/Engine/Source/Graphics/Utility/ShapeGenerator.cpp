@@ -9,10 +9,8 @@ void ShapeGenerator::SkyBoxGenerator(
     std::vector<uint32_t>& indices
 )
 {
-    // スカイボックス用立方体の半径
     const float size = 1.0f;
 
-    // 立方体の頂点座標
     const Vector4 positions[8] =
     {
         { -size, -size, -size, 1.0f },
@@ -25,7 +23,6 @@ void ShapeGenerator::SkyBoxGenerator(
         { -size,  size,  size, 1.0f },
     };
 
-    // 頂点データを作成
     vertices.clear();
     for (int i = 0; i < 8; ++i)
     {
@@ -50,7 +47,6 @@ void ShapeGenerator::SkyBoxGenerator(
         3, 7, 6, 3, 6, 2
     };
 
-    // インデックスをコピー
     indices.assign(
         std::begin(skyboxIndices),
         std::end(skyboxIndices)
@@ -68,7 +64,6 @@ void ShapeGenerator::SkydomeGenerator(
 
     const float radius = 1.0f;
 
-    // 頂点データの生成
     for (uint32_t i = 0; i <= stacks; ++i)
     {
         float v = static_cast<float>(i) / stacks;
@@ -81,23 +76,20 @@ void ShapeGenerator::SkydomeGenerator(
 
             VertexData vertex{};
 
-            // 球面の座標計算
             float x = radius * std::sin(phi) * std::cos(theta);
             float y = radius * std::cos(phi);
             float z = radius * std::sin(phi) * std::sin(theta);
             vertex.position = { x, y, z, 1.0f };
 
-            // 法線は中心からの方向
             vertex.normal = { x, y, z };
 
-            // 雲を流すためのUV座標
+            // 雲を流すのに使うUV
             vertex.texcoord = { u, v };
 
             vertices.push_back(vertex);
         }
     }
 
-    // インデックスデータの生成
     for (uint32_t i = 0; i < stacks; ++i)
     {
         for (uint32_t j = 0; j < slices; ++j)
@@ -107,7 +99,7 @@ void ShapeGenerator::SkydomeGenerator(
             uint32_t p2 = (i + 1) * (slices + 1) + j;
             uint32_t p3 = p2 + 1;
 
-            // 外側向きの三角形(内側から見ると描画される）
+            // 内側から見たときに表になる向きで並べる
             indices.push_back(p0);
             indices.push_back(p2);
             indices.push_back(p1);

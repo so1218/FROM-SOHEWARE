@@ -28,14 +28,14 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     // 前の設定のImGuiの項目と値の結び付きは、PropertyBinderごと作り直して捨てる
     binder_ = std::make_unique<PropertyBinder>(engine_, groupName);
 
-    // 時間進行パラメータ
+    // 時間の進み方
     binder_->Bind("TimeOfDay", &timeOfDay_, 12.0f, 0.1f, 0.0f, 24.0f);
     binder_->Bind("TimeSpeedMultiplier", &timeSpeedMultiplier_, 24.0f, 1.0f, -100.0f, 1000.0f);
     binder_->Bind("DuskStartHour", &duskStartHour_, 17.0f, 0.05f, 12.0f, 24.0f);
     binder_->Bind("SunsetHour", &sunsetHour_, 18.0f, 0.05f, 12.0f, 24.0f);
     binder_->Bind("NightHour", &nightHour_, 19.0f, 0.05f, 12.0f, 24.0f);
 
-    // 時間帯プロファイル
+    // 時間帯ごとの色
     binder_->BindColor("Night_ZenithColor", &profileNight_.zenithColor, { 0.05f, 0.15f, 0.4f });
     binder_->BindColor("Night_HorizonColor", &profileNight_.horizonColor, { 0.4f, 0.6f, 0.8f });
     binder_->Bind("Night_AtmoGlow", &profileNight_.sunAtmosphereGlow, 0.5f, 0.01f, 0.0f, 2.0f);
@@ -68,7 +68,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     binder_->BindColor("Sunset_AmbientSky", &profileSunset_.ambientSkyColor, { 0.2f, 0.14f, 0.13f });
     binder_->BindColor("Sunset_AmbientGround", &profileSunset_.ambientGroundColor, { 0.06f, 0.04f, 0.03f });
 
-    // 天候プロファイル
+    // 天候ごとの設定
     binder_->Bind("Sunny_TransitionSpeed", &profileSunny_.transitionSpeed, 0.1f, 0.005f, 0.001f, 2.0f);
     binder_->Bind("Sunny_CloudMin", &profileSunny_.cloudThreshold, 0.35f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("Sunny_CloudShadow", &profileSunny_.cloudShadowBrightness, 0.60f, 0.01f, 0.0f, 1.0f);
@@ -113,7 +113,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
 
     auto bindVisual = [&](const std::string& p, WeatherVisualParams& v)
         {
-            // Terrain
+            // 地形
             binder_->Bind((p + "_V_Metal").c_str(), &v.metalness, v.metalness, 0.01f, 0.0f, 1.0f);
             binder_->Bind((p + "_V_Rough").c_str(), &v.roughness, v.roughness, 0.01f, 0.0f, 1.0f);
             binder_->Bind((p + "_V_EnvIntens").c_str(), &v.environmentMapIntensity, v.environmentMapIntensity, 0.01f, 0.0f, 5.0f);
@@ -124,8 +124,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
 
         };
 
-    // 霧
-    // 初期値はdefaultsから取る
+    // 霧の初期値はdefaultsから取る
     auto bindFog = [&](const std::string& p, FogProfile& fog, const FogProfile& defaults)
         {
             binder_->Bind((p + "_V_FogNoiseScale").c_str(), &fog.noiseScale, defaults.noiseScale, 0.001f, 0.001f, 1.0f);
@@ -183,8 +182,7 @@ inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float
     return res;
 }
 
-// 昼の霧をどれだけ使うか
-// 空の色と同じく5~7時で夜から昼へ、17~19時で昼から夜へ移る
+// 昼の霧をどれだけ使うかで、空の色と同じく5~7時で夜から昼へ、17~19時で昼から夜へ移る
 inline float CalculateDayFogRatio(float timeOfDay)
 {
     auto smooth = [](float value)
@@ -248,7 +246,6 @@ void EnvironmentManager::Update(LightManager* lightManager)
 {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
-    // 時間の進行と太陽・月のベクトル計算、基本時間帯プロファイルのブレンド
     if (isTimeFlowEnabled_)
     {
         timeOfDay_ += (deltaTime / 60.0f) * timeSpeedMultiplier_;
@@ -256,7 +253,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
     while (timeOfDay_ >= 24.0f) { timeOfDay_ -= 24.0f; }
     while (timeOfDay_ < 0.0f) { timeOfDay_ += 24.0f; }
 
-    // 太陽の向き・時間帯の色・霧は、見た目の時刻で決める
+    // 太陽の向きと時間帯の色と霧は、見た目の時刻で決める
     const float visualTime = CalculateVisualTime(timeOfDay_);
     float timeOffset = visualTime - 6.0f;
     float angle = (timeOffset / 24.0f) * (Math::PI * 2.0f);
@@ -268,7 +265,6 @@ void EnvironmentManager::Update(LightManager* lightManager)
     Vector3 moonDir = { -sunDir.x, -sunDir.y, -sunDir.z };
     sunDirection_ = sunDir;
 
-    // 時間帯ブレンド(見た目の時刻に応じてcurrentProfile_を計算)
     if (visualTime >= 5.0f && visualTime < 6.0f) {
         float t = (visualTime - 5.0f) / 1.0f;
         currentProfile_ = BlendProfiles(profileNight_, profileSunrise_, t);
@@ -294,7 +290,6 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     // 天候の遷移
     if (weatherTransitionT_ < 1.0f) {
-        // 動的に計算された遷移スピードを適用
         float currentSpeed = GetCurrentTransitionSpeed();
 
         weatherTransitionT_ += deltaTime * currentSpeed;
@@ -309,7 +304,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
     const WeatherProfile& currentW = hasTransitionFrom_ ? transitionFrom_ : GetWeatherProfile(currentWeather_);
     const WeatherProfile& targetW = GetWeatherProfile(targetWeather_);
 
-    // 天候パラメータのLerp
+    // 天候の値を混ぜる
     currentWeatherProfile_.cloudThreshold = FS::Math::Lerp(currentW.cloudThreshold, targetW.cloudThreshold, weatherTransitionT_);
     currentWeatherProfile_.cloudShadowBrightness = FS::Math::Lerp(currentW.cloudShadowBrightness, targetW.cloudShadowBrightness, weatherTransitionT_);
     currentWeatherProfile_.lightDimmer = FS::Math::Lerp(currentW.lightDimmer, targetW.lightDimmer, weatherTransitionT_);
@@ -334,19 +329,17 @@ void EnvironmentManager::Update(LightManager* lightManager)
     const FogProfile& fromFog = hasTransitionFrom_ ? transitionFrom_.visual.fog : GetWeatherFog(currentWeather_, currentW);
     currentVisualParams_.fog = LerpFogProfile(fromFog, GetWeatherFog(targetWeather_, targetW), weatherTransitionT_);
 
-    // 現在の風向きと目標の風向きを角度(ラジアン)に変換
     float currentAngle = std::atan2(currentW.windDirection.y, currentW.windDirection.x);
     float targetAngle = std::atan2(targetW.windDirection.y, targetW.windDirection.x);
 
-    // 角度の差分を計算（最短距離で回転させるための処理）
+    // 遠回りせず、近いほうへ回す
     float deltaAngle = targetAngle - currentAngle;
     while (deltaAngle > Math::PI)  deltaAngle -= Math::PI * 2.0f;
     while (deltaAngle < -Math::PI) deltaAngle += Math::PI * 2.0f;
 
-    // 角度を線形補間
     float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 
-    // 補間した角度から方向ベクトルを作る(長さはすでに1)
+    // 角度から作るので、長さはもう1
     currentWeatherProfile_.windDirection = { std::cos(lerpedAngle), std::sin(lerpedAngle) };
 
     // 濡れ具合は天候の遷移とは別に、濡れるときは早く、乾くときはゆっくり変える
@@ -357,7 +350,7 @@ void EnvironmentManager::Update(LightManager* lightManager)
         ? (std::min)(wetness_ + wetStep, targetWetness)
         : (std::max)(wetness_ - wetStep, targetWetness);
 
-    // 時間帯 × 天候 の最終合成
+    // 時間帯の色に天候を掛ける
     float finalLightIntensity = currentProfile_.directionalLightIntensity * currentWeatherProfile_.lightDimmer;
 
     auto lightData = lightManager->GetDirectionalLightData();
@@ -372,15 +365,15 @@ void EnvironmentManager::Update(LightManager* lightManager)
     lightData[0].volumetricScatteringIntensity = currentVisualParams_.fog.sunScattering;
     lightData[0].color = { currentProfile_.directionalLightColor.x, currentProfile_.directionalLightColor.y, currentProfile_.directionalLightColor.z, 1.0f };
 
-    // 天候による空の色の最終ブレンド合成処理
+    // 空の色に天候の色を混ぜる
     float w = currentWeatherProfile_.skyColorBlendWeight;
     currentProfile_.zenithColor = FS::Math::Lerp(currentProfile_.zenithColor, currentWeatherProfile_.skyZenithColor, w);
     currentProfile_.horizonColor = FS::Math::Lerp(currentProfile_.horizonColor, currentWeatherProfile_.skyHorizonColor, w);
 
-    // 大気散乱のGlow強さも天候によって減衰
+    // 雲が出ると、太陽のまわりの光も弱くする
     currentProfile_.sunAtmosphereGlow *= currentWeatherProfile_.atmosphereGlowDimmer;
 
-    // 風専用の累積時間を更新(deltaTime × 現在の補間済み風速)
+    // 風の模様は、経過時間に風速を掛けた時間で動かす
     accumulatedWindTime_ += currentWeatherProfile_.windSpeed * deltaTime;
     windOffset_.x += currentWeatherProfile_.windDirection.x * currentWeatherProfile_.windSpeed * deltaTime;
     windOffset_.y += currentWeatherProfile_.windDirection.y * currentWeatherProfile_.windSpeed * deltaTime;
@@ -593,7 +586,7 @@ void EnvironmentManager::DrawFogSettings(const std::string& prefix)
 
 void EnvironmentManager::Finalize()
 {
-    // ComPtrをすべて明示的に解放する
+    // シングルトンはデバイスより後に消えるので、ここで先に手放す
     constantBuffer_.Reset();
 }
 
@@ -614,7 +607,7 @@ void EnvironmentManager::RequestWeatherChange(WeatherState nextWeather)
     }
 
     targetWeather_ = nextWeather;
-    weatherTransitionT_ = 0.0f; // 遷移開始
+    weatherTransitionT_ = 0.0f;
 }
 
 void EnvironmentManager::SetWeatherImmediately(WeatherState weather)
@@ -638,8 +631,6 @@ const WeatherProfile& EnvironmentManager::GetWeatherProfile(WeatherState state) 
 
 float EnvironmentManager::GetCurrentTransitionSpeed() const
 {
-    // 遷移先の天候プロファイルを取得
-    // 遷移先の天候のスピードを返す
     return GetWeatherProfile(targetWeather_).transitionSpeed;
 }
 

@@ -16,8 +16,7 @@ public:
 
     /// GPUが終えたフレームの値を取り込み、このフレームの計測を始める
     void BeginFrame(uint64_t completedFenceValue);
-    /// nameは文字列リテラルを渡す
-    /// 読み返すまで指したまま持つ
+    /// 読み返すまで指したまま持つので、nameは文字列リテラルを渡す
     uint32_t BeginScope(ID3D12GraphicsCommandList* commandList, const char* name);
     void EndScope(ID3D12GraphicsCommandList* commandList, uint32_t scopeIndex);
     /// コマンドリストを閉じる前に、測った値を読み返し用のバッファへ写す
@@ -26,8 +25,7 @@ public:
     void OnFrameSubmitted(uint64_t fenceValue);
 
     void DebugGui(bool* isOpen);
-    /// 1フレーム全体の平均(ms)
-    /// まだ測れていなければ0
+    /// 1フレーム全体の平均(ms)で、まだ測れていなければ0
     float GetFrameMilliseconds() const;
 
 private:
@@ -35,8 +33,7 @@ private:
     /// 今はCPUが毎フレームGPUを待つが、待たなくなっても書き込み中の値を読まないように枠を分ける
     static constexpr uint32_t kFrameSlotCount = 3;
     static constexpr uint32_t kHistoryCount = 120;
-    /// 平均に今の値を混ぜる割合
-    /// 10フレームほどでなじむ
+    /// 平均に今の値を混ぜる割合で、10フレームほどでなじむ
     static constexpr float kAverageBlend = 0.1f;
 
     struct Scope
@@ -95,8 +92,7 @@ private:
     bool isPaused_ = false;
 };
 
-/// 囲んだ範囲のGPU時間を測る
-/// profilerがnullなら何もしない
+/// 囲んだ範囲のGPU時間を測り、profilerがnullなら何もしない
 class GpuProfileScope
 {
 public:

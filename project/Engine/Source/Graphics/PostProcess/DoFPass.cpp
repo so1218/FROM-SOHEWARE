@@ -19,7 +19,6 @@ void DoFPass::Initialize(Engine* engine,
     InitializeBase(engine, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
     psoManager_ = psoManager;
 
-    // DoF設定用定数バッファ
     constantBuffer_ = BufferManager::CreateMappedConstantBuffer<DoFSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
@@ -41,16 +40,13 @@ void DoFPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContex
     D3D12_GPU_DESCRIPTOR_HANDLE sceneSrvGPU = context.GetGPUHandle(context.sceneColorSrvIndex);
     D3D12_GPU_DESCRIPTOR_HANDLE depthSrvGPU = context.GetGPUHandle(context.sceneDepthSrvIndex);
 
-    // RTを描画状態へ
     PreDraw(cmdList);
 
-    // PSO / RootSignature
     cmdList->SetGraphicsRootSignature(
         engine_->GetRootSignatureManager()->GetRootSignature("DoF"));
     cmdList->SetPipelineState(
         psoManager_->GetPSO("DoF"));
 
-    // 定数バッファ
     cmdList->SetGraphicsRootConstantBufferView(
         0, constantBuffer_->GetGPUVirtualAddress());
 
@@ -58,13 +54,11 @@ void DoFPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContex
         1,
         engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
 
-    // SRV
     cmdList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
     cmdList->SetGraphicsRootDescriptorTable(3, depthSrvGPU);
 
     cmdList->DrawInstanced(3, 1, 0, 0);
 
-    // RTをSRVに戻す
     PostDraw(cmdList);
 }
 
