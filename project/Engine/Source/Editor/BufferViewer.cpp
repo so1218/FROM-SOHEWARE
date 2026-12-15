@@ -178,8 +178,6 @@ void BufferViewer::Execute(ID3D12GraphicsCommandList* commandList, const Inputs&
     const float scale = (std::min)(static_cast<float>(kOutputSize) / target.width, static_cast<float>(kOutputSize) / target.height);
     outputWidth_ = std::clamp(static_cast<uint32_t>(target.width * scale), 1u, kOutputSize);
     outputHeight_ = std::clamp(static_cast<uint32_t>(target.height * scale), 1u, kOutputSize);
-    sourceWidth_ = target.width;
-    sourceHeight_ = target.height;
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
     SRVManager* srvManager = engine_->GetSRVManager();
@@ -240,18 +238,18 @@ void BufferViewer::DrawSourceSettings()
     {
     case Source::Depth:
         ImGui::SliderFloat("白くなる距離 (m)", &depthWhiteDistance_, 1.0f, 1000.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
-        ImGui::TextDisabled("near %.2f m / far %.0f m", lastNearClip_, lastFarClip_);
-        ImGui::TextWrapped("深度をカメラからの距離に直して表示する。近いほど黒く、遠いほど白い");
+        ImGui::Text("カメラの描画範囲: %.2f m ～ %.0f m", lastNearClip_, lastFarClip_);
+        ImGui::TextWrapped("カメラからの距離を明るさで表す。近いほど黒く、遠いほど白い");
         break;
 
     case Source::Normal:
-        ImGui::TextWrapped("ワールド空間の法線。X を赤、Y を緑、Z を青にした (-1 ~ 1 を 0 ~ 1 に直す)。何も描いていない所は黒");
+        ImGui::TextWrapped("ワールド空間の法線を色で表す。X が赤、Y が緑、Z が青で、何も描いていない所は黒になる");
         break;
 
     case Source::ShadowMap:
         ImGui::SliderInt("カスケード", &shadowCascade_, 0, static_cast<int>(ShadowMap::kNumCascades) - 1);
         ImGui::DragFloatRange2("表示する深度", &shadowRangeMin_, &shadowRangeMax_, 0.001f, 0.0f, 1.0f, "%.3f", "%.3f");
-        ImGui::TextWrapped("光から見た深度。黒いほど光に近い。0 番がカメラに一番近い範囲");
+        ImGui::TextWrapped("光から見た深度で、黒いほど光に近い。カスケードは 0 番がカメラにいちばん近い範囲");
         break;
 
     case Source::Froxel:
@@ -276,7 +274,7 @@ void BufferViewer::DrawSourceSettings()
         if (!isFroxelAlphaShown_)
         {
             ImGui::SliderFloat("明るさ", &froxelExposure_, 0.1f, 100.0f, "%.1f", ImGuiSliderFlags_Logarithmic);
-            ImGui::TextWrapped("明るさを掛けてから x / (1 + x) で 0 ~ 1 に収める");
+            ImGui::TextWrapped("明るさを掛けたあと、x / (1 + x) で 0 ～ 1 に収めて表示する");
         }
         else if (!isAccumulated)
         {
@@ -284,15 +282,15 @@ void BufferViewer::DrawSourceSettings()
         }
         else
         {
-            ImGui::TextWrapped("白いほど、そこまでの霧が薄い");
+            ImGui::TextWrapped("白いほど、カメラからそこまでの霧が薄い");
         }
-        ImGui::TextWrapped("フロクセルは画面を縦横に分け、奥行きを指数で分けた 3D テクスチャ。1 マスが 1 フロクセル");
+        ImGui::TextWrapped("フロクセルは、画面を縦横のマスに分け、奥行きを遠いほど広く区切った 3D テクスチャ");
         break;
     }
 
     case Source::InteractionMap:
-        ImGui::TextWrapped("値をそのまま出す。rg は押した向き、b は今押している強さ、a は跡の強さで、a は透明度にしている。草の倒れ方と霧の押しのけに使う");
-        ImGui::TextWrapped("プレイヤーを中心にした範囲を上から見た図。プレイヤーが動くと一緒に動く");
+        ImGui::TextWrapped("値をそのまま表示する。RG は押した向き、B は今押している強さ、A は跡の強さで、A は透明度として表示している。草の倒れ方と霧の押しのけに使う");
+        ImGui::TextWrapped("プレイヤーを中心に上から見た範囲で、プレイヤーに合わせて動く");
         break;
     }
 }
@@ -349,12 +347,12 @@ void BufferViewer::DrawImage()
 {
     if (!outputTexture_)
     {
-        ImGui::TextWrapped("表示用のテクスチャを作れなかった");
+        ImGui::TextWrapped("表示用のテクスチャを作れなかったので、表示できない");
     }
     else if (status_ == Status::Unavailable)
     {
         ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "%s",
-            source_ == Source::Froxel ? "ボリュームフォグが無効なので表示できない" : "このバッファは今は読めない");
+            source_ == Source::Froxel ? "ボリュームフォグが無効なので、表示できない" : "このバッファは今は表示できない");
     }
     else if (status_ == Status::Drawn && outputWidth_ > 0 && outputHeight_ > 0)
     {
@@ -376,30 +374,6 @@ void BufferViewer::DrawImage()
         const ImTextureID textureId = (ImTextureID)engine_->GetSRVManager()->GetSRVHandleGPU(outputSrvIndex_).ptr;
         const ImVec2 uvMax(static_cast<float>(outputWidth_) / kOutputSize, static_cast<float>(outputHeight_) / kOutputSize);
         ImGui::Image(textureId, ImVec2(displayWidth, displayHeight), ImVec2(0.0f, 0.0f), uvMax);
-
-        // カーソルの下を拡大し、元のバッファでのピクセルの位置を出す
-        if (ImGui::BeginItemTooltip())
-        {
-            constexpr float kZoomRegionSize = 32.0f;
-            constexpr float kZoomScale = 6.0f;
-            const ImVec2 imageMin = ImGui::GetItemRectMin();
-            const ImVec2 mousePosition = ImGui::GetIO().MousePos;
-            const float cursorX = std::clamp(mousePosition.x - imageMin.x, 0.0f, displayWidth);
-            const float cursorY = std::clamp(mousePosition.y - imageMin.y, 0.0f, displayHeight);
-
-            const uint32_t sourceX = (std::min)(static_cast<uint32_t>(cursorX / displayWidth * sourceWidth_), (std::max)(sourceWidth_, 1u) - 1);
-            const uint32_t sourceY = (std::min)(static_cast<uint32_t>(cursorY / displayHeight * sourceHeight_), (std::max)(sourceHeight_, 1u) - 1);
-            ImGui::Text("(%u, %u) / %u x %u", sourceX, sourceY, sourceWidth_, sourceHeight_);
-
-            const float regionWidth = (std::min)(kZoomRegionSize, displayWidth);
-            const float regionHeight = (std::min)(kZoomRegionSize, displayHeight);
-            const float regionX = std::clamp(cursorX - regionWidth * 0.5f, 0.0f, displayWidth - regionWidth);
-            const float regionY = std::clamp(cursorY - regionHeight * 0.5f, 0.0f, displayHeight - regionHeight);
-            const ImVec2 zoomUv0(regionX / displayWidth * uvMax.x, regionY / displayHeight * uvMax.y);
-            const ImVec2 zoomUv1((regionX + regionWidth) / displayWidth * uvMax.x, (regionY + regionHeight) / displayHeight * uvMax.y);
-            ImGui::Image(textureId, ImVec2(regionWidth * kZoomScale, regionHeight * kZoomScale), zoomUv0, zoomUv1);
-            ImGui::EndTooltip();
-        }
     }
 }
 

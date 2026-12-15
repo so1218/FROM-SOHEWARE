@@ -23,7 +23,6 @@ public:
     void Initialize();
 
     /// 製品版でLOG_INFOとLOG_WARNを消せるように、直接は呼ばずにマクロを使う
-    /// 別のスレッドから同時に書くことは考えていないので、メインのスレッドからだけ呼ぶ
     template<typename... Args>
     void Log(LogLevel level, std::source_location location, const std::format_string<Args...>& format, Args&&... args);
 
@@ -85,7 +84,6 @@ void Logger::Log(LogLevel level, std::source_location location, const std::forma
 }
 
 /// startから今までの秒数で、読み込みのまとめのログに使う
-/// 製品版ではLOG_INFOが消えるので、startは[[maybe_unused]]を付けて持つ
 inline float SecondsSince(std::chrono::steady_clock::time_point start)
 {
     return std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();

@@ -8,41 +8,31 @@ namespace FS
 
 void GraphicsDevice::Initialize()
 {
-    // DXGIファクトリーの生成
     CreateFactory();
-    // 最適なアダプターを選定
     SelectAdapter();
     CreateDevice();
     ConfigureInfoQueue();
 }
 
-// DXGIファクトリーの生成
 void GraphicsDevice::CreateFactory()
 {
     HRESULT hr = CreateDXGIFactory(IID_PPV_ARGS(&dxgiFactory_));
     assert(SUCCEEDED(hr));
 }
-// 最適なアダプターを選定
 void GraphicsDevice::SelectAdapter()
 {
-    // 使用するアダプタ用の変数
-    // 最初にnullptrを入れておく
    
-    // いい順にアダプタを頼む
+    // 性能の高い順に並べてもらい、ソフトウェアではない最初のGPUを使う
     for (uint32_t i = 0; dxgiFactory_->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&useAdapter_)) != DXGI_ERROR_NOT_FOUND; i++)
     {
-        // アダプタの情報を取得する
         DXGI_ADAPTER_DESC3 adapterDesc{};
         HRESULT hr = useAdapter_->GetDesc3(&adapterDesc);
         assert(SUCCEEDED(hr));
-        // ソフトウェアアダプタでなければ採用
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE))
         {
-            // 採用したアダプタの情報をログに出力
             LOG_INFO("使う GPU: {}、VRAM {} MB", StringUtils::ConvertString(adapterDesc.Description), adapterDesc.DedicatedVideoMemory / (1024 * 1024));
             break;
         }
-        // ソフトウェアアダプタの場合は見なかったことにする
         useAdapter_ = nullptr;
     }
 
@@ -52,7 +42,6 @@ void GraphicsDevice::SelectAdapter()
 void GraphicsDevice::CreateDevice()
 {
     
-    // 機能レベルとログ出力用の文字列
     D3D_FEATURE_LEVEL featureLevels[] =
     {
         D3D_FEATURE_LEVEL_12_2,D3D_FEATURE_LEVEL_12_1,D3D_FEATURE_LEVEL_12_0
@@ -64,16 +53,13 @@ void GraphicsDevice::CreateDevice()
     // 高い順に生成できるか試していく
     for (size_t i = 0; i < _countof(featureLevels); i++)
     {
-        // 採用したアダプターでデバイスを生成
         HRESULT hr = D3D12CreateDevice(
             useAdapter_.Get(),
             featureLevels[i],
             IID_PPV_ARGS(&device_)
         );
-        // 指定した機能レベルでデバイスが生成できたかを確認
         if (SUCCEEDED(hr))
         {
-            // 生成できたのでログ出力を行ってループを抜ける
             LOG_INFO("機能レベル: {}", featureLevelStrings[i]);
             break;
         }
@@ -86,18 +72,15 @@ void GraphicsDevice::ConfigureInfoQueue()
 #ifdef _DEBUG
     if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue_))))
     {
-        // やばいエラー時に止まる
+        // データが壊れるほどのエラーと、ふつうのエラーで止める
         infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-        // エラー時に止まる
         infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
-        // 警告時に止まる
-        // 抑制するメッセージのID
         D3D12_MESSAGE_ID denyIds[] =
         {
-            // Windows11でのDXGIデバッグレイヤーとDX12デバッグレイヤーの相互作用バグによるエラーメッセージ
+            // Windows11で、DXGIとD3D12のデバッグレイヤーが食い違って出す誤りのエラー
             D3D12_MESSAGE_ID_RESOURCE_BARRIER_MISMATCHING_COMMAND_LIST_TYPE
         };
-        // 抑制するレベル
+        // 情報のメッセージは出さない
         D3D12_MESSAGE_SEVERITY severities[] =
         {
             D3D12_MESSAGE_SEVERITY_INFO
@@ -107,7 +90,6 @@ void GraphicsDevice::ConfigureInfoQueue()
         filter.DenyList.pIDList = denyIds;
         filter.DenyList.NumSeverities = _countof(severities);
         filter.DenyList.pSeverityList = severities;
-        // 指定したメッセージの表示を抑制する
         infoQueue_->PushStorageFilter(&filter);
        
     }

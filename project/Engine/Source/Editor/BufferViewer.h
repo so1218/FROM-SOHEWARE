@@ -78,7 +78,7 @@ private:
     bool FindTarget(const Inputs& inputs, Target& target) const;
     void DrawSettings();
     void DrawSourceSettings();
-    /// 空いている所に比率を保って収め、カーソルの下を拡大して見せる
+    /// 空いている所に比率を保って収める
     void DrawImage();
 
     Engine* engine_ = nullptr;
@@ -90,9 +90,6 @@ private:
     /// 最後に書いた範囲(px)
     uint32_t outputWidth_ = 0;
     uint32_t outputHeight_ = 0;
-    /// 最後に変換した元の大きさ(px)
-    uint32_t sourceWidth_ = 0;
-    uint32_t sourceHeight_ = 0;
     Status status_ = Status::Idle;
     float lastNearClip_ = 0.0f;
     float lastFarClip_ = 0.0f;

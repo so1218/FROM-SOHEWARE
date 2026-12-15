@@ -4,7 +4,6 @@ namespace FS
 {
 
 /// 「環境設定」ウィンドウにlabelのタブを開き、開いたときだけtrueを返す
-/// trueのときだけEndEnvironmentTabを呼ぶ
 inline bool BeginEnvironmentTab(const char* label)
 {
     if (ImGui::Begin("環境設定") && ImGui::BeginTabBar("EnvironmentTabs"))

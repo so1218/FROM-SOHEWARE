@@ -6,7 +6,6 @@ namespace FS
 
 CommandManager::~CommandManager()
 {
-    // イベントハンドルの破棄
     if (fenceEvent_)
     {
         CloseHandle(fenceEvent_);
@@ -18,7 +17,6 @@ void CommandManager::Initialize(ID3D12Device* device)
 {
     HRESULT hr;
 
-    // コマンドキューを生成
     commandQueue_ = nullptr;
     D3D12_COMMAND_QUEUE_DESC commandQueueDesc{};
     hr = device->CreateCommandQueue(
@@ -27,7 +25,6 @@ void CommandManager::Initialize(ID3D12Device* device)
     );
     assert(SUCCEEDED(hr));
 
-    // コマンドアロケータを生成
     commandAllocator_ = nullptr;
     hr = device->CreateCommandAllocator(
         D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -35,7 +32,6 @@ void CommandManager::Initialize(ID3D12Device* device)
     );
     assert(SUCCEEDED(hr));
 
-    // コマンドリストを生成
     commandList_ = nullptr;
     hr = device->CreateCommandList(
         0,
@@ -46,7 +42,6 @@ void CommandManager::Initialize(ID3D12Device* device)
     );
     assert(SUCCEEDED(hr));
 
-    // フェンスとイベントの生成
     hr = device->CreateFence(fenceValue_, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_));
     assert(SUCCEEDED(hr));
 

@@ -208,7 +208,7 @@ void GpuProfiler::DebugGui(bool* isOpen)
 
     if (!queryHeap_)
     {
-        ImGui::TextWrapped("この GPU ではタイムスタンプを測れない");
+        ImGui::TextWrapped("この GPU ではタイムスタンプを計測できない");
         ImGui::End();
         return;
     }
@@ -255,7 +255,7 @@ void GpuProfiler::DebugGui(bool* isOpen)
         ImGui::EndTable();
     }
 
-    ImGui::TextDisabled("ImGui の描画も含む。CPU が GPU を待つ時間は含まない");
+    ImGui::TextWrapped("ImGui の描画は含み、CPU が GPU を待つ時間は含まない");
 
     ImGui::End();
 }

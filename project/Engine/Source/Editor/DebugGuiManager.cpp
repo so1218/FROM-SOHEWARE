@@ -205,7 +205,7 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
         engine_->GetDebugCamera()->SetEnabled(true);
         DebugDraw::SetEnabled(true);
     }
-    ImGui::TextWrapped("止めた時のカメラで、モデル・木・草・植物のカリングを続ける。デバッグカメラ (Y) で動くと、描いている範囲を外から見られる。止めた視錐台は水色の線で出る (デバッグ描画をオンにする)");
+    ImGui::TextWrapped("止めたときのカメラの位置で、モデル、木、草、植物のカリングを続ける。デバッグカメラ (Y キー) で動くと、描いている範囲を外から確かめられる。止めた視錐台は、デバッグ描画をオンにすると水色の線で表示される");
 
     ImGui::SeparatorText("カリングの前と後の数");
     engine_->GetRenderStatistics()->DrawGui(Engine::GetClientWidth(), Engine::GetClientHeight());

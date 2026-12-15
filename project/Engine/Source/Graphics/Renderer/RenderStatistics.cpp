@@ -229,7 +229,7 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
 {
     if (!readbackBuffer_)
     {
-        ImGui::TextWrapped("読み返し用のバッファを作れなかった");
+        ImGui::TextWrapped("統計を読み取るバッファを作れなかったので、表示できない");
         return;
     }
 
@@ -238,7 +238,7 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
         ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableSetupColumn("カリング前", ImGuiTableColumnFlags_WidthStretch, 1.2f);
         ImGui::TableSetupColumn("描いた数", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("カリングで減らした割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("カリングで省いた割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableHeadersRow();
 
         const uint32_t candidateIndex = static_cast<uint32_t>(CountKind::Candidate);
@@ -275,28 +275,28 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
         }
         ImGui::EndTable();
     }
-    ImGui::TextDisabled("モデルはカメラの視錐台だけで数える。影にだけ写るものは描いた数に入れない");
+    ImGui::TextWrapped("モデルは、カメラに映る範囲だけで数えている。影にだけ映るモデルは「描いた数」に入らない");
 
     ImGui::SeparatorText("シーンを描いた間の GPU の統計");
     if (!pipelineQueryHeap_ || !hasLatestPipelineStatistics_)
     {
-        ImGui::TextDisabled("まだ値が無い");
+        ImGui::TextWrapped("まだ計測中");
         return;
     }
 
     const D3D12_QUERY_DATA_PIPELINE_STATISTICS& statistics = latestPipelineStatistics_;
-    ImGui::Text("入力した三角形: %s", FormatCount(statistics.IAPrimitives).c_str());
-    ImGui::Text("クリップ後に描いた三角形: %s", FormatCount(statistics.CPrimitives).c_str());
-    ImGui::Text("頂点シェーダーの実行: %s", FormatCount(statistics.VSInvocations).c_str());
-    ImGui::Text("ピクセルシェーダーの実行: %s", FormatCount(statistics.PSInvocations).c_str());
+    ImGui::Text("入力された三角形: %s", FormatCount(statistics.IAPrimitives).c_str());
+    ImGui::Text("クリッピング後の三角形: %s", FormatCount(statistics.CPrimitives).c_str());
+    ImGui::Text("頂点シェーダーの実行回数: %s", FormatCount(statistics.VSInvocations).c_str());
+    ImGui::Text("ピクセルシェーダーの実行回数: %s", FormatCount(statistics.PSInvocations).c_str());
 
     // 1ピクセルを何回塗ったか
     const double pixelCount = static_cast<double>(screenWidth) * static_cast<double>(screenHeight);
     if (pixelCount > 0.0)
     {
-        ImGui::Text("1 ピクセルあたりのピクセルシェーダー: %.2f 回", static_cast<double>(statistics.PSInvocations) / pixelCount);
+        ImGui::Text("1 ピクセルあたりの実行回数: %.2f", static_cast<double>(statistics.PSInvocations) / pixelCount);
     }
-    ImGui::TextDisabled("影とポストエフェクトは含まない。数フレーム前の値");
+    ImGui::TextWrapped("影とポストエフェクトの分は含まず、表示は数フレーム前の値になる");
 }
 
 }

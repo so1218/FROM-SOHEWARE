@@ -3,6 +3,7 @@
 namespace FS
 {
 
+/// コマンドキューとコマンドリストを1組持ち、フェンスでGPUの終わりを待つ
 class CommandManager
 {
 public:
@@ -31,7 +32,6 @@ private:
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator_;
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList_;
 
-    // フェンス関連変数
     Microsoft::WRL::ComPtr<ID3D12Fence> fence_;
     HANDLE fenceEvent_ = nullptr;
     uint64_t fenceValue_ = 0;

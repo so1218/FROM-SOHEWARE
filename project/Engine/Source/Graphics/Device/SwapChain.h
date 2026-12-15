@@ -3,10 +3,10 @@
 namespace FS
 {
 
+/// 画面に出すバックバッファを持ち、Presentで表と裏を入れかえる
 class SwapChain
 {
 public:
-	/// バックバッファの数
 	static constexpr uint32_t kBufferCount = 2;
 
 	void Initialize(
