@@ -608,6 +608,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorWindowName.h">
       <Filter>Editor</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorTable.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.h">
       <Filter>Diagnostics</Filter>
     </ClInclude>

@@ -28,7 +28,6 @@ void Model::Draw()
 {
     if (!modelData_ || !engine_) return;
 
-    // 描画命令発行
     engine_->GetRendererManager()->SubmitModel(
         transform_,
         *modelData_,
@@ -41,7 +40,6 @@ void Model::Draw()
     );
 }
 
-// 一括設定
 
 void Model::SetUVTransform(const UVTransform& uvTransform)
 {
@@ -60,10 +58,8 @@ void Model::SetTexture(const std::string& textureName)
 {
     MakeMaterialUnique();
 
-    // 文字列からGPUハンドルを検索して取得
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
 
-    // 全マテリアルに適用
     for (auto& mat : materials_) mat.textureHandle = handle;
 }
 
@@ -103,7 +99,7 @@ void Model::ShareMaterialsFrom(const Model* sourceModel)
 {
     if (!sourceModel) return;
 
-    // そのままコピーすることで、同じMaterialDataを参照
+    // ハンドルを写すだけなので、同じMaterialDataを指す
     this->materials_ = sourceModel->materials_;
 
     this->isMaterialsUnique_ = false;
@@ -120,7 +116,6 @@ void Model::MakeMaterialUnique()
     {
         MaterialHandle newMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
-        // ハンドルと同時に、文字列（名前）も忘れずにコピーする
         newMat.textureName = oldMat.textureName;
         newMat.textureHandle = oldMat.textureHandle;
         newMat.envMapName = oldMat.envMapName;
@@ -132,10 +127,8 @@ void Model::MakeMaterialUnique()
         newMat.normalMapName = oldMat.normalMapName;
         newMat.normalMapHandle = oldMat.normalMapHandle;
 
-        // UVトランスフォームの設定値を引き継ぐ
         newMat.uvTransformData = oldMat.uvTransformData;
 
-        // GPUに送る定数バッファの中身をコピー
         if (newMat.materialData && oldMat.materialData)
         {
             *(newMat.materialData) = *(oldMat.materialData);
@@ -210,13 +203,12 @@ void Model::SetEnableDissolve(bool enable)
 {
     MakeMaterialUnique();
 
-    int flag = enable ? 1 : 0; // bool -> int/uint変換を明示
+    int flag = enable ? 1 : 0;
     for (auto& mat : materials_) {
         if (mat.materialData) mat.materialData->enableDissolve = flag;
     }
 }
 
-// 個別設定
 
 void Model::SetMaterialColor(size_t index, const Vector4& color)
 {

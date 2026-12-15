@@ -156,6 +156,17 @@ void ImGuiManager::Initialize(
     // ドッキングプレビュー
     style.Colors[ImGuiCol_DockingPreview] = ImVec4(0.08f, 0.14f, 0.26f, 0.40f);
 
+    // 表とグラフも、ImGuiの灰色と明るい青を使わず紺と生成りにそろえる
+    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.04f, 0.07f, 0.14f, 1.00f);
+    style.Colors[ImGuiCol_TableBorderStrong] = navyBorder;
+    style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.06f, 0.10f, 0.18f, 1.00f);
+    style.Colors[ImGuiCol_TableRowBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+    style.Colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.96f, 0.94f, 0.88f, 0.03f);
+    style.Colors[ImGuiCol_PlotLines] = ImVec4(0.72f, 0.70f, 0.64f, 1.00f);
+    style.Colors[ImGuiCol_PlotLinesHovered] = textParchment;
+    style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.16f, 0.27f, 0.45f, 0.85f);
+    style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.22f, 0.35f, 0.56f, 0.90f);
+
     // 余白と角の丸み、枠線
     style.Alpha = 1.0f;
     style.WindowPadding = ImVec2(10, 10);

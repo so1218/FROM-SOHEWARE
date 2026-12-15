@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "DebugGuiManager.h"
 #include "EditorWindowName.h"
+#include "EditorTable.h"
 #include "Engine.h"
 #include "TimeManager.h"
 #include "ImGuiManager.h"
@@ -198,6 +199,7 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
     {
         rendererManager->SetCullingFrozen(isCullingFrozen);
     }
+    ImGui::SetItemTooltip("止めたときのカメラの位置で、モデル、木、草、植物のカリングを続ける");
     ImGui::SameLine();
     if (ImGui::Button("止めて外から見る"))
     {
@@ -205,58 +207,55 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
         engine_->GetDebugCamera()->SetEnabled(true);
         DebugDraw::SetEnabled(true);
     }
-    ImGui::TextWrapped("止めたときのカメラの位置で、モデル、木、草、植物のカリングを続ける。デバッグカメラ (Y キー) で動くと、描いている範囲を外から確かめられる。止めた視錐台は、デバッグ描画をオンにすると水色の線で表示される");
+    ImGui::SetItemTooltip("デバッグカメラ (Yキー) に切りかえ、止めた視錐台を水色の線で外から見る");
 
-    ImGui::SeparatorText("カリングの前と後の数");
+    ImGui::SeparatorText("描いた数");
     engine_->GetRenderStatistics()->DrawGui(Engine::GetClientWidth(), Engine::GetClientHeight());
 
     // カリングしないものは、上限までどれだけ余裕があるかを見る
-    ImGui::SeparatorText("カリングしない描画の数と上限");
+    ImGui::SeparatorText("上限のある描画");
     struct CapacityRow
     {
         const char* name;
         uint32_t count;
         uint32_t maxCount;
+        const char* tooltip = nullptr;
     };
     const CapacityRow capacityRows[] = {
         { "スプライト", rendererManager->GetSpriteCount(), rendererManager->GetMaxSpriteCount() },
         { "パーティクル", rendererManager->GetParticleCount(), rendererManager->GetMaxParticleCount() },
         { "トレイル", rendererManager->GetTrailCount(), rendererManager->GetMaxTrailCount() },
-        { "線 (デバッグ描画)", rendererManager->GetLineCount(), rendererManager->GetMaxLineCount() },
-        { "モデルの描画枠 (影を含む)", rendererManager->GetModelCount(), rendererManager->GetMaxModelCount() },
+        { "デバッグ線", rendererManager->GetLineCount(), rendererManager->GetMaxLineCount() },
+        { "モデルの描画枠", rendererManager->GetModelCount(), rendererManager->GetMaxModelCount(), "影を描く分も含む" },
     };
-    if (ImGui::BeginTable("CapacityCounts", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp))
+    if (ImGui::BeginTable("CapacityCounts", 3, EditorTable::kFlags))
     {
-        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("数 / 上限", ImGuiTableColumnFlags_WidthStretch, 1.6f);
-        ImGui::TableSetupColumn("使っている割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("数 / 上限", ImGuiTableColumnFlags_WidthFixed, EditorTable::NumberColumnWidth("00000 / 00000"));
+        ImGui::TableSetupColumn("使用率", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableHeadersRow();
 
-        // 8割を超えたら上限が近いので色を変える
+        // 8割を超えたら上限が近いので赤くする
         constexpr float kWarningRatio = 0.8f;
+        char text[32];
         for (const CapacityRow& row : capacityRows)
         {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             ImGui::TextUnformatted(row.name);
+            if (row.tooltip)
+            {
+                ImGui::SetItemTooltip("%s", row.tooltip);
+            }
 
             ImGui::TableSetColumnIndex(1);
-            ImGui::Text("%u / %u", row.count, row.maxCount);
+            std::snprintf(text, sizeof(text), "%u / %u", row.count, row.maxCount);
+            EditorTable::TextRight(text);
 
             ImGui::TableSetColumnIndex(2);
             const float usageRatio = row.maxCount > 0 ? std::clamp(static_cast<float>(row.count) / static_cast<float>(row.maxCount), 0.0f, 1.0f) : 0.0f;
-            const bool isNearLimit = usageRatio >= kWarningRatio;
-            if (isNearLimit)
-            {
-                ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.9f, 0.35f, 0.3f, 1.0f));
-            }
-            char overlay[16];
-            std::snprintf(overlay, sizeof(overlay), "%.0f%%", usageRatio * 100.0f);
-            ImGui::ProgressBar(usageRatio, ImVec2(-FLT_MIN, 0.0f), overlay);
-            if (isNearLimit)
-            {
-                ImGui::PopStyleColor();
-            }
+            std::snprintf(text, sizeof(text), "%.0f%%", usageRatio * 100.0f);
+            EditorTable::RatioCell(usageRatio, text, usageRatio >= kWarningRatio ? EditorTable::kWarningBarColor : EditorTable::BarColor());
         }
         ImGui::EndTable();
     }
@@ -289,7 +288,7 @@ void DebugGuiManager::DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec
     const ImVec2 boxMax(sceneMax.x - kMargin, boxMin.y + textSize.y + kPadding * 2.0f);
 
     ImDrawList* drawList = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(boxMin, boxMax, IM_COL32(0, 0, 0, 150), 4.0f);
+    drawList->AddRectFilled(boxMin, boxMax, IM_COL32(0, 0, 0, 150), 0.0f);
     drawList->AddText(ImVec2(boxMin.x + kPadding, boxMin.y + kPadding), IM_COL32(255, 255, 255, 230), text);
 }
 

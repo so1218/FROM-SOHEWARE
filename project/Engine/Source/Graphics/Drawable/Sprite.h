@@ -9,9 +9,10 @@ namespace FS
 
 class Engine;
 
+/// スプライトのディゾルブと発光の設定
 struct SpriteMaterial
 {
-    int32_t enableDissolve = 0;
+    int32_t enableDissolve = 0; // GPUに合わせて0か1
     float dissolveThreshold = 0.5f;
     float edgeWidth = 0.05f;
     float edgeIntensity = 2.0f;
@@ -19,6 +20,7 @@ struct SpriteMaterial
     float emissiveIntensity = 1.0f;
 };
 
+/// 画面に2Dの画像を1枚描く
 class Sprite
 {
 public:
@@ -30,15 +32,18 @@ public:
     void SetDissolveTexture(const std::string& textureName);
     void SetColor(const Vector4& color);
 
+    /// screenAnchorの位置からのずれで、高さ720のUIの座標
     void SetPosition(const Vector2& position) { position_ = position; }
     void SetSize(const Vector2& size) { size_ = size; }
+    /// ラジアン
     void SetRotation(float rotation) { rotation_ = rotation; }
+    /// 画像のどこをpositionに合わせるかで、0~1
     void SetAnchorPoint(const Vector2& anchorPoint) { anchorPoint_ = anchorPoint; }
 
-    /// 画面の基準点
+    /// 画面のどこを原点にするかで、0~1
     void SetScreenAnchor(const Vector2& screenAnchor) { screenAnchor_ = screenAnchor; }
 
-    /// 画面基準と基準点を同じ位置にそろえる
+    /// screenAnchorとanchorPointを同じ位置にそろえる
     void SetAnchor(UIAnchor anchor)
     {
         screenAnchor_ = ToAnchorVector(anchor);
@@ -50,9 +55,10 @@ public:
     void SetUVTransform(const UVTransform& uvTransform) { uvTransform_ = uvTransform; }
 
     /// テクスチャの一部だけを描く
+    /// xyに左上、zwに右下のUVを入れる
     void SetUVRect(const Vector4& uvRect) { uvRect_ = uvRect; }
 
-    /// 色の直接代入
+    /// colorは0xRRGGBBAA
     void SetColor(uint32_t color) { color_ = color; }
 
     void SetEnableDissolve(bool enable) { material_.enableDissolve = enable ? 1 : 0; }
@@ -99,11 +105,9 @@ private:
 
     uint32_t color_ = 0xFFFFFFFF;
 
-    /// テクスチャハンドル(描画用)
     uint32_t textureHandle_ = 0;
     uint32_t dissolveTextureHandle_ = 0;
 
-    // テクスチャ名
     std::string textureName_ = "white1x1";
     std::string dissolveTextureName_ = "white1x1";
 

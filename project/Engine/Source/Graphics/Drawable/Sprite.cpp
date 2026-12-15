@@ -41,7 +41,7 @@ void Sprite::Draw()
 
     SpriteInstance instance{};
 
-    // 位置・大きさ
+    // 位置と大きさ
     instance.position = UI::ResolveScreenPosition(screenAnchor_, position_);
     instance.size = size_;
     instance.pivot = anchorPoint_;

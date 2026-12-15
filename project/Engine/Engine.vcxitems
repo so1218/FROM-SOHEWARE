@@ -221,6 +221,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\Grid.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\ImGuiManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorWindowName.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorTable.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\PropertyBinder.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Camera\ShakeEffect.h" />

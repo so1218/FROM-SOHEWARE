@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RenderStatistics.h"
+#include "EditorTable.h"
 #include <numeric>
 #include <cstdio>
 
@@ -8,7 +9,8 @@ namespace FS
 
 namespace
 {
-constexpr const char* kCategoryNames[] = { "モデル (メッシュ)", "木 (幹と葉のメッシュ)", "草", "植物 (Foliage)" };
+constexpr const char* kCategoryNames[] = { "モデル", "木", "草", "植物" };
+
 
 // 桁が多いので3桁ごとに区切る
 std::string FormatCount(uint64_t count)
@@ -233,12 +235,13 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
         return;
     }
 
-    if (ImGui::BeginTable("CullingCounts", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp))
+    if (ImGui::BeginTable("CullingCounts", 4, EditorTable::kFlags))
     {
-        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("カリング前", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("描いた数", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("カリングで省いた割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        const float countWidth = EditorTable::NumberColumnWidth("0,000,000");
+        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("候補", ImGuiTableColumnFlags_WidthFixed, countWidth);
+        ImGui::TableSetupColumn("描画", ImGuiTableColumnFlags_WidthFixed, countWidth);
+        ImGui::TableSetupColumn("削減", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableHeadersRow();
 
         const uint32_t candidateIndex = static_cast<uint32_t>(CountKind::Candidate);
@@ -255,48 +258,60 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
             ImGui::TextUnformatted(kCategoryNames[categoryIndex]);
 
             ImGui::TableSetColumnIndex(1);
-            ImGui::TextUnformatted(hasCandidate ? FormatCount(candidateCount).c_str() : "-");
+            EditorTable::TextRight(hasCandidate ? FormatCount(candidateCount).c_str() : "-");
 
             ImGui::TableSetColumnIndex(2);
-            ImGui::TextUnformatted(hasDrawn ? FormatCount(drawnCount).c_str() : "-");
+            EditorTable::TextRight(hasDrawn ? FormatCount(drawnCount).c_str() : "-");
 
             ImGui::TableSetColumnIndex(3);
+            char removedText[16] = "-";
+            float removedRatio = 0.0f;
             if (hasCandidate && hasDrawn && candidateCount > 0)
             {
-                const float removedRatio = std::clamp(1.0f - static_cast<float>(static_cast<double>(drawnCount) / static_cast<double>(candidateCount)), 0.0f, 1.0f);
-                char overlay[16];
-                std::snprintf(overlay, sizeof(overlay), "%.0f%%", removedRatio * 100.0f);
-                ImGui::ProgressBar(removedRatio, ImVec2(-FLT_MIN, 0.0f), overlay);
+                removedRatio = static_cast<float>(std::clamp(1.0 - static_cast<double>(drawnCount) / static_cast<double>(candidateCount), 0.0, 1.0));
+                std::snprintf(removedText, sizeof(removedText), "%.0f%%", removedRatio * 100.0f);
             }
-            else
-            {
-                ImGui::TextDisabled("-");
-            }
+            EditorTable::RatioCell(removedRatio, removedText, EditorTable::BarColor());
         }
         ImGui::EndTable();
     }
-    ImGui::TextWrapped("モデルは、カメラに映る範囲だけで数えている。影にだけ映るモデルは「描いた数」に入らない");
+    ImGui::TextUnformatted("影にだけ映るモデルは数えない");
 
-    ImGui::SeparatorText("シーンを描いた間の GPU の統計");
+    ImGui::SeparatorText("GPU の統計");
+    ImGui::SetItemTooltip("シーンを描いた間だけを数え、影とポストエフェクトの分は含まない\n数フレーム前の値");
     if (!pipelineQueryHeap_ || !hasLatestPipelineStatistics_)
     {
-        ImGui::TextWrapped("まだ計測中");
+        ImGui::TextUnformatted("計測中");
         return;
     }
 
     const D3D12_QUERY_DATA_PIPELINE_STATISTICS& statistics = latestPipelineStatistics_;
-    ImGui::Text("入力された三角形: %s", FormatCount(statistics.IAPrimitives).c_str());
-    ImGui::Text("クリッピング後の三角形: %s", FormatCount(statistics.CPrimitives).c_str());
-    ImGui::Text("頂点シェーダーの実行回数: %s", FormatCount(statistics.VSInvocations).c_str());
-    ImGui::Text("ピクセルシェーダーの実行回数: %s", FormatCount(statistics.PSInvocations).c_str());
-
     // 1ピクセルを何回塗ったか
     const double pixelCount = static_cast<double>(screenWidth) * static_cast<double>(screenHeight);
+    char overdrawText[32] = "-";
     if (pixelCount > 0.0)
     {
-        ImGui::Text("1 ピクセルあたりの実行回数: %.2f", static_cast<double>(statistics.PSInvocations) / pixelCount);
+        std::snprintf(overdrawText, sizeof(overdrawText), "%.2f", static_cast<double>(statistics.PSInvocations) / pixelCount);
     }
-    ImGui::TextWrapped("影とポストエフェクトの分は含まず、表示は数フレーム前の値になる");
+    const std::pair<const char*, std::string> rows[] = {
+        { "入力した三角形", FormatCount(statistics.IAPrimitives) },
+        { "クリップ後の三角形", FormatCount(statistics.CPrimitives) },
+        { "頂点シェーダーの実行", FormatCount(statistics.VSInvocations) },
+        { "ピクセルシェーダーの実行", FormatCount(statistics.PSInvocations) },
+        { "1ピクセルあたりの塗り回数", overdrawText },
+    };
+    if (ImGui::BeginTable("PipelineStatistics", 2, EditorTable::kFlags))
+    {
+        for (const auto& [label, value] : rows)
+        {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextUnformatted(label);
+            ImGui::TableSetColumnIndex(1);
+            EditorTable::TextRight(value.c_str());
+        }
+        ImGui::EndTable();
+    }
 }
 
 }
