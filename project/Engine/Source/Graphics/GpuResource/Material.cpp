@@ -5,9 +5,9 @@
 namespace FS
 {
 
-MaterialHandle CreateMaterial(ID3D12Device* device)
+MaterialInstance CreateMaterial(ID3D12Device* device)
 {
-    MaterialHandle handle;
+    MaterialInstance handle;
     handle.resource = BufferManager::CreateMappedConstantBuffer<MaterialData>(
         device,
         &handle.materialData

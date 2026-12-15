@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "ShapeGenerator.h"
 #include "PIXColors.h"
@@ -65,11 +65,11 @@ void SkydomeRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMa
     commandList->IASetVertexBuffers(0, 1, &skydomeMesh_.GetVertexBufferView());
     commandList->IASetIndexBuffer(&skydomeMesh_.GetIndexBufferView());
 
-    commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, wvpResource_[currentFrameIndex_]->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(3, atmosphereSkyResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(cloudTextureIndex_));
+    commandList->SetGraphicsRootDescriptorTable(4, env.shaderDescriptorHeap->GetGPUHandle(cloudTextureIndex_));
 
     commandList->DrawIndexedInstanced(static_cast<uint32_t>(skydomeMesh_.GetIndexCount()), 1, 0, 0, 0);
 }

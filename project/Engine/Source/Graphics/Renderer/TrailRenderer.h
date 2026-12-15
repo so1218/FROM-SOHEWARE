@@ -19,7 +19,7 @@ public:
 
     void Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection);
 
-    uint32_t GetCount() const { return previousTrailCount_; }
+    uint32_t GetLastFrameCount() const { return lastFrameCount_; }
     uint32_t GetMaxCount() const { return kMaxTrailCount; }
 
 private:
@@ -46,8 +46,8 @@ private:
 
     std::vector<TrailBatch> trailBatches_;
 
-    uint32_t indexTrail_ = 0;
-    uint32_t previousTrailCount_ = 0;
+    uint32_t submittedCount_ = 0;
+    uint32_t lastFrameCount_ = 0;
 };
 
 }

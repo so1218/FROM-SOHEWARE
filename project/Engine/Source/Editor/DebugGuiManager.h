@@ -7,7 +7,7 @@ namespace FS
 class LightManager;
 class DebugCamera;
 class Engine;
-class SRVManager;
+class ShaderDescriptorHeap;
 class PropertyBinder;
 
 /// 全体のデバッグ情報のウィンドウと、ゲームの絵を出すSceneのウィンドウを出す
@@ -20,7 +20,7 @@ public:
     void Initialize(Engine* engine, LightManager* lightManager, DebugCamera* debugCamera);
     void Update();
 
-    void BeginSceneView(SRVManager* srvManager, uint32_t srvIndexToShow);
+    void BeginSceneView(ShaderDescriptorHeap* shaderDescriptorHeap, uint32_t srvIndexToShow);
     void EndSceneView();
 
 private:

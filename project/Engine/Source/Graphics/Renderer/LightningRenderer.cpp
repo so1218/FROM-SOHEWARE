@@ -3,7 +3,7 @@
 #include "BufferManager.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "CommandManager.h"
 #include "GraphicsDevice.h"
 #include "PIXColors.h"
@@ -119,7 +119,7 @@ void LightningRenderer::Draw(const RenderEnvironment& env, const Vector3& camera
     commandList->IASetIndexBuffer(&indexBufferView);
 
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, materialResource_[currentFrameIndex_]->GetGPUVirtualAddress());
     commandList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
 }

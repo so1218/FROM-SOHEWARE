@@ -15,7 +15,7 @@ namespace FS
 {
 
 class Engine;
-class SRVManager;
+class ShaderDescriptorHeap;
 class PropertyBinder;
 
 /// 画面演出の、シーンに保存する設定
@@ -98,7 +98,7 @@ public:
     void Initialize(
         Engine* engine,
         RootSignatureManager* rootSignatureManager, PSOManager* psoManager,
-        SRVManager* srvManager,
+        ShaderDescriptorHeap* shaderDescriptorHeap,
         uint32_t sceneDepthSrvIndex);
 
     void Update(const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Vector3& cameraPosition);
@@ -148,7 +148,7 @@ public:
 
 private:
     Engine* engine_ = nullptr;
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
     RootSignatureManager* rootSignatureManager_ = nullptr;
 
     std::unique_ptr<BrightExtractPass> brightPass_;
@@ -213,9 +213,6 @@ private:
     Vector3 overlayVignetteColor_ = { 0.0f, 0.0f, 0.0f };
     float overlayVignetteStart_ = 0.25f;
     float overlayVignetteEnd_ = 0.85f;
-    bool flagSSAO_ = false;
-    bool flagDoF_ = false;
-    bool flagVolumetricFog_ = false;
 
     /// BindFogVolumesで登録した霧の数
     int fogVolumeCount_ = 0;

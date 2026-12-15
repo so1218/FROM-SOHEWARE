@@ -26,8 +26,8 @@ public:
     static void EndFrame(ID3D12GraphicsCommandList* commandList);
     static void Finalize();
     /// 「レイアウトの初期化」のあと、Sceneのウィンドウの位置と大きさを戻すか
-    static bool GetSceneResetRequested() { return resetSceneSize_; }
-    static void ClearSceneResetRequested() { resetSceneSize_ = false; }
+    static bool IsSceneResetRequested() { return isSceneResetRequested_; }
+    static void ClearSceneResetRequested() { isSceneResetRequested_ = false; }
 
     /// Gizmoを描く前に、毎フレーム今のカメラの行列を渡す
     static void SetGizmoCamera(const Matrix4x4& view, const Matrix4x4& proj);
@@ -41,8 +41,8 @@ public:
     /// Sceneのウィンドウでゲームの絵を描いた範囲と、マウスが上にあるかを受け取る
     static void SetSceneViewRect(const Vector2& min, const Vector2& size, bool isHovered);
 
-    static bool IsGuiVisible() { return showGui_; }
-    static void SetGuiVisible(bool visible) { showGui_ = visible; }
+    static bool IsGuiVisible() { return isGuiVisible_; }
+    static void SetGuiVisible(bool isVisible) { isGuiVisible_ = isVisible; }
     /// エディター表示とゲーム画面を切り替える
     static void ToggleGui();
 
@@ -56,9 +56,9 @@ private:
     /// ImGuizmoは右手系なので、Zを反転したビュー行列とプロジェクション行列を作る
     static void MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection);
 
-    static bool dockInitialized_;
-    static bool resetSceneSize_;
-    static bool showGui_;
+    static bool isDockInitialized_;
+    static bool isSceneResetRequested_;
+    static bool isGuiVisible_;
 
     /// ImGuizmo::OPERATIONの値
     static int gizmoOperation_;

@@ -103,17 +103,17 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     }
     return csoBlob;
 #else
-    bool needCompile = true;
+    bool shouldCompile = true;
     if (fs::exists(csoPath) && fs::exists(srcPath))
     {
         const fs::file_time_type sourceWriteTime = (std::max)(fs::last_write_time(srcPath), latestIncludeWriteTime_);
         if (fs::last_write_time(csoPath) >= sourceWriteTime)
         {
-            needCompile = false;
+            shouldCompile = false;
         }
     }
 
-    if (!needCompile)
+    if (!shouldCompile)
     {
         if (auto cachedBlob = LoadBlobFromFile(csoPath, dxcUtils_.Get()))
         {

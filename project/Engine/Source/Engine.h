@@ -18,11 +18,11 @@ class GraphicsDevice;
 class CommandManager;
 class SwapChain;
 class DescriptorHeapManager;
-class SRVManager;
+class ShaderDescriptorHeap;
 class DSVManager;
 class RTVManager;
 class OffscreenRTVManager;
-class GlobalConstants;
+class FrameConstants;
 class RenderContext;
 class ShaderManager;
 class RootSignatureManager;
@@ -62,13 +62,13 @@ public:
     RootSignatureManager* GetRootSignatureManager() const { return rootSignatureManager_.get(); }
     PSOManager* GetPSOManager() const { return psoManager_.get(); }
     TextureLoader* GetTextureLoader() const { return textureLoader_.get(); }
-    SRVManager* GetSRVManager() const { return srvManager_.get(); }
+    ShaderDescriptorHeap* GetShaderDescriptorHeap() const { return shaderDescriptorHeap_.get(); }
     DSVManager* GetDSVManager() const { return dsvManager_.get(); }
     LightManager* GetLightManager() const { return lightManager_.get(); }
     DebugCamera* GetDebugCamera() const { return debugCamera_.get(); }
     DebugGuiManager* GetDebugGuiManager() const { return debugGuiManager_.get(); }
     ParticleSystem* GetParticleSystem() const { return particleSystem_.get(); }
-    GlobalConstants* GetGlobalConstants() const { return globalConstants_.get(); }
+    FrameConstants* GetFrameConstants() const { return frameConstants_.get(); }
     RendererManager* GetRendererManager() const { return rendererManager_.get(); }
     PostEffectManager* GetPostEffectManager() const { return renderPipeline_->GetPostEffectManager(); }
     ShadowMap* GetShadowMap() const { return renderPipeline_->GetShadowMap(); }
@@ -115,12 +115,12 @@ private:
     std::unique_ptr<CommandManager> commandManager_;
     std::unique_ptr<SwapChain> swapChain_;
     std::unique_ptr<DescriptorHeapManager> descriptorManager_;
-    std::unique_ptr<SRVManager> srvManager_;
+    std::unique_ptr<ShaderDescriptorHeap> shaderDescriptorHeap_;
     std::unique_ptr<DSVManager> dsvManager_;
     std::unique_ptr<RTVManager> rtvManager_;
     std::unique_ptr<OffscreenRTVManager> offscreenRTVManager_;
     std::unique_ptr<LightManager> lightManager_;
-    std::unique_ptr<GlobalConstants> globalConstants_;
+    std::unique_ptr<FrameConstants> frameConstants_;
     std::unique_ptr<RenderContext> renderContext_;
     std::unique_ptr<ShaderManager> shaderManager_;
     std::unique_ptr<RootSignatureManager> rootSignatureManager_;

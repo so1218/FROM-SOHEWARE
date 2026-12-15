@@ -3,7 +3,7 @@
 #include "TimeManager.h"
 #include "BufferManager.h"
 #include "MathUtils.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "WorldTransform.h"
 
 namespace FS
@@ -154,7 +154,7 @@ SkinCluster CreateSkinCluster(
 	const Microsoft::WRL::ComPtr<ID3D12Device>& device,
 	const Skeleton& skeleton,
 	const ModelData& modelData,
-	SRVManager* srvManager)
+	ShaderDescriptorHeap* shaderDescriptorHeap)
 {
 	SkinCluster skinCluster;
 
@@ -174,7 +174,7 @@ SkinCluster CreateSkinCluster(
 	paletteSrvDesc.Buffer.NumElements = static_cast<uint32_t>(skeleton.joints.size());
 	paletteSrvDesc.Buffer.StructureByteStride = sizeof(WellForGPU);
 
-	skinCluster.paletteSrvIndex = srvManager->CreateSRV(
+	skinCluster.paletteSrvIndex = shaderDescriptorHeap->CreateSRV(
 		skinCluster.paletteResource.Get(), paletteSrvDesc);
 
 	// 1フレーム前のパレット
@@ -184,7 +184,7 @@ SkinCluster CreateSkinCluster(
 	skinCluster.previousPaletteResource->Map(0, nullptr, reinterpret_cast<void**>(&previousMappedPalette));
 	skinCluster.previousMappedPalette = { previousMappedPalette, skeleton.joints.size() };
 
-	skinCluster.previousPaletteSrvIndex = srvManager->CreateSRV(
+	skinCluster.previousPaletteSrvIndex = shaderDescriptorHeap->CreateSRV(
 		skinCluster.previousPaletteResource.Get(), paletteSrvDesc);
 
 	skinCluster.palette.resize(skeleton.joints.size(),

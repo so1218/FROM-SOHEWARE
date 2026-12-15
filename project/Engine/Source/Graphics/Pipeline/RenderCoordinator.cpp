@@ -31,7 +31,7 @@ void RenderCoordinator::Initialize(
     offscreenDepthResource_ = dsvManager->GetResource(offscreenDsvIndex_);
 
     auto [texColor, rtvColor, srvColor, uavIndexColor] = offscreenRTVManager_->CreateOffscreenRenderTarget(
-        Engine::GetClientWidth(), Engine::GetClientHeight(), offscreenRTVManager_->GetClearColor(), DXGI_FORMAT_R16G16B16A16_FLOAT);
+        Engine::GetClientWidth(), Engine::GetClientHeight(), offscreenRTVManager_->GetDefaultClearColor(), DXGI_FORMAT_R16G16B16A16_FLOAT);
     offscreenColorTexture_ = texColor;
     offscreenRtvColor_ = rtvColor;
 
@@ -45,16 +45,17 @@ void RenderCoordinator::BeginFrame()
 {
     uint32_t backBufferIndex = swapChain_->GetSwapChain()->GetCurrentBackBufferIndex();
     CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        rtvManager_->swapChainResources[backBufferIndex].Get(),
+        rtvManager_->GetBackBuffer(backBufferIndex),
         D3D12_RESOURCE_STATE_PRESENT,
         D3D12_RESOURCE_STATE_RENDER_TARGET
     );
     commandManager_->GetCommandList()->ResourceBarrier(1, &barrier);
 
-    commandManager_->GetCommandList()->OMSetRenderTargets(1, &rtvManager_->rtvHandles[backBufferIndex], false, nullptr);
+    const D3D12_CPU_DESCRIPTOR_HANDLE backBufferRTV = rtvManager_->GetBackBufferRTV(backBufferIndex);
+    commandManager_->GetCommandList()->OMSetRenderTargets(1, &backBufferRTV, false, nullptr);
 
     float clearColor[] = { 0.0f, 0.0f, 0.0f, 1.0f };
-    commandManager_->GetCommandList()->ClearRenderTargetView(rtvManager_->rtvHandles[backBufferIndex], clearColor, 0, nullptr);
+    commandManager_->GetCommandList()->ClearRenderTargetView(backBufferRTV, clearColor, 0, nullptr);
 
     // このあと最終合成に描くので、ゲームの解像度のビューポートにしておく
     commandManager_->GetCommandList()->RSSetViewports(1, &renderContext_->GetViewport());
@@ -65,7 +66,7 @@ void RenderCoordinator::EndFrame()
 {
     uint32_t backBufferIndex = swapChain_->GetSwapChain()->GetCurrentBackBufferIndex();
     CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        rtvManager_->swapChainResources[backBufferIndex].Get(),
+        rtvManager_->GetBackBuffer(backBufferIndex),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PRESENT
     );
@@ -99,7 +100,7 @@ void RenderCoordinator::BeginOffscreenRender()
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles[2] = { offscreenRtvColor_, offscreenRtvNormal_ };
     commandList->OMSetRenderTargets(2, rtvHandles, FALSE, &offscreenDsvHandle_);
 
-    Vector4 cc = offscreenRTVManager_->GetClearColor();
+    Vector4 cc = offscreenRTVManager_->GetDefaultClearColor();
     float clearColorDefault[] = { cc.x, cc.y, cc.z, cc.w };
     float clearColorZero[] = { 0.0f, 0.0f, 0.0f, 0.0f };
 

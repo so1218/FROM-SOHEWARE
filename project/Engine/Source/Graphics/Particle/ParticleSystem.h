@@ -42,8 +42,18 @@ public:
     void ReleaseAttractionTarget(const WorldTransform* target);
     std::vector<std::string> GetPresetNames() const;
     bool HasPreset(const std::string& presetName) const { return definitions_.contains(presetName); }
+    /// プリセットがなければnullptrを返す
+    const ParticleDefinition* FindDefinition(const std::string& presetName) const
+    {
+        const auto found = definitions_.find(presetName);
+        return found != definitions_.end() ? &found->second : nullptr;
+    }
 
-public:
+private:
+    // エディターと設定の読み書きは、プリセットとエミッターを直接さわる
+    friend class ParticleEditor;
+    friend class ParticleConfigManager;
+
     bool ShouldSkipDraw(const ParticleState& particle) const;
 
     Engine* engine_;

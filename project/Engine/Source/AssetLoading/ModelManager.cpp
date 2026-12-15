@@ -50,7 +50,7 @@ void ModelManager::Load(const std::string& name, const std::string& path)
     auto& textureManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {
-        MaterialHandle defaultMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialInstance defaultMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         defaultMaterial.textureHandle = textureManager.Get("white1x1");
         defaultMaterial.envMapHandle = textureManager.Get("pureSky");

@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
@@ -35,8 +35,8 @@ void TrailRenderer::Initialize(const RenderEnvironment& env)
 
 void TrailRenderer::BeginFrame()
 {
-    previousTrailCount_ = indexTrail_;
-    indexTrail_ = 0;
+    lastFrameCount_ = submittedCount_;
+    submittedCount_ = 0;
 
     trailBatch_.verticesCPU.clear();
     trailBatches_.clear();
@@ -44,7 +44,7 @@ void TrailRenderer::BeginFrame()
 
 void TrailRenderer::Submit(const std::vector<TrailPoint>& points, const TrailModule& config, const Vector3& cameraPosition, float instanceSeed)
 {
-    if (indexTrail_ >= kMaxTrailCount || points.size() < 2) return;
+    if (submittedCount_ >= kMaxTrailCount || points.size() < 2) return;
 
     const uint32_t textureHandle = TextureManager::GetInstance().Get(config.textureName);
 
@@ -133,7 +133,7 @@ void TrailRenderer::Submit(const std::vector<TrailPoint>& points, const TrailMod
         previousColor = currentColor;
     }
 
-    indexTrail_++;
+    submittedCount_++;
 }
 
 void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection)
@@ -160,7 +160,7 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
     trailBatch_.mappedWvp->WVP = viewProjection;
     trailBatch_.mappedWvp->World = Matrix4x4::MakeIdentity();
     commandList->SetGraphicsRootConstantBufferView(0, trailBatch_.wvpResource->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(2, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(2, env.frameConstants->GetResource()->GetGPUVirtualAddress());
 
     const uint32_t alignedSize = (sizeof(TrailMaterialData) + 255) & ~255;
     D3D12_GPU_VIRTUAL_ADDRESS materialBaseAddr = trailBatch_.materialResource->GetGPUVirtualAddress();
@@ -178,7 +178,7 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
         memcpy(mappedMaterialBytes + offset, &batch.materialData, sizeof(TrailMaterialData));
         commandList->SetGraphicsRootConstantBufferView(1, materialBaseAddr + offset);
 
-        commandList->SetGraphicsRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(batch.textureHandle));
+        commandList->SetGraphicsRootDescriptorTable(3, env.shaderDescriptorHeap->GetGPUHandle(batch.textureHandle));
 
         commandList->DrawInstanced(batch.vertexCount, 1, batch.startVertexIndex, 0);
     }

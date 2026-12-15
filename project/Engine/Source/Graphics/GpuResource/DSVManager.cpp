@@ -2,7 +2,7 @@
 #include "DSVManager.h"
 #include "DescriptorHeapManager.h"
 #include "Logger.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 
 namespace FS
 {
@@ -10,11 +10,11 @@ namespace FS
 void DSVManager::Initialize(
     ID3D12Device* device,
     DescriptorHeapManager* descriptorManager,
-    SRVManager* srvManager
+    ShaderDescriptorHeap* shaderDescriptorHeap
 )
 {
     device_ = device;
-    srvManager_ = srvManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
     createdDSVCount_ = 0;
 
     // シェーダーからは使わないので、シェーダーから見えないヒープに作る
@@ -71,7 +71,7 @@ uint32_t DSVManager::CreateDepthStencilView(uint32_t width, uint32_t height)
         D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Texture2D.MipLevels = 1;
 
-    uint32_t srvIndex = srvManager_->CreateSRV(resource.Get(), srvDesc);
+    uint32_t srvIndex = shaderDescriptorHeap_->CreateSRV(resource.Get(), srvDesc);
     depthSrvIndices_.push_back(srvIndex);
 
     depthTextures_.push_back(resource);

@@ -18,8 +18,6 @@ protected:
     uint32_t srvIndex_ = 0;
     uint32_t uavIndex_ = 0; // isComputeで作ったときだけ使う
 
-    D3D12_RESOURCE_STATES currentState_ = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-
     D3D12_VIEWPORT viewport_;
     D3D12_RECT scissorRect_;
 
@@ -41,7 +39,7 @@ public:
     virtual void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context, 
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) = 0;
 
-    D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU();
+    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle();
     uint32_t GetSRVIndex() const { return srvIndex_; }
 
     /// コンピュートで書く前に呼ぶ

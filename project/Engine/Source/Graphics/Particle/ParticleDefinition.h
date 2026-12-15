@@ -103,26 +103,15 @@ struct RotationOverLifetimeModule
     Vector3 minStartRotation = { 0.0f, 0.0f, 0.0f };
     Vector3 maxStartRotation = { 0.0f, 0.0f, 360.0f };
 
-    bool randomStartRotation = true;    
 };
 
 /// 寿命に合わせて色を変え、色は0xRRGGBBAAで持つ
 struct ColorOverLifetimeModule
 {
-    enum class Mode : int
-    {
-        Single = 0,            
-        RandomBetweenTwo = 1   
-    };
-
     bool enabled = true;         
-    /// RandomBetweenTwoはエディターに2つ目の色を出すだけで、まだ色には使われない
-    Mode mode = Mode::Single;   
 
     unsigned int startColor = 0xffffffff;  
     unsigned int endColor = 0xffffff00;    
-    unsigned int startColor2 = 0xffffffff; 
-    unsigned int endColor2 = 0xffffff00;  
     EasingType easingType = EasingType::EaseLinear;
 
     Vector4 Evaluate(float t) const
@@ -261,7 +250,6 @@ struct TrailPoint
 /// プリセットの粒の見た目と動き
 struct ParticleConfig
 {
-    uint32_t textureIndex;
     Vector3 initialPosition;
     Vector4 baseColor;
     float intensity = 1.0f;

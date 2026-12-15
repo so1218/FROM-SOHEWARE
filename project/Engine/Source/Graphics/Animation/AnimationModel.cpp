@@ -7,7 +7,7 @@
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "Material.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "DevError.h"
 
 namespace FS
@@ -34,7 +34,7 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
     materials_.reserve(animeModelData_.modelData->meshes.size());
     for (const auto& mesh : animeModelData_.modelData->meshes)
     {
-        MaterialHandle newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialInstance newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         auto& textureManager = TextureManager::GetInstance();
 
@@ -57,7 +57,7 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
         engine_->GetGraphicsDevice()->GetDevice(),
         skeleton_,
         *animeModelData_.modelData,
-        engine_->GetSRVManager()
+        engine_->GetShaderDescriptorHeap()
     );
 
     animationTime_ = 0.0f;
@@ -66,10 +66,10 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
 
 AnimationModel::~AnimationModel()
 {
-    if (engine_ && engine_->GetSRVManager())
+    if (engine_ && engine_->GetShaderDescriptorHeap())
     {
-        engine_->GetSRVManager()->FreeSRV(skinCluster_.paletteSrvIndex);
-        engine_->GetSRVManager()->FreeSRV(skinCluster_.previousPaletteSrvIndex);
+        engine_->GetShaderDescriptorHeap()->Free(skinCluster_.paletteSrvIndex);
+        engine_->GetShaderDescriptorHeap()->Free(skinCluster_.previousPaletteSrvIndex);
     }
 }
 
@@ -108,7 +108,7 @@ void AnimationModel::Update()
             if (previousAnimation_->duration > 0.0f)
             {
                 // ループしないアニメーションは最後の姿勢で止める
-                previousAnimationTime_ = previousIsLoop_
+                previousAnimationTime_ = wasLooping_
                     ? std::fmod(previousAnimationTime_, previousAnimation_->duration)
                     : (std::min)(previousAnimationTime_, previousAnimation_->duration);
             }
@@ -201,7 +201,7 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
         previousAnimation_ = animeModelData_.currentAnimation;
         previousAnimationTime_ = animationTime_;
         // 前のアニメーションは、前の再生のしかたのまま流す
-        previousIsLoop_ = isLoop_;
+        wasLooping_ = isLoop_;
         previousSpeedScale_ = speedScale_;
         blendDuration_ = blendTime;
         blendTimer_ = 0.0f;
@@ -440,14 +440,14 @@ void AnimationModel::CopyMaterialsFrom(const AnimationModel* sourceModel)
 
     for (size_t i = 0; i < materials_.size(); ++i)
     {
-        const MaterialHandle& source = sourceModel->materials_[i];
+        const MaterialInstance& source = sourceModel->materials_[i];
         if (!source.materialData) continue;
 
-        MaterialHandle& material = materials_[i];
+        MaterialInstance& material = materials_[i];
         // ShareMaterialsFromで共有していたら、書き換えると相手も変わるので作り直す
         if (!material.materialData || material.resource == source.resource)
         {
-            MaterialHandle created = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+            MaterialInstance created = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
             material.resource = created.resource;
             material.materialData = created.materialData;
         }
@@ -509,7 +509,7 @@ const MaterialData* AnimationModel::GetMaterialData(size_t index) const
     return materials_[index].materialData;
 }
 
-MaterialHandle* AnimationModel::GetMaterialHandle(size_t index)
+MaterialInstance* AnimationModel::GetMaterial(size_t index)
 {
     if (!IsValidMaterialIndex(index)) return nullptr;
     return &materials_[index];

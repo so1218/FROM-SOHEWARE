@@ -4,7 +4,7 @@
 namespace FS
 {
 
-class SRVManager; 
+class ShaderDescriptorHeap; 
 
 /// ライトから見た深度をカスケードごとの層に描き、影に使う
 class ShadowMap
@@ -13,7 +13,7 @@ public:
 
     static const uint32_t kNumCascades = MAX_CASCADE_COUNT;
 
-    void Initialize(ID3D12Device* device, SRVManager* srvManager);
+    void Initialize(ID3D12Device* device, ShaderDescriptorHeap* shaderDescriptorHeap);
 
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandle() const;
 
@@ -37,7 +37,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> shadowResource_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvHeap_;
 
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
     uint32_t srvIndex_ = 0;
 
     uint32_t width_ = 0;

@@ -109,12 +109,12 @@ void Model::MakeMaterialUnique()
 {
     if (isMaterialsUnique_) return;
 
-    std::vector<MaterialHandle> newMaterials;
+    std::vector<MaterialInstance> newMaterials;
     newMaterials.reserve(materials_.size());
 
     for (const auto& oldMaterial : materials_)
     {
-        MaterialHandle newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialInstance newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         newMaterial.textureName = oldMaterial.textureName;
         newMaterial.textureHandle = oldMaterial.textureHandle;
@@ -236,7 +236,7 @@ const MaterialData* Model::GetMaterialData(size_t index) const
     return materials_[index].materialData;
 }
 
-MaterialHandle* Model::GetMaterialHandle(size_t index)
+MaterialInstance* Model::GetMaterial(size_t index)
 {
     if (!IsValidMaterialIndex(index)) return nullptr;
     return &materials_[index];

@@ -121,8 +121,8 @@ public:
     bool IsGrounded() const;
 
     /// 共通アクセサ
-    void PlayAnimation(const std::string& name, bool loop = true, float speed = 1.0f, float blendTime = 0.2f) {
-        animationModel_->Play(name, loop, speed, blendTime);
+    void PlayAnimation(const std::string& name, bool isLoop = true, float speed = 1.0f, float blendTime = 0.2f) {
+        animationModel_->Play(name, isLoop, speed, blendTime);
     }
 
     // カメラから見た移動の入力
@@ -145,7 +145,7 @@ public:
     /// FollowCameraはプレイヤーを追いかけるので、プレイヤーを作ったあとで渡す
     void SetFollowCamera(FollowCamera* followCamera) { followCamera_ = followCamera; }
     /// オブジェクト上の接地フラグ設定
-    void SetGroundedOnObject(bool grounded) { isGroundedOnObject_ = grounded; }
+    void SetGroundedOnObject(bool isGrounded) { isGroundedOnObject_ = isGrounded; }
 
     /// 移動中に毎フレーム呼び出す足音更新関数
     void UpdateFootstepEvents();

@@ -485,12 +485,12 @@ bool FloatingBehavior::CanDetectPlayer(const Vector3& position)
     const float distance = (player_->GetTransform().translation_ - position).Length();
 
     const int playerShotCount = player_->GetShotCount();
-    const bool heardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
+    const bool hasHeardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
     lastPlayerShotCount_ = playerShotCount;
 
     // 隠れていると、近くまで来ないと気づかない
     const float sightRange = player_->IsHidden() ? std::min(config_.hiddenSightRange, config_.sightRange) : config_.sightRange;
-    return distance <= sightRange || heardShot;
+    return distance <= sightRange || hasHeardShot;
 }
 
 bool FloatingBehavior::IsPlayerHiddenFrom(float distance) const
@@ -598,7 +598,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
         const float tracerSpeed = engine_->GetParticleSystem()->GetConfig("floatingTracer").velocity.speed;
         if (tracerSpeed > 0.0f)
         {
-            tracerEmitter_->lifetime_ = tracerDistance / tracerSpeed;
+            tracerEmitter_->SetLifetime(tracerDistance / tracerSpeed);
         }
         tracerEmitter_->SetPosition(muzzle);
         tracerEmitter_->SetRotation(shotRotation);

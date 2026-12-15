@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
@@ -25,7 +25,7 @@ void LineRenderer::Initialize(const RenderEnvironment& env)
 
 void LineRenderer::BeginFrame() 
 {
-    previousCount_ = static_cast<uint32_t>(lineBatch_.verticesCPU.size() / 2);
+    lastFrameCount_ = static_cast<uint32_t>(lineBatch_.verticesCPU.size() / 2);
     lineBatch_.verticesCPU.clear();
 }
 

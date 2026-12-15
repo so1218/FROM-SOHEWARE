@@ -407,7 +407,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
             const float tracerSpeed = engine_->GetParticleSystem()->GetConfig(isIncendiary ? "incendiaryTracer" : "bulletTracer").velocity.speed;
             if (tracerSpeed > 0.0f)
             {
-                tracerEmitter->lifetime_ = tracerDistance / tracerSpeed;
+                tracerEmitter->SetLifetime(tracerDistance / tracerSpeed);
             }
 
             bulletDirection = bulletDirection.Normalize();

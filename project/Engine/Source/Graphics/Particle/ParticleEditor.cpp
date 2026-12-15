@@ -7,7 +7,7 @@
 #include "ParticleConfigManager.h" 
 #include "ParticleSystem.h"
 #include "Engine.h" 
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 
 namespace FS
 {
@@ -123,7 +123,7 @@ void ParticleEditor::ShowEditor()
                                 continue;
                             }
 
-                            auto gpuHandle = engine_->GetSRVManager()->GetSRVHandleGPU(data.handle);
+                            auto gpuHandle = engine_->GetShaderDescriptorHeap()->GetGPUHandle(data.handle);
                             ImTextureID textureId = (ImTextureID)gpuHandle.ptr;
 
                             ImGui::PushID((int)i);
@@ -171,7 +171,7 @@ void ParticleEditor::ShowEditor()
 
             if (ImGui::CollapsingHeader("基本設定"))
             {
-                bool intensityChanged = ImGui::DragFloat(LeftLabel("発光強度").c_str(), &config.intensity, 0.1f, 0.0f);
+                ImGui::DragFloat(LeftLabel("発光強度").c_str(), &config.intensity, 0.1f, 0.0f);
 
                 ImGui::Separator();
 
@@ -193,43 +193,43 @@ void ParticleEditor::ShowEditor()
 
             if (ImGui::CollapsingHeader("エミッター設定"))
             {
-                bool valueChanged = false;
+                bool hasValueChanged = false;
 
-                valueChanged |= ImGui::DragFloat3(LeftLabel("位置").c_str(), &emitterConfig.position.x, 0.1f);
+                hasValueChanged |= ImGui::DragFloat3(LeftLabel("位置").c_str(), &emitterConfig.position.x, 0.1f);
                 ImGui::Separator();
-                valueChanged |= ImGui::DragFloat3(LeftLabel("追従オフセット").c_str(), &emitterConfig.followOffset.x, 0.1f);
+                hasValueChanged |= ImGui::DragFloat3(LeftLabel("追従オフセット").c_str(), &emitterConfig.followOffset.x, 0.1f);
 
                 ImGui::Separator();
-                bool intervalEdited = ImGui::DragFloat(LeftLabel("発生間隔 (秒)").c_str(), &emitterConfig.spawnInterval, 0.01f);
-                valueChanged |= intervalEdited;
+                bool isIntervalEdited = ImGui::DragFloat(LeftLabel("発生間隔 (秒)").c_str(), &emitterConfig.spawnInterval, 0.01f);
+                hasValueChanged |= isIntervalEdited;
                 if (ImGui::IsItemDeactivatedAfterEdit())
                 {
                     if (emitterConfig.spawnInterval <= 0.01f)
                     {
                         emitterConfig.spawnInterval = 0.01f;
                     }
-                    valueChanged = true;
+                    hasValueChanged = true;
                 }
 
-                if (ImGui::IsItemActive() && intervalEdited)
+                if (ImGui::IsItemActive() && isIntervalEdited)
                 {
                     if (emitterConfig.spawnInterval <= 0.0f)
                     {
-                        valueChanged = false;
+                        hasValueChanged = false;
                     }
                 }
-                valueChanged |= ImGui::DragFloat(LeftLabel("生存時間").c_str(), &emitterConfig.lifetime, 0.01f, 0.0f, 10.0f);
+                hasValueChanged |= ImGui::DragFloat(LeftLabel("生存時間").c_str(), &emitterConfig.lifetime, 0.01f, 0.0f, 10.0f);
                 ImGui::Separator();
-                valueChanged |= ImGui::DragInt(LeftLabel("発生数").c_str(), &emitterConfig.amount, 1, 0);
+                hasValueChanged |= ImGui::DragInt(LeftLabel("発生数").c_str(), &emitterConfig.amount, 1, 0);
                 ImGui::Separator();
-                valueChanged |= ImGui::DragFloat(LeftLabel("再生時間").c_str(), &emitterConfig.duration, 0.001f);
+                hasValueChanged |= ImGui::DragFloat(LeftLabel("再生時間").c_str(), &emitterConfig.duration, 0.001f);
 
                 ImGui::Separator();
-                valueChanged |= ImGui::Checkbox(LeftLabel("ループ").c_str(), &emitterConfig.looping);
+                hasValueChanged |= ImGui::Checkbox(LeftLabel("ループ").c_str(), &emitterConfig.looping);
                 ImGui::Separator();
-                valueChanged |= ImGui::Checkbox(LeftLabel("生成時に再生").c_str(), &emitterConfig.playOnAwake);
+                hasValueChanged |= ImGui::Checkbox(LeftLabel("生成時に再生").c_str(), &emitterConfig.playOnAwake);
 
-                if (valueChanged)
+                if (hasValueChanged)
                 {
                     ApplyEmitterConfigToLiveEmitters(selectedPresetName);
                 }
@@ -345,29 +345,13 @@ void ParticleEditor::ShowEditor()
 
                     ImGui::Checkbox(LeftLabel("有効##Color").c_str(), &color.enabled);
 
-                    const char* modes[] = { "単一", "ランダム2種" };
-                    int mode = (int)color.mode;
-                    if (ImGui::Combo(LeftLabel("モード").c_str(), &mode, modes, IM_ARRAYSIZE(modes)))
-                        color.mode = (ColorOverLifetimeModule::Mode)mode;
+                    Vector4 startColorVector = Math::Uint32ToColorVector(color.startColor);
+                    if (ImGui::ColorEdit4(LeftLabel("開始色").c_str(), &startColorVector.x))
+                        color.startColor = Math::ColorVectorToUint32(startColorVector);
 
-                    Vector4 start1 = Math::Uint32ToColorVector(color.startColor);
-                    if (ImGui::ColorEdit4(LeftLabel("開始色 1").c_str(), &start1.x))
-                        color.startColor = Math::ColorVectorToUint32(start1);
-
-                    Vector4 end1 = Math::Uint32ToColorVector(color.endColor);
-                    if (ImGui::ColorEdit4(LeftLabel("終了色 1").c_str(), &end1.x))
-                        color.endColor = Math::ColorVectorToUint32(end1);
-
-                    if (color.mode == ColorOverLifetimeModule::Mode::RandomBetweenTwo)
-                    {
-                        Vector4 start2 = Math::Uint32ToColorVector(color.startColor2);
-                        if (ImGui::ColorEdit4(LeftLabel("開始色 2").c_str(), &start2.x))
-                            color.startColor2 = Math::ColorVectorToUint32(start2);
-
-                        Vector4 end2 = Math::Uint32ToColorVector(color.endColor2);
-                        if (ImGui::ColorEdit4(LeftLabel("終了色 2").c_str(), &end2.x))
-                            color.endColor2 = Math::ColorVectorToUint32(end2);
-                    }
+                    Vector4 endColorVector = Math::Uint32ToColorVector(color.endColor);
+                    if (ImGui::ColorEdit4(LeftLabel("終了色").c_str(), &endColorVector.x))
+                        color.endColor = Math::ColorVectorToUint32(endColorVector);
 
                     ImGui::Separator();
 
@@ -530,8 +514,8 @@ void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetN
 
             // ループにしたら、止まっていたものも再生し直す
             bool wasStopped = !emitter->isPlaying_;
-            emitter->looping_ = emitterConfig.looping;
-            if (wasStopped && emitter->looping_)
+            emitter->isLooping_ = emitterConfig.looping;
+            if (wasStopped && emitter->isLooping_)
                 emitter->Play();
         }
     }

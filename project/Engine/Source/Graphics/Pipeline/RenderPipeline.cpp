@@ -14,7 +14,7 @@
 #include "RendererManager.h"
 #include "CommandManager.h"
 #include "ImGuiManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "DSVManager.h"
 #include "WorldInteractionPass.h"
 #include "GrassFirePass.h"
@@ -50,14 +50,14 @@ void RenderPipeline::Initialize(Engine* engine)
         engine,
         engine->GetRootSignatureManager(),
         engine->GetPSOManager(),
-        engine->GetSRVManager(),
+        engine->GetShaderDescriptorHeap(),
         offscreenDepthSrvIndex
     );
 
     shadowMap_ = std::make_unique<ShadowMap>();
     shadowMap_->Initialize(
         engine->GetGraphicsDevice()->GetDevice(),
-        engine->GetSRVManager()
+        engine->GetShaderDescriptorHeap()
     );
 
     worldInteractionPass_ = std::make_unique<WorldInteractionPass>();
@@ -224,7 +224,7 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
     if (ImGuiManager::IsGuiVisible())
     {
         GpuProfileScope profileScope(profiler, commandList, "ImGui");
-        ID3D12DescriptorHeap* heaps[] = { engine->GetSRVManager()->GetSRVHeap() };
+        ID3D12DescriptorHeap* heaps[] = { engine->GetShaderDescriptorHeap()->GetHeap() };
         commandList->SetDescriptorHeaps(_countof(heaps), heaps);
         ImGuiManager::EndFrame(commandList);
     }

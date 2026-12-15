@@ -12,11 +12,13 @@
 | ローカル変数・引数 | camelCase | `commandList`、`worldPosition` |
 | メンバー変数 | camelCase と末尾の `_` | `currentFrameIndex_` |
 | 定数 | `k` と PascalCase | `kMaxInstances` |
-| bool | `is`・`has`・`was` などで始める | `isVisible_`、`hasTarget` |
+| bool | `is`・`has`・`was`・`should` などで始める。パーティクルの設定の `looping`・`playOnAwake` などは Unity の名前に合わせる | `isVisible_`、`hasTarget`、`shouldCompile` |
 
 - 関数は「動詞 + 目的語」にする (`CreateSkyboxMesh`)。名詞だけ (`SkyBoxGenerator`) にしない
 - 名前は中身と合わせる。中身を変えたら名前も変える
 - 同じものには、どこでも同じ名前を使う (`commandList` と `cmdList` を混ぜない)
+- bool を返す関数と設定する関数は `IsVisible`・`SetVisible` にする。`GetIsVisible`・`SetIsVisible` にしない
+- メンバーは private にして末尾に `_` を付ける。public にして外から直接さわるなら、構造体にして `_` を付けない
 
 ## 略してよいもの
 

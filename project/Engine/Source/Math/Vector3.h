@@ -37,8 +37,8 @@ public:
 
     static float DistanceSquared(const Vector3& v1, const Vector3& v2);
     static Vector3 Slerp(const Vector3& start, const Vector3& end, float t);
-    /// 名前はLerpだが、currentからtargetへ最大maxDeltaだけ近づける
-    static Vector3 Lerp(const Vector3& current, const Vector3& target, float maxDelta);
+    /// currentからtargetへ、最大maxDeltaだけ近づける
+    static Vector3 MoveTowards(const Vector3& current, const Vector3& target, float maxDelta);
     static Vector3 CatmullRomInterpolation(const std::vector<Vector3>& controlPoints, float t);
     /// a.x * b.xのように、成分ごとに掛ける
     static Vector3 Scale(const Vector3& a, const Vector3& b);

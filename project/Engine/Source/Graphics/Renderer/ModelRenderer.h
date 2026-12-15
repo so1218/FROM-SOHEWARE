@@ -21,7 +21,7 @@ public:
 
     /// カメラと影のカスケードの視錐台で調べ、どこにも映らなければ積まない
     void Submit(const WorldTransform& worldTransform, const ModelData& modelData,
-        const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+        const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
         DepthMode depthMode, RenderGroup group, const Vector4& instanceColor,
         const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums);
 
@@ -29,7 +29,7 @@ public:
         const WorldTransform& worldTransform,
         const AnimatedModelData& instance,
         const SkinCluster& skinCluster,
-        const std::vector<MaterialHandle>& materials,
+        const std::vector<MaterialInstance>& materials,
         BlendMode blendMode,
         RenderGroup group,
         const Vector4& instanceColor,
@@ -43,7 +43,7 @@ public:
     /// 積んだものを並べかえ、インスタンス描画のバッチとバッファを作る
     void PrepareBatches();
 
-    uint32_t GetCount() const { return previousCount_; }
+    uint32_t GetLastFrameCount() const { return lastFrameCount_; }
     /// このフレームに送られたメッシュのうち、カメラの視錐台で調べた数と通った数
     uint32_t GetCameraCandidateCount() const { return cameraCandidateCount_; }
     uint32_t GetCameraVisibleCount() const { return cameraVisibleCount_; }
@@ -82,7 +82,7 @@ private:
     }
 
 private:
-    static const int32_t kMaxCount = 10000; // Submitの最大数
+    static constexpr uint32_t kMaxCount = 10000; // Submitの最大数
     static constexpr uint32_t kMaxInstances = 10000; // インスタンシングの最大数
     InstanceBuffer instanceBuffer_;
 
@@ -92,8 +92,8 @@ private:
     std::map<const ModelData*, ModelBatch> meshCache_;
     std::vector<ModelSubmission> modelSubmissions_;
 
-    uint32_t indexModel_ = 0;
-    uint32_t previousCount_ = 0;
+    uint32_t submittedCount_ = 0;
+    uint32_t lastFrameCount_ = 0;
 
     Matrix4x4 viewMatrix_;
     Matrix4x4 viewProjectionMatrix_;

@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
@@ -32,7 +32,7 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
         &instanceBuffer_.mapped 
     );
 
-    instanceBuffer_.srvIndex = env.srvManager->CreateStructuredBufferSRV(
+    instanceBuffer_.srvIndex = env.shaderDescriptorHeap->CreateStructuredBufferSRV(
         instanceBuffer_.resource.Get(),
         kMaxInstances,
         sizeof(Object3DInstanceData)
@@ -46,8 +46,8 @@ void ModelRenderer::Finalize()
 
 void ModelRenderer::BeginFrame()
 {
-    previousCount_ = indexModel_;
-    indexModel_ = 0;
+    lastFrameCount_ = submittedCount_;
+    submittedCount_ = 0;
     cameraCandidateCount_ = 0;
     cameraVisibleCount_ = 0;
     modelSubmissions_.clear();
@@ -81,7 +81,7 @@ const std::vector<Mesh>& ModelRenderer::GetOrCreateBatch(const ModelData& modelD
 }
 
 void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData& modelData,
-    const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+    const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
     DepthMode depthMode, RenderGroup group, const Vector4& instanceColor,
     const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums)
 {
@@ -95,7 +95,7 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
 
             for (unsigned int meshIndex : node.meshIndices)
             {
-                if (indexModel_ >= kMaxCount) return; // 上限を超えた分は描かない
+                if (submittedCount_ >= kMaxCount) return; // 上限を超えた分は描かない
 
                 const auto& meshPart = modelData.meshes[meshIndex];
 
@@ -143,23 +143,23 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     continue;
                 }
 
-                MaterialHandle actualMaterialHandle;
+                MaterialInstance actualMaterial;
                 if (meshIndex < materials.size())
                 {
-                    actualMaterialHandle = materials[meshIndex];
+                    actualMaterial = materials[meshIndex];
                 }
                 else
                 {
-                    actualMaterialHandle = materials.empty() ? meshPart.materialHandle : materials[0];
+                    actualMaterial = materials.empty() ? meshPart.material : materials[0];
                 }
 
-                uint32_t actualTextureHandle = actualMaterialHandle.textureHandle;
+                uint32_t actualTextureHandle = actualMaterial.textureHandle;
                 if (actualTextureHandle == 0)
                 {
                     actualTextureHandle = meshPart.textureData.textureHandle;
                 }
 
-                TransformationMatrix* wvpMapped = GetPerObjectMappedPointer(indexModel_);
+                TransformationMatrix* wvpMapped = GetPerObjectMappedPointer(submittedCount_);
 
                 Matrix4x4 wvp = currentWorldMatrix * viewProjectionMatrix_;
                 wvpMapped->WVP = wvp;
@@ -173,34 +173,34 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 submission.group = group;
                 submission.modelData = &modelData;
                 submission.meshIndex = meshIndex;
-                submission.materialHandle = actualMaterialHandle;
+                submission.material = actualMaterial;
                 submission.textureHandle = actualTextureHandle;
-                submission.envMapSrvHandle = actualMaterialHandle.envMapHandle;
-                submission.toonRampHandle = actualMaterialHandle.toonRampHandle;
-                submission.dissolveTextureHandle = actualMaterialHandle.dissolveMapHandle;
-                submission.normalMapHandle = actualMaterialHandle.normalMapHandle;
+                submission.envMapSrvHandle = actualMaterial.envMapHandle;
+                submission.toonRampHandle = actualMaterial.toonRampHandle;
+                submission.dissolveTextureHandle = actualMaterial.dissolveMapHandle;
+                submission.normalMapHandle = actualMaterial.normalMapHandle;
                 submission.worldMatrix = currentWorldMatrix;
                 submission.worldInverseTranspose = Matrix4x4::Inverse(currentWorldMatrix.Transpose());
                 submission.instancingColor = instanceColor;
                 submission.wvpMatrix = wvp;
                 submission.previousWorldMatrix = currentPreviousWorldMatrix;
 
-                if (actualMaterialHandle.materialData)
+                if (actualMaterial.materialData)
                 {
-                    submission.enableOutline = (actualMaterialHandle.materialData->enableOutline != 0);
+                    submission.enableOutline = (actualMaterial.materialData->enableOutline != 0);
                 }
                 else
                 {
                     submission.enableOutline = false;
                 }
 
-                submission.instanceIndex = indexModel_;
+                submission.instanceIndex = submittedCount_;
                 submission.blendMode = blendMode;
                 submission.cullMode = cullMode;
                 submission.depthMode = depthMode;
                 submission.viewMask = viewMask;
 
-                bool hasAlpha = (Math::ColorVectorToUint32(submission.materialHandle.materialData->color) & 0xFF) < 255;
+                bool hasAlpha = (Math::ColorVectorToUint32(submission.material.materialData->color) & 0xFF) < 255;
                 bool isBlend = submission.blendMode != BlendMode::kBlendModeNone;
 
                 if (hasAlpha || isBlend)
@@ -220,7 +220,7 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 submission.depth = worldView.m[3][2];
 
                 modelSubmissions_.push_back(submission);
-                indexModel_++;
+                submittedCount_++;
             }
 
             for (const auto& child : node.children)
@@ -236,7 +236,7 @@ void ModelRenderer::SubmitAnimation(
     const WorldTransform& worldTransform,
     const AnimatedModelData& instance,
     const SkinCluster& skinCluster,
-    const std::vector<MaterialHandle>& materials,
+    const std::vector<MaterialInstance>& materials,
     BlendMode blendMode,
     RenderGroup group,
     const Vector4& instanceColor,
@@ -248,7 +248,7 @@ void ModelRenderer::SubmitAnimation(
 
     for (size_t i = 0; i < modelData->meshes.size(); ++i)
     {
-        if (indexModel_ >= kMaxCount) return; // 上限を超えた分は描かない
+        if (submittedCount_ >= kMaxCount) return; // 上限を超えた分は描かない
 
         const auto& meshPart = modelData->meshes[i];
         Matrix4x4 world = worldTransform.GetWorldMatrix();
@@ -298,7 +298,7 @@ void ModelRenderer::SubmitAnimation(
             continue;
         }
 
-        TransformationMatrix* wvpMapped = GetPerObjectMappedPointer(indexModel_);
+        TransformationMatrix* wvpMapped = GetPerObjectMappedPointer(submittedCount_);
 
         // どのメッシュもモデル全体のワールド行列を使う
         Matrix4x4 wvp = world * viewProjectionMatrix_;
@@ -308,17 +308,17 @@ void ModelRenderer::SubmitAnimation(
         wvpMapped->WorldColor = instanceColor;
         wvpMapped->PrevWorld = previousWorld;
 
-        MaterialHandle actualMaterialHandle;
+        MaterialInstance actualMaterial;
         if (i < materials.size())
         {
-            actualMaterialHandle = materials[i];
+            actualMaterial = materials[i];
         }
         else
         {
-            actualMaterialHandle = materials.empty() ? meshPart.materialHandle : materials[0];
+            actualMaterial = materials.empty() ? meshPart.material : materials[0];
         }
 
-        uint32_t actualTextureHandle = actualMaterialHandle.textureHandle;
+        uint32_t actualTextureHandle = actualMaterial.textureHandle;
         if (actualTextureHandle == 0)
         {
             actualTextureHandle = meshPart.textureData.textureHandle;
@@ -329,32 +329,32 @@ void ModelRenderer::SubmitAnimation(
         submission.group = group;
         submission.modelData = modelData;
         submission.meshIndex = static_cast<uint32_t>(i);
-        submission.materialHandle = actualMaterialHandle;
+        submission.material = actualMaterial;
         submission.textureHandle = actualTextureHandle;
-        submission.envMapSrvHandle = actualMaterialHandle.envMapHandle;
-        submission.toonRampHandle = actualMaterialHandle.toonRampHandle;
-        submission.dissolveTextureHandle = actualMaterialHandle.dissolveMapHandle;
-        submission.normalMapHandle = actualMaterialHandle.normalMapHandle;
+        submission.envMapSrvHandle = actualMaterial.envMapHandle;
+        submission.toonRampHandle = actualMaterial.toonRampHandle;
+        submission.dissolveTextureHandle = actualMaterial.dissolveMapHandle;
+        submission.normalMapHandle = actualMaterial.normalMapHandle;
         submission.worldMatrix = world;
         submission.wvpMatrix = wvp;
         submission.worldInverseTranspose = Matrix4x4::Inverse(world.Transpose());
         submission.instancingColor = instanceColor;
         submission.previousWorldMatrix = previousWorld;
 
-        if (actualMaterialHandle.materialData)
+        if (actualMaterial.materialData)
         {
-            submission.enableOutline = (actualMaterialHandle.materialData->enableOutline != 0);
+            submission.enableOutline = (actualMaterial.materialData->enableOutline != 0);
         }
         else
         {
             submission.enableOutline = false;
         }
-        submission.instanceIndex = indexModel_;
+        submission.instanceIndex = submittedCount_;
         submission.skinCluster = &skinCluster;
         submission.blendMode = blendMode;
         submission.viewMask = viewMask; 
 
-        bool hasAlpha = (Math::ColorVectorToUint32(submission.materialHandle.materialData->color) & 0xFF) < 255;
+        bool hasAlpha = (Math::ColorVectorToUint32(submission.material.materialData->color) & 0xFF) < 255;
         bool isBlend = submission.blendMode != BlendMode::kBlendModeNone;
 
         if (hasAlpha || isBlend)
@@ -374,7 +374,7 @@ void ModelRenderer::SubmitAnimation(
         submission.depth = worldView.m[3][2];
 
         modelSubmissions_.push_back(submission);
-        indexModel_++;
+        submittedCount_++;
     }
 }
 
@@ -383,7 +383,7 @@ void ModelRenderer::Draw(const RenderEnvironment& env, RenderGroup targetGroup, 
     if (batches_.empty()) return;
 
     auto* commandList = env.commandManager->GetCommandList();
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(_countof(heaps), heaps);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -444,9 +444,9 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
             commandList->SetPipelineState(env.psoManager->GetPSO("OutlineSkinning"));
             commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("OutlineSkinning"));
 
-            commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-            commandList->SetGraphicsRootDescriptorTable(1, env.srvManager->GetSRVHandleGPU(submission.skinCluster->paletteSrvIndex));
-            commandList->SetGraphicsRootConstantBufferView(2, submission.materialHandle.resource->GetGPUVirtualAddress());
+            commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
+            commandList->SetGraphicsRootDescriptorTable(1, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
+            commandList->SetGraphicsRootConstantBufferView(2, submission.material.resource->GetGPUVirtualAddress());
             commandList->SetGraphicsRootConstantBufferView(3, GetPerObjectGPUAddress(submission.instanceIndex));
 
             const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
@@ -464,10 +464,10 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
             commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
             commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
-            commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
-            commandList->SetGraphicsRootConstantBufferView(4, submission.materialHandle.resource->GetGPUVirtualAddress());
+            commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress()); 
+            commandList->SetGraphicsRootConstantBufferView(4, submission.material.resource->GetGPUVirtualAddress());
             commandList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
-            commandList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
+            commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex));
 
             commandList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, startInstanceLocation);
         }
@@ -496,34 +496,34 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
 
     commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
-    commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(4, submission.materialHandle.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(4, submission.material.resource->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(6, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
 
-    commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(submission.textureHandle));
-    commandList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(submission.envMapSrvHandle));
+    commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(submission.textureHandle));
+    commandList->SetGraphicsRootDescriptorTable(8, env.shaderDescriptorHeap->GetGPUHandle(submission.envMapSrvHandle));
     commandList->SetGraphicsRootDescriptorTable(9, shadowMap->GetSRVHandle());
-    commandList->SetGraphicsRootDescriptorTable(10, env.srvManager->GetSRVHandleGPU(submission.toonRampHandle));
-    commandList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(submission.dissolveTextureHandle));
-    commandList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(submission.normalMapHandle));
+    commandList->SetGraphicsRootDescriptorTable(10, env.shaderDescriptorHeap->GetGPUHandle(submission.toonRampHandle));
+    commandList->SetGraphicsRootDescriptorTable(11, env.shaderDescriptorHeap->GetGPUHandle(submission.dissolveTextureHandle));
+    commandList->SetGraphicsRootDescriptorTable(12, env.shaderDescriptorHeap->GetGPUHandle(submission.normalMapHandle));
 
     const D3D12_GPU_VIRTUAL_ADDRESS environmentAddress = EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress();
 
     if (isSkinning)
     {
         commandList->SetGraphicsRootConstantBufferView(5, GetPerObjectGPUAddress(submission.instanceIndex));
-        commandList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(submission.skinCluster->paletteSrvIndex));
-        commandList->SetGraphicsRootDescriptorTable(14, env.srvManager->GetSRVHandleGPU(submission.skinCluster->previousPaletteSrvIndex));
+        commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
+        commandList->SetGraphicsRootDescriptorTable(14, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->previousPaletteSrvIndex));
         commandList->SetGraphicsRootConstantBufferView(15, environmentAddress);
         commandList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
     }
     else
     {
         commandList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
-        commandList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
+        commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex));
         commandList->SetGraphicsRootConstantBufferView(14, environmentAddress);
         commandList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, 0);
     }
@@ -546,23 +546,23 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
 
         if (submission.type != RenderType::Model && submission.type != RenderType::Skinning) continue;
         if (submission.group == RenderGroup::Background || submission.group == RenderGroup::UI) continue;
-        if (submission.materialHandle.materialData->color.w <= 0.0f) continue; // 透明度0なら影を描かない
+        if (submission.material.materialData->color.w <= 0.0f) continue; // 透明度0なら影を描かない
 
         const std::vector<Mesh>& meshes = GetOrCreateBatch(*submission.modelData);
         assert(submission.meshIndex < meshes.size());
         const Mesh* mesh = &meshes[submission.meshIndex];
 
         bool isSkinning = (submission.skinCluster != nullptr);
-        bool needDissolve = (submission.materialHandle.materialData->enableDissolve != 0) ||
-            (submission.materialHandle.materialData->color.w < 1.0f);
+        bool usesDissolve = (submission.material.materialData->enableDissolve != 0) ||
+            (submission.material.materialData->color.w < 1.0f);
 
         PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Shadow Batch [%s%s] (Mesh: %u, Instances: %u)",
-            isSkinning ? "Skinning" : "Static", needDissolve ? " + Dissolve" : "",
+            isSkinning ? "Skinning" : "Static", usesDissolve ? " + Dissolve" : "",
             submission.meshIndex, isSkinning ? 1 : batch.instanceCount);
 
         uint32_t indexCount = static_cast<uint32_t>(mesh->GetIndexCount());
 
-        if (needDissolve)
+        if (usesDissolve)
         {
             if (isSkinning)
             {
@@ -575,9 +575,9 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
                 commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRoot32BitConstant(3, cascadeIndex, 0);
 
-                commandList->SetGraphicsRootConstantBufferView(4, submission.materialHandle.resource->GetGPUVirtualAddress());
-                commandList->SetGraphicsRootDescriptorTable(5, env.srvManager->GetSRVHandleGPU(submission.skinCluster->paletteSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(submission.dissolveTextureHandle));
+                commandList->SetGraphicsRootConstantBufferView(4, submission.material.resource->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootDescriptorTable(5, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(submission.dissolveTextureHandle));
 
                 const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
                 D3D12_VERTEX_BUFFER_VIEW vbvs[2] = { mesh->GetVertexBufferView(), influence.influenceBufferView };
@@ -590,15 +590,15 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
                 commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapDissolveInstanced"));
                 commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapDissolveInstanced"));
 
-                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress()); 
                 commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress()); 
-                commandList->SetGraphicsRootConstantBufferView(2, submission.materialHandle.resource->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(2, submission.material.resource->GetGPUVirtualAddress()); 
                 commandList->SetGraphicsRoot32BitConstant(3, batch.startInstanceLocation, 0); 
                 commandList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress()); 
                 commandList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0);
-                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex)); 
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex)); 
 
-                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(submission.dissolveTextureHandle)); 
+                commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(submission.dissolveTextureHandle)); 
 
                 commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
                 commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
@@ -618,7 +618,7 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
                 commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRoot32BitConstant(3, cascadeIndex, 0);
 
-                commandList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(submission.skinCluster->paletteSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(4, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
 
                 const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
                 D3D12_VERTEX_BUFFER_VIEW vbvs[2] = { mesh->GetVertexBufferView(),  influence.influenceBufferView };
@@ -631,13 +631,13 @@ void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInd
                 commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapInstanced"));
                 commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapInstanced"));
 
-                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress()); 
                 commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress()); 
-                commandList->SetGraphicsRootConstantBufferView(2, submission.materialHandle.resource->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(2, submission.material.resource->GetGPUVirtualAddress()); 
                 commandList->SetGraphicsRoot32BitConstant(3, batch.startInstanceLocation, 0); 
                 commandList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress()); 
                 commandList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0); 
-                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex)); 
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex)); 
 
                 commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
                 commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
@@ -660,7 +660,7 @@ void ModelRenderer::PrepareBatches()
             if (a.type != b.type) return a.type < b.type;
             if (a.modelData != b.modelData) return a.modelData < b.modelData;
             if (a.meshIndex != b.meshIndex) return a.meshIndex < b.meshIndex;
-            return a.materialHandle.materialData < b.materialHandle.materialData;
+            return a.material.materialData < b.material.materialData;
         });
 
     uint32_t instanceCount = 0;
@@ -686,7 +686,7 @@ void ModelRenderer::PrepareBatches()
             if (submission.viewMask != nextSubmission.viewMask ||
                 submission.modelData != nextSubmission.modelData ||
                 submission.meshIndex != nextSubmission.meshIndex ||
-                submission.materialHandle.materialData != nextSubmission.materialHandle.materialData ||
+                submission.material.materialData != nextSubmission.material.materialData ||
                 submission.type != nextSubmission.type ||
                 submission.type == RenderType::Skinning ||
                 submission.group != nextSubmission.group)

@@ -218,7 +218,7 @@ namespace
         revertInfos_[key] = { std::move(defaultValue), std::move(applyFromStore) };
     }
 
-    void PropertyBinder::ApplyStoredValue(const std::string& key, const std::any& value, bool recordUndo)
+    void PropertyBinder::ApplyStoredValue(const std::string& key, const std::any& value, bool shouldRecordUndo)
     {
         auto it = revertInfos_.find(key);
         if (it == revertInfos_.end())
@@ -227,7 +227,7 @@ namespace
         }
 
         auto* parameterStore = &ParameterStore::GetInstance();
-        if (recordUndo)
+        if (shouldRecordUndo)
         {
             undoValues_[key] = parameterStore->GetAnyValue(groupPath_, key);
         }
@@ -390,7 +390,7 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Clear(bool eraseData)
+    void PropertyBinder::Clear(bool shouldEraseData)
     {
         keys_.clear();
         items_.clear();
@@ -411,7 +411,7 @@ namespace
         std::erase_if(GetBulkUndo(), isMine);
 
         // JSONのデータも完全に消去
-        if (eraseData)
+        if (shouldEraseData)
         {
             ParameterStore::GetInstance().ClearGroup(groupPath_);
         }

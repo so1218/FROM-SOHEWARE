@@ -31,7 +31,7 @@ void TreeField::Initialize()
     {
         if (model_->GetMaterialCount() > 0)
         {
-            if (auto* trunkHandle = model_->GetMaterialHandle(0))
+            if (auto* trunkHandle = model_->GetMaterial(0))
             {
                 trunkTextureName_ = trunkHandle->textureName;
                 trunkNormalName_ = trunkHandle->normalMapName;
@@ -39,7 +39,7 @@ void TreeField::Initialize()
         }
         if (model_->GetMaterialCount() > 1)
         {
-            if (auto* leafHandle = model_->GetMaterialHandle(1))
+            if (auto* leafHandle = model_->GetMaterial(1))
             {
                 leafTextureName_ = leafHandle->textureName;
             }

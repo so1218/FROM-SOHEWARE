@@ -7,7 +7,7 @@
 #include "ImGuiManager.h"
 #include "LightManager.h"
 #include "DebugCamera.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "DebugDraw.h"
 #include "PropertyBinder.h"
 #include "DevError.h"
@@ -293,17 +293,17 @@ void DebugGuiManager::DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec
 }
 
 void DebugGuiManager::BeginSceneView(
-    SRVManager* srvManager,
+    ShaderDescriptorHeap* shaderDescriptorHeap,
     uint32_t srvIndexToShow)
 {
 #ifdef ENABLE_IMGUI
     if (!ImGuiManager::IsGuiVisible()) return;
 
-    D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = srvManager->GetSRVHandleGPU(srvIndexToShow);
+    D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = shaderDescriptorHeap->GetGPUHandle(srvIndexToShow);
 
     // 「レイアウトの初期化」のあとは、位置と大きさを戻す
     ImGuiCond cond = ImGuiCond_FirstUseEver;
-    if (ImGuiManager::GetSceneResetRequested())
+    if (ImGuiManager::IsSceneResetRequested())
     {
         cond = ImGuiCond_Always;
         ImGuiManager::ClearSceneResetRequested();

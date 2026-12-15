@@ -2,7 +2,7 @@
 #include "SSAOPass.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "PIXColors.h"
@@ -43,7 +43,7 @@ void SSAOPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectC
     commandList->SetPipelineState(psoManager_->GetPSO("SSAO"));
 
     commandList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, engine_->GetFrameConstants()->GetResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootDescriptorTable(2, normalSRV);
     commandList->SetGraphicsRootDescriptorTable(3, depthSRV);
 

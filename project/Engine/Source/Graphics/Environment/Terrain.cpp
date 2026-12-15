@@ -6,7 +6,7 @@
 #include "BufferManager.h"
 #include "Frustum.h"
 #include "TerrainRenderer.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "CommandManager.h"
 #include "TextureLoader.h"
 
@@ -31,9 +31,9 @@ std::vector<uint32_t> CalculateChunkStarts(uint32_t totalCells, uint32_t chunkCe
 
 Terrain::~Terrain()
 {
-    if (hasOwnedHeightMapSrv_ && engine_ && engine_->GetSRVManager())
+    if (hasOwnedHeightMapSrv_ && engine_ && engine_->GetShaderDescriptorHeap())
     {
-        engine_->GetSRVManager()->FreeSRV(ownedHeightMapSrvIndex_);
+        engine_->GetShaderDescriptorHeap()->Free(ownedHeightMapSrvIndex_);
     }
 }
 
@@ -219,7 +219,7 @@ void Terrain::UploadOwnedHeightMap()
 {
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
     ID3D12GraphicsCommandList* commandList = engine_->GetCommandManager()->GetCommandList();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
 
     constexpr D3D12_RESOURCE_STATES kReadState = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
 
@@ -242,7 +242,7 @@ void Terrain::UploadOwnedHeightMap()
 
         if (!hasOwnedHeightMapSrv_)
         {
-            ownedHeightMapSrvIndex_ = srvManager->Allocate();
+            ownedHeightMapSrvIndex_ = shaderDescriptorHeap->Allocate();
             hasOwnedHeightMapSrv_ = true;
         }
 
@@ -252,8 +252,8 @@ void Terrain::UploadOwnedHeightMap()
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc.Texture2D.MipLevels = 1;
         // シェーダーが読むのは表側のヒープ
-        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetSRVHandleCPU(ownedHeightMapSrvIndex_));
-        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetCopySourceHandleCPU(ownedHeightMapSrvIndex_));
+        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, shaderDescriptorHeap->GetCPUHandle(ownedHeightMapSrvIndex_));
+        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, shaderDescriptorHeap->GetCopySourceHandleCPU(ownedHeightMapSrvIndex_));
     }
 
     const uint64_t intermediateSize = GetRequiredIntermediateSize(ownedHeightMap_.Get(), 0, 1);

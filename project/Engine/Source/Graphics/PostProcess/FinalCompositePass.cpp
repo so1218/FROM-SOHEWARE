@@ -3,7 +3,7 @@
 #include "BufferManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "PSOManager.h"
 #include "PIXColors.h"
 
@@ -15,11 +15,11 @@ void FinalCompositePass::Initialize(
     uint32_t width,
     uint32_t height,
     PSOManager* psoManager,
-    SRVManager* srvManager)
+    ShaderDescriptorHeap* shaderDescriptorHeap)
 {
     InitializeBase(engine, width, height);
     psoManager_ = psoManager;
-    srvManager_ = srvManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
 
@@ -112,7 +112,7 @@ void FinalCompositePass::Execute(ID3D12GraphicsCommandList* commandList, const P
 
     commandList->SetGraphicsRootConstantBufferView(
         1,
-        engine_->GetGlobalConstants()
+        engine_->GetFrameConstants()
         ->GetResource()
         ->GetGPUVirtualAddress()
     );

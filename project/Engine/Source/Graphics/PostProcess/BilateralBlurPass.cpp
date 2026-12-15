@@ -3,10 +3,10 @@
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "RTVManager.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "PIXColors.h"
 
 namespace FS
@@ -14,9 +14,9 @@ namespace FS
 
 BilateralBlurPass::~BilateralBlurPass()
 {
-    if (engine_->GetSRVManager() && intermediateSRVIndex_ != 0)
+    if (engine_->GetShaderDescriptorHeap() && intermediateSRVIndex_ != 0)
     {
-        engine_->GetSRVManager()->FreeSRV(intermediateSRVIndex_);
+        engine_->GetShaderDescriptorHeap()->Free(intermediateSRVIndex_);
         intermediateSRVIndex_ = 0;
     }
 }
@@ -75,7 +75,7 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
 
     commandList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("BilateralBlur"));
     commandList->SetPipelineState(psoManager_->GetPSO("BilateralBlur"));
-    commandList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, engine_->GetFrameConstants()->GetResource()->GetGPUVirtualAddress());
 
     // 横にぼかして中間バッファへ書き、そのあと縦にぼかして出力へ書く
 
@@ -110,7 +110,7 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
 
     commandList->SetGraphicsRootConstantBufferView(0, constantBufferBlurY_->GetGPUVirtualAddress());
 
-    D3D12_GPU_DESCRIPTOR_HANDLE intermediateSRVHandle = engine_->GetSRVManager()->GetSRVHandleGPU(intermediateSRVIndex_);
+    D3D12_GPU_DESCRIPTOR_HANDLE intermediateSRVHandle = engine_->GetShaderDescriptorHeap()->GetGPUHandle(intermediateSRVIndex_);
     commandList->SetGraphicsRootDescriptorTable(2, intermediateSRVHandle);
 
     commandList->SetGraphicsRootDescriptorTable(3, depthSRV);

@@ -2,7 +2,7 @@
 #include "BufferViewer.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "Structures.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
@@ -26,18 +26,18 @@ BufferViewer::BufferViewer() = default;
 
 BufferViewer::~BufferViewer()
 {
-    SRVManager* srvManager = engine_ ? engine_->GetSRVManager() : nullptr;
-    if (!srvManager) return;
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_ ? engine_->GetShaderDescriptorHeap() : nullptr;
+    if (!shaderDescriptorHeap) return;
 
-    if (outputSrvIndex_ != 0) srvManager->FreeSRV(outputSrvIndex_);
-    if (outputUavIndex_ != 0) srvManager->FreeSRV(outputUavIndex_);
+    if (outputSrvIndex_ != 0) shaderDescriptorHeap->Free(outputSrvIndex_);
+    if (outputUavIndex_ != 0) shaderDescriptorHeap->Free(outputUavIndex_);
 }
 
 void BufferViewer::Initialize(Engine* engine)
 {
     engine_ = engine;
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
 
     // ImGuiが読む状態で置いておき、書くときだけ書ける状態にする
     CD3DX12_HEAP_PROPERTIES heapProperties(D3D12_HEAP_TYPE_DEFAULT);
@@ -56,12 +56,12 @@ void BufferViewer::Initialize(Engine* engine)
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Texture2D.MipLevels = 1;
-    outputSrvIndex_ = srvManager->CreateSRV(outputTexture_.Get(), srvDesc);
+    outputSrvIndex_ = shaderDescriptorHeap->CreateSRV(outputTexture_.Get(), srvDesc);
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
     uavDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
     uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
-    outputUavIndex_ = srvManager->CreateUAV(outputTexture_.Get(), uavDesc);
+    outputUavIndex_ = shaderDescriptorHeap->CreateUAV(outputTexture_.Get(), uavDesc);
 
     // 読む元と書く先の2つだけを並べる
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
@@ -180,13 +180,13 @@ void BufferViewer::Execute(ID3D12GraphicsCommandList* commandList, const Inputs&
     outputHeight_ = std::clamp(static_cast<uint32_t>(target.height * scale), 1u, kOutputSize);
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
     const uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     const D3D12_CPU_DESCRIPTOR_HANDLE heapStartCPU = passHeap_->GetCPUDescriptorHandleForHeapStart();
     const D3D12_GPU_DESCRIPTOR_HANDLE heapStartGPU = passHeap_->GetGPUDescriptorHandleForHeapStart();
-    device->CopyDescriptorsSimple(1, heapStartCPU, srvManager->GetCopySourceHandleCPU(target.srvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    device->CopyDescriptorsSimple(1, heapStartCPU, shaderDescriptorHeap->GetCopySourceHandleCPU(target.srvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(heapStartCPU, 1, handleSize),
-        srvManager->GetCopySourceHandleCPU(outputUavIndex_), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        shaderDescriptorHeap->GetCopySourceHandleCPU(outputUavIndex_), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     std::array<D3D12_RESOURCE_BARRIER, 2> barriers{};
     uint32_t barrierCount = 0;
@@ -226,7 +226,7 @@ void BufferViewer::Execute(ID3D12GraphicsCommandList* commandList, const Inputs&
     commandList->ResourceBarrier(barrierCount, barriers.data());
 
     // このあとの描画は共通のヒープを使う
-    ID3D12DescriptorHeap* mainHeaps[] = { srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* mainHeaps[] = { shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(1, mainHeaps);
 
     status_ = Status::Drawn;
@@ -371,7 +371,7 @@ void BufferViewer::DrawImage()
         // 余った幅の真ん中に置く
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (std::max)((available.x - displayWidth) * 0.5f, 0.0f));
 
-        const ImTextureID textureId = (ImTextureID)engine_->GetSRVManager()->GetSRVHandleGPU(outputSrvIndex_).ptr;
+        const ImTextureID textureId = (ImTextureID)engine_->GetShaderDescriptorHeap()->GetGPUHandle(outputSrvIndex_).ptr;
         const ImVec2 uvMax(static_cast<float>(outputWidth_) / kOutputSize, static_cast<float>(outputHeight_) / kOutputSize);
         ImGui::Image(textureId, ImVec2(displayWidth, displayHeight), ImVec2(0.0f, 0.0f), uvMax);
     }

@@ -10,12 +10,12 @@ namespace FS
 
 // 開発用のビルドはエディター表示、リリースとImGuiなしのビルドはゲーム画面から始める
 #if defined(ENABLE_IMGUI) && defined(ENABLE_DEV_TOOLS)
-bool ImGuiManager::showGui_ = true;
+bool ImGuiManager::isGuiVisible_ = true;
 #else
-bool ImGuiManager::showGui_ = false;
+bool ImGuiManager::isGuiVisible_ = false;
 #endif
-bool ImGuiManager::dockInitialized_ = false;
-bool ImGuiManager::resetSceneSize_ = false;
+bool ImGuiManager::isDockInitialized_ = false;
+bool ImGuiManager::isSceneResetRequested_ = false;
 int ImGuiManager::gizmoOperation_ = ImGuizmo::TRANSLATE;
 Vector2 ImGuiManager::sceneRectMin_ = { 0.0f, 0.0f };
 Vector2 ImGuiManager::sceneRectSize_ = { 0.0f, 0.0f };
@@ -43,7 +43,7 @@ void ImGuiManager::Initialize(
     io.IniFilename = "imgui_layout.ini";
 
     // デバッグ描画も、始まりの状態をそろえる
-    DebugDraw::SetEnabled(showGui_);
+    DebugDraw::SetEnabled(isGuiVisible_);
 
     // フォント
     std::string fontPath = "Engine/Assets/Fonts/NotoSansJP-Bold.ttf";
@@ -209,8 +209,8 @@ void ImGuiManager::ToggleGui()
 {
     // ImGuiのないビルドにはエディターがないので、ゲーム画面のまま
 #ifdef ENABLE_IMGUI
-    showGui_ = !showGui_;
-    DebugDraw::SetEnabled(showGui_);
+    isGuiVisible_ = !isGuiVisible_;
+    DebugDraw::SetEnabled(isGuiVisible_);
 #endif
 }
 
@@ -230,7 +230,7 @@ void ImGuiManager::BeginFrame()
         ToggleGui();
     }
 
-    if (showGui_)
+    if (isGuiVisible_)
     {
         DrawMenuBar();
     }
@@ -242,18 +242,18 @@ void ImGuiManager::BeginFrame()
     ImVec2 dockSize = viewport->Size;
 
     // メニューバーが出ているときは、その下からDockSpaceを置く
-    if (showGui_ && ImGui::GetItemRectSize().y > 0.0f)
+    if (isGuiVisible_ && ImGui::GetItemRectSize().y > 0.0f)
     {
         dockPosition.y += ImGui::GetItemRectSize().y;
         dockSize.y -= ImGui::GetItemRectSize().y;
     }
 
     ImGuiIO& io = ImGui::GetIO();
-    bool iniFileExists = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
+    bool hasIniFile = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
 
     // 保存したレイアウトが無いときだけ、最初の並びを作る
-    if (!dockInitialized_ && !iniFileExists) {
-        dockInitialized_ = true;
+    if (!isDockInitialized_ && !hasIniFile) {
+        isDockInitialized_ = true;
 
         ImGui::DockBuilderRemoveNode(dockspace_id);
         ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
@@ -273,9 +273,9 @@ void ImGuiManager::BeginFrame()
 
         ImGui::DockBuilderFinish(dockspace_id);
     }
-    else if (!dockInitialized_ && iniFileExists)
+    else if (!isDockInitialized_ && hasIniFile)
     {
-        dockInitialized_ = true;
+        isDockInitialized_ = true;
     }
 
     // エディターを隠している間も、DockSpaceは作り続ける
@@ -327,12 +327,12 @@ void ImGuiManager::DrawMenuBar()
                 }
 
                 // 次のフレームで最初の並びを作り直す
-                dockInitialized_ = false;
+                isDockInitialized_ = false;
             }
 
             if (ImGui::MenuItem("シーン表示サイズのリセット"))
             {
-                resetSceneSize_ = true; 
+                isSceneResetRequested_ = true; 
             }
             ImGui::EndMenu();
         }

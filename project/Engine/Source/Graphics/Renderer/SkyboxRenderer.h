@@ -21,7 +21,7 @@ private:
     Mesh skyboxMesh_;
     Microsoft::WRL::ComPtr<ID3D12Resource> skyboxWvpResource_;
     TransformationMatrix* mappedSkyboxWvp_ = nullptr;
-    MaterialHandle skyboxMaterialHandle_;
+    MaterialInstance skyboxMaterialHandle_;
 
     bool isSubmitted_ = false;
     WorldTransform currentTransform_;

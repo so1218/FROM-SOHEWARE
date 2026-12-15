@@ -194,6 +194,20 @@
   - `Text`・`Sprite`・`AnimationModel`・`Terrain` の `Get〜Ptr` → `Get〜Pointer` (`GetColorPtr` → `GetColorPointer` など)
   - `RenderCameraState::eyePos` → `eyePosition`、`ModelSubmission::prevWorldMatrix` → `previousWorldMatrix`
   - `IPostEffect` → `PostEffectPass` (`IPostEffect.h` → `PostEffectPass.h`)。中身を持つ基底クラスで、インターフェースではないので `I` を外した
+- 名前と中身が合っていなかった型と関数を直す
+  - `SRVManager` → `ShaderDescriptorHeap` (`SRVManager.h` → `ShaderDescriptorHeap.h`)。SRV だけでなく UAV と CBV も置くヒープなので。`Engine::GetSRVManager` → `GetShaderDescriptorHeap`、`FreeSRV` → `Free`、`GetSRVHandleGPU` → `GetGPUHandle`、`GetSRVHandleCPU` → `GetCPUHandle`、`GetSRVHeap` → `GetHeap`。`SRVAllocator` → `DescriptorIndexAllocator`
+  - `MaterialHandle` → `MaterialInstance`、`TreeMaterialHandle` → `TreeMaterial`。番号ではなくマテリアルの実体なので。`GetMaterialHandle` → `GetMaterial`、`MeshData::materialHandle`・`ModelSubmission::materialHandle` → `material`
+  - `GlobalConstants` → `FrameConstants` (`GlobalConstants.h` → `FrameConstants.h`)、`Engine::GetGlobalConstants` → `GetFrameConstants`
+  - `ParticleSystemWrapper` → `ParticleSystemObject` (`ParticleSystemWrapper.h` → `ParticleSystemObject.h`)
+  - `Vector3::Lerp` → `Vector3::MoveTowards`。割合で混ぜるのではなく、最大の距離だけ近づける関数だった。割合で混ぜたいときは `Math::Lerp` を使う
+  - `OffscreenRTVManager::GetClearColor` → `GetDefaultClearColor`。`GetOffscreenUAVIndex` は作った順の番号で引くように直し、UAV を付けずに作ったものは 0 を返す
+  - `RenderingPreset::UI` → `TransparentNoDepth`。UI のグループではなく半透明のグループで描いていた
+  - `ModelRenderer`・`LineRenderer`・`ParticleRenderer`・`TrailRenderer` の `GetCount` → `GetLastFrameCount`
+  - `Sprite`・`Text` の `SetIsVisible` → `SetVisible`、`Sprite::GetIsVisible` → `IsVisible`、`GetIsVisiblePointer` → `GetVisiblePointer`。`AnimationModel::SetIsLoop` → `SetLooping`、`GetIsLoopPointer` → `GetLoopingPointer`。`ImGuiManager::GetSceneResetRequested` → `IsSceneResetRequested`
+- `RTVManager` のメンバーを private にした。`swapChainResources` と `rtvHandles` は `GetBackBuffer`・`GetBackBufferRTV` で、`rtvDesc` は `GetRTVDesc` で取る
+- `ParticleSystem` と `ParticleEmitter` のメンバーを private にした。`definitions_` を読んでいたら `FindDefinition` を、エミッターの `lifetime_` を書いていたら `SetLifetime` を使う
+- 使われていなかったものを消した。`ColorOverLifetimeModule` の `mode`・`startColor2`・`endColor2` (色に効いていなかった)、`RotationOverLifetimeModule::randomStartRotation`、`ParticleConfig::textureIndex`。保存済みの JSON に残っているキーは読むときに無視される
+- `Structures.h` の型を、`VertexTypes.h`・`MaterialTypes.h`・`ModelTypes.h`・`RenderStates.h`・`LightningTypes.h`・`FoliageTypes.h` に分けた。`Structures.h` はこれらをまとめて読むだけになったので、今の `#include` はそのままでよい
 - `GlobalVariables` を `ParameterStore` に名前を変えた。役目が「どこからでも触れる変数」ではなく「調整値を持って JSON に保存する」なので、それに合わせた。ゲーム側の `GlobalVariables` と `#include "GlobalVariables.h"` を `ParameterStore` に置きかえ、保存した値のフォルダ `Assets/Data/GlobalVariables` を `Assets/Data/ParameterStore` に移す。JSON の中身とキーは変わらない
 - `FogInteractionData::trailBaseHeight` を使っていたら消す
 - `GrassFireConstants::windSpreadBias` を使っていたら消す

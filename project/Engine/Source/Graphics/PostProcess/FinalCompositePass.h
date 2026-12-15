@@ -14,7 +14,7 @@ public:
         uint32_t width,
         uint32_t height,
         PSOManager* psoManager,
-        SRVManager* srvManager
+        ShaderDescriptorHeap* shaderDescriptorHeap
     );
 
     /// 毎フレーム、渡した順にこのパスのヒープへ写すので、シェーダーのレジスターの順と合わせる
@@ -40,7 +40,7 @@ private:
     FinalCompositeSettings* cbData_ = nullptr;
 
     PSOManager* psoManager_ = nullptr;
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
 };
 
 }

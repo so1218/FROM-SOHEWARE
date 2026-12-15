@@ -92,7 +92,7 @@ flowchart TD
 
 | クラス | 内容 |
 | :--- | :--- |
-| `SRVManager` | シェーダーから読むテクスチャなどの登録先。テクスチャはここでの番号 (ハンドル) で扱う |
+| `ShaderDescriptorHeap` | シェーダーから読むテクスチャなどの登録先。テクスチャはここでの番号 (ハンドル) で扱う |
 | `RTVManager` / `OffscreenRTVManager` / `DSVManager` | 描き込み先 (画面・中間テクスチャ・深度) |
 | `TextureLoader` | テクスチャの読み込みと DDS への変換 |
 | `CommandManager` | コマンドの送信と GPU の完了待ち |

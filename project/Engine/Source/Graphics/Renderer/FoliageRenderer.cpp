@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
@@ -17,19 +17,19 @@ namespace FS
 
 void FoliageRenderer::ReleaseDescriptors(const RenderEnvironment& env)
 {
-    SRVManager* srvManager = env.srvManager;
+    ShaderDescriptorHeap* shaderDescriptorHeap = env.shaderDescriptorHeap;
     for (TypeResource& typeResource : types_)
     {
-        srvManager->FreeSRV(typeResource.generatedSrvIndex);
-        srvManager->FreeSRV(typeResource.generatedUavIndex);
-        srvManager->FreeSRV(typeResource.counterSrvIndex);
+        shaderDescriptorHeap->Free(typeResource.generatedSrvIndex);
+        shaderDescriptorHeap->Free(typeResource.generatedUavIndex);
+        shaderDescriptorHeap->Free(typeResource.counterSrvIndex);
         typeResource.generatedSrvIndex = 0;
         typeResource.generatedUavIndex = 0;
         typeResource.counterSrvIndex = 0;
         for (int i = 0; i < kFrameCount; ++i)
         {
-            srvManager->FreeSRV(typeResource.outputUavIndex[i]);
-            srvManager->FreeSRV(typeResource.indirectUavIndex[i]);
+            shaderDescriptorHeap->Free(typeResource.outputUavIndex[i]);
+            shaderDescriptorHeap->Free(typeResource.indirectUavIndex[i]);
             typeResource.outputUavIndex[i] = 0;
             typeResource.indirectUavIndex[i] = 0;
         }
@@ -44,7 +44,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
     isGenerated_ = false;
 
     ID3D12Device* device = env.device->GetDevice();
-    auto* srvManager = env.srvManager;
+    auto* shaderDescriptorHeap = env.shaderDescriptorHeap;
     size_t numTypes = configs.size();
 
     types_.resize(numTypes);
@@ -82,12 +82,12 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
                 typeResource.generatedBuffer = BufferManager::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
                 typeResource.appendCounterBuffer = BufferManager::CreateUAVBufferResource(device, sizeof(uint32_t));
 
-                typeResource.generatedSrvIndex = srvManager->CreateStructuredBufferSRV(typeResource.generatedBuffer.Get(), kMaxInstances, sizeof(FoliageInstanceData));
-                typeResource.generatedUavIndex = srvManager->CreateAppendStructuredBufferUAV(
+                typeResource.generatedSrvIndex = shaderDescriptorHeap->CreateStructuredBufferSRV(typeResource.generatedBuffer.Get(), kMaxInstances, sizeof(FoliageInstanceData));
+                typeResource.generatedUavIndex = shaderDescriptorHeap->CreateAppendStructuredBufferUAV(
                     typeResource.generatedBuffer.Get(), typeResource.appendCounterBuffer.Get(), kMaxInstances, sizeof(FoliageInstanceData));
 
                 // 生やした数をカリングのCSが読めるように、カウンターをRawBufferとして見る
-                typeResource.counterSrvIndex = srvManager->CreateRawBufferSRV(typeResource.appendCounterBuffer.Get(), sizeof(uint32_t));
+                typeResource.counterSrvIndex = shaderDescriptorHeap->CreateRawBufferSRV(typeResource.appendCounterBuffer.Get(), sizeof(uint32_t));
             }
 
             typeResource.outputInstanceBuffer[i] = BufferManager::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
@@ -96,20 +96,20 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
             typeResource.indirectArgsUploadBuffer[i] = BufferManager::CreateMappedBuffer<D3D12_DRAW_INDEXED_ARGUMENTS>(device, 1, &typeResource.mappedArgs[i]);
             *typeResource.mappedArgs[i] = {};
 
-            typeResource.outputUavIndex[i] = srvManager->CreateStructuredBufferUAV(typeResource.outputInstanceBuffer[i].Get(), kMaxInstances, sizeof(FoliageInstanceData));
-            typeResource.indirectUavIndex[i] = srvManager->CreateRawBufferUAV(typeResource.indirectArgsBuffer[i].Get(), sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
+            typeResource.outputUavIndex[i] = shaderDescriptorHeap->CreateStructuredBufferUAV(typeResource.outputInstanceBuffer[i].Get(), kMaxInstances, sizeof(FoliageInstanceData));
+            typeResource.indirectUavIndex[i] = shaderDescriptorHeap->CreateRawBufferUAV(typeResource.indirectArgsBuffer[i].Get(), sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
 
             // 毎フレーム写さなくていいように、初期化のときにカリング用のヒープへ写しておく
-            device->CopyDescriptorsSimple(1, destCPU, env.srvManager->GetCopySourceHandleCPU(typeResource.generatedSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            device->CopyDescriptorsSimple(1, destCPU, env.shaderDescriptorHeap->GetCopySourceHandleCPU(typeResource.generatedSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             destCPU.ptr += handleSize;
 
-            device->CopyDescriptorsSimple(1, destCPU, env.srvManager->GetCopySourceHandleCPU(typeResource.counterSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            device->CopyDescriptorsSimple(1, destCPU, env.shaderDescriptorHeap->GetCopySourceHandleCPU(typeResource.counterSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             destCPU.ptr += handleSize;
 
-            device->CopyDescriptorsSimple(1, destCPU, env.srvManager->GetCopySourceHandleCPU(typeResource.outputUavIndex[i]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            device->CopyDescriptorsSimple(1, destCPU, env.shaderDescriptorHeap->GetCopySourceHandleCPU(typeResource.outputUavIndex[i]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             destCPU.ptr += handleSize;
 
-            device->CopyDescriptorsSimple(1, destCPU, env.srvManager->GetCopySourceHandleCPU(typeResource.indirectUavIndex[i]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            device->CopyDescriptorsSimple(1, destCPU, env.shaderDescriptorHeap->GetCopySourceHandleCPU(typeResource.indirectUavIndex[i]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             destCPU.ptr += handleSize;
         }
     }
@@ -174,11 +174,11 @@ void FoliageRenderer::GenerateFoliage(
     commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("FoliageGenerationCS"));
     commandList->SetPipelineState(env.psoManager->GetPSO("FoliageGenerationCS"));
 
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(1, heaps);
 
     commandList->SetComputeRootConstantBufferView(1, terrainSettingsAddress);
-    commandList->SetComputeRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(heightMapSrvHandle));
+    commandList->SetComputeRootDescriptorTable(2, env.shaderDescriptorHeap->GetGPUHandle(heightMapSrvHandle));
 
     // 種類ごとに密度マップと設定を渡して生やす
     for (size_t i = 0; i < numTypes; ++i)
@@ -190,8 +190,8 @@ void FoliageRenderer::GenerateFoliage(
         memcpy(typeResource.mappedGenData[currentFrameIndex_], &generationData, sizeof(FoliageGenerationData));
 
         commandList->SetComputeRootConstantBufferView(0, typeResource.generationDataResource[currentFrameIndex_]->GetGPUVirtualAddress());
-        commandList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(typeResource.config.densityMapSrvHandle));
-        commandList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(typeResource.generatedUavIndex));
+        commandList->SetComputeRootDescriptorTable(3, env.shaderDescriptorHeap->GetGPUHandle(typeResource.config.densityMapSrvHandle));
+        commandList->SetComputeRootDescriptorTable(4, env.shaderDescriptorHeap->GetGPUHandle(typeResource.generatedUavIndex));
 
         // 1グループ64スレッドでXは1024グループまでとし、シェーダーのkThreadsPerRowと合わせる
         uint32_t groupCount = (generationData.maxInstanceCount + 63) / 64;
@@ -274,7 +274,7 @@ void FoliageRenderer::Draw(
             D3D12_GPU_DESCRIPTOR_HANDLE destGPU = cullingHeap_->GetGPUDescriptorHandleForHeapStart();
             destGPU.ptr += slotOffset * handleSize;
 
-            commandList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+            commandList->SetComputeRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
             commandList->SetComputeRootConstantBufferView(1, cullingDataResource_[currentFrameIndex_]->GetGPUVirtualAddress());
 
             commandList->SetComputeRootDescriptorTable(2, destGPU); destGPU.ptr += handleSize;
@@ -298,10 +298,10 @@ void FoliageRenderer::Draw(
         commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Foliage"));
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-        ID3D12DescriptorHeap* mainHeaps[] = { env.srvManager->GetSRVHeap() };
+        ID3D12DescriptorHeap* mainHeaps[] = { env.shaderDescriptorHeap->GetHeap() };
         commandList->SetDescriptorHeaps(1, mainHeaps);
 
-        commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
         commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
         commandList->SetGraphicsRootConstantBufferView(2, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
         commandList->SetGraphicsRootConstantBufferView(4, interactionCBAddress);
@@ -328,7 +328,7 @@ void FoliageRenderer::Draw(
 
             commandList->SetGraphicsRootConstantBufferView(3, typeResource.materialResource[currentFrameIndex_]->GetGPUVirtualAddress());
             commandList->SetGraphicsRootShaderResourceView(6, typeResource.outputInstanceBuffer[currentFrameIndex_]->GetGPUVirtualAddress());
-            commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(typeResource.config.albedoSrvHandle));
+            commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(typeResource.config.albedoSrvHandle));
 
             commandList->IASetVertexBuffers(0, 1, &typeResource.config.mesh->GetVertexBufferView());
             commandList->IASetIndexBuffer(&typeResource.config.mesh->GetIndexBufferView());

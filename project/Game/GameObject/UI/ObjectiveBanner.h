@@ -19,7 +19,7 @@ public:
 
     /// playSecondsは本番の長さ
     /// 暗転しないときはstartDelay秒待ってから無線を入れる
-    void Begin(bool withFade, int endHour, float playSeconds, float startDelay);
+    void Begin(bool shouldFade, int endHour, float playSeconds, float startDelay);
     void Cancel();
 
     /// 画面が真っ暗になった瞬間に一度だけtrueを返す

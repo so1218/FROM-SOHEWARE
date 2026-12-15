@@ -244,9 +244,9 @@ void PlayScene::ResetGameClock()
     environment->SetWeatherImmediately(WeatherState::Sunny);
 }
 
-void PlayScene::BeginObjective(bool withFade, float startDelay)
+void PlayScene::BeginObjective(bool shouldFade, float startDelay)
 {
-    objectiveBanner_->Begin(withFade, static_cast<int>(endHour_), GetTotalPlayTime(), startDelay);
+    objectiveBanner_->Begin(shouldFade, static_cast<int>(endHour_), GetTotalPlayTime(), startDelay);
     gameUI_->SetObjective(static_cast<int>(startHour_), static_cast<int>(stormHour_), static_cast<int>(endHour_));
     ChangePhase(Phase::Intro);
 }

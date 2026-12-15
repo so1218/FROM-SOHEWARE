@@ -32,7 +32,7 @@ void BrightExtractPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
 
     PreDraw(commandList);
 
-    ID3D12DescriptorHeap* heaps[] = { context.srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { context.shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(1, heaps);
 
     commandList->SetGraphicsRootSignature(context.rootSignatureManager->GetRootSignature("PostProcess"));

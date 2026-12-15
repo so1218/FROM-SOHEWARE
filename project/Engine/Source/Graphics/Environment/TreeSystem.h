@@ -12,7 +12,7 @@ struct TreeInstance
 {
     WorldTransform transform;
     const ModelData* modelData = nullptr;
-    TreeMaterialHandle treeMaterial;
+    TreeMaterial treeMaterial;
 };
 
 /// 置いた木を持ち、まとめてレンダラーに渡す
@@ -29,14 +29,14 @@ public:
     void AddInstance(
         const WorldTransform& transform,
         const ModelData& modelData,
-        const TreeMaterialHandle& treeMaterial
+        const TreeMaterial& treeMaterial
     );
 
     /// 毎フレーム、置いた木をレンダラーに渡す
     void Update();
 
     /// 葉と幹のマテリアルの定数バッファを作り、TreeSystemが消えるまで持つ
-    [[nodiscard]] TreeMaterialHandle CreateTreeMaterial(
+    [[nodiscard]] TreeMaterial CreateTreeMaterial(
         const LeafMaterialData& leafData,
         const TrunkMaterialData& trunkData,
         uint32_t leafTexture, uint32_t trunkTexture,
@@ -44,8 +44,8 @@ public:
     );
 
     /// 作ったマテリアルの値を書きかえる
-    void UpdateLeafMaterial(TreeMaterialHandle& handle, const LeafMaterialData& data);
-    void UpdateTrunkMaterial(TreeMaterialHandle& handle, const TrunkMaterialData& data);
+    void UpdateLeafMaterial(TreeMaterial& handle, const LeafMaterialData& data);
+    void UpdateTrunkMaterial(TreeMaterial& handle, const TrunkMaterialData& data);
 
     void SetCullingParameters(float maxDrawDistance, float treeHeight, float treeRadius);
 

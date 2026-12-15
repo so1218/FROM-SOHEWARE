@@ -4,10 +4,10 @@ namespace FS
 {
 
 /// ヒープの番号を空きの列から配り、返されたら列に戻す
-class SRVAllocator
+class DescriptorIndexAllocator
 {
 public:
-    explicit SRVAllocator(uint32_t maxDescriptors)
+    explicit DescriptorIndexAllocator(uint32_t maxDescriptors)
     {
         // 0はImGuiが使うので配らない
         for (uint32_t i = 1; i < maxDescriptors; ++i)

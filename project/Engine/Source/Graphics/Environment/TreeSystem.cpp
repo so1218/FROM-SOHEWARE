@@ -27,7 +27,7 @@ void TreeSystem::Clear()
 void TreeSystem::AddInstance(
     const WorldTransform& transform,
     const ModelData& modelData,
-    const TreeMaterialHandle& treeMaterial)
+    const TreeMaterial& treeMaterial)
 {
     TreeInstance inst{};
     inst.transform = transform;
@@ -55,13 +55,13 @@ void TreeSystem::Update()
     }
 }
 
-TreeMaterialHandle TreeSystem::CreateTreeMaterial(
+TreeMaterial TreeSystem::CreateTreeMaterial(
     const LeafMaterialData& leafData,
     const TrunkMaterialData& trunkData,
     uint32_t leafTexture, uint32_t trunkTexture,
     uint32_t trunkNormal)
 {
-    TreeMaterialHandle handle{};
+    TreeMaterial handle{};
     auto* device = engine_->GetGraphicsDevice()->GetDevice();
 
     handle.leafMaterialBuffer = BufferManager::CreateMappedConstantBuffer(
@@ -88,7 +88,7 @@ TreeMaterialHandle TreeSystem::CreateTreeMaterial(
     return handle;
 }
 
-void TreeSystem::UpdateLeafMaterial(TreeMaterialHandle& handle, const LeafMaterialData& data)
+void TreeSystem::UpdateLeafMaterial(TreeMaterial& handle, const LeafMaterialData& data)
 {
     if (handle.mappedLeafData)
     {
@@ -96,7 +96,7 @@ void TreeSystem::UpdateLeafMaterial(TreeMaterialHandle& handle, const LeafMateri
     }
 }
 
-void TreeSystem::UpdateTrunkMaterial(TreeMaterialHandle& handle, const TrunkMaterialData& data)
+void TreeSystem::UpdateTrunkMaterial(TreeMaterial& handle, const TrunkMaterialData& data)
 {
     if (handle.mappedTrunkData)
     {

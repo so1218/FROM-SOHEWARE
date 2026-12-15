@@ -72,7 +72,7 @@ public:
         shadowSpread_ = spread;
     }
     void SetLayerOrder(int layerOrder) { layerOrder_ = layerOrder; }
-    void SetIsVisible(bool isVisible) { isVisible_ = isVisible; }
+    void SetVisible(bool isVisible) { isVisible_ = isVisible; }
     /// 色と縁取りの色のアルファに掛ける
     void SetOpacity(float opacity) { opacity_ = opacity; }
 
@@ -96,7 +96,7 @@ public:
     float* GetShadowSoftnessPointer() { return &shadowSoftness_; }
     float* GetShadowSpreadPointer() { return &shadowSpread_; }
     int* GetLayerOrderPointer() { return &layerOrder_; }
-    bool* GetIsVisiblePointer() { return &isVisible_; }
+    bool* GetVisiblePointer() { return &isVisible_; }
 
 private:
     /// 1文字の置き場所で、位置は文章の左上から

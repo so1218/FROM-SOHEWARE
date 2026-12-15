@@ -75,7 +75,7 @@ public:
     void BindAnimationModel(const std::string& groupName, AnimationModel* model);
     void BindSprite(const std::string& groupName, Sprite* sprite);
     /// スコアのように、コードが毎フレーム書きかえる文字は、bindContentをfalseにして保存しない
-    void BindTextElement(const std::string& groupName, Text* text, bool bindContent = true);
+    void BindTextElement(const std::string& groupName, Text* text, bool shouldBindContent = true);
 
     /// 値を変えたフレームはtrueを返し、項目を右クリックすると最後に保存した値か初期値に戻すメニューが出る
     bool Draw(const std::string& key, const std::string& name = "", std::source_location location = std::source_location::current());
@@ -87,7 +87,7 @@ public:
     void DrawTextElement(const std::string& groupName, const std::string& customLabel = "");
 
     /// eraseDataをtrueにすると、ParameterStoreの値も消す
-    void Clear(bool eraseData = false);
+    void Clear(bool shouldEraseData = false);
     const std::vector<std::string>& GetGroupPath() const { return groupPath_; }
 
 private:
@@ -117,11 +117,11 @@ private:
     /// 右クリックのメニューを出す
     bool DrawRevertMenu(const std::string& key);
     /// ParameterStoreに値を入れ、変数にも反映する
-    void ApplyStoredValue(const std::string& key, const std::any& value, bool recordUndo);
+    void ApplyStoredValue(const std::string& key, const std::any& value, bool shouldRecordUndo);
 
     void BindBoolInternal(const std::string& key, int32_t* target, bool defaultValue);
     void BindVector3Internal(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
-    void BindMaterialProperties(const std::string& prefix, MaterialHandle* handle);
+    void BindMaterialProperties(const std::string& prefix, MaterialInstance* handle);
 
     /// 9方向のボタンで画面基準と基準点をまとめて設定する
     bool DrawAnchorPreset(const std::string& screenAnchorKey, Vector2* screenAnchor, const std::string& pivotKey, Vector2* pivot);
@@ -139,7 +139,7 @@ private:
 
     struct ModelBindInfo { Model* model = nullptr; };
     struct AnimationBindInfo { AnimationModel* model = nullptr; };
-    struct TextBindInfo { Text* text = nullptr; bool bindContent = true; };
+    struct TextBindInfo { Text* text = nullptr; bool shouldBindContent = true; };
 
     std::unordered_map<std::string, ModelBindInfo> modelBindMap_;
     std::unordered_map<std::string, AnimationBindInfo> animationBindMap_;

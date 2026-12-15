@@ -6,7 +6,7 @@
 #include "RTVManager.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "PropertyBinder.h"
 #include "DebugDraw.h"
 #include "Frustum.h"
@@ -23,11 +23,11 @@ void PostEffectManager::Initialize(
     Engine* engine,
     RootSignatureManager* rootSignatureManager,
     PSOManager* psoManager,
-    SRVManager* srvManager,
+    ShaderDescriptorHeap* shaderDescriptorHeap,
     uint32_t sceneDepthSrvIndex)
 {
     engine_ = engine;
-    srvManager_ = srvManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
     rootSignatureManager_ = rootSignatureManager;
 
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
@@ -49,7 +49,7 @@ void PostEffectManager::Initialize(
     dofPass_->Initialize(engine, halfW, halfH, psoManager);
 
     compositePass_ = std::make_unique<FinalCompositePass>();
-    compositePass_->Initialize(engine, width, height, psoManager, srvManager);
+    compositePass_->Initialize(engine, width, height, psoManager, shaderDescriptorHeap);
 
     ssaoPass_ = std::make_unique<SSAOPass>();
     ssaoPass_->Initialize(engine, halfW, halfH, psoManager);
@@ -365,13 +365,13 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* commandLis
     ComposeScreenEffects();
 
     auto* offscreenRTV = engine_->GetOffscreenRTVManager();
-    context_.srvManager = srvManager_;
+    context_.shaderDescriptorHeap = shaderDescriptorHeap_;
     context_.rootSignatureManager = rootSignatureManager_;
     context_.sceneColorSrvIndex = sceneTextureIndex_;
     context_.sceneDepthSrvIndex = sceneDepthIndex_;
     context_.normalSrvIndex = offscreenRTV->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Normal));
 
-    ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
     commandList->SetDescriptorHeaps(1, heaps);
 
     const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
@@ -381,13 +381,13 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* commandLis
     {
         GpuProfileScope profileScope(profiler, commandList, "SSAO");
         ssaoPass_->Execute(commandList, context_);
-        ssaoBlurPass_->Execute(commandList, context_, ssaoPass_->GetSRVHandleGPU());
+        ssaoBlurPass_->Execute(commandList, context_, ssaoPass_->GetGPUHandle());
     }
 
     {
         GpuProfileScope profileScope(profiler, commandList, "ブルーム");
         brightPass_->Execute(commandList, context_);
-        bloomPass_->Execute(commandList, context_, brightPass_->GetSRVHandleGPU());
+        bloomPass_->Execute(commandList, context_, brightPass_->GetGPUHandle());
     }
 
     if (compositeSettings->enableDoF != 0)
@@ -411,7 +411,7 @@ void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* commandLis
         commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
 
         auto GetCopySourceHandleCPU = [&](uint32_t index) {
-            return srvManager_->GetCopySourceHandleCPU(index);
+            return shaderDescriptorHeap_->GetCopySourceHandleCPU(index);
             };
 
         compositePass_->SetupInputViews(
@@ -811,7 +811,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                     std::string vp = p + "FogVolumes/" + std::to_string(i) + "/";
                     ImGui::PushID(static_cast<int>(i));
 
-                    bool nodeOpen = ImGui::TreeNodeEx(("Volume " + std::to_string(i)).c_str(), ImGuiTreeNodeFlags_AllowItemOverlap);
+                    bool isNodeOpen = ImGui::TreeNodeEx(("Volume " + std::to_string(i)).c_str(), ImGuiTreeNodeFlags_AllowItemOverlap);
 
                     ImGui::SameLine(ImGui::GetContentRegionAvail().x - 45.0f);
                     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.70f, 0.15f, 0.15f, 1.00f));
@@ -824,13 +824,13 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                         ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                         isErased = true;
                         ImGui::PopStyleColor(2);
-                        if (nodeOpen) ImGui::TreePop();
+                        if (isNodeOpen) ImGui::TreePop();
                         ImGui::PopID();
                         break;
                     }
                     ImGui::PopStyleColor(2);
 
-                    if (nodeOpen)
+                    if (isNodeOpen)
                     {
                         binder.Draw(vp + "IsVisible", "デバッグ描画");
                         binder.Draw(vp + "Type", "タイプ (0:Sphere, 1:Box)");

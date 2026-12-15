@@ -391,8 +391,8 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
     auto GetPresetLifetime = [particleSystem](const char* presetName)
         {
-            const auto found = particleSystem->definitions_.find(presetName);
-            return (found != particleSystem->definitions_.end()) ? found->second.emitterConfig.lifetime : 0.0f;
+            const ParticleDefinition* definition = particleSystem->FindDefinition(presetName);
+            return definition ? definition->emitterConfig.lifetime : 0.0f;
         };
     const float flameLifetime = GetPresetLifetime("grassFireFlame");
     const float smokeLifetime = GetPresetLifetime("grassFireSmoke");

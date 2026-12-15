@@ -3,7 +3,7 @@
 #include "BufferManager.h"
 #include "Engine.h" 
 #include "GraphicsDevice.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
 #include "PIXColors.h"
@@ -52,7 +52,7 @@ void DoFPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectCo
 
     commandList->SetGraphicsRootConstantBufferView(
         1,
-        engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+        engine_->GetFrameConstants()->GetResource()->GetGPUVirtualAddress());
 
     commandList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
     commandList->SetGraphicsRootDescriptorTable(3, depthSrvGPU);

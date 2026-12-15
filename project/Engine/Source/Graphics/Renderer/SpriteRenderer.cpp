@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "Logger.h"
@@ -86,7 +86,7 @@ void SpriteRenderer::Draw(const RenderEnvironment& env)
     commandList->SetGraphicsRootShaderResourceView(
         1, instanceBuffers_[currentFrameIndex_]->GetGPUVirtualAddress());
     commandList->SetGraphicsRootDescriptorTable(
-        2, env.srvManager->GetSRVHandleGPU(0));  
+        2, env.shaderDescriptorHeap->GetGPUHandle(0));  
 
     commandList->DrawInstanced(6, lastDrawCount_, 0, 0);
 

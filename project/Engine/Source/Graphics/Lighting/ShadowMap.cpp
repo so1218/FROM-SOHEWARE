@@ -1,13 +1,13 @@
 #include "pch.h"
 #include "ShadowMap.h"
-#include "SRVManager.h" 
+#include "ShaderDescriptorHeap.h" 
 
 namespace FS
 {
 
-void ShadowMap::Initialize(ID3D12Device* device, SRVManager* srvManager)
+void ShadowMap::Initialize(ID3D12Device* device, ShaderDescriptorHeap* shaderDescriptorHeap)
 {
-    srvManager_ = srvManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
 
     width_ = static_cast<uint32_t>(SHADOW_MAP_RESOLUTION);
     height_ = static_cast<uint32_t>(SHADOW_MAP_RESOLUTION);
@@ -72,19 +72,19 @@ void ShadowMap::Initialize(ID3D12Device* device, SRVManager* srvManager)
     srvDesc.Texture2DArray.ArraySize = kNumCascades;          
     srvDesc.Texture2DArray.PlaneSlice = 0;
 
-    srvIndex_ = srvManager_->CreateSRV(shadowResource_.Get(), srvDesc);
+    srvIndex_ = shaderDescriptorHeap_->CreateSRV(shadowResource_.Get(), srvDesc);
 
     dsvDescriptorSize_ = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE ShadowMap::GetSRVHandle() const
 {
-    return srvManager_->GetSRVHandleGPU(srvIndex_);
+    return shaderDescriptorHeap_->GetGPUHandle(srvIndex_);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE ShadowMap::GetCopySourceHandleCPU() const
 {
-    return srvManager_->GetCopySourceHandleCPU(srvIndex_);
+    return shaderDescriptorHeap_->GetCopySourceHandleCPU(srvIndex_);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE ShadowMap::GetDSVHandle(uint32_t cascadeIndex) const

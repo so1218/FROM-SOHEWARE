@@ -2,16 +2,16 @@
 #include "PostEffectPass.h"
 #include "Engine.h"
 #include "RTVManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 
 namespace FS
 {
 
 PostEffectPass::~PostEffectPass()
 {
-    if (engine_->GetSRVManager() && srvIndex_ != 0)
+    if (engine_->GetShaderDescriptorHeap() && srvIndex_ != 0)
     {
-        engine_->GetSRVManager()->FreeSRV(srvIndex_);
+        engine_->GetShaderDescriptorHeap()->Free(srvIndex_);
         srvIndex_ = 0;
     }
 }
@@ -36,10 +36,10 @@ void PostEffectPass::InitializeBase(Engine* engine, uint32_t width, uint32_t hei
     scissorRect_ = { 0, 0, (LONG)width, (LONG)height };
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE PostEffectPass::GetSRVHandleGPU()
+D3D12_GPU_DESCRIPTOR_HANDLE PostEffectPass::GetGPUHandle()
 {
-    return engine_->GetSRVManager()
-        ? engine_->GetSRVManager()->GetSRVHandleGPU(srvIndex_)
+    return engine_->GetShaderDescriptorHeap()
+        ? engine_->GetShaderDescriptorHeap()->GetGPUHandle(srvIndex_)
         : D3D12_GPU_DESCRIPTOR_HANDLE{ 0 };
 }
 

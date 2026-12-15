@@ -11,7 +11,7 @@ public:
     static void Initialize();
 
 private:
-    static bool initialized_;
+    static bool isInitialized_;
 };
 
 }

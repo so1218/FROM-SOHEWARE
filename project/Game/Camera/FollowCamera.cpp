@@ -169,7 +169,8 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
     Vector3 actualPlayerPosition = target_->translation_;
     const float positionBlend = 1.0f - std::exp(-positionLerpSpeed_ * dt);
-    smoothedTargetPosition_ = Vector3::Lerp(smoothedTargetPosition_, actualPlayerPosition, positionBlend);
+    // フレームレートによらず同じ速さで追いつくよう、毎フレーム残りの距離の割合で寄せる
+    smoothedTargetPosition_ = Math::Lerp(smoothedTargetPosition_, actualPlayerPosition, positionBlend);
 
     Quaternion yawRotation = Quaternion::FromEuler({ 0.0f, finalYaw, 0.0f });
     Vector3 rotatedShoulderOffset = yawRotation.RotateVector(currentShoulderOffset_);

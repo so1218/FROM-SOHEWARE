@@ -87,7 +87,7 @@ std::string ObjectiveBanner::ApplyPlaceholders(const std::string& text) const
     return result;
 }
 
-void ObjectiveBanner::Begin(bool withFade, int endHour, float playSeconds, float startDelay)
+void ObjectiveBanner::Begin(bool shouldFade, int endHour, float playSeconds, float startDelay)
 {
     endHour_ = endHour;
     playSeconds_ = playSeconds;
@@ -98,7 +98,7 @@ void ObjectiveBanner::Begin(bool withFade, int endHour, float playSeconds, float
     isFinished_ = false;
     subtitle_.Stop();
     fader_.Cancel();
-    if (withFade)
+    if (shouldFade)
     {
         fader_.Start();
         ChangePhase(Phase::Fading);

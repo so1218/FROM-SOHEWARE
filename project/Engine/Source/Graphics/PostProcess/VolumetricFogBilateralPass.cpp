@@ -44,14 +44,14 @@ void VolumetricFogBilateralPass::Execute(ID3D12GraphicsCommandList* commandList,
 
     D3D12_CPU_DESCRIPTOR_HANDLE destHandle = passHeap_->GetCPUDescriptorHandleForHeapStart();
 
-    D3D12_CPU_DESCRIPTOR_HANDLE rawFogHandle = engine_->GetSRVManager()->GetCopySourceHandleCPU(rawFogSrvIndex_);
+    D3D12_CPU_DESCRIPTOR_HANDLE rawFogHandle = engine_->GetShaderDescriptorHeap()->GetCopySourceHandleCPU(rawFogSrvIndex_);
     device->CopyDescriptorsSimple(1, destHandle, rawFogHandle, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     destHandle.ptr += handleSize;
-    device->CopyDescriptorsSimple(1, destHandle, context.srvManager->GetCopySourceHandleCPU(context.sceneDepthSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    device->CopyDescriptorsSimple(1, destHandle, context.shaderDescriptorHeap->GetCopySourceHandleCPU(context.sceneDepthSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     destHandle.ptr += handleSize;
-    D3D12_CPU_DESCRIPTOR_HANDLE uavHandleCPU = engine_->GetSRVManager()->GetCopySourceHandleCPU(uavIndex_);
+    D3D12_CPU_DESCRIPTOR_HANDLE uavHandleCPU = engine_->GetShaderDescriptorHeap()->GetCopySourceHandleCPU(uavIndex_);
     device->CopyDescriptorsSimple(1, destHandle, uavHandleCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     PreCompute(commandList);

@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "ShapeGenerator.h"
@@ -72,7 +72,7 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
 
     commandList->SetGraphicsRootConstantBufferView(0, skyboxMaterialHandle_.resource->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, skyboxWvpResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(currentTextureIndex_));
+    commandList->SetGraphicsRootDescriptorTable(2, env.shaderDescriptorHeap->GetGPUHandle(currentTextureIndex_));
 
     commandList->DrawIndexedInstanced(static_cast<uint32_t>(skyboxMesh_.GetIndexCount()), 1, 0, 0, 0);
 }

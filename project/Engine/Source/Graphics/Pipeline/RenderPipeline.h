@@ -11,7 +11,7 @@ class PostEffectManager;
 class RenderCoordinator;
 class CommandManager;
 class RendererManager;
-class SRVManager;
+class ShaderDescriptorHeap;
 class RTVManager;
 class SwapChain;
 class RenderContext;

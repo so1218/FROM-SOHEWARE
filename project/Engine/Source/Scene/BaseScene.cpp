@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "BaseScene.h"
-#include "ParticleSystemWrapper.h"
+#include "ParticleSystemObject.h"
 
 namespace FS
 {
@@ -14,7 +14,7 @@ BaseScene::BaseScene(Engine* engine, const std::string& sceneName, const std::st
     camera_ = std::make_unique<Camera>();
     cameraManager_ = std::make_unique<CameraManager>(camera_.get());
 
-    objectManager_.Create<ParticleSystemWrapper>(engine);
+    objectManager_.Create<ParticleSystemObject>(engine);
 
     binder_ = std::make_unique<PropertyBinder>(engine_, settingsGroupName.empty() ? sceneName_ : settingsGroupName);
 }

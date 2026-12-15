@@ -6,7 +6,7 @@
 #include "Sprite.h"
 #include "Text.h"
 #include "FontManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "Engine.h"
 
 namespace FS
@@ -31,7 +31,7 @@ void PropertyBinder::BindModel(const std::string& groupName, Model* model)
     {
         // マテリアルが1つのときは、キーにMat番号を付けない
         std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-        BindMaterialProperties(materialPrefix, model->GetMaterialHandle(i));
+        BindMaterialProperties(materialPrefix, model->GetMaterial(i));
     }
 }
 
@@ -49,7 +49,7 @@ void PropertyBinder::BindAnimationModel(const std::string& groupName, AnimationM
     size_t materialCount = model->GetMaterialCount();
     for (size_t i = 0; i < materialCount; ++i) {
         std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-        BindMaterialProperties(materialPrefix, model->GetMaterialHandle(i));
+        BindMaterialProperties(materialPrefix, model->GetMaterial(i));
     }
 }
 
@@ -190,7 +190,7 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
         TextureType::UI
     );
 
-    Bind(prefix + "Visible", sprite->GetIsVisiblePointer(), true);
+    Bind(prefix + "Visible", sprite->GetVisiblePointer(), true);
     Bind(prefix + "Layer", sprite->GetLayerOrderPointer(), 0, 1.0f);
 
     // UV 
@@ -214,13 +214,13 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
     BindColor(prefix + "EdgeColor", &material->edgeColor, { 1.0f, 0.5f, 0.0f });
 }
 
-void PropertyBinder::BindTextElement(const std::string& groupName, Text* text, bool bindContent)
+void PropertyBinder::BindTextElement(const std::string& groupName, Text* text, bool shouldBindContent)
 {
     std::string prefix = groupName + "_";
-    textBindMap_[groupName] = { text, bindContent };
+    textBindMap_[groupName] = { text, shouldBindContent };
 
     // 文字列とフォント
-    if (bindContent)
+    if (shouldBindContent)
     {
         BindString(prefix + "Content", text->GetText(),
             [text](const std::string& newText) { text->SetText(newText); }, true);
@@ -248,7 +248,7 @@ void PropertyBinder::BindTextElement(const std::string& groupName, Text* text, b
     Bind(prefix + "ShadowSoftness", text->GetShadowSoftnessPointer(), *text->GetShadowSoftnessPointer(), 0.1f, 0.0f, 16.0f);
     Bind(prefix + "ShadowSpread", text->GetShadowSpreadPointer(), *text->GetShadowSpreadPointer(), 0.1f, 0.0f, 16.0f);
 
-    Bind(prefix + "Visible", text->GetIsVisiblePointer(), *text->GetIsVisiblePointer());
+    Bind(prefix + "Visible", text->GetVisiblePointer(), *text->GetVisiblePointer());
     Bind(prefix + "Layer", text->GetLayerOrderPointer(), *text->GetLayerOrderPointer(), 1.0f);
 }
 
@@ -275,7 +275,7 @@ void PropertyBinder::DrawTextElement(const std::string& groupName, const std::st
 
         ImGui::Spacing();
         ImGui::SeparatorText("文字");
-        if (foundText != textBindMap_.end() && foundText->second.bindContent)
+        if (foundText != textBindMap_.end() && foundText->second.shouldBindContent)
         {
             Draw(prefix + "Content", "文字列");
         }
@@ -437,37 +437,37 @@ void PropertyBinder::BindTexture(
     items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride) 
         {
         auto& textureManager = TextureManager::GetInstance();
-        auto* srvManager = this->engine_->GetSRVManager();
+        auto* shaderDescriptorHeap = this->engine_->GetShaderDescriptorHeap();
         auto* parameterStore = &ParameterStore::GetInstance();
 
         std::string currentName = parameterStore->GetStringValue(groupPath_, key);
         uint32_t currentHandle = textureManager.Get(currentName);
-        auto currentGpuHandle = srvManager->GetSRVHandleGPU(currentHandle);
+        auto currentGpuHandle = shaderDescriptorHeap->GetGPUHandle(currentHandle);
         const auto* currentMeta = textureManager.GetMetaData(currentName);
 
         bool isCubeMap = (currentMeta && currentMeta->type == TextureType::CubeMap);
-        bool valueChanged = false;
+        bool hasValueChanged = false;
         std::string newName = currentName;
 
         std::string displayLabel = nameOverride.empty() ? key : nameOverride;
         ImGui::Text("%s", displayLabel.c_str());
 
         // プレビューボタン
-        bool openPopup = false;
+        bool shouldOpenPopup = false;
         ImVec2 previewSize(64.0f, 64.0f);
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.3f, 0.3f, 0.3f, 1.0f));
 
         if (isCubeMap)
         {
-            if (ImGui::Button("CUBE\nMAP", previewSize)) openPopup = true;
+            if (ImGui::Button("CUBE\nMAP", previewSize)) shouldOpenPopup = true;
         }
         else if (currentGpuHandle.ptr != 0)
         {
-            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize)) openPopup = true;
+            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize)) shouldOpenPopup = true;
         }
         else 
         {
-            if (ImGui::Button("Null", previewSize)) openPopup = true;
+            if (ImGui::Button("Null", previewSize)) shouldOpenPopup = true;
         }
         ImGui::PopStyleColor();
 
@@ -492,12 +492,12 @@ void PropertyBinder::BindTexture(
         if (ImGui::InputText(("##TexName_" + key).c_str(), buffer, sizeof(buffer)))
         {
             newName = buffer;
-            valueChanged = true;
+            hasValueChanged = true;
         }
 
         // 一覧から選ぶポップアップ
         std::string popupId = "Popup_" + key;
-        if (openPopup) 
+        if (shouldOpenPopup) 
         {
             ImGui::OpenPopup(popupId.c_str());
         }
@@ -515,28 +515,28 @@ void PropertyBinder::BindTexture(
                 const auto& data = allTextures[i];
                 if (data.type != filterType) continue;
 
-                auto hGPU = srvManager->GetSRVHandleGPU(data.handle);
+                auto hGPU = shaderDescriptorHeap->GetGPUHandle(data.handle);
                 bool isSelected = (currentName == data.name);
                 bool isItemCube = (data.type == TextureType::CubeMap);
 
                 ImGui::PushID(static_cast<int>(i));
                 ImGui::PushStyleColor(ImGuiCol_Button, isSelected ? ImVec4(1.0f, 1.0f, 0.0f, 1.0f) : ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
 
-                bool clicked = false;
+                bool isClicked = false;
                 if (isItemCube) 
                 {
-                    if (ImGui::Button("CUBE", btnSize)) clicked = true;
+                    if (ImGui::Button("CUBE", btnSize)) isClicked = true;
                 }
                 else 
                 {
-                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize)) clicked = true;
+                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize)) isClicked = true;
                 }
                 ImGui::PopStyleColor();
 
-                if (clicked) 
+                if (isClicked) 
                 {
                     newName = data.name;
-                    valueChanged = true;
+                    hasValueChanged = true;
                     ImGui::CloseCurrentPopup();
                 }
 
@@ -565,7 +565,7 @@ void PropertyBinder::BindTexture(
             ImGui::EndPopup();
         }
 
-        if (valueChanged)
+        if (hasValueChanged)
         {
             parameterStore->SetValue(groupPath_, key, newName);
             if (onValueChanged) {
@@ -603,7 +603,7 @@ void PropertyBinder::BindTexture(
     );
 }
 
-void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialHandle* handle)
+void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialInstance* handle)
 {
     if (!handle || !handle->materialData) return;
 
@@ -687,10 +687,10 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
         ImGui::Separator();
 
-        static bool batchOutlineEnable = false;
+        static bool isBatchOutlineEnabled = false;
         static float batchOutlineWidth = 1.0f;
-        if (ImGui::Checkbox("アウトライン##BatchOutline", &batchOutlineEnable)) {
-            targetModel->SetEnableOutline(batchOutlineEnable);
+        if (ImGui::Checkbox("アウトライン##BatchOutline", &isBatchOutlineEnabled)) {
+            targetModel->SetEnableOutline(isBatchOutlineEnabled);
             isChanged = true;
         }
         ImGui::SameLine(130.0f);

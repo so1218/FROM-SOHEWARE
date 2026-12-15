@@ -34,7 +34,7 @@ icon_->Draw();
 | `SetColor(Vector4)` | 色と不透明度。`{ 1, 1, 1, 0.5f }` で半透明 |
 | `SetRotation(float)` | 回転 (ラジアン) |
 | `SetLayerOrder(int)` | 重なり順。大きいほど手前 |
-| `SetIsVisible(bool)` | 表示・非表示 |
+| `SetVisible(bool)` | 表示・非表示 |
 | `SetUVRect({ x, y, 幅, 高さ })` | テクスチャの一部だけを出す (0 ~ 1 で指定) |
 
 ### ゲージを作る

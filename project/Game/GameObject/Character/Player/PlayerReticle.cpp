@@ -32,7 +32,7 @@ void PlayerReticle::Initialize()
 {
     sprite_->SetTexture("white1x1");
     sprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    sprite_->SetIsVisible(true);
+    sprite_->SetVisible(true);
 
     binder_->Bind("LineThickness", &config_.lineThickness, 2.0f, 0.5f, 1.0f, 10.0f);
     binder_->Bind("LineLength", &config_.lineLength, 12.0f, 1.0f, 2.0f, 50.0f);

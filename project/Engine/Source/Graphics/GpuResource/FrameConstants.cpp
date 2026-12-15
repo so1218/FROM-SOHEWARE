@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "BufferManager.h" 
 #include "Frustum.h"
 #include "TimeManager.h"
@@ -8,7 +8,7 @@
 namespace FS
 {
 
-void GlobalConstants::Initialize(ID3D12Device* device)
+void FrameConstants::Initialize(ID3D12Device* device)
 {
     constantBuffer_ = BufferManager::CreateBufferResource(device, sizeof(FrameData));
 
@@ -21,7 +21,7 @@ void GlobalConstants::Initialize(ID3D12Device* device)
     frameData_->viewProjectionMatrix = Matrix4x4::MakeIdentity();
 }
 
-void GlobalConstants::SetCullingView(const Matrix4x4& viewProjection, const Vector3& cameraPosition)
+void FrameConstants::SetCullingView(const Matrix4x4& viewProjection, const Vector3& cameraPosition)
 {
     frameData_->cullingCameraPosition = cameraPosition;
 
@@ -33,7 +33,7 @@ void GlobalConstants::SetCullingView(const Matrix4x4& viewProjection, const Vect
     }
 }
 
-void GlobalConstants::Update(
+void FrameConstants::Update(
     const Matrix4x4& viewMatrix,
     const Matrix4x4& projectionMatrix,
     const Vector3& eyePosition,

@@ -532,7 +532,7 @@ void ZombieBehavior::ApplyDissolve(Enemy* owner)
     const float groundHeight = owner->GetTransform().translation_.y;
     for (size_t i = 0; i < animationModel_->GetMaterialCount(); ++i)
     {
-        MaterialHandle* material = animationModel_->GetMaterialHandle(i);
+        MaterialInstance* material = animationModel_->GetMaterial(i);
         if (!material || !material->materialData)
         {
             continue;
@@ -619,12 +619,12 @@ bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
 
     // 銃声は隠れていても聞こえる
     const int playerShotCount = player_->GetShotCount();
-    const bool heardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
+    const bool hasHeardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
     lastPlayerShotCount_ = playerShotCount;
 
     // 霧や草に隠れていると、すぐそばまで来ないと気づかない
     const float noticeRange = player_->IsHidden() ? config_.closeNoticeRange : config_.sightRange;
-    if (distance <= noticeRange || heardShot)
+    if (distance <= noticeRange || hasHeardShot)
     {
         lastKnownPlayerPosition_ = playerPosition;
         return true;

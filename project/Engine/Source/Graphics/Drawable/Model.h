@@ -64,7 +64,7 @@ public:
     MaterialData* GetMaterialData(size_t index = 0);
     const MaterialData* GetMaterialData(size_t index = 0) const;
 
-    MaterialHandle* GetMaterialHandle(size_t index = 0);
+    MaterialInstance* GetMaterial(size_t index = 0);
 
     const std::string& GetName() const { return name_; }
 
@@ -87,7 +87,7 @@ private:
     Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
     /// メッシュごとに1つ
-    std::vector<MaterialHandle> materials_;
+    std::vector<MaterialInstance> materials_;
     bool isMaterialsUnique_ = false;
 
     WorldTransform transform_;

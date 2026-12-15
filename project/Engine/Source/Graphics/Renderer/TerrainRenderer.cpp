@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "CommandManager.h"
 #include "GraphicsDevice.h"
 #include "PIXColors.h"
@@ -76,7 +76,7 @@ void TerrainRenderer::DrawBatch(const RenderEnvironment& env, ShadowMap* shadowM
     auto* commandList = env.commandManager->GetCommandList();
     PIXScopedEvent(commandList, FS::PIXColors::Geometry, "%s (Chunks: %u)", eventName, batch.chunkCount);
 
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(_countof(heaps), heaps);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Terrain"));
@@ -85,10 +85,10 @@ void TerrainRenderer::DrawBatch(const RenderEnvironment& env, ShadowMap* shadowM
     const TerrainMaterial& material = *batch.drawData.material;
     auto SetTexture = [&](uint32_t rootIndex, uint32_t srvIndex)
         {
-            commandList->SetGraphicsRootDescriptorTable(rootIndex, env.srvManager->GetSRVHandleGPU(srvIndex));
+            commandList->SetGraphicsRootDescriptorTable(rootIndex, env.shaderDescriptorHeap->GetGPUHandle(srvIndex));
         };
 
-    commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
@@ -122,7 +122,7 @@ void TerrainRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeI
     auto* commandList = env.commandManager->GetCommandList();
     PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Terrain Shadow Pass (Cascade %u)", cascadeIndex);
 
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(_countof(heaps), heaps);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTerrain"));
@@ -132,7 +132,7 @@ void TerrainRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeI
     commandList->SetGraphicsRoot32BitConstant(1, cascadeIndex, 0);
     commandList->SetGraphicsRootShaderResourceView(2, main_.chunkBuffer->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(3, main_.settingsBuffer->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(main_.drawData.heightMapHandle));
+    commandList->SetGraphicsRootDescriptorTable(4, env.shaderDescriptorHeap->GetGPUHandle(main_.drawData.heightMapHandle));
 
     // 視錐台で選んだチャンクを影にも使う
     commandList->IASetVertexBuffers(0, 1, &main_.drawData.vertexBufferView);

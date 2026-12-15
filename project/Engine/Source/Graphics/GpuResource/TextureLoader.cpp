@@ -2,7 +2,7 @@
 #include "TextureLoader.h"
 #include "StringUtils.h"
 #include "BufferManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "Logger.h"
 
 namespace FS
@@ -42,11 +42,11 @@ TextureLoader::~TextureLoader()
 {
 }
 
-void TextureLoader::Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* commandList, SRVManager* srvManager)
+void TextureLoader::Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* commandList, ShaderDescriptorHeap* shaderDescriptorHeap)
 {
     device_ = device;
     commandList_ = commandList;
-    srvManager_ = srvManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
 
 #ifdef ENABLE_DEV_TOOLS
     // DDSは元の画像より新しければ使い回され、変換の決まりを変えただけでは作り直されないので、決まりが違うキャッシュは消す
@@ -161,7 +161,7 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
 
         std::filesystem::create_directories(ddsPath.parent_path());
 
-        bool needConvert = true;
+        bool shouldConvert = true;
 
         if (std::filesystem::exists(ddsPath) && std::filesystem::exists(srcPath))
         {
@@ -170,11 +170,11 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
 
             if (ddsTime >= srcTime)
             {
-                needConvert = false;
+                shouldConvert = false;
             }
         }
 
-        if (needConvert)
+        if (shouldConvert)
         {
             LOG_INFO("DDS に変換して保存する: {}", ddsPath.string());
             if (ConvertAndSaveToDDS(filePath, ddsPath.string(), type))
@@ -312,7 +312,7 @@ TextureLoader::TextureResources TextureLoader::UploadTexture(DirectX::ScratchIma
         srvDesc.Texture2D.MipLevels = uint32_t(result.metadata.mipLevels);
     }
 
-    result.srvIndex = srvManager_->CreateSRV(result.texture.Get(), srvDesc);
+    result.srvIndex = shaderDescriptorHeap_->CreateSRV(result.texture.Get(), srvDesc);
 
     // 中間バッファはGPUがコピーし終わるまで要る
     result.intermediate = intermediate;

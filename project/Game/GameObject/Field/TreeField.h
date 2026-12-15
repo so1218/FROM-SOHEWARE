@@ -45,7 +45,7 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     std::vector<TreeCollider> colliders_;
-    FS::TreeMaterialHandle treeMaterialHandle_; // 全インスタンスで共有
+    FS::TreeMaterial treeMaterialHandle_; // 全インスタンスで共有
 
     /// 配置(変えると木を作り直す)
     int treeCount_ = 500;

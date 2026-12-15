@@ -10,11 +10,11 @@
 namespace FS
 {
 
-bool AudioManager::initialized_ = false;
+bool AudioManager::isInitialized_ = false;
 
 void AudioManager::Initialize()
 {
-    if (initialized_) return;
+    if (isInitialized_) return;
 
     // 音を出す機器が無いときは、鳴らせないので読まない
     if (!AudioDevice::GetInstance().GetXAudio2()) return;
@@ -38,7 +38,7 @@ void AudioManager::Initialize()
 
     LOG_INFO("音を {} 個読んだ: {:.2f} 秒", loadedCount, SecondsSince(startTime));
 
-    initialized_ = true;
+    isInitialized_ = true;
 }
 
 }

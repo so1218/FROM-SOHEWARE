@@ -3,7 +3,7 @@
 namespace FS
 { 
 
-class SRVManager;
+class ShaderDescriptorHeap;
 
 /// 種類でsRGBかリニアかが決まる
 enum class TextureType
@@ -41,7 +41,7 @@ public:
 
     static DirectX::ScratchImage LoadTexture(const std::string& filePath);
 
-    void Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* commandList, SRVManager* srvManager);
+    void Initialize(ID3D12Device* device, ID3D12GraphicsCommandList* commandList, ShaderDescriptorHeap* shaderDescriptorHeap);
 
     /// DDSに変換せずにそのまま読み、DDSでなければsRGBとして読む
     uint32_t Load(const std::string& filePath);
@@ -78,7 +78,7 @@ private:
     ID3D12GraphicsCommandList* commandList_ = nullptr;
 
     std::vector<UploadResourceEntry> pendingUploadResources_;
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
 
     std::vector<TextureResources> loadedTextures_;
 

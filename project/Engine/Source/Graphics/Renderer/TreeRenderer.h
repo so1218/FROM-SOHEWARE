@@ -17,7 +17,7 @@ public:
     void Submit(
         const WorldTransform& worldTransform,
         const ModelData& modelData,
-        const TreeMaterialHandle& treeMaterial
+        const TreeMaterial& treeMaterial
     );
 
     /// 同じメッシュとマテリアルをまとめて、インスタンス描画のバッチにする
@@ -56,7 +56,7 @@ private:
     {
         const ModelData* modelData = nullptr;
         uint32_t meshIndex = 0;
-        TreeMaterialHandle treeMaterial;
+        TreeMaterial treeMaterial;
 
         /// 幹と葉でPSOが違う
         bool isLeaf = false;
@@ -68,7 +68,7 @@ private:
     {
         const ModelData* modelData = nullptr;
         uint32_t meshIndex = 0;
-        TreeMaterialHandle treeMaterial;
+        TreeMaterial treeMaterial;
         bool isLeaf = false;
 
         uint32_t instanceCount = 0;

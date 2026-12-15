@@ -20,7 +20,7 @@ void ParticleEmitter::Initialize(const EmitterConfig& config)
     lifetime_ = config.lifetime;
     amount_ = config.amount;
     duration_ = config.duration;
-    looping_ = config.looping;
+    isLooping_ = config.looping;
     followOffset_ = config.followOffset;
 
     timeSinceLastSpawn_ = 0.0f;
@@ -66,9 +66,9 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
 
         Vector3 targetPosition = targetToFollow_->translation_ + rotatedOffset;
 
-        if (followX_) position_.x = targetPosition.x;
-        if (followY_) position_.y = targetPosition.y;
-        if (followZ_) position_.z = targetPosition.z;
+        if (isFollowingX_) position_.x = targetPosition.x;
+        if (isFollowingY_) position_.y = targetPosition.y;
+        if (isFollowingZ_) position_.z = targetPosition.z;
 
     }
 
@@ -77,7 +77,7 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
 
     if (duration_ >= 0.0f && elapsedTime_ >= duration_)
     {
-        if (looping_)
+        if (isLooping_)
         {
             elapsedTime_ -= duration_;
         }
@@ -137,7 +137,7 @@ void ParticleEmitter::Destroy()
 void ParticleEmitter::DestroyWhenFinished()
 {
     // 終わりが来ないものは待たずに消す
-    if (!isPlaying_ || looping_ || duration_ < 0.0f)
+    if (!isPlaying_ || isLooping_ || duration_ < 0.0f)
     {
         Destroy();
         return;
@@ -145,11 +145,11 @@ void ParticleEmitter::DestroyWhenFinished()
     isDestroyedWhenFinished_ = true;
 }
 
-void ParticleEmitter::SetFollowAxes(bool x, bool y, bool z)
+void ParticleEmitter::SetFollowAxes(bool isFollowingX, bool isFollowingY, bool isFollowingZ)
 {
-    followX_ = x;
-    followY_ = y;
-    followZ_ = z;
+    isFollowingX_ = isFollowingX;
+    isFollowingY_ = isFollowingY;
+    isFollowingZ_ = isFollowingZ;
 }
 
 void ParticleEmitter::SetEmissionRateMultiplier(float multiplier)

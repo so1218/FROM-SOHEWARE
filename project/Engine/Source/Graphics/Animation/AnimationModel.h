@@ -52,7 +52,7 @@ public:
     void Resume() { isPlaying_ = true; }
 
     void SetSpeedScale(float speedScale) { speedScale_ = speedScale; }
-    void SetIsLoop(bool isLoop) { isLoop_ = isLoop; }
+    void SetLooping(bool isLoop) { isLoop_ = isLoop; }
     void SetEasing(EasingType type) { easingType_ = type; }
 
     void SetTransform(const WorldTransform& transform) { transform_ = transform; }
@@ -106,7 +106,7 @@ public:
     MaterialData* GetMaterialData(size_t index = 0);
     const MaterialData* GetMaterialData(size_t index = 0) const;
 
-    MaterialHandle* GetMaterialHandle(size_t index = 0);
+    MaterialInstance* GetMaterial(size_t index = 0);
     Vector4* GetMaterialColorPointer(size_t index);
     size_t GetMaterialCount() const { return materials_.size(); }
     /// 同じモデルのほかのAnimationModelと、マテリアルの定数バッファを共有する
@@ -120,7 +120,7 @@ public:
     void UpdateUV();
 
     float* GetSpeedScalePointer() { return &speedScale_; }
-    bool* GetIsLoopPointer() { return &isLoop_; }
+    bool* GetLoopingPointer() { return &isLoop_; }
 
     const ModelData* GetModelData() const { return animeModelData_.modelData; }
 
@@ -136,7 +136,7 @@ private:
 private:
     Engine* engine_ = nullptr;
 
-    std::vector<MaterialHandle> materials_;
+    std::vector<MaterialInstance> materials_;
 
     AnimatedModelData animeModelData_;
 
@@ -158,7 +158,7 @@ private:
     // 切り替えるときにブレンドする、前のアニメーション
     const Animation* previousAnimation_ = nullptr; 
     float previousAnimationTime_ = 0.0f;           
-    bool previousIsLoop_ = true;
+    bool wasLooping_ = true;
     float previousSpeedScale_ = 1.0f;
     float blendDuration_ = 0.0f;               
     float blendTimer_ = 0.0f;                  

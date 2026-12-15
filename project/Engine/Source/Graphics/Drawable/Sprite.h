@@ -51,7 +51,7 @@ public:
     }
     const Vector2& GetScreenAnchor() const { return screenAnchor_; }
     void SetLayerOrder(int order) { layerOrder_ = order; }
-    void SetIsVisible(bool isVisible) { isVisible_ = isVisible; }
+    void SetVisible(bool isVisible) { isVisible_ = isVisible; }
     void SetUVTransform(const UVTransform& uvTransform) { uvTransform_ = uvTransform; }
 
     /// テクスチャの一部だけを描き、xyに左上、zwに右下のUVを入れる
@@ -80,12 +80,12 @@ public:
     const UVTransform& GetUVTransform() const { return uvTransform_; }
 
     int GetLayerOrder() const { return layerOrder_; }
-    bool GetIsVisible() const { return isVisible_; }
+    bool IsVisible() const { return isVisible_; }
     const Vector2& GetAnchorPoint() const { return anchorPoint_; }
 
     std::string& GetTextureName() { return textureName_; }
     std::string& GetDissolveTextureName() { return dissolveTextureName_; }
-    bool* GetIsVisiblePointer() { return &isVisible_; }
+    bool* GetVisiblePointer() { return &isVisible_; }
     int* GetLayerOrderPointer() { return &layerOrder_; }
     Vector2* GetAnchorPointPointer() { return &anchorPoint_; }
     Vector4* GetUVRectPointer() { return &uvRect_; }

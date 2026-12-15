@@ -17,12 +17,12 @@ public:
 
     void Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection);
 
-    uint32_t GetCount() const { return previousCount_; }
+    uint32_t GetLastFrameCount() const { return lastFrameCount_; }
     uint32_t GetMaxCount() const { return kMaxCount; }
 
 private:
-    static const int32_t kMaxCount = 4096;
-    static const int32_t kMaxVertices = kMaxCount * 2;
+    static constexpr uint32_t kMaxCount = 4096;
+    static constexpr uint32_t kMaxVertices = kMaxCount * 2;
 
     struct LineVertex
     {
@@ -38,7 +38,7 @@ private:
         TransformationMatrix* mappedWvp = nullptr;
     } lineBatch_;
 
-    uint32_t previousCount_ = 0;
+    uint32_t lastFrameCount_ = 0;
 };
 
 }

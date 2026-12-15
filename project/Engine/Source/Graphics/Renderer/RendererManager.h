@@ -48,9 +48,9 @@ public:
         PSOManager* psoManager,
         RootSignatureManager* rootSignatureManager,
         TextureLoader* textureLoader,
-        SRVManager* srvManager,
+        ShaderDescriptorHeap* shaderDescriptorHeap,
         LightManager* lightManager,
-        GlobalConstants* globalConstants,
+        FrameConstants* frameConstants,
         PostEffectManager* postEffectManager,
         RenderCoordinator* renderCoordinator,
         int clientWidth, int clientHeight, ShadowMap* shadowMap
@@ -72,11 +72,11 @@ public:
     void SetGpuProfiler(GpuProfiler* gpuProfiler) { env_.gpuProfiler = gpuProfiler; }
 
     void SubmitModel(const WorldTransform& worldTransform, const ModelData& modelData,
-        const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+        const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
         DepthMode depthMode, RenderGroup group, const Vector4& instanceColor);
     void SubmitAnimationModel(const WorldTransform& worldTransform,
         const AnimatedModelData& instance, const SkinCluster& skinCluster,
-        const std::vector<MaterialHandle>& materials, BlendMode blendMode,
+        const std::vector<MaterialInstance>& materials, BlendMode blendMode,
         RenderGroup group, const Vector4& instanceColor);
     void SubmitSprite(const SpriteInstance& instance, int layerOrder);
     /// falseの間はスプライトと文字を描かず、動画を撮るときにUIを消すのに使う
@@ -91,7 +91,7 @@ public:
     void GenerateGrass(const GrassGenerationData& genData,
         uint32_t heightMapSrvHandle, uint32_t densityMapSrvHandle);
     void SubmitTree(const WorldTransform& worldTransform, const ModelData& modelData,
-        const TreeMaterialHandle& treeMaterial);
+        const TreeMaterial& treeMaterial);
     void SubmitSkydome(uint32_t cloudNoiseSrvIndex, const AtmosphereSkyData& atmosphereSkyData);
     void SubmitTerrain(const TerrainDrawData& drawData, const std::vector<TerrainChunkData>& visibleChunks);
     /// 歩ける地形の外に見せる遠景の地形
@@ -210,9 +210,9 @@ private:
     PSOManager* psoManager_ = nullptr;
     RootSignatureManager* rootSignatureManager_ = nullptr;
     TextureLoader* textureLoader_ = nullptr;
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
     LightManager* lightManager_ = nullptr;
-    GlobalConstants* globalConstants_ = nullptr;
+    FrameConstants* frameConstants_ = nullptr;
     PostEffectManager* postEffectManager_ = nullptr;
     ShadowMap* shadowMap_ = nullptr;
     RenderCoordinator* renderCoordinator_ = nullptr;

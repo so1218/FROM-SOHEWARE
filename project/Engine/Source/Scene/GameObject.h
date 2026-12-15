@@ -62,7 +62,7 @@ public:
 
     /// falseの間はUpdateとDrawが呼ばれず、Findでも見つからない
     bool IsActive() const { return isActive_; }
-    void SetActive(bool active) { isActive_ = active; }
+    void SetActive(bool isActive) { isActive_ = isActive; }
 
 private:
     Collider* AddColliderWithShape(std::unique_ptr<Collider> collider);

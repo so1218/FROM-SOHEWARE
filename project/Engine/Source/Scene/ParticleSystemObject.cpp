@@ -1,25 +1,25 @@
 #include "pch.h"
-#include "ParticleSystemWrapper.h" 
+#include "ParticleSystemObject.h" 
 
 namespace FS
 {
 
-ParticleSystemWrapper::ParticleSystemWrapper(Engine* engine)
+ParticleSystemObject::ParticleSystemObject(Engine* engine)
 {
     engine_ = engine;
 }
 
-void ParticleSystemWrapper::Update()
+void ParticleSystemObject::Update()
 {
     engine_->GetParticleSystem()->Update();
 }
 
-void ParticleSystemWrapper::Draw()
+void ParticleSystemObject::Draw()
 {
     engine_->GetParticleSystem()->Draw();
 }
 
-void ParticleSystemWrapper::DebugGui()
+void ParticleSystemObject::DebugGui()
 {
     engine_->GetParticleSystem()->DebugGui();
 }

@@ -8,7 +8,7 @@
 #include "SwapChain.h"
 #include "DescriptorHeapManager.h"
 #include "RTVManager.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "RenderContext.h"
 #include "ShaderManager.h"
 #include "RootSignatureManager.h"
@@ -29,7 +29,7 @@
 #include "AnimationManager.h"
 #include "ParameterStore.h"
 #include "DebugDraw.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "EnvironmentManager.h"
 #include "AudioPlayer.h"
 #include "FontManager.h"
@@ -145,13 +145,13 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 {
 	camera_ = camera;
 
-	globalConstants_->Update(camera.view, camera.projection, camera.eyePosition,
+	frameConstants_->Update(camera.view, camera.projection, camera.eyePosition,
 		camera.nearClip, camera.farClip,
 		lightManager_->GetDirectionalLightData()[0]);
 
 	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePosition);
 	// GPUカリングもカリングを止めた時のカメラで行う
-	globalConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
+	frameConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
 
 #ifdef ENABLE_DEBUG_DRAW
 	if (rendererManager_->IsCullingFrozen())
@@ -185,7 +185,7 @@ void Engine::BeginFrame()
 	GetPostEffectManager()->Update(camera_.view, camera_.projection, camera_.eyePosition);
 
 #ifdef ENABLE_IMGUI
-	debugGuiManager_->BeginSceneView(srvManager_.get(), GetPostEffectManager()->GetFinalPassSRVIndex());
+	debugGuiManager_->BeginSceneView(shaderDescriptorHeap_.get(), GetPostEffectManager()->GetFinalPassSRVIndex());
 #endif
 	rendererManager_->BeginFrame();
 }
@@ -265,23 +265,23 @@ void Engine::InitializeGraphics()
 
 	descriptorManager_ = std::make_unique<DescriptorHeapManager>();
 
-	srvManager_ = std::make_unique<SRVManager>();
-	srvManager_->Initialize(graphicsDevice_->GetDevice());
+	shaderDescriptorHeap_ = std::make_unique<ShaderDescriptorHeap>();
+	shaderDescriptorHeap_->Initialize(graphicsDevice_->GetDevice());
 
 	dsvManager_ = std::make_unique<DSVManager>();
-	dsvManager_->Initialize(graphicsDevice_->GetDevice(), descriptorManager_.get(), srvManager_.get());
+	dsvManager_->Initialize(graphicsDevice_->GetDevice(), descriptorManager_.get(), shaderDescriptorHeap_.get());
 
 	rtvManager_ = std::make_unique<RTVManager>();
 	rtvManager_->Initialize(graphicsDevice_->GetDevice(), swapChain_->GetSwapChain(), descriptorManager_.get());
 
 	offscreenRTVManager_ = std::make_unique<OffscreenRTVManager>();
-	offscreenRTVManager_->Initialize(graphicsDevice_->GetDevice(), srvManager_.get(), descriptorManager_.get());
+	offscreenRTVManager_->Initialize(graphicsDevice_->GetDevice(), shaderDescriptorHeap_.get(), descriptorManager_.get());
 
 	lightManager_ = std::make_unique<LightManager>();
 	lightManager_->Initialize(graphicsDevice_->GetDevice());
 
-	globalConstants_ = std::make_unique<GlobalConstants>();
-	globalConstants_->Initialize(graphicsDevice_->GetDevice());
+	frameConstants_ = std::make_unique<FrameConstants>();
+	frameConstants_->Initialize(graphicsDevice_->GetDevice());
 }
 
 void Engine::InitializeRenderer()
@@ -312,7 +312,7 @@ void Engine::InitializeResources()
 	textureLoader_->Initialize(
 		graphicsDevice_->GetDevice(),
 		commandManager_->GetCommandList(),
-		srvManager_.get()
+		shaderDescriptorHeap_.get()
 	);
 
 	rendererManager_ = std::make_unique<RendererManager>();
@@ -322,9 +322,9 @@ void Engine::InitializeResources()
 		psoManager_.get(),
 		rootSignatureManager_.get(),
 		textureLoader_.get(),
-		srvManager_.get(),
+		shaderDescriptorHeap_.get(),
 		lightManager_.get(),
-		globalConstants_.get(),
+		frameConstants_.get(),
 		GetPostEffectManager(),
 		renderPipeline_->GetRenderCoordinator(),
 		GetClientWidth(),
@@ -348,9 +348,9 @@ void Engine::InitializeResources()
 void Engine::InitializeDevelopmentTools()
 {
 	// ImGuiはSRVのヒープを使い、デバッグ描画はRendererManagerに線を送るので、描画の準備ができてから
-	ID3D12DescriptorHeap* srvHeap = srvManager_->GetSRVHeap();
+	ID3D12DescriptorHeap* srvHeap = shaderDescriptorHeap_->GetHeap();
 	ImGuiManager::Initialize(window_->GetHwnd(), graphicsDevice_->GetDevice(),
-		rtvManager_->rtvDesc, swapChain_->GetSwapChainDesc(), srvHeap,
+		rtvManager_->GetRTVDesc(), swapChain_->GetSwapChainDesc(), srvHeap,
 		srvHeap->GetCPUDescriptorHandleForHeapStart(),
 		srvHeap->GetGPUDescriptorHandleForHeapStart()
 	);

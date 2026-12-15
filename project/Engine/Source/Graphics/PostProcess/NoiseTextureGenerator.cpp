@@ -18,7 +18,7 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     uint32_t width, uint32_t height, uint32_t depth)
 {
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
 
     GeneratedTextureData result;
 
@@ -52,7 +52,7 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     uavDesc.Texture3D.MipSlice = 0;
     uavDesc.Texture3D.FirstWSlice = 0;
     uavDesc.Texture3D.WSize = depth;
-    uint32_t uavIndex = srvManager->CreateUAV(result.resource.Get(), uavDesc);
+    uint32_t uavIndex = shaderDescriptorHeap->CreateUAV(result.resource.Get(), uavDesc);
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
     srvDesc.Format = resourceDesc.Format;
@@ -60,15 +60,15 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE3D;
     srvDesc.Texture3D.MipLevels = 1;
     srvDesc.Texture3D.MostDetailedMip = 0;
-    result.srvIndex = srvManager->CreateSRV(result.resource.Get(), srvDesc);
+    result.srvIndex = shaderDescriptorHeap->CreateSRV(result.resource.Get(), srvDesc);
 
     commandList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("Generate3DNoiseCS"));
     commandList->SetPipelineState(engine_->GetPSOManager()->GetPSO("Generate3DNoise.CS"));
 
-    ID3D12DescriptorHeap* heaps[] = { srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(1, heaps);
 
-    commandList->SetComputeRootDescriptorTable(0, srvManager->GetSRVHandleGPU(uavIndex));
+    commandList->SetComputeRootDescriptorTable(0, shaderDescriptorHeap->GetGPUHandle(uavIndex));
 
     uint32_t dispatchX = (width + 7) / 8;
     uint32_t dispatchY = (height + 7) / 8;

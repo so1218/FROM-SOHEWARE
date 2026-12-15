@@ -1,11 +1,11 @@
 #pragma once
-#include "SRVAllocator.h" 
+#include "DescriptorIndexAllocator.h" 
 
 namespace FS
 {
 
 /// SRVとUAVを番号で配り、シェーダー用とコピー元用の2つのヒープに同じものを作る
-class SRVManager
+class ShaderDescriptorHeap
 {
 public:
     /// SRV/UAV/CBVを置けるヒープの大きさ
@@ -29,17 +29,17 @@ public:
     uint32_t CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_ACCESS_VIEW_DESC& uavDesc);
 
     /// UAVの番号もこれで返す
-    void FreeSRV(uint32_t index);
+    void Free(uint32_t index);
 
-    D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU(uint32_t index) const;
+    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(uint32_t index) const;
 
     /// シェーダーから見えるヒープは読むのが遅いので、CopyDescriptorsSimpleのコピー元にはこちらを使う
     D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU(uint32_t index) const;
 
     /// シェーダーから見えるヒープの位置
-    D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU(uint32_t index) const;
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(uint32_t index) const;
 
-    ID3D12DescriptorHeap* GetSRVHeap() const { return srvHeap_.Get(); }
+    ID3D12DescriptorHeap* GetHeap() const { return srvHeap_.Get(); }
 
     uint32_t Allocate() { return AllocateIndex(); }
 
@@ -52,7 +52,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeapCPU_;
     uint32_t srvDescriptorSize_ = 0;
 
-    std::unique_ptr<SRVAllocator> allocator_;
+    std::unique_ptr<DescriptorIndexAllocator> allocator_;
 };
 
 }

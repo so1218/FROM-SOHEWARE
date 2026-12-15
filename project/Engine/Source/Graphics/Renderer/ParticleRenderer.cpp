@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
@@ -32,7 +32,7 @@ void ParticleRenderer::Initialize(const RenderEnvironment& env)
 
 void ParticleRenderer::BeginFrame()
 {
-    previousCount_ = static_cast<uint32_t>(requests_.size());
+    lastFrameCount_ = static_cast<uint32_t>(requests_.size());
     requests_.clear();
 
     currentFrameIndex_ = (currentFrameIndex_ + 1) % kFrameCount;
@@ -83,8 +83,8 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
 
     commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Particle"));
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->SetGraphicsRootConstantBufferView(1, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(0));
+    commandList->SetGraphicsRootConstantBufferView(1, env.frameConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(3, env.shaderDescriptorHeap->GetGPUHandle(0));
 
     D3D12_GPU_VIRTUAL_ADDRESS bufferGPUAddress = particleInstanceBuffer_[currentFrameIndex_]->GetGPUVirtualAddress();
 

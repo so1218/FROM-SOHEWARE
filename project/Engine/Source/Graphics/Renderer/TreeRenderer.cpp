@@ -4,8 +4,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "CommandManager.h"
 #include "RenderStatistics.h"
 #include "GraphicsDevice.h"
@@ -20,7 +20,7 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
 {
     device_ = env.device;
     auto* device = device_->GetDevice();
-    auto* srvManager = env.srvManager;
+    auto* shaderDescriptorHeap = env.shaderDescriptorHeap;
 
     const uint32_t maxTotalInstances = kMaxInstances * kMaxPasses;
     const uint32_t maxTotalBatches = kMaxBatches * kMaxPasses;
@@ -33,7 +33,7 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
         frameResources_[i].outputInstanceBuffer = BufferManager::CreateUAVBufferResource(
             device, sizeof(TreeInstanceData) * maxTotalInstances);
 
-        frameResources_[i].outputSrvIndex = srvManager->CreateStructuredBufferSRV(
+        frameResources_[i].outputSrvIndex = shaderDescriptorHeap->CreateStructuredBufferSRV(
             frameResources_[i].outputInstanceBuffer.Get(), maxTotalInstances, sizeof(TreeInstanceData));
 
         frameResources_[i].indirectArgsBuffer = BufferManager::CreateUAVBufferResource(
@@ -94,7 +94,7 @@ const std::vector<Mesh>& TreeRenderer::GetOrCreateBatch(const ModelData& modelDa
 void TreeRenderer::Submit(
     const WorldTransform& worldTransform,
     const ModelData& modelData,
-    const TreeMaterialHandle& treeMaterial)
+    const TreeMaterial& treeMaterial)
 {
     GetOrCreateBatch(modelData);
 
@@ -277,7 +277,7 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("TreeCullingCS"));
         commandList->SetPipelineState(env.psoManager->GetPSO("TreeCullingCS"));
 
-        commandList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetComputeRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
 
         for (size_t i = 0; i < batches_.size(); ++i)
         {
@@ -312,7 +312,7 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
     {
         PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Tree Indirect Draw");
 
-        ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
+        ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
         commandList->SetDescriptorHeaps(1, heaps);
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -331,7 +331,7 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
                 commandList->SetPipelineState(env.psoManager->GetPSO("TreeFoliage"));
                 commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("TreeFoliage"));
 
-                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(2, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(3, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
@@ -340,16 +340,16 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
                 commandList->SetGraphicsRoot32BitConstants(5, 2, &offsetData, 0);
 
                 commandList->SetGraphicsRootDescriptorTable(6, shadowMap->GetSRVHandle());
-                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(9, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.leafTextureHandle));
+                commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(8, env.shaderDescriptorHeap->GetGPUHandle(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(9, env.shaderDescriptorHeap->GetGPUHandle(batch.treeMaterial.leafTextureHandle));
             }
             else
             {
                 commandList->SetPipelineState(env.psoManager->GetPSO("TreeTrunk"));
                 commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("TreeTrunk"));
 
-                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
@@ -360,11 +360,11 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
 
                 commandList->SetGraphicsRoot32BitConstants(8, 2, &offsetData, 0);
 
-                commandList->SetGraphicsRootDescriptorTable(9, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.trunkTextureHandle));
+                commandList->SetGraphicsRootDescriptorTable(9, env.shaderDescriptorHeap->GetGPUHandle(batch.treeMaterial.trunkTextureHandle));
                 commandList->SetGraphicsRootDescriptorTable(10, shadowMap->GetSRVHandle());
-                commandList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.trunkNormalMapHandle));
-                commandList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(11, env.shaderDescriptorHeap->GetGPUHandle(batch.treeMaterial.trunkNormalMapHandle));
+                commandList->SetGraphicsRootDescriptorTable(12, env.shaderDescriptorHeap->GetGPUHandle(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(windMapSrvIndex));
             }
 
             commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
@@ -463,7 +463,7 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
         commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("TreeCullingCS"));
         commandList->SetPipelineState(env.psoManager->GetPSO("TreeCullingCS"));
 
-        commandList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetComputeRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
 
         for (size_t i = 0; i < batches_.size(); ++i)
         {
@@ -498,7 +498,7 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
     {
         PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Tree Shadow Indirect Draw");
 
-        ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
+        ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
         commandList->SetDescriptorHeaps(1, heaps);
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -517,31 +517,31 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
                 commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTreeFoliage"));
                 commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTreeFoliage"));
 
-                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(1, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
                 commandList->SetGraphicsRoot32BitConstants(2, 2, &offsetData, 0);
                 commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRoot32BitConstant(4, cascadeIndex, 0);
                 commandList->SetGraphicsRootConstantBufferView(5, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
 
-                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.leafTextureHandle));
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(8, env.shaderDescriptorHeap->GetGPUHandle(batch.treeMaterial.leafTextureHandle));
             }
             else
             {
                 commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTreeTrunk"));
                 commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTreeTrunk"));
 
-                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRootConstantBufferView(1, batch.treeMaterial.trunkMaterialBuffer->GetGPUVirtualAddress());
                 commandList->SetGraphicsRoot32BitConstants(2, 2, &offsetData, 0);
                 commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
                 commandList->SetGraphicsRoot32BitConstant(4, cascadeIndex, 0);
                 commandList->SetGraphicsRootConstantBufferView(5, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
 
-                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
-                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(windMapSrvIndex));
             }
 
             commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());

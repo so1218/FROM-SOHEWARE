@@ -4,7 +4,7 @@ namespace FS
 {
 
 class DescriptorHeapManager;
-class SRVManager;
+class ShaderDescriptorHeap;
 
 /// 深度バッファを作り、そのDSVとSRVを持つ
 class DSVManager
@@ -13,7 +13,7 @@ public:
     /// 作れる深度バッファの上限
     static constexpr uint32_t kMaxDSVCount = 8;
 
-    void Initialize(ID3D12Device* device, DescriptorHeapManager* descriptorManager, SRVManager* srvManager);
+    void Initialize(ID3D12Device* device, DescriptorHeapManager* descriptorManager, ShaderDescriptorHeap* shaderDescriptorHeap);
 
     /// 深度バッファとDSVとSRVを作り、DSVの番号を返す
     uint32_t CreateDepthStencilView(uint32_t width, uint32_t height);
@@ -25,7 +25,7 @@ public:
 
 private:
     ID3D12Device* device_ = nullptr;
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvHeap_;
     uint32_t dsvDescriptorSize_ = 0;

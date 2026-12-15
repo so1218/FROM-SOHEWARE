@@ -5,8 +5,8 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "BufferManager.h"
 #include "ShapeGenerator.h"
 #include "Camera.h"
@@ -37,8 +37,8 @@ RendererManager::~RendererManager() {}
 void RendererManager::Initialize(
 	GraphicsDevice* device, CommandManager* commandManager,
 	PSOManager* psoManager, RootSignatureManager* rootSignatureManager,
-	TextureLoader* textureLoader, SRVManager* srvManager, LightManager* lightManager,
-	GlobalConstants* globalConstants,
+	TextureLoader* textureLoader, ShaderDescriptorHeap* shaderDescriptorHeap, LightManager* lightManager,
+	FrameConstants* frameConstants,
 	PostEffectManager* postEffectManager, RenderCoordinator* renderCoordinator,
 	int clientWidth, int clientHeight, ShadowMap* shadowMap)
 {
@@ -47,9 +47,9 @@ void RendererManager::Initialize(
 	psoManager_ = psoManager;
 	rootSignatureManager_ = rootSignatureManager;
 	textureLoader_ = textureLoader;
-	srvManager_ = srvManager;
+	shaderDescriptorHeap_ = shaderDescriptorHeap;
 	lightManager_ = lightManager;
-	globalConstants_ = globalConstants;
+	frameConstants_ = frameConstants;
 	postEffectManager_ = postEffectManager;
 	renderCoordinator_ = renderCoordinator;
 
@@ -58,9 +58,9 @@ void RendererManager::Initialize(
 	env_.psoManager = psoManager_;
 	env_.rootSignatureManager = rootSignatureManager_;
 	env_.textureLoader = textureLoader_;
-	env_.srvManager = srvManager_;
+	env_.shaderDescriptorHeap = shaderDescriptorHeap_;
 	env_.lightManager = lightManager_;
-	env_.globalConstants = globalConstants_;
+	env_.frameConstants = frameConstants_;
 	env_.postEffectManager = postEffectManager_;
 
 	modelRenderer_ = std::make_unique<ModelRenderer>();
@@ -173,7 +173,7 @@ void RendererManager::DrawPostEffectsProcess(uint32_t inputSrvIndex)
 
 	PIXScopedEvent(commandList, FS::PIXColors::PostProcess, "Post Effects Pass");
 
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
 	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 
 	commandList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
@@ -181,7 +181,7 @@ void RendererManager::DrawPostEffectsProcess(uint32_t inputSrvIndex)
 
 	commandList->SetGraphicsRootConstantBufferView(0, postEffectManager_->GetPostEffectDataAddress());
 
-	commandList->SetGraphicsRootDescriptorTable(1, srvManager_->GetSRVHandleGPU(inputSrvIndex));
+	commandList->SetGraphicsRootDescriptorTable(1, shaderDescriptorHeap_->GetGPUHandle(inputSrvIndex));
 
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	commandList->DrawInstanced(3, 1, 0, 0);
@@ -198,13 +198,13 @@ void RendererManager::DrawFinalResult(uint32_t srvIndex)
 
 	PIXScopedEvent(commandList, FS::PIXColors::PostProcess, "Draw Final Result To BackBuffer");
 
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
 	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 
 	commandList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
 	commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
 
-	commandList->SetGraphicsRootDescriptorTable(0, srvManager_->GetSRVHandleGPU(srvIndex));
+	commandList->SetGraphicsRootDescriptorTable(0, shaderDescriptorHeap_->GetGPUHandle(srvIndex));
 
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	commandList->DrawInstanced(3, 1, 0, 0);
@@ -222,7 +222,7 @@ void RendererManager::PrepareShadowBatches()
 	}
 
 	auto* commandList = commandManager_->GetCommandList();
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
 	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 }
 
@@ -248,7 +248,7 @@ void RendererManager::Draw3D()
 {
 	auto* commandList = commandManager_->GetCommandList();
 
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
 	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -267,7 +267,7 @@ void RendererManager::Draw3D()
 			shadowMap_,
 			foliageCullingData_,
 			interactionData_.cbAddress,
-			srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex())
+			shaderDescriptorHeap_->GetGPUHandle(GetWorldInteractionSRVIndex())
 		);
 	}
 
@@ -293,8 +293,8 @@ void RendererManager::Draw3D()
 	{
 		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "草");
 		grassRenderer_->Draw(env_, grassTextureHandle_, shadowMap_, grassMaterialData_, grassCullingData_,
-			interactionData_.cbAddress, srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex()),
-			grassFireCBAddress_, srvManager_->GetSRVHandleGPU(grassFireMapSrvIndex_));
+			interactionData_.cbAddress, shaderDescriptorHeap_->GetGPUHandle(GetWorldInteractionSRVIndex()),
+			grassFireCBAddress_, shaderDescriptorHeap_->GetGPUHandle(grassFireMapSrvIndex_));
 	}
 
 	{
@@ -350,7 +350,7 @@ void RendererManager::DrawUI()
 {
 	auto* commandList = commandManager_->GetCommandList();
 
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
 	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -361,7 +361,7 @@ void RendererManager::DrawUI()
 }
 
 void RendererManager::SubmitModel(const WorldTransform& worldTransform, const ModelData& modelData,
-	const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+	const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
 	DepthMode depthMode, RenderGroup group, const Vector4& instanceColor)
 {
 	if (modelRenderer_)
@@ -384,7 +384,7 @@ void RendererManager::SubmitAnimationModel(
 	const WorldTransform& worldTransform,
 	const AnimatedModelData& instance,
 	const SkinCluster& skinCluster,
-	const std::vector<MaterialHandle>& materials,
+	const std::vector<MaterialInstance>& materials,
 	BlendMode blendMode,
 	RenderGroup group,
 	const Vector4& instanceColor)
@@ -523,7 +523,7 @@ void RendererManager::SubmitGrassIgnition(const Vector3& position, float radius,
 }
 
 void RendererManager::SubmitTree(const WorldTransform& worldTransform, const ModelData& modelData,
-	const TreeMaterialHandle& treeMaterial)
+	const TreeMaterial& treeMaterial)
 {
 	if (treeRenderer_)
 	{
@@ -612,7 +612,7 @@ void RendererManager::SetLightningConfig(const LightningConfig& config)
 
 uint32_t RendererManager::GetModelCount() const 
 {
-	return modelRenderer_ ? modelRenderer_->GetCount() : 0;
+	return modelRenderer_ ? modelRenderer_->GetLastFrameCount() : 0;
 }
 uint32_t RendererManager::GetSpriteCount() const 
 {
@@ -620,15 +620,15 @@ uint32_t RendererManager::GetSpriteCount() const
 }
 uint32_t RendererManager::GetLineCount() const 
 {
-	return lineRenderer_ ? lineRenderer_->GetCount() : 0;
+	return lineRenderer_ ? lineRenderer_->GetLastFrameCount() : 0;
 }
 uint32_t RendererManager::GetParticleCount() const
 { 
-	return particleRenderer_ ? particleRenderer_->GetCount() : 0;
+	return particleRenderer_ ? particleRenderer_->GetLastFrameCount() : 0;
 }
 uint32_t RendererManager::GetTrailCount() const
 {
-	return trailRenderer_ ? trailRenderer_->GetCount() : 0;
+	return trailRenderer_ ? trailRenderer_->GetLastFrameCount() : 0;
 }
 
 uint32_t RendererManager::GetMaxModelCount() const 

@@ -3,7 +3,7 @@
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "PSOManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
@@ -112,11 +112,11 @@ VolumetricFogPass::FroxelTexture VolumetricFogPass::CreateFroxelTexture(ID3D12De
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Texture3D.MipLevels = 1;
 
-    auto* srvManager = engine_->GetSRVManager();
-    texture.uavIndex = srvManager->Allocate();
-    device->CreateUnorderedAccessView(texture.resource.Get(), nullptr, &uavDesc, srvManager->GetCopySourceHandleCPU(texture.uavIndex));
-    texture.srvIndex = srvManager->Allocate();
-    device->CreateShaderResourceView(texture.resource.Get(), &srvDesc, srvManager->GetCopySourceHandleCPU(texture.srvIndex));
+    auto* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
+    texture.uavIndex = shaderDescriptorHeap->Allocate();
+    device->CreateUnorderedAccessView(texture.resource.Get(), nullptr, &uavDesc, shaderDescriptorHeap->GetCopySourceHandleCPU(texture.uavIndex));
+    texture.srvIndex = shaderDescriptorHeap->Allocate();
+    device->CreateShaderResourceView(texture.resource.Get(), &srvDesc, shaderDescriptorHeap->GetCopySourceHandleCPU(texture.srvIndex));
 
     return texture;
 }
@@ -126,7 +126,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
     PIXScopedEvent(commandList, PIXColors::Compute, "Volumetric Fog Pass");
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
     const uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     const D3D12_CPU_DESCRIPTOR_HANDLE heapStartCPU = passHeap_->GetCPUDescriptorHandleForHeapStart();
     const D3D12_GPU_DESCRIPTOR_HANDLE heapStartGPU = passHeap_->GetGPUDescriptorHandleForHeapStart();
@@ -143,7 +143,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
         {
             commandList->SetComputeRootSignature(context.rootSignatureManager->GetRootSignature(name));
             commandList->SetPipelineState(psoManager_->GetPSO(name));
-            commandList->SetComputeRootConstantBufferView(0, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+            commandList->SetComputeRootConstantBufferView(0, engine_->GetFrameConstants()->GetResource()->GetGPUVirtualAddress());
             commandList->SetComputeRootConstantBufferView(1, constantBuffer_->GetGPUVirtualAddress());
         };
     auto ToShaderResource = [&](ID3D12Resource* resource)
@@ -184,17 +184,17 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
 
         CopyToHeap(0, context.GetCopySourceHandleCPU(context.sceneDepthSrvIndex));
         CopyToHeap(1, engine_->GetShadowMap()->GetCopySourceHandleCPU());
-        CopyToHeap(2, srvManager->GetCopySourceHandleCPU(noiseTexture_.srvIndex));
-        CopyToHeap(3, srvManager->GetCopySourceHandleCPU(injectTexture_.uavIndex));
+        CopyToHeap(2, shaderDescriptorHeap->GetCopySourceHandleCPU(noiseTexture_.srvIndex));
+        CopyToHeap(3, shaderDescriptorHeap->GetCopySourceHandleCPU(injectTexture_.uavIndex));
         // 地形が渡されていないフレームも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
         CopyToHeap(14, settings_->hasTerrain != 0
-            ? srvManager->GetCopySourceHandleCPU(terrainHeightMapSrvIndex_)
+            ? shaderDescriptorHeap->GetCopySourceHandleCPU(terrainHeightMapSrvIndex_)
             : context.GetCopySourceHandleCPU(context.sceneDepthSrvIndex));
         // 跡の地図が無いシーンも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
         UpdateInteractionData();
         const uint32_t trailMapSrvIndex = engine_->GetRendererManager()->GetWorldInteractionData().srvIndex;
         CopyToHeap(15, interactionData_->hasTrailMap != 0
-            ? srvManager->GetCopySourceHandleCPU(trailMapSrvIndex)
+            ? shaderDescriptorHeap->GetCopySourceHandleCPU(trailMapSrvIndex)
             : context.GetCopySourceHandleCPU(context.sceneDepthSrvIndex));
 
         BindCommonConstants("VolumetricFogInjectionCS");
@@ -217,8 +217,8 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
     {
         PIXScopedEvent(commandList, PIXColors::Compute, "Spatial Filter");
 
-        CopyToHeap(4, srvManager->GetCopySourceHandleCPU(injectTexture_.srvIndex));
-        CopyToHeap(5, srvManager->GetCopySourceHandleCPU(filteredTexture_.uavIndex));
+        CopyToHeap(4, shaderDescriptorHeap->GetCopySourceHandleCPU(injectTexture_.srvIndex));
+        CopyToHeap(5, shaderDescriptorHeap->GetCopySourceHandleCPU(filteredTexture_.uavIndex));
 
         BindCommonConstants("VoxelSpatialFilterCS");
         commandList->SetComputeRootDescriptorTable(2, HeapGPU(4));
@@ -236,9 +236,9 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
             isFirstFrame ? D3D12_RESOURCE_STATE_COMMON : D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         commandList->ResourceBarrier(1, &barrier);
 
-        CopyToHeap(6, srvManager->GetCopySourceHandleCPU(filteredTexture_.srvIndex));
-        CopyToHeap(7, srvManager->GetCopySourceHandleCPU(historyTextures_[previousHistory].srvIndex));
-        CopyToHeap(8, srvManager->GetCopySourceHandleCPU(historyTextures_[currentHistory].uavIndex));
+        CopyToHeap(6, shaderDescriptorHeap->GetCopySourceHandleCPU(filteredTexture_.srvIndex));
+        CopyToHeap(7, shaderDescriptorHeap->GetCopySourceHandleCPU(historyTextures_[previousHistory].srvIndex));
+        CopyToHeap(8, shaderDescriptorHeap->GetCopySourceHandleCPU(historyTextures_[currentHistory].uavIndex));
 
         BindCommonConstants("VoxelTemporalResolveCS");
         commandList->SetComputeRootDescriptorTable(2, HeapGPU(6));
@@ -255,8 +255,8 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
     {
         PIXScopedEvent(commandList, PIXColors::Compute, "Integrate");
 
-        CopyToHeap(9, srvManager->GetCopySourceHandleCPU(historyTextures_[currentHistory].srvIndex));
-        CopyToHeap(10, srvManager->GetCopySourceHandleCPU(accumulateTexture_.uavIndex));
+        CopyToHeap(9, shaderDescriptorHeap->GetCopySourceHandleCPU(historyTextures_[currentHistory].srvIndex));
+        CopyToHeap(10, shaderDescriptorHeap->GetCopySourceHandleCPU(accumulateTexture_.uavIndex));
 
         BindCommonConstants("VoxelIntegrateCS");
         commandList->SetComputeRootDescriptorTable(2, HeapGPU(9));
@@ -271,8 +271,8 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
         PIXScopedEvent(commandList, PIXColors::Compute, "Resolve 2D");
 
         CopyToHeap(11, context.GetCopySourceHandleCPU(context.sceneDepthSrvIndex));
-        CopyToHeap(12, srvManager->GetCopySourceHandleCPU(accumulateTexture_.srvIndex));
-        CopyToHeap(13, srvManager->GetCopySourceHandleCPU(uavIndex_));
+        CopyToHeap(12, shaderDescriptorHeap->GetCopySourceHandleCPU(accumulateTexture_.srvIndex));
+        CopyToHeap(13, shaderDescriptorHeap->GetCopySourceHandleCPU(uavIndex_));
 
         BindCommonConstants("VolumetricFogResolveCS");
         commandList->SetComputeRootDescriptorTable(2, HeapGPU(11));

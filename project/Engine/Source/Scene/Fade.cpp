@@ -25,7 +25,7 @@ void Fade::Initialize()
     sprite_->SetColor(0x000000FF);
     sprite_->SetLayerOrder(9999);
 
-    sprite_->SetIsVisible(false);
+    sprite_->SetVisible(false);
     sprite_->SetDissolveTexture("noise_39");
 
     binder_ = std::make_unique<PropertyBinder>(engine_, "Fade");
@@ -42,11 +42,11 @@ void Fade::Update()
 {
     if (status_ == Status::None)
     {
-        sprite_->SetIsVisible(false);
+        sprite_->SetVisible(false);
         return;
     }
 
-    sprite_->SetIsVisible(true);
+    sprite_->SetVisible(true);
 
     // ポーズやスローで時間の速さが変わっても、フェードは同じ速さで進める
     counter_ += TimeManager::GetInstance().GetUnscaledDeltaTime();
@@ -139,13 +139,13 @@ void Fade::Start(Status status)
     status_ = status;
     counter_ = 0.0f;
 
-    sprite_->SetIsVisible(true);
+    sprite_->SetVisible(true);
 }
 
 void Fade::Stop()
 {
     status_ = Status::None;
-    sprite_->SetIsVisible(false);
+    sprite_->SetVisible(false);
 }
 
 bool Fade::IsFinished() const

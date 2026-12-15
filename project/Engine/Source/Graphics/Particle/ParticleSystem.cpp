@@ -54,13 +54,13 @@ void ParticleSystem::SpawnParticle(
     // 見えない粒は出さず、粒の上限を使わない
     uint32_t startA = (config.colorOverLifetime.startColor) & 0xFF;
     uint32_t endA = (config.colorOverLifetime.endColor) & 0xFF;
-    bool invisibleAlpha = (startA < 5 && endA < 5);
+    bool isAlphaInvisible = (startA < 5 && endA < 5);
 
-    bool startZero = (config.sizeOverLifetime.startScale.x <= 0.0f || config.sizeOverLifetime.startScale.y <= 0.0f);
-    bool endZero = (config.sizeOverLifetime.endScale.x <= 0.0f || config.sizeOverLifetime.endScale.y <= 0.0f);
-    bool invisibleScale = (startZero && endZero);
+    bool isStartScaleZero = (config.sizeOverLifetime.startScale.x <= 0.0f || config.sizeOverLifetime.startScale.y <= 0.0f);
+    bool isEndScaleZero = (config.sizeOverLifetime.endScale.x <= 0.0f || config.sizeOverLifetime.endScale.y <= 0.0f);
+    bool isScaleInvisible = (isStartScaleZero && isEndScaleZero);
 
-    if (!config.trail.enabled && (invisibleAlpha || invisibleScale)) return;
+    if (!config.trail.enabled && (isAlphaInvisible || isScaleInvisible)) return;
 
     ParticleState particle;
     particle.config = &config; 
@@ -432,9 +432,9 @@ bool ParticleSystem::ShouldSkipDraw(const ParticleState& particle) const
     uint32_t endA = (config.colorOverLifetime.endColor) & 0xFF;
     if (startA < 5 && endA < 5) return true;
 
-    bool startZero = (config.sizeOverLifetime.startScale.x == 0.0f || config.sizeOverLifetime.startScale.y == 0.0f);
-    bool endZero = (config.sizeOverLifetime.endScale.x == 0.0f || config.sizeOverLifetime.endScale.y == 0.0f);
-    if (startZero && endZero) return true;
+    bool isStartScaleZero = (config.sizeOverLifetime.startScale.x == 0.0f || config.sizeOverLifetime.startScale.y == 0.0f);
+    bool isEndScaleZero = (config.sizeOverLifetime.endScale.x == 0.0f || config.sizeOverLifetime.endScale.y == 0.0f);
+    if (isStartScaleZero && isEndScaleZero) return true;
 
     return false;
 }

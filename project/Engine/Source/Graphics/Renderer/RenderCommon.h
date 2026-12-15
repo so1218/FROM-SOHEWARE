@@ -36,7 +36,7 @@ struct ModelSubmission
 {
     const ModelData* modelData;     
     uint32_t meshIndex;             
-    MaterialHandle materialHandle;  
+    MaterialInstance material;  
     uint32_t textureHandle;         
     uint32_t envMapSrvHandle;       
     uint32_t toonRampHandle;        
@@ -117,8 +117,8 @@ static const RenderSettings AddNoCull =
     BlendMode::kBlendModeAdd, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent
 };
 
-/// UIのように深度を見ない
-static const RenderSettings UI =
+/// 深度を見ずに、常に手前に描く半透明
+static const RenderSettings TransparentNoDepth =
 {
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::None, RenderGroup::Transparent
 };

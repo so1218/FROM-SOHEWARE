@@ -158,7 +158,7 @@ Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t) {
     return startN * s0 + endN * s1;
 }
 
-Vector3 Vector3::Lerp(const Vector3& current, const Vector3& target, float maxDelta)
+Vector3 Vector3::MoveTowards(const Vector3& current, const Vector3& target, float maxDelta)
 {
     Vector3 delta = target - current;
     float distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z; 
@@ -174,7 +174,7 @@ Vector3 Vector3::Lerp(const Vector3& current, const Vector3& target, float maxDe
     return current + delta * scale; 
 }
 
-Vector3 Vector3::CatmullRomInterpolation(const std::vector<Vector3>& controlPoints, float t_global)
+Vector3 Vector3::CatmullRomInterpolation(const std::vector<Vector3>& controlPoints, float globalProgress)
 {
     size_t count = controlPoints.size();
 
@@ -185,7 +185,7 @@ Vector3 Vector3::CatmullRomInterpolation(const std::vector<Vector3>& controlPoin
 
     size_t segmentCount = count - 3;
 
-    float totalT = t_global * segmentCount;
+    float totalT = globalProgress * segmentCount;
     size_t segment = static_cast<size_t>(totalT);
     if (segment >= segmentCount)
     {

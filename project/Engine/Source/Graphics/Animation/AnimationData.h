@@ -6,7 +6,7 @@
 namespace FS
 {
 
-class SRVManager;
+class ShaderDescriptorHeap;
 
 /// 1つの頂点に効く骨の数の上限
 static uint32_t constexpr kNumMaxInfluence = 4;
@@ -123,7 +123,7 @@ SkinCluster CreateSkinCluster(
     const Microsoft::WRL::ComPtr<ID3D12Device>& device,
     const Skeleton& skeleton,
     const ModelData& modelData,
-    SRVManager* srvManager);
+    ShaderDescriptorHeap* shaderDescriptorHeap);
 /// CPUでスケルトンからパレットを計算するだけなので、1フレームに何度呼んでもよい
 void UpdateSkinCluster(SkinCluster& skinCluster, const Skeleton& skeleton);
 /// 計算したパレットをGPUに書き込み、前フレームのパレットもここで決まるので1フレームに1回だけ呼ぶ

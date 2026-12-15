@@ -5,7 +5,7 @@ namespace FS
 {
 
 /// カメラとライトと時間を、全シェーダー共通の定数バッファに毎フレーム書く
-class GlobalConstants
+class FrameConstants
 {
 public:
     void Initialize(ID3D12Device* device);

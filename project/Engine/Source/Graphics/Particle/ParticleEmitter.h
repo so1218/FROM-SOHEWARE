@@ -24,6 +24,8 @@ public:
     void SetAttractionTarget(const WorldTransform* target) { attractionTarget_ = target; }
     void SetPosition(const Vector3& position) { position_ = position; }
     void SetRotation(const Quaternion& rotation) { rotation_ = rotation; }
+    /// プリセットの寿命のかわりに使う、出す粒の寿命(秒)
+    void SetLifetime(float lifetime) { lifetime_ = lifetime; }
 
     void Play(); // 最初から出し直す
     void Stop();
@@ -33,7 +35,7 @@ public:
     /// 出た粒は寿命まで残り、呼んだあとはポインターを使わない
     void DestroyWhenFinished();
 
-    void SetFollowAxes(bool x, bool y, bool z);
+    void SetFollowAxes(bool isFollowingX, bool isFollowingY, bool isFollowingZ);
     /// JSONの間隔を倍率で割り、ほぼ0以下なら出さない
     void SetEmissionRateMultiplier(float multiplier);
 
@@ -54,6 +56,11 @@ public:
         }
     }
 
+private:
+    // ParticleSystemが作って消し、エディターが設定を入れ直す
+    friend class ParticleSystem;
+    friend class ParticleEditor;
+
     Vector3 position_;
     Quaternion rotation_ = { 0.0f, 0.0f, 0.0f, 1.0f };
     float spawnInterval_;
@@ -61,7 +68,7 @@ public:
     float timeSinceLastSpawn_;
     int amount_;
     float duration_;
-    bool looping_;
+    bool isLooping_;
     bool isPlaying_ = false;
     float elapsedTime_ = 0.0f;
     WorldTransform* targetToFollow_ = {};
@@ -69,8 +76,7 @@ public:
     Vector3 offsetScale_ = { 1.0f, 1.0f, 1.0f };
     const WorldTransform* attractionTarget_ = nullptr;
 
-    std::string name_ = "Emitter";
-    std::string& presetName_ = name_;
+    std::string presetName_;
 
     EmitterConfig emitterConfig_;
     ParticleConfig particleConfig_;
@@ -78,9 +84,9 @@ public:
     bool isDead_ = false;
     bool isDestroyedWhenFinished_ = false;
 
-    bool followX_ = true;
-    bool followY_ = true;
-    bool followZ_ = true;
+    bool isFollowingX_ = true;
+    bool isFollowingY_ = true;
+    bool isFollowingZ_ = true;
 };
 
 }

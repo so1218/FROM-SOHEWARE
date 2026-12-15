@@ -4,7 +4,7 @@
 #include "GraphicsDevice.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "EnvironmentManager.h"
 #include "TimeManager.h"
 #include "PIXColors.h"
@@ -33,10 +33,10 @@ enum HeapSlot : uint32_t
 
 GrassFirePass::~GrassFirePass()
 {
-    SRVManager* srvManager = engine_ ? engine_->GetSRVManager() : nullptr;
-    if (!srvManager) return;
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_ ? engine_->GetShaderDescriptorHeap() : nullptr;
+    if (!shaderDescriptorHeap) return;
 
-    auto Free = [srvManager](uint32_t index) { if (index != 0) srvManager->FreeSRV(index); };
+    auto Free = [shaderDescriptorHeap](uint32_t index) { if (index != 0) shaderDescriptorHeap->Free(index); };
     for (int index = 0; index < 2; ++index)
     {
         Free(srvIndices_[index]);
@@ -49,7 +49,7 @@ GrassFirePass::~GrassFirePass()
 void GrassFirePass::CreateTexture(ID3D12Device* device, DXGI_FORMAT format, uint32_t size, const wchar_t* name,
     Microsoft::WRL::ComPtr<ID3D12Resource>& resource, uint32_t& srvIndex, uint32_t& uavIndex)
 {
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
 
     const CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(format, size, size, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
     const CD3DX12_HEAP_PROPERTIES heapProperties(D3D12_HEAP_TYPE_DEFAULT);
@@ -60,18 +60,18 @@ void GrassFirePass::CreateTexture(ID3D12Device* device, DXGI_FORMAT format, uint
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
     uavDesc.Format = format;
     uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
-    uavIndex = srvManager->Allocate();
-    device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetCopySourceHandleCPU(uavIndex));
-    device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU(uavIndex));
+    uavIndex = shaderDescriptorHeap->Allocate();
+    device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, shaderDescriptorHeap->GetCopySourceHandleCPU(uavIndex));
+    device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, shaderDescriptorHeap->GetCPUHandle(uavIndex));
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
     srvDesc.Format = format;
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Texture2D.MipLevels = 1;
-    srvIndex = srvManager->Allocate();
-    device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetCopySourceHandleCPU(srvIndex));
-    device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetSRVHandleCPU(srvIndex));
+    srvIndex = shaderDescriptorHeap->Allocate();
+    device->CreateShaderResourceView(resource.Get(), &srvDesc, shaderDescriptorHeap->GetCopySourceHandleCPU(srvIndex));
+    device->CreateShaderResourceView(resource.Get(), &srvDesc, shaderDescriptorHeap->GetCPUHandle(srvIndex));
 }
 
 void GrassFirePass::Initialize(Engine* engine, PSOManager* psoManager)
@@ -172,14 +172,14 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* commandList, const GrassF
     }
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
     const uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     const D3D12_CPU_DESCRIPTOR_HANDLE heapStartCPU = passHeap_->GetCPUDescriptorHandleForHeapStart();
     const D3D12_GPU_DESCRIPTOR_HANDLE heapStartGPU = passHeap_->GetGPUDescriptorHandleForHeapStart();
     auto CopyToHeap = [&](uint32_t slot, uint32_t sourceIndex)
         {
             device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(heapStartCPU, slot, handleSize),
-                srvManager->GetCopySourceHandleCPU(sourceIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+                shaderDescriptorHeap->GetCopySourceHandleCPU(sourceIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         };
     auto HeapGPU = [&](uint32_t slot) { return CD3DX12_GPU_DESCRIPTOR_HANDLE(heapStartGPU, slot, handleSize); };
     auto Transition = [&](ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
@@ -231,7 +231,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* commandList, const GrassF
     }
 
     // 共通ヒープに戻す
-    ID3D12DescriptorHeap* mainHeaps[] = { srvManager->GetSRVHeap() };
+    ID3D12DescriptorHeap* mainHeaps[] = { shaderDescriptorHeap->GetHeap() };
     commandList->SetDescriptorHeaps(1, mainHeaps);
 }
 

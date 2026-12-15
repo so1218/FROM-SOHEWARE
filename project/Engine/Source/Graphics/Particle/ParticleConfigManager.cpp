@@ -123,14 +123,8 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
         {
             auto& colorJson = configJson["colorOverLifetimeModule"];
             config.colorOverLifetime.enabled = colorJson.value("enabled", false);
-            config.colorOverLifetime.mode = static_cast<ColorOverLifetimeModule::Mode>(
-                colorJson.value("mode", static_cast<int>(ColorOverLifetimeModule::Mode::Single))
-                );
             config.colorOverLifetime.startColor = colorJson.value("startColor", 0xFFFFFFFF);
             config.colorOverLifetime.endColor = colorJson.value("endColor", 0xFFFFFF00);
-
-            config.colorOverLifetime.startColor2 = colorJson.value("startColor2", config.colorOverLifetime.startColor);
-            config.colorOverLifetime.endColor2 = colorJson.value("endColor2", config.colorOverLifetime.endColor);
         }
 
         if (configJson.contains("sizeOverLifetimeModule"))
@@ -343,13 +337,8 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         { "colorOverLifetimeModule",
         {
             { "enabled", config.colorOverLifetime.enabled },
-            { "mode", static_cast<int>(config.colorOverLifetime.mode) },
-
             { "startColor", config.colorOverLifetime.startColor },
             { "endColor", config.colorOverLifetime.endColor },
-
-            { "startColor2", config.colorOverLifetime.startColor2 },
-            { "endColor2", config.colorOverLifetime.endColor2 },
         }},
         { "sizeOverLifetimeModule",
         {
