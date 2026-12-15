@@ -30,8 +30,8 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_ = nullptr;
 
     /// エフェクトのポインタを保持
-    FS::ParticleEmitter* rainParticleEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* thunderRainParticleEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* rainParticleEmitter_ = nullptr;
+    FS::ParticleEmitter* thunderRainParticleEmitter_ = nullptr;
     /// 落雷1本につき1つ
     std::vector<FS::ParticleEmitter*> thunderStrikeEmitters_;
 

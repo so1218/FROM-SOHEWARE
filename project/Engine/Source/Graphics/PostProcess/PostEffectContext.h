@@ -12,15 +12,15 @@ namespace FS
 struct PostEffectContext
 {
     SRVManager* srvManager = nullptr;
-    RootSignatureManager* rootSigManager = nullptr;
+    RootSignatureManager* rootSignatureManager = nullptr;
 
     uint32_t sceneColorSrvIndex = 0;
     uint32_t sceneDepthSrvIndex = 0;
     uint32_t normalSrvIndex = 0;
 
     /// コピー元用のヒープの位置を返す
-    D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(uint32_t index) const {
-        return srvManager->GetSRVHandleCPU_ForCopying(index);
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU(uint32_t index) const {
+        return srvManager->GetCopySourceHandleCPU(index);
     }
     D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(uint32_t index) const {
         return srvManager->GetSRVHandleGPU(index);

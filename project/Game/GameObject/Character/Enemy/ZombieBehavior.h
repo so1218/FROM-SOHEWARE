@@ -44,7 +44,7 @@ struct ZombieConfig
     // 草と霧を押しのける
     float interactionRadius = 1.5f;
     float interactionForce = 1.0f;
-    float interactionMaxVerticalDist = 2.0f;
+    float interactionMaxVerticalDistance = 2.0f;
 
     // 攻撃
     float attackRange = 6.0f;           
@@ -207,18 +207,18 @@ private:
     std::string headJointName_;
     /// ModifyDamageで頭に当たったかを覚え、OnTakeDamageで使う
     bool wasHeadHit_ = false;
-    FS::ParticleEmitter* auraEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* teleportEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* headshotZapEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpWarningEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpImpactEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpExplosionEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpSparkEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* auraEmitter_ = nullptr;
+    FS::ParticleEmitter* teleportEmitter_ = nullptr;
+    FS::ParticleEmitter* explosionEmitter_ = nullptr;
+    FS::ParticleEmitter* deathSparkEmitter_ = nullptr;
+    FS::ParticleEmitter* headshotZapEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpWarningEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpImpactEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpExplosionEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpSparkEmitter_ = nullptr;
     /// 着地の衝撃の球を、デバッグ表示で少しの間だけ見せる
     float impactDebugTimer_ = 0.0f;
-    FS::ParticleEmitter* burnEmbersEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* burnEmbersEmitter_ = nullptr;
     bool isBurnEffectPlaying_ = false;
     BurnStatus burn_;
     float burnSparkTimer_ = 0.0f;

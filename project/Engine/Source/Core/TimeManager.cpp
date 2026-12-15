@@ -13,7 +13,7 @@ TimeManager& TimeManager::GetInstance()
 void TimeManager::Initialize()
 {
     startTime_ = Clock::now();
-    prevTime_ = startTime_;
+    previousTime_ = startTime_;
     pausedDuration_ = Clock::duration::zero();
     deltaTime_ = 0.0f;
     totalTime_ = 0.0f;
@@ -46,11 +46,11 @@ void TimeManager::Update()
             pausedDuration_ += currentTime - pauseStartTime_;
             pauseStartTime_ = Clock::time_point{};
 
-            prevTime_ = currentTime;
+            previousTime_ = currentTime;
         }
     }
 
-    std::chrono::duration<float> frameDuration = currentTime - prevTime_;
+    std::chrono::duration<float> frameDuration = currentTime - previousTime_;
     std::chrono::duration<float> totalDuration = currentTime - startTime_ - pausedDuration_;
 
     // FPSの表示は、上限を付ける前の実際の時間で数える
@@ -79,7 +79,7 @@ void TimeManager::Update()
         timeElapsedForFps_ -= 1.0f;
     }
 
-    prevTime_ = currentTime;
+    previousTime_ = currentTime;
 }
 
 }

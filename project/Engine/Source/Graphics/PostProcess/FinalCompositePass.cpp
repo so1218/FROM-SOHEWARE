@@ -12,13 +12,13 @@ namespace FS
 
 void FinalCompositePass::Initialize(
     Engine* engine,
-    uint32_t w,
-    uint32_t h,
-    PSOManager* pso,
+    uint32_t width,
+    uint32_t height,
+    PSOManager* psoManager,
     SRVManager* srvManager)
 {
-    InitializeBase(engine, w, h);
-    psoManager_ = pso;
+    InitializeBase(engine, width, height);
+    psoManager_ = psoManager;
     srvManager_ = srvManager;
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
@@ -92,42 +92,42 @@ void FinalCompositePass::SetupInputViews(
     destHandle.ptr += descriptorSize; 
 }
 
-void FinalCompositePass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void FinalCompositePass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Final Composite Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Final Composite Pass");
 
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    cmdList->SetPipelineState(
+    commandList->SetPipelineState(
         psoManager_->GetPSO("FinalComposite")
     );
 
     ID3D12DescriptorHeap* heaps[] = { passHeap_.Get() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         0, constantBuffer_->GetGPUVirtualAddress()
     );
 
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         1,
         engine_->GetGlobalConstants()
         ->GetResource()
         ->GetGPUVirtualAddress()
     );
 
-    cmdList->SetGraphicsRootDescriptorTable(
+    commandList->SetGraphicsRootDescriptorTable(
         2,
         passHeap_->GetGPUDescriptorHandleForHeapStart()
     );
 
-    cmdList->IASetPrimitiveTopology(
+    commandList->IASetPrimitiveTopology(
         D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST
     );
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

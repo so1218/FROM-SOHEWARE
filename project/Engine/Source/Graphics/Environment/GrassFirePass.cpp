@@ -61,7 +61,7 @@ void GrassFirePass::CreateTexture(ID3D12Device* device, DXGI_FORMAT format, uint
     uavDesc.Format = format;
     uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
     uavIndex = srvManager->Allocate();
-    device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU_ForCopying(uavIndex));
+    device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetCopySourceHandleCPU(uavIndex));
     device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU(uavIndex));
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
@@ -70,7 +70,7 @@ void GrassFirePass::CreateTexture(ID3D12Device* device, DXGI_FORMAT format, uint
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Texture2D.MipLevels = 1;
     srvIndex = srvManager->Allocate();
-    device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetSRVHandleCPU_ForCopying(srvIndex));
+    device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetCopySourceHandleCPU(srvIndex));
     device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetSRVHandleCPU(srvIndex));
 }
 
@@ -135,7 +135,7 @@ void GrassFirePass::ReadBack()
     readbackBuffer_->Unmap(0, &noWrite);
 }
 
-void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireConstants& settings,
+void GrassFirePass::Execute(ID3D12GraphicsCommandList* commandList, const GrassFireConstants& settings,
     const std::vector<GrassFireIgnition>& ignitions, uint32_t densityMapSrvIndex, bool isResetRequested)
 {
     ReadBack();
@@ -157,7 +157,7 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
     const uint32_t readIndex = latestIndex_;
     const uint32_t writeIndex = 1 - latestIndex_;
 
-    PIXScopedEvent(cmdList, PIXColors::Compute, "Grass Fire Pass");
+    PIXScopedEvent(commandList, PIXColors::Compute, "Grass Fire Pass");
 
     // GPUが描き終わるのを毎フレーム待っているので、ここで直接書き換える
     GrassFireConstants& constants = *mappedConstants_;
@@ -179,17 +179,17 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
     auto CopyToHeap = [&](uint32_t slot, uint32_t sourceIndex)
         {
             device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(heapStartCPU, slot, handleSize),
-                srvManager->GetSRVHandleCPU_ForCopying(sourceIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+                srvManager->GetCopySourceHandleCPU(sourceIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         };
     auto HeapGPU = [&](uint32_t slot) { return CD3DX12_GPU_DESCRIPTOR_HANDLE(heapStartGPU, slot, handleSize); };
     auto Transition = [&](ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
         {
             const auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(resource, before, after);
-            cmdList->ResourceBarrier(1, &barrier);
+            commandList->ResourceBarrier(1, &barrier);
         };
 
     ID3D12DescriptorHeap* heaps[] = { passHeap_.Get() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
     // 燃え具合を進める
     CopyToHeap(kSlotPreviousFireMap, srvIndices_[readIndex]);
@@ -197,13 +197,13 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
     CopyToHeap(kSlotFireMapUav, uavIndices_[writeIndex]);
 
     Transition(fireMaps_[writeIndex].Get(), D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("GrassFireCS"));
-    cmdList->SetPipelineState(psoManager_->GetPSO("GrassFireCS"));
-    cmdList->SetComputeRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
-    cmdList->SetComputeRootConstantBufferView(1, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
-    cmdList->SetComputeRootDescriptorTable(2, HeapGPU(kSlotPreviousFireMap));
-    cmdList->SetComputeRootDescriptorTable(3, HeapGPU(kSlotFireMapUav));
-    cmdList->Dispatch((kMapResolution + 7) / 8, (kMapResolution + 7) / 8, 1);
+    commandList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("GrassFireCS"));
+    commandList->SetPipelineState(psoManager_->GetPSO("GrassFireCS"));
+    commandList->SetComputeRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
+    commandList->SetComputeRootConstantBufferView(1, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+    commandList->SetComputeRootDescriptorTable(2, HeapGPU(kSlotPreviousFireMap));
+    commandList->SetComputeRootDescriptorTable(3, HeapGPU(kSlotFireMapUav));
+    commandList->Dispatch((kMapResolution + 7) / 8, (kMapResolution + 7) / 8, 1);
     Transition(fireMaps_[writeIndex].Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE);
 
     latestIndex_ = writeIndex;
@@ -216,23 +216,23 @@ void GrassFirePass::Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireC
         CopyToHeap(kSlotReadbackUav, readbackUavIndex_);
 
         Transition(readbackTexture_.Get(), D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("GrassFireReadbackCS"));
-        cmdList->SetPipelineState(psoManager_->GetPSO("GrassFireReadbackCS"));
-        cmdList->SetComputeRootDescriptorTable(0, HeapGPU(kSlotReadbackSource));
-        cmdList->SetComputeRootDescriptorTable(1, HeapGPU(kSlotReadbackUav));
-        cmdList->Dispatch((kReadbackResolution + 7) / 8, (kReadbackResolution + 7) / 8, 1);
+        commandList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("GrassFireReadbackCS"));
+        commandList->SetPipelineState(psoManager_->GetPSO("GrassFireReadbackCS"));
+        commandList->SetComputeRootDescriptorTable(0, HeapGPU(kSlotReadbackSource));
+        commandList->SetComputeRootDescriptorTable(1, HeapGPU(kSlotReadbackUav));
+        commandList->Dispatch((kReadbackResolution + 7) / 8, (kReadbackResolution + 7) / 8, 1);
 
         Transition(readbackTexture_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE);
         const CD3DX12_TEXTURE_COPY_LOCATION destination(readbackBuffer_.Get(), readbackFootprint_);
         const CD3DX12_TEXTURE_COPY_LOCATION source(readbackTexture_.Get(), 0);
-        cmdList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+        commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
         Transition(readbackTexture_.Get(), D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE);
         hasPendingReadback_ = true;
     }
 
     // 共通ヒープに戻す
     ID3D12DescriptorHeap* mainHeaps[] = { srvManager->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(1, mainHeaps);
+    commandList->SetDescriptorHeaps(1, mainHeaps);
 }
 
 }

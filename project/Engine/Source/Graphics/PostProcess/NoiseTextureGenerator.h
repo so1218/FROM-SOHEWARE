@@ -19,7 +19,7 @@ public:
 
     /// cmdListに積むだけなので、実行されるまで中身は空
     GeneratedTextureData Generate3DPerlinNoise(
-        ID3D12GraphicsCommandList* cmdList,
+        ID3D12GraphicsCommandList* commandList,
         uint32_t width, uint32_t height, uint32_t depth);
 
 private:

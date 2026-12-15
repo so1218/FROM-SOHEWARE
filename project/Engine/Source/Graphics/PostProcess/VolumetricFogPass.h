@@ -1,5 +1,5 @@
 #pragma once
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "PSOManager.h"
 #include "NoiseTextureGenerator.h"
 
@@ -9,11 +9,11 @@ namespace FS
 class Terrain;
 
 /// 画面を区切ったフロクセルに霧の光と濃さを入れ、手前から積み上げて画面の霧を作る
-class VolumetricFogPass : public IPostEffect
+class VolumetricFogPass : public PostEffectPass
 {
 public:
     void Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager);
-    void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+    void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) override;
 
     /// 置いた霧の数を0に戻す

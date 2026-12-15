@@ -4,7 +4,7 @@
 namespace FS
 {
 
-void ShapeGenerator::SkyBoxGenerator(
+void ShapeGenerator::CreateSkyboxMesh(
     std::vector<VertexData>& vertices,
     std::vector<uint32_t>& indices
 )
@@ -26,14 +26,14 @@ void ShapeGenerator::SkyBoxGenerator(
     vertices.clear();
     for (int i = 0; i < 8; ++i)
     {
-        VertexData v{};
-        v.position = positions[i];
+        VertexData vertex{};
+        vertex.position = positions[i];
 
         // スカイボックスでは法線とUVは使用しない
-        v.normal = { 0, 0, 0 };
-        v.texcoord = { 0.0f, 0.0f };
+        vertex.normal = { 0, 0, 0 };
+        vertex.texcoord = { 0.0f, 0.0f };
 
-        vertices.push_back(v);
+        vertices.push_back(vertex);
     }
 
     // 内側から表示されるようにインデックスを設定
@@ -53,7 +53,7 @@ void ShapeGenerator::SkyBoxGenerator(
     );
 }
 
-void ShapeGenerator::SkydomeGenerator(
+void ShapeGenerator::CreateSkydomeMesh(
     std::vector<VertexData>& vertices,
     std::vector<uint32_t>& indices,
     uint32_t slices,

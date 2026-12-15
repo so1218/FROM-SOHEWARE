@@ -73,8 +73,8 @@ float Vector2::LengthSq() const
 
 Vector2 Vector2::Normalize() const 
 {
-    float len = Length();
-    return len != 0 ? Vector2(x / len, y / len) : Vector2(0, 0);
+    float length = Length();
+    return length != 0 ? Vector2(x / length, y / length) : Vector2(0, 0);
 }
 
 float Vector2::Dot(const Vector2& other) const 

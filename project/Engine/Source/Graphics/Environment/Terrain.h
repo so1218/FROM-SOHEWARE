@@ -58,9 +58,9 @@ public:
     float GetCenterY() const { return position_.y; }
     Vector2 GetSizeXZ() const;
 
-    std::string* GetHeightmapNamePtr() { return &heightmapTextureName_; }
+    std::string* GetHeightmapNamePointer() { return &heightmapTextureName_; }
     const std::string& GetHeightmapName() const { return heightmapTextureName_; }
-    uint32_t* GetHeightmapHandlePtr() { return &heightMapHandle_; }
+    uint32_t* GetHeightmapHandlePointer() { return &heightMapHandle_; }
 
     TerrainMaterial& GetMaterial() { return material_; }
 

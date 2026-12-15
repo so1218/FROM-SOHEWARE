@@ -18,7 +18,7 @@ void SkydomeRenderer::Initialize(const RenderEnvironment& env)
 {
     std::vector<VertexData> vertices;
     std::vector<uint32_t> indices;
-    ShapeGenerator::SkydomeGenerator(vertices, indices, 64, 32);
+    ShapeGenerator::CreateSkydomeMesh(vertices, indices, 64, 32);
     skydomeMesh_.Initialize(env.device->GetDevice(), vertices, indices);
 
     for (int frameIndex = 0; frameIndex < kFrameCount; ++frameIndex)
@@ -45,9 +45,9 @@ void SkydomeRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMa
 {
     if (!isSubmitted_) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Skydome Pass");
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Skydome Pass");
 
     // カメラが動いても空が付いてくるよう、ビュー行列から平行移動を除く
     Matrix4x4 view = viewMatrix;
@@ -59,19 +59,19 @@ void SkydomeRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMa
 
     memcpy(mappedAtmosphereSky_[currentFrameIndex_], &currentAtmosphereSkyData_, sizeof(AtmosphereSkyData));
 
-    cmdList->SetPipelineState(env.psoManager->GetPSO("Skydome"));
-    cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skydome"));
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->IASetVertexBuffers(0, 1, &skydomeMesh_.GetVertexBufferView());
-    cmdList->IASetIndexBuffer(&skydomeMesh_.GetIndexBufferView());
+    commandList->SetPipelineState(env.psoManager->GetPSO("Skydome"));
+    commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skydome"));
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->IASetVertexBuffers(0, 1, &skydomeMesh_.GetVertexBufferView());
+    commandList->IASetIndexBuffer(&skydomeMesh_.GetIndexBufferView());
 
-    cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(1, wvpResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(3, atmosphereSkyResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(cloudTextureIndex_));
+    commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, wvpResource_[currentFrameIndex_]->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(3, atmosphereSkyResource_[currentFrameIndex_]->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(cloudTextureIndex_));
 
-    cmdList->DrawIndexedInstanced(static_cast<uint32_t>(skydomeMesh_.GetIndexCount()), 1, 0, 0, 0);
+    commandList->DrawIndexedInstanced(static_cast<uint32_t>(skydomeMesh_.GetIndexCount()), 1, 0, 0, 0);
 }
 
 }

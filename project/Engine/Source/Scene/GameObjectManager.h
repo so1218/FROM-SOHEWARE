@@ -16,16 +16,16 @@ public:
     void DebugGui();
 
     /// Updateなどの最中に足した物は、そのUpdateの終わりに加わる
-    void AddObject(std::unique_ptr<GameObject> obj);
+    void AddObject(std::unique_ptr<GameObject> object);
 
     /// 作ってマネージャーに足し、ポインタを返す
     template <typename T, typename... Args>
     T* Create(Args&&... args)
     {
-        auto obj = std::make_unique<T>(std::forward<Args>(args)...);
-        T* ptr = obj.get();
-        AddObject(std::move(obj));
-        return ptr;
+        auto object = std::make_unique<T>(std::forward<Args>(args)...);
+        T* rawObject = object.get();
+        AddObject(std::move(object));
+        return rawObject;
     }
 
     // タグで探す
@@ -43,10 +43,10 @@ public:
     template <typename T>
     T* FindObject()
     {
-        for (auto& obj : objects_)
+        for (auto& object : objects_)
         {
-            if (!IsAlive(obj.get())) continue;
-            if (auto* p = dynamic_cast<T*>(obj.get())) return p;
+            if (!IsAlive(object.get())) continue;
+            if (auto* p = dynamic_cast<T*>(object.get())) return p;
         }
         return nullptr;
     }
@@ -55,10 +55,10 @@ public:
     std::vector<T*> FindObjects()
     {
         std::vector<T*> result;
-        for (auto& obj : objects_)
+        for (auto& object : objects_)
         {
-            if (!IsAlive(obj.get())) continue;
-            if (auto* p = dynamic_cast<T*>(obj.get())) result.push_back(p);
+            if (!IsAlive(object.get())) continue;
+            if (auto* p = dynamic_cast<T*>(object.get())) result.push_back(p);
         }
         return result;
     }
@@ -78,9 +78,9 @@ public:
     void RequestSort() { isSortNeeded_ = true; }
 
 private:
-    static bool IsAlive(const GameObject* obj) { return !obj->IsDead() && obj->IsActive(); }
+    static bool IsAlive(const GameObject* object) { return !object->IsDead() && object->IsActive(); }
 
-    void SetupNewObject(GameObject* obj);
+    void SetupNewObject(GameObject* object);
     void RemoveDeadObjects();
     void MergePendingObjects();
 

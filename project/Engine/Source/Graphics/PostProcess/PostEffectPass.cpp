@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "Engine.h"
 #include "RTVManager.h"
 #include "SRVManager.h"
@@ -7,7 +7,7 @@
 namespace FS
 {
 
-IPostEffect::~IPostEffect()
+PostEffectPass::~PostEffectPass()
 {
     if (engine_->GetSRVManager() && srvIndex_ != 0)
     {
@@ -16,7 +16,7 @@ IPostEffect::~IPostEffect()
     }
 }
 
-void IPostEffect::InitializeBase(Engine* engine, uint32_t width, uint32_t height, DXGI_FORMAT format, bool isCompute)
+void PostEffectPass::InitializeBase(Engine* engine, uint32_t width, uint32_t height, DXGI_FORMAT format, bool isCompute)
 {
     engine_ = engine;
 
@@ -36,36 +36,36 @@ void IPostEffect::InitializeBase(Engine* engine, uint32_t width, uint32_t height
     scissorRect_ = { 0, 0, (LONG)width, (LONG)height };
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE IPostEffect::GetSRVHandleGPU()
+D3D12_GPU_DESCRIPTOR_HANDLE PostEffectPass::GetSRVHandleGPU()
 {
     return engine_->GetSRVManager()
         ? engine_->GetSRVManager()->GetSRVHandleGPU(srvIndex_)
         : D3D12_GPU_DESCRIPTOR_HANDLE{ 0 };
 }
 
-void IPostEffect::PreDraw(ID3D12GraphicsCommandList* cmdList)
+void PostEffectPass::PreDraw(ID3D12GraphicsCommandList* commandList)
 {
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         textureResource_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_RENDER_TARGET);
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
-    cmdList->RSSetViewports(1, &viewport_);
-    cmdList->RSSetScissorRects(1, &scissorRect_);
-    cmdList->OMSetRenderTargets(1, &rtvHandle_, FALSE, nullptr);
+    commandList->RSSetViewports(1, &viewport_);
+    commandList->RSSetScissorRects(1, &scissorRect_);
+    commandList->OMSetRenderTargets(1, &rtvHandle_, FALSE, nullptr);
 
     const float clearColor[] = { 0, 0, 0, 1 };
-    cmdList->ClearRenderTargetView(rtvHandle_, clearColor, 0, nullptr);
+    commandList->ClearRenderTargetView(rtvHandle_, clearColor, 0, nullptr);
 }
 
-void IPostEffect::PostDraw(ID3D12GraphicsCommandList* cmdList)
+void PostEffectPass::PostDraw(ID3D12GraphicsCommandList* commandList)
 {
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         textureResource_.Get(),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 }
 
 }

@@ -31,7 +31,7 @@ public:
     void BeginOffscreenRender();
     void EndOffscreenRender();
 
-    ID3D12Resource* GetOffscreenColorResource() const { return offscreenTexColor_.Get(); }
+    ID3D12Resource* GetOffscreenColorResource() const { return offscreenColorTexture_.Get(); }
 
     void TransitionDepthToShaderResource();
     void TransitionDepthToDepthWrite();
@@ -50,8 +50,8 @@ private:
     D3D12_CPU_DESCRIPTOR_HANDLE offscreenDsvHandle_{};
     ID3D12Resource* offscreenDepthResource_ = nullptr;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenTexColor_;
-    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenTexNormal_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenColorTexture_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenNormalTexture_;
 
     D3D12_CPU_DESCRIPTOR_HANDLE offscreenRtvColor_;
     D3D12_CPU_DESCRIPTOR_HANDLE offscreenRtvNormal_;

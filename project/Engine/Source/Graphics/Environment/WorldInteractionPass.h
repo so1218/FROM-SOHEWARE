@@ -18,7 +18,7 @@ public:
     ~WorldInteractionPass();
 
     void Initialize(Engine* engine, PSOManager* psoManager, uint32_t width = 1024, uint32_t height = 1024);
-    void Execute(ID3D12GraphicsCommandList* cmdList, uint32_t terrainHeightMapSrvIndex, const Vector2& centerWorldPos);
+    void Execute(ID3D12GraphicsCommandList* commandList, uint32_t terrainHeightMapSrvIndex, const Vector2& centerWorldPos);
     void UpdateEntities(const std::vector<InteractionEntity>& entities);
 
     float GetWorldSize() const { return constantData_.worldSize; }
@@ -47,7 +47,7 @@ private:
     uint32_t writeIndex_ = 1;
     uint32_t latestSrvIndex_ = 0;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> interactionRes_[2];
+    Microsoft::WRL::ComPtr<ID3D12Resource> interactionTextures_[2];
     uint32_t interactionSrvIndices_[2]{};
     uint32_t interactionUavIndices_[2]{};
 
@@ -60,7 +60,7 @@ private:
     InteractionEntity* mappedEntityBuffer_ = nullptr;
     uint32_t entitySrvIndex_ = 0;
 
-    Vector2 prevCenterWorldPos_{ 0.0f, 0.0f };
+    Vector2 previousCenterWorldPosition_{ 0.0f, 0.0f };
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> passHeap_[2];
 };
 

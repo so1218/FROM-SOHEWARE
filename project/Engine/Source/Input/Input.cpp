@@ -75,8 +75,8 @@ void Input::Initialize(HINSTANCE hInstance, HWND hwnd)
 
 void Input::Update()
 {
-    memcpy(prevKeys_, keys_, sizeof(keys_));
-    prevMouseState_ = mouseState_;
+    memcpy(previousKeys_, keys_, sizeof(keys_));
+    previousMouseState_ = mouseState_;
 
     // ウィンドウが裏にあると読めない
     if (keyboard_)
@@ -123,7 +123,7 @@ void Input::UpdatePads()
 
     for (int i = 0; i < kMaxPadCount; ++i)
     {
-        prevPadStates_[i] = padStates_[i];
+        previousPadStates_[i] = padStates_[i];
 
         bool shouldPoll = isPadConnected_[i];
         if (!shouldPoll)
@@ -147,7 +147,7 @@ void Input::UpdatePads()
             else if (!wasConnected)
             {
                 // つないだ瞬間に押していたボタンを押した瞬間と数えない
-                prevPadStates_[i] = padStates_[i];
+                previousPadStates_[i] = padStates_[i];
             }
         }
 
@@ -231,11 +231,11 @@ void Input::UpdateLastUsedDevice()
     bool isKeyboardMouseTriggered = false;
     for (size_t keyIndex = 0; keyIndex < std::size(keys_); ++keyIndex)
     {
-        isKeyboardMouseTriggered |= IsDown(keys_[keyIndex]) && !IsDown(prevKeys_[keyIndex]);
+        isKeyboardMouseTriggered |= IsDown(keys_[keyIndex]) && !IsDown(previousKeys_[keyIndex]);
     }
     for (size_t buttonIndex = 0; buttonIndex < std::size(mouseState_.rgbButtons); ++buttonIndex)
     {
-        isKeyboardMouseTriggered |= IsDown(mouseState_.rgbButtons[buttonIndex]) && !IsDown(prevMouseState_.rgbButtons[buttonIndex]);
+        isKeyboardMouseTriggered |= IsDown(mouseState_.rgbButtons[buttonIndex]) && !IsDown(previousMouseState_.rgbButtons[buttonIndex]);
     }
     if (isKeyboardMouseTriggered)
     {
@@ -244,8 +244,8 @@ void Input::UpdateLastUsedDevice()
 }
 
 bool Input::IsKeyPressed(BYTE key) const { return IsDown(keys_[key]); }
-bool Input::IsKeyTriggered(BYTE key) const { return IsDown(keys_[key]) && !IsDown(prevKeys_[key]); }
-bool Input::IsKeyReleased(BYTE key) const { return !IsDown(keys_[key]) && IsDown(prevKeys_[key]); }
+bool Input::IsKeyTriggered(BYTE key) const { return IsDown(keys_[key]) && !IsDown(previousKeys_[key]); }
+bool Input::IsKeyReleased(BYTE key) const { return !IsDown(keys_[key]) && IsDown(previousKeys_[key]); }
 
 bool Input::IsMouseButtonPressed(MouseButton button) const
 {
@@ -255,13 +255,13 @@ bool Input::IsMouseButtonPressed(MouseButton button) const
 bool Input::IsMouseButtonTriggered(MouseButton button) const
 {
     const int index = static_cast<int>(button);
-    return IsDown(mouseState_.rgbButtons[index]) && !IsDown(prevMouseState_.rgbButtons[index]);
+    return IsDown(mouseState_.rgbButtons[index]) && !IsDown(previousMouseState_.rgbButtons[index]);
 }
 
 bool Input::IsMouseButtonReleased(MouseButton button) const
 {
     const int index = static_cast<int>(button);
-    return !IsDown(mouseState_.rgbButtons[index]) && IsDown(prevMouseState_.rgbButtons[index]);
+    return !IsDown(mouseState_.rgbButtons[index]) && IsDown(previousMouseState_.rgbButtons[index]);
 }
 
 Vector2 Input::GetMousePosition() const
@@ -306,13 +306,13 @@ bool Input::IsPadButtonPressed(PadButton button, int padIndex) const
 bool Input::IsPadButtonTriggered(PadButton button, int padIndex) const
 {
     return IsPadConnected(padIndex) &&
-        IsPadButtonDown(padStates_[padIndex].Gamepad, button) && !IsPadButtonDown(prevPadStates_[padIndex].Gamepad, button);
+        IsPadButtonDown(padStates_[padIndex].Gamepad, button) && !IsPadButtonDown(previousPadStates_[padIndex].Gamepad, button);
 }
 
 bool Input::IsPadButtonReleased(PadButton button, int padIndex) const
 {
     return IsPadConnected(padIndex) &&
-        !IsPadButtonDown(padStates_[padIndex].Gamepad, button) && IsPadButtonDown(prevPadStates_[padIndex].Gamepad, button);
+        !IsPadButtonDown(padStates_[padIndex].Gamepad, button) && IsPadButtonDown(previousPadStates_[padIndex].Gamepad, button);
 }
 
 Vector2 Input::GetStick(Stick stick, float deadzone, int padIndex) const

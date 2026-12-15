@@ -257,9 +257,9 @@ void AudioPlayer::StopBgm(const std::string& name)
     }
 }
 
-void AudioPlayer::SetListener(const Vector3& pos, const Vector3& front, const Vector3& up)
+void AudioPlayer::SetListener(const Vector3& position, const Vector3& front, const Vector3& up)
 {
-    listener_.Position = { pos.x, pos.y, pos.z };
+    listener_.Position = { position.x, position.y, position.z };
     listener_.OrientFront = { front.x, front.y, front.z };
     listener_.OrientTop = { up.x, up.y, up.z };
     hasListener_ = true;
@@ -335,9 +335,9 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     float dx = instance.position.x - listener_.Position.x;
     float dy = instance.position.y - listener_.Position.y;
     float dz = instance.position.z - listener_.Position.z;
-    float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+    float distance = std::sqrt(dx * dx + dy * dy + dz * dz);
 
-    if (!hasListener_ || dist >= instance.maxDistance)
+    if (!hasListener_ || distance >= instance.maxDistance)
     {
         float zeroMatrix[kMaxMatrixSize] = { 0 };
         instance.voice->SetOutputMatrix(NULL, instance.channels, dstChannels, zeroMatrix);
@@ -364,7 +364,7 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     X3DAudioCalculate(x3dInstance, &listener_, &emitter, X3DAUDIO_CALCULATE_MATRIX, &dspSettings);
 
     // 距離による減衰はX3DAudioに任せず、maxDistanceで0になるよう距離に比例して下げる
-    float distanceFactor = std::clamp(1.0f - (dist / instance.maxDistance), 0.0f, 1.0f);
+    float distanceFactor = std::clamp(1.0f - (distance / instance.maxDistance), 0.0f, 1.0f);
     for (uint32_t i = 0; i < instance.channels * dstChannels; ++i)
     {
         matrix[i] *= distanceFactor;

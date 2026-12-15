@@ -218,7 +218,7 @@ void Terrain::RebuildFromHeights(uint32_t width, uint32_t height, float cellSize
 void Terrain::UploadOwnedHeightMap()
 {
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    ID3D12GraphicsCommandList* cmdList = engine_->GetCommandManager()->GetCommandList();
+    ID3D12GraphicsCommandList* commandList = engine_->GetCommandManager()->GetCommandList();
     SRVManager* srvManager = engine_->GetSRVManager();
 
     constexpr D3D12_RESOURCE_STATES kReadState = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
@@ -229,7 +229,7 @@ void Terrain::UploadOwnedHeightMap()
     if (canReuse)
     {
         const auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(ownedHeightMap_.Get(), kReadState, D3D12_RESOURCE_STATE_COPY_DEST);
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
     }
     else
     {
@@ -252,8 +252,8 @@ void Terrain::UploadOwnedHeightMap()
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc.Texture2D.MipLevels = 1;
         // シェーダーが読むのは表側のヒープ
-        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetSRVHandleCPU_Visible(ownedHeightMapSrvIndex_));
-        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetSRVHandleCPU_ForCopying(ownedHeightMapSrvIndex_));
+        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetSRVHandleCPU(ownedHeightMapSrvIndex_));
+        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetCopySourceHandleCPU(ownedHeightMapSrvIndex_));
     }
 
     const uint64_t intermediateSize = GetRequiredIntermediateSize(ownedHeightMap_.Get(), 0, 1);
@@ -266,11 +266,11 @@ void Terrain::UploadOwnedHeightMap()
     subresource.pData = heightRatios_.data();
     subresource.RowPitch = static_cast<LONG_PTR>(heightMapWidth_ * sizeof(float));
     subresource.SlicePitch = subresource.RowPitch * heightMapHeight_;
-    UpdateSubresources(cmdList, ownedHeightMap_.Get(), upload.intermediate.Get(), 0, 0, 1, &subresource);
+    UpdateSubresources(commandList, ownedHeightMap_.Get(), upload.intermediate.Get(), 0, 0, 1, &subresource);
     engine_->GetTextureLoader()->AddNewUpload(upload);
 
     const auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(ownedHeightMap_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, kReadState);
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
     heightMapHandle_ = ownedHeightMapSrvIndex_;
 }

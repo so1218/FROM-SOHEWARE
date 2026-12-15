@@ -69,7 +69,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
     entitySrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
 
     entitySrvIndex_ = srvManager->Allocate();
-    device->CreateShaderResourceView(entityBuffer_.Get(), &entitySrvDesc, srvManager->GetSRVHandleCPU_ForCopying(entitySrvIndex_));
+    device->CreateShaderResourceView(entityBuffer_.Get(), &entitySrvDesc, srvManager->GetCopySourceHandleCPU(entitySrvIndex_));
     device->CreateShaderResourceView(entityBuffer_.Get(), &entitySrvDesc, srvManager->GetSRVHandleCPU(entitySrvIndex_));
 
     for (int i = 0; i < 2; ++i)
@@ -81,7 +81,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
         device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_[i]));
     }
 
-    auto CreateInteractionTexture = [&](Microsoft::WRL::ComPtr<ID3D12Resource>& res, const wchar_t* name, uint32_t& uavIdx, uint32_t& srvIdx)
+    auto CreateInteractionTexture = [&](Microsoft::WRL::ComPtr<ID3D12Resource>& resource, const wchar_t* name, uint32_t& uavIndex, uint32_t& srvIndex)
         {
             CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(
                 DXGI_FORMAT_R16G16B16A16_FLOAT, width_, height_, 1, 1, 1, 0,
@@ -92,17 +92,17 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
             device->CreateCommittedResource(
                 &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
                 D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE, nullptr,
-                IID_PPV_ARGS(&res)
+                IID_PPV_ARGS(&resource)
             );
-            res->SetName(name);
+            resource->SetName(name);
 
             D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
             uavDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
             uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
 
-            uavIdx = srvManager->Allocate();
-            device->CreateUnorderedAccessView(res.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU_ForCopying(uavIdx));
-            device->CreateUnorderedAccessView(res.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU(uavIdx));
+            uavIndex = srvManager->Allocate();
+            device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetCopySourceHandleCPU(uavIndex));
+            device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, srvManager->GetSRVHandleCPU(uavIndex));
 
             D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
             srvDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -110,15 +110,15 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
             srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
             srvDesc.Texture2D.MipLevels = 1;
 
-            srvIdx = srvManager->Allocate();
-            device->CreateShaderResourceView(res.Get(), &srvDesc, srvManager->GetSRVHandleCPU_ForCopying(srvIdx));
-            device->CreateShaderResourceView(res.Get(), &srvDesc, srvManager->GetSRVHandleCPU(srvIdx));
+            srvIndex = srvManager->Allocate();
+            device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetCopySourceHandleCPU(srvIndex));
+            device->CreateShaderResourceView(resource.Get(), &srvDesc, srvManager->GetSRVHandleCPU(srvIndex));
         };
 
     for (int i = 0; i < 2; ++i)
     {
         std::wstring name = L"WorldInteraction_Tex_" + std::to_wstring(i);
-        CreateInteractionTexture(interactionRes_[i], name.c_str(), interactionUavIndices_[i], interactionSrvIndices_[i]);
+        CreateInteractionTexture(interactionTextures_[i], name.c_str(), interactionUavIndices_[i], interactionSrvIndices_[i]);
     }
 }
 
@@ -135,20 +135,20 @@ void WorldInteractionPass::UpdateEntities(const std::vector<InteractionEntity>& 
 void WorldInteractionPass::SetConstants(const InteractionConstants& constants)
 {
     const auto currentCenter = constantData_.centerWorldPos;
-    const auto prevCenter = constantData_.prevCenterWorldPos;
+    const auto previousCenter = constantData_.prevCenterWorldPos;
 
     constantData_ = constants;
 
     // 中心の位置はExecuteが決めるので、渡された値で上書きしない
     constantData_.centerWorldPos = currentCenter;
-    constantData_.prevCenterWorldPos = prevCenter;
+    constantData_.prevCenterWorldPos = previousCenter;
 }
 
-void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* cmdList, uint32_t terrainHeightMapSrvIndex, const Vector2& centerWorldPos)
+void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* commandList, uint32_t terrainHeightMapSrvIndex, const Vector2& centerWorldPos)
 {
     if (isFirstFrame_)
     {
-        prevCenterWorldPos_ = centerWorldPos;
+        previousCenterWorldPosition_ = centerWorldPos;
         isFirstFrame_ = false;
     }
 
@@ -156,66 +156,66 @@ void WorldInteractionPass::Execute(ID3D12GraphicsCommandList* cmdList, uint32_t 
     readIndex_ = heapIndex;
     writeIndex_ = (frameCounter_ + 1) % 2;
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Compute, "World Interaction Pass (%ux%u, Read:%u Write:%u)",
+    PIXScopedEvent(commandList, FS::PIXColors::Compute, "World Interaction Pass (%ux%u, Read:%u Write:%u)",
         width_, height_, readIndex_, writeIndex_);
 
     constantData_.centerWorldPos = centerWorldPos;
-    constantData_.prevCenterWorldPos = prevCenterWorldPos_;
+    constantData_.prevCenterWorldPos = previousCenterWorldPosition_;
     *cbData_ = constantData_;
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
     const uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     ID3D12DescriptorHeap* heaps[] = { passHeap_[heapIndex].Get() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
     D3D12_CPU_DESCRIPTOR_HANDLE currentCPU = passHeap_[heapIndex]->GetCPUDescriptorHandleForHeapStart();
     D3D12_GPU_DESCRIPTOR_HANDLE currentGPU = passHeap_[heapIndex]->GetGPUDescriptorHandleForHeapStart();
 
-    cmdList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("WorldInteractionCS"));
-    cmdList->SetPipelineState(psoManager_->GetPSO("WorldInteractionCS"));
+    commandList->SetComputeRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("WorldInteractionCS"));
+    commandList->SetPipelineState(psoManager_->GetPSO("WorldInteractionCS"));
 
-    cmdList->SetComputeRootConstantBufferView(0, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
-    cmdList->SetComputeRootConstantBufferView(1, constantBuffer_->GetGPUVirtualAddress());
+    commandList->SetComputeRootConstantBufferView(0, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+    commandList->SetComputeRootConstantBufferView(1, constantBuffer_->GetGPUVirtualAddress());
 
     const D3D12_GPU_DESCRIPTOR_HANDLE srvTableStart = currentGPU;
     const uint32_t srvIndices[3] = { entitySrvIndex_, terrainHeightMapSrvIndex, interactionSrvIndices_[readIndex_] };
 
     for (int i = 0; i < 3; ++i)
     {
-        device->CopyDescriptorsSimple(1, currentCPU, engine_->GetSRVManager()->GetSRVHandleCPU_ForCopying(srvIndices[i]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        device->CopyDescriptorsSimple(1, currentCPU, engine_->GetSRVManager()->GetCopySourceHandleCPU(srvIndices[i]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         currentCPU.ptr += handleSize;
         currentGPU.ptr += handleSize;
     }
-    cmdList->SetComputeRootDescriptorTable(2, srvTableStart);
+    commandList->SetComputeRootDescriptorTable(2, srvTableStart);
 
     const D3D12_GPU_DESCRIPTOR_HANDLE uavTableStart = currentGPU;
-    device->CopyDescriptorsSimple(1, currentCPU, engine_->GetSRVManager()->GetSRVHandleCPU_ForCopying(interactionUavIndices_[writeIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    device->CopyDescriptorsSimple(1, currentCPU, engine_->GetSRVManager()->GetCopySourceHandleCPU(interactionUavIndices_[writeIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     currentCPU.ptr += handleSize;
     currentGPU.ptr += handleSize;
 
-    cmdList->SetComputeRootDescriptorTable(3, uavTableStart);
+    commandList->SetComputeRootDescriptorTable(3, uavTableStart);
 
     const CD3DX12_RESOURCE_BARRIER preBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        interactionRes_[writeIndex_].Get(),
+        interactionTextures_[writeIndex_].Get(),
         D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS
     );
-    cmdList->ResourceBarrier(1, &preBarrier);
+    commandList->ResourceBarrier(1, &preBarrier);
 
     const uint32_t dispatchX = (width_ + 7) / 8;
     const uint32_t dispatchY = (height_ + 7) / 8;
-    cmdList->Dispatch(dispatchX, dispatchY, 1);
+    commandList->Dispatch(dispatchX, dispatchY, 1);
 
     const CD3DX12_RESOURCE_BARRIER postBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        interactionRes_[writeIndex_].Get(),
+        interactionTextures_[writeIndex_].Get(),
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
         D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE
     );
-    cmdList->ResourceBarrier(1, &postBarrier);
+    commandList->ResourceBarrier(1, &postBarrier);
 
     latestSrvIndex_ = interactionSrvIndices_[writeIndex_];
-    prevCenterWorldPos_ = centerWorldPos;
+    previousCenterWorldPosition_ = centerWorldPos;
     frameCounter_++;
 }
 

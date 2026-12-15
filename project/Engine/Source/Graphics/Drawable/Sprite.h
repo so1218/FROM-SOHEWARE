@@ -74,7 +74,7 @@ public:
     const float& GetRotation() const { return rotation_; }
 
     uint32_t GetColor() const { return color_; }
-    uint32_t* GetColorPtr() { return &color_; }
+    uint32_t* GetColorPointer() { return &color_; }
 
     UVTransform& GetUVTransform() { return uvTransform_; }
     const UVTransform& GetUVTransform() const { return uvTransform_; }
@@ -85,11 +85,11 @@ public:
 
     std::string& GetTextureName() { return textureName_; }
     std::string& GetDissolveTextureName() { return dissolveTextureName_; }
-    bool* GetIsVisiblePtr() { return &isVisible_; }
-    int* GetLayerOrderPtr() { return &layerOrder_; }
-    Vector2* GetAnchorPointPtr() { return &anchorPoint_; }
-    Vector4* GetUVRectPtr() { return &uvRect_; }
-    Vector2* GetScreenAnchorPtr() { return &screenAnchor_; }
+    bool* GetIsVisiblePointer() { return &isVisible_; }
+    int* GetLayerOrderPointer() { return &layerOrder_; }
+    Vector2* GetAnchorPointPointer() { return &anchorPoint_; }
+    Vector4* GetUVRectPointer() { return &uvRect_; }
+    Vector2* GetScreenAnchorPointer() { return &screenAnchor_; }
 
 private:
     Engine* engine_ = nullptr;

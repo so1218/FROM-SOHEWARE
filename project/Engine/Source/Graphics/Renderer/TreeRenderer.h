@@ -122,7 +122,7 @@ private:
         Microsoft::WRL::ComPtr<ID3D12Resource> inputInstanceBuffer;
         TreeInstanceData* mappedInputInstanceData = nullptr;
     };
-    FrameResource frameRes_[kFrameCount];
+    FrameResource frameResources_[kFrameCount];
 
     uint32_t currentFrameIndex_ = 0;
     uint32_t currentPassIndex_ = 0;

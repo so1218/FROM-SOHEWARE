@@ -33,13 +33,10 @@ public:
 
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU(uint32_t index) const;
 
-    /// シェーダーから見えるヒープの位置
-    D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU_Visible(uint32_t index) const;
-
     /// シェーダーから見えるヒープは読むのが遅いので、CopyDescriptorsSimpleのコピー元にはこちらを使う
-    D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU_ForCopying(uint32_t index) const;
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU(uint32_t index) const;
 
-    /// GetSRVHandleCPU_Visibleと同じ位置を返す
+    /// シェーダーから見えるヒープの位置
     D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU(uint32_t index) const;
 
     ID3D12DescriptorHeap* GetSRVHeap() const { return srvHeap_.Get(); }

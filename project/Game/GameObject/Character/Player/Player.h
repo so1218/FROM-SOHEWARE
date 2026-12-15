@@ -114,8 +114,8 @@ public:
     void UpdateAimRotation(); 
 
     /// Stateから呼び出すヘルパー関数
-    void UpdateRotation(const FS::Vector3& moveDir);
-    void ApplyHorizontalMovement(const FS::Vector3& moveDir, float speed);
+    void UpdateRotation(const FS::Vector3& moveDirection);
+    void ApplyHorizontalMovement(const FS::Vector3& moveDirection, float speed);
     void ApplyGravity();
     void SnapToGround();
     bool IsGrounded() const;
@@ -230,10 +230,10 @@ private:
     FS::Vector3 colliderSize_ = { 1.0f, 2.0f, 1.0f };
 
     /// ワールドインタラクション調整用パラメータ
-    FS::Vector3 prevPosition_{ 0.0f, 0.0f, 0.0f };
+    FS::Vector3 previousPosition_{ 0.0f, 0.0f, 0.0f };
     float interactionRadius_ = 1.5f;
     float interactionForce_ = 1.0f;
-    float maxVerticalDist_ = 2.0f;
+    float maxVerticalDistance_ = 2.0f;
 
     bool isGroundedOnObject_ = false; 
 
@@ -243,7 +243,7 @@ private:
     std::string neckJointName_;
     std::string rightHandJointName_;
 
-    float prevAnimNormalizedTime_ = 0.0f;
+    float previousAnimationNormalizedTime_ = 0.0f;
 
     /// ダッシュ・回避
     void UpdateSprintInput();

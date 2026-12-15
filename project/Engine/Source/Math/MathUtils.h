@@ -30,7 +30,7 @@ int RandomInt(int min, int max);
 float ToRadians(float degrees);
 
 /// カメラの後ろの点は(-10000, -10000)を返す
-Vector2 WorldToScreen(const Vector3& worldPos, const Matrix4x4& viewProjection, float screenWidth, float screenHeight);
+Vector2 WorldToScreen(const Vector3& worldPosition, const Matrix4x4& viewProjection, float screenWidth, float screenHeight);
 
 template <typename T>
 inline T Lerp(const T& a, const T& b, float t)

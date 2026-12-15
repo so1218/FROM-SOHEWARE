@@ -107,7 +107,7 @@ public:
     const MaterialData* GetMaterialData(size_t index = 0) const;
 
     MaterialHandle* GetMaterialHandle(size_t index = 0);
-    Vector4* GetMaterialColorPtr(size_t index);
+    Vector4* GetMaterialColorPointer(size_t index);
     size_t GetMaterialCount() const { return materials_.size(); }
     /// 同じモデルのほかのAnimationModelと、マテリアルの定数バッファを共有する
     void ShareMaterialsFrom(const AnimationModel* sourceModel);
@@ -119,8 +119,8 @@ public:
     /// uvTransformDataを変えたあとに呼び、行列に直す
     void UpdateUV();
 
-    float* GetSpeedScalePtr() { return &speedScale_; }
-    bool* GetIsLoopPtr() { return &isLoop_; }
+    float* GetSpeedScalePointer() { return &speedScale_; }
+    bool* GetIsLoopPointer() { return &isLoop_; }
 
     const ModelData* GetModelData() const { return animeModelData_.modelData; }
 
@@ -156,10 +156,10 @@ private:
     EasingType easingType_ = EasingType::EaseLinear;
 
     // 切り替えるときにブレンドする、前のアニメーション
-    const Animation* prevAnimation_ = nullptr; 
-    float prevAnimationTime_ = 0.0f;           
-    bool prevIsLoop_ = true;
-    float prevSpeedScale_ = 1.0f;
+    const Animation* previousAnimation_ = nullptr; 
+    float previousAnimationTime_ = 0.0f;           
+    bool previousIsLoop_ = true;
+    float previousSpeedScale_ = 1.0f;
     float blendDuration_ = 0.0f;               
     float blendTimer_ = 0.0f;                  
     bool isBlending_ = false;                  

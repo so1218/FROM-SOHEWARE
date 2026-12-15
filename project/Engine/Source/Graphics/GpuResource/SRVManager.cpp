@@ -58,8 +58,8 @@ uint32_t SRVManager::CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_
     srvDesc.Buffer.StructureByteStride = stride;
     srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
 
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
@@ -75,8 +75,8 @@ uint32_t SRVManager::CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_
     uavDesc.Buffer.NumElements = numElements;
     uavDesc.Buffer.StructureByteStride = stride;
 
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
@@ -94,8 +94,8 @@ uint32_t SRVManager::CreateAppendStructuredBufferUAV(ID3D12Resource* resource, I
     uavDesc.Buffer.CounterOffsetInBytes = 0;
     uavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_NONE;
 
-    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetSRVHandleCPU(index));
+    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
@@ -113,8 +113,8 @@ uint32_t SRVManager::CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeI
     srvDesc.Buffer.StructureByteStride = 0;           
     srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;  
 
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
@@ -129,8 +129,8 @@ uint32_t SRVManager::CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeI
     uavDesc.Buffer.NumElements = sizeInBytes / 4;
     uavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_RAW;
 
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
@@ -139,10 +139,10 @@ uint32_t SRVManager::CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_A
 {
     uint32_t index = AllocateIndex();
 
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = GetSRVHandleCPU_Visible(index);
+    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = GetSRVHandleCPU(index);
     device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, cpuHandleVisible);
 
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleCopy = GetSRVHandleCPU_ForCopying(index);
+    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleCopy = GetCopySourceHandleCPU(index);
     device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, cpuHandleCopy);
 
     return index;
@@ -170,14 +170,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleGPU(uint32_t index) const
     return gpuHandle;
 }
 
-D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleCPU_Visible(uint32_t index) const
-{
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = srvHeap_->GetCPUDescriptorHandleForHeapStart();
-    cpuHandle.ptr += (SIZE_T)index * srvDescriptorSize_;
-    return cpuHandle;
-}
-
-D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleCPU_ForCopying(uint32_t index) const
+D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetCopySourceHandleCPU(uint32_t index) const
 {
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = srvHeapCPU_->GetCPUDescriptorHandleForHeapStart();
     cpuHandle.ptr += (SIZE_T)index * srvDescriptorSize_;

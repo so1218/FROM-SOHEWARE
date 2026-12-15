@@ -21,14 +21,14 @@ PostEffectManager::~PostEffectManager()
 
 void PostEffectManager::Initialize(
     Engine* engine,
-    RootSignatureManager* rootSigManager,
+    RootSignatureManager* rootSignatureManager,
     PSOManager* psoManager,
     SRVManager* srvManager,
     uint32_t sceneDepthSrvIndex)
 {
     engine_ = engine;
     srvManager_ = srvManager;
-    rootSignatureManager_ = rootSigManager;
+    rootSignatureManager_ = rootSignatureManager;
 
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
     sceneDepthIndex_ = sceneDepthSrvIndex;
@@ -359,96 +359,96 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
     }
 }
 
-void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
+void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* commandList)
 {
     // ゲームの更新でこのフレームに渡された演出も入れるため、描く直前に値を作る
     ComposeScreenEffects();
 
     auto* offscreenRTV = engine_->GetOffscreenRTVManager();
     context_.srvManager = srvManager_;
-    context_.rootSigManager = rootSignatureManager_;
+    context_.rootSignatureManager = rootSignatureManager_;
     context_.sceneColorSrvIndex = sceneTextureIndex_;
     context_.sceneDepthSrvIndex = sceneDepthIndex_;
     context_.normalSrvIndex = offscreenRTV->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Normal));
 
     ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
     const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
     GpuProfiler* profiler = engine_->GetGpuProfiler();
 
     if (compositeSettings->enableSSAO != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "SSAO");
-        ssaoPass_->Execute(cmdList, context_);
-        ssaoBlurPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
+        GpuProfileScope profileScope(profiler, commandList, "SSAO");
+        ssaoPass_->Execute(commandList, context_);
+        ssaoBlurPass_->Execute(commandList, context_, ssaoPass_->GetSRVHandleGPU());
     }
 
     {
-        GpuProfileScope profileScope(profiler, cmdList, "ブルーム");
-        brightPass_->Execute(cmdList, context_);
-        bloomPass_->Execute(cmdList, context_, brightPass_->GetSRVHandleGPU());
+        GpuProfileScope profileScope(profiler, commandList, "ブルーム");
+        brightPass_->Execute(commandList, context_);
+        bloomPass_->Execute(commandList, context_, brightPass_->GetSRVHandleGPU());
     }
 
     if (compositeSettings->enableDoF != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "被写界深度");
-        dofPass_->Execute(cmdList, context_);
+        GpuProfileScope profileScope(profiler, commandList, "被写界深度");
+        dofPass_->Execute(commandList, context_);
     }
 
     if (compositeSettings->enableVolumetricFog != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "ボリュームフォグ");
+        GpuProfileScope profileScope(profiler, commandList, "ボリュームフォグ");
 
-        volumetricFogPass_->Execute(cmdList, context_);
+        volumetricFogPass_->Execute(commandList, context_);
 
         volumetricFogBilateralPass_->SetRawFogSrvIndex(volumetricFogPass_->GetSRVIndex());
-        volumetricFogBilateralPass_->Execute(cmdList, context_);
+        volumetricFogBilateralPass_->Execute(commandList, context_);
     }
 
     {
-        GpuProfileScope profileScope(profiler, cmdList, "合成");
-        cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
+        GpuProfileScope profileScope(profiler, commandList, "合成");
+        commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
 
-        auto GetCPUHandle = [&](uint32_t index) {
-            return srvManager_->GetSRVHandleCPU_ForCopying(index);
+        auto GetCopySourceHandleCPU = [&](uint32_t index) {
+            return srvManager_->GetCopySourceHandleCPU(index);
             };
 
         compositePass_->SetupInputViews(
             engine_->GetGraphicsDevice()->GetDevice(),
-            GetCPUHandle(sceneTextureIndex_),
-            GetCPUHandle(bloomPass_->GetSRVIndex()),
-            GetCPUHandle(dofPass_->GetSRVIndex()),
-            GetCPUHandle(sceneDepthIndex_),
-            GetCPUHandle(volumetricFogBilateralPass_->GetSRVIndex()),
-            GetCPUHandle(ssaoBlurPass_->GetSRVIndex())
+            GetCopySourceHandleCPU(sceneTextureIndex_),
+            GetCopySourceHandleCPU(bloomPass_->GetSRVIndex()),
+            GetCopySourceHandleCPU(dofPass_->GetSRVIndex()),
+            GetCopySourceHandleCPU(sceneDepthIndex_),
+            GetCopySourceHandleCPU(volumetricFogBilateralPass_->GetSRVIndex()),
+            GetCopySourceHandleCPU(ssaoBlurPass_->GetSRVIndex())
         );
 
-        compositePass_->Execute(cmdList, context_);
-        cmdList->SetDescriptorHeaps(1, heaps);
+        compositePass_->Execute(commandList, context_);
+        commandList->SetDescriptorHeaps(1, heaps);
     }
 }
 
-void PostEffectManager::BeginFinalComposite(ID3D12GraphicsCommandList* cmdList)
+void PostEffectManager::BeginFinalComposite(ID3D12GraphicsCommandList* commandList)
 {
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         finalPassResource_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_RENDER_TARGET
     );
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
-    cmdList->OMSetRenderTargets(1, &finalPassRTVHandle_, FALSE, nullptr);
+    commandList->OMSetRenderTargets(1, &finalPassRTVHandle_, FALSE, nullptr);
 }
 
-void PostEffectManager::EndFinalComposite(ID3D12GraphicsCommandList* cmdList)
+void PostEffectManager::EndFinalComposite(ID3D12GraphicsCommandList* commandList)
 {
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         finalPassResource_.Get(),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
     );
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 }
 
 void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string& prefix)
@@ -885,13 +885,13 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         }
         else if (vol.type == 1)
         {
-            Matrix4x4 rotMat = Matrix4x4::MakeRotateXYZ({
+            Matrix4x4 rotationMatrix = Matrix4x4::MakeRotateXYZ({
                 Math::ToRadians(vol.rotation.x),
                 Math::ToRadians(vol.rotation.y),
                 Math::ToRadians(vol.rotation.z)
                 });
             Vector3 fullSize = { vol.scale.x * 2.0f, vol.scale.y * 2.0f, vol.scale.z * 2.0f };
-            DebugDraw::DrawOBB(vol.position, fullSize, rotMat, drawColor);
+            DebugDraw::DrawOBB(vol.position, fullSize, rotationMatrix, drawColor);
         }
     }
 }

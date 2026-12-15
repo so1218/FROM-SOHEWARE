@@ -86,11 +86,11 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
 
-    D3D12_COMMAND_SIGNATURE_DESC cmdSigDesc = {};
-    cmdSigDesc.ByteStride = sizeof(D3D12_DRAW_ARGUMENTS);
-    cmdSigDesc.NumArgumentDescs = 1;
-    cmdSigDesc.pArgumentDescs = &argDesc;
-    device->CreateCommandSignature(&cmdSigDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
+    D3D12_COMMAND_SIGNATURE_DESC commandSignatureDesc = {};
+    commandSignatureDesc.ByteStride = sizeof(D3D12_DRAW_ARGUMENTS);
+    commandSignatureDesc.NumArgumentDescs = 1;
+    commandSignatureDesc.pArgumentDescs = &argDesc;
+    device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
 }
 
 void GrassRenderer::BeginFrame()
@@ -105,7 +105,7 @@ void GrassRenderer::GenerateGrass(
     uint32_t densityMapSrvHandle,
     D3D12_GPU_VIRTUAL_ADDRESS terrainSettingsAddress)
 {
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
     // 生成バッファに入りきらない分は作らない
     GrassGenerationData generationData = genData;
@@ -116,32 +116,32 @@ void GrassRenderer::GenerateGrass(
         generatedGrassBuffer_.Get(),
         D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
-    cmdList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("GrassGenerationCS"));
-    cmdList->SetPipelineState(env.psoManager->GetPSO("GrassGenerationCS"));
+    commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("GrassGenerationCS"));
+    commandList->SetPipelineState(env.psoManager->GetPSO("GrassGenerationCS"));
 
     ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
-    cmdList->SetComputeRootConstantBufferView(0, generationDataResource_->GetGPUVirtualAddress());
-    cmdList->SetComputeRootConstantBufferView(1, terrainSettingsAddress);
+    commandList->SetComputeRootConstantBufferView(0, generationDataResource_->GetGPUVirtualAddress());
+    commandList->SetComputeRootConstantBufferView(1, terrainSettingsAddress);
 
-    cmdList->SetComputeRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(heightMapSrvHandle));
-    cmdList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(densityMapSrvHandle));
-    cmdList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(generatedUavIndex_));
+    commandList->SetComputeRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(heightMapSrvHandle));
+    commandList->SetComputeRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(densityMapSrvHandle));
+    commandList->SetComputeRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(generatedUavIndex_));
 
     // 1グループ64スレッドでXは1024グループまでとし、シェーダーのkThreadsPerRowと合わせる
     uint32_t groupCount = (generationData.maxGrassCount + 63) / 64;
     uint32_t groupCountX = std::min(groupCount, 1024u);
     uint32_t groupCountY = (groupCount + 1023) / 1024;
-    cmdList->Dispatch(groupCountX, std::max(groupCountY, 1u), 1);
+    commandList->Dispatch(groupCountX, std::max(groupCountY, 1u), 1);
 
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         generatedGrassBuffer_.Get(),
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
         D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
     totalGeneratedCount_ = generationData.maxGrassCount;
 }
@@ -162,10 +162,10 @@ void GrassRenderer::Draw(
         return;
     }
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
     ID3D12Device* device = env.device->GetDevice();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Grass Pass (Total Generated: %u)", totalGeneratedCount_);
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Grass Pass (Total Generated: %u)", totalGeneratedCount_);
 
     memcpy(mappedMaterial_[currentFrameIndex_], &materialData, sizeof(GrassMaterialData));
 
@@ -178,15 +178,15 @@ void GrassRenderer::Draw(
         indirectArgsBuffer_[currentFrameIndex_].Get(),
         D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,
         D3D12_RESOURCE_STATE_COPY_DEST);
-    cmdList->ResourceBarrier(1, &resetBarrier);
+    commandList->ResourceBarrier(1, &resetBarrier);
 
-    cmdList->CopyBufferRegion(
+    commandList->CopyBufferRegion(
         indirectArgsBuffer_[currentFrameIndex_].Get(), 0,
         indirectArgsUploadBuffer_.Get(), 0,
         sizeof(D3D12_DRAW_ARGUMENTS));
 
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Grass Culling CS");
+        PIXScopedEvent(commandList, FS::PIXColors::Compute, "Grass Culling CS");
 
         D3D12_RESOURCE_BARRIER csBarriers[2] = {};
         csBarriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(
@@ -197,13 +197,13 @@ void GrassRenderer::Draw(
             indirectArgsBuffer_[currentFrameIndex_].Get(),
             D3D12_RESOURCE_STATE_COPY_DEST,
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        cmdList->ResourceBarrier(2, csBarriers);
+        commandList->ResourceBarrier(2, csBarriers);
 
-        cmdList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("GrassCullingCS"));
-        cmdList->SetPipelineState(env.psoManager->GetPSO("GrassCullingCS"));
+        commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("GrassCullingCS"));
+        commandList->SetPipelineState(env.psoManager->GetPSO("GrassCullingCS"));
 
         ID3D12DescriptorHeap* heaps[] = { cullingHeap_.Get() };
-        cmdList->SetDescriptorHeaps(1, heaps);
+        commandList->SetDescriptorHeaps(1, heaps);
 
         // フレームごとに書く場所をずらし、GPUが読んでいる最中のディスクリプタを書きかえない
         uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
@@ -215,24 +215,24 @@ void GrassRenderer::Draw(
         D3D12_GPU_DESCRIPTOR_HANDLE destGPU = cullingHeap_->GetGPUDescriptorHandleForHeapStart();
         destGPU.ptr += destOffset * handleSize;
 
-        device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(destCPU, 0, handleSize), env.srvManager->GetSRVHandleCPU_ForCopying(generatedSrvIndex_), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-        device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(destCPU, 1, handleSize), env.srvManager->GetSRVHandleCPU_ForCopying(outputUavIndex_[currentFrameIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-        device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(destCPU, 2, handleSize), env.srvManager->GetSRVHandleCPU_ForCopying(indirectUavIndex_[currentFrameIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(destCPU, 0, handleSize), env.srvManager->GetCopySourceHandleCPU(generatedSrvIndex_), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(destCPU, 1, handleSize), env.srvManager->GetCopySourceHandleCPU(outputUavIndex_[currentFrameIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(destCPU, 2, handleSize), env.srvManager->GetCopySourceHandleCPU(indirectUavIndex_[currentFrameIndex_]), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-        cmdList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-        cmdList->SetComputeRootConstantBufferView(1, cullingDataResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-        cmdList->SetComputeRootDescriptorTable(2, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 0, handleSize));
-        cmdList->SetComputeRootDescriptorTable(3, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 1, handleSize));
-        cmdList->SetComputeRootDescriptorTable(4, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 2, handleSize));
+        commandList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetComputeRootConstantBufferView(1, cullingDataResource_[currentFrameIndex_]->GetGPUVirtualAddress());
+        commandList->SetComputeRootDescriptorTable(2, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 0, handleSize));
+        commandList->SetComputeRootDescriptorTable(3, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 1, handleSize));
+        commandList->SetComputeRootDescriptorTable(4, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 2, handleSize));
 
         uint32_t totalGroups = (totalGeneratedCount_ + 63) / 64;
         uint32_t groupX = 1024;
         uint32_t groupY = (totalGroups + groupX - 1) / groupX;
-        cmdList->Dispatch(groupX, groupY, 1);
+        commandList->Dispatch(groupX, groupY, 1);
     }
 
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Grass ExecuteIndirect Draw");
+        PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Grass ExecuteIndirect Draw");
 
         D3D12_RESOURCE_BARRIER drawBarriers[2] = {};
         drawBarriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(
@@ -243,44 +243,44 @@ void GrassRenderer::Draw(
             indirectArgsBuffer_[currentFrameIndex_].Get(),
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
             D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
-        cmdList->ResourceBarrier(2, drawBarriers);
+        commandList->ResourceBarrier(2, drawBarriers);
 
-        cmdList->SetPipelineState(env.psoManager->GetPSO("Grass"));
-        cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Grass"));
-        cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+        commandList->SetPipelineState(env.psoManager->GetPSO("Grass"));
+        commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Grass"));
+        commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 
         ID3D12DescriptorHeap* mainHeaps[] = { env.srvManager->GetSRVHeap() };
-        cmdList->SetDescriptorHeaps(1, mainHeaps);
+        commandList->SetDescriptorHeaps(1, mainHeaps);
 
-        cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(2, materialResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(3, cullingDataResource_[currentFrameIndex_]->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(4, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootConstantBufferView(5, interactionCBAddress);
+        commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(2, materialResource_[currentFrameIndex_]->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(3, cullingDataResource_[currentFrameIndex_]->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(4, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(5, interactionCBAddress);
 
         if (shadowMap)
         {
-            cmdList->SetGraphicsRootConstantBufferView(6, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-            cmdList->SetGraphicsRootDescriptorTable(9, shadowMap->GetSRVHandle());
+            commandList->SetGraphicsRootConstantBufferView(6, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+            commandList->SetGraphicsRootDescriptorTable(9, shadowMap->GetSRVHandle());
         }
 
-        cmdList->SetGraphicsRootShaderResourceView(7, outputInstanceBuffer_[currentFrameIndex_]->GetGPUVirtualAddress());
-        cmdList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(windMapTextureHandle));
-        cmdList->SetGraphicsRootDescriptorTable(10, interactionSrvHandle);
-        cmdList->SetGraphicsRootDescriptorTable(11, fireSrvHandle);
-        cmdList->SetGraphicsRootConstantBufferView(12, fireCBAddress);
+        commandList->SetGraphicsRootShaderResourceView(7, outputInstanceBuffer_[currentFrameIndex_]->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(windMapTextureHandle));
+        commandList->SetGraphicsRootDescriptorTable(10, interactionSrvHandle);
+        commandList->SetGraphicsRootDescriptorTable(11, fireSrvHandle);
+        commandList->SetGraphicsRootConstantBufferView(12, fireCBAddress);
 
-        cmdList->ExecuteIndirect(commandSignature_.Get(), 1, indirectArgsBuffer_[currentFrameIndex_].Get(), 0, nullptr, 0);
+        commandList->ExecuteIndirect(commandSignature_.Get(), 1, indirectArgsBuffer_[currentFrameIndex_].Get(), 0, nullptr, 0);
     
-        cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
 
     // カリングを通った数は、カリングのCSが引数のInstanceCountに足している
     if (env.statistics)
     {
         env.statistics->AddCpuCount(RenderStatistics::Category::Grass, RenderStatistics::CountKind::Candidate, totalGeneratedCount_);
-        env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Grass, RenderStatistics::CountKind::Drawn,
+        env.statistics->CopyGpuCount(commandList, RenderStatistics::Category::Grass, RenderStatistics::CountKind::Drawn,
             indirectArgsBuffer_[currentFrameIndex_].Get(), 0, 1, sizeof(D3D12_DRAW_ARGUMENTS), offsetof(D3D12_DRAW_ARGUMENTS, InstanceCount),
             D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }

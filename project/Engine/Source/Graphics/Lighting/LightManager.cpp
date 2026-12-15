@@ -129,14 +129,14 @@ void LightManager::SetDirectionalLight(
 }
 
 void LightManager::UpdateCascadedShadows(
-    const Vector3& lightDir,
+    const Vector3& lightDirection,
     const Matrix4x4& cameraView,
     const Matrix4x4& cameraProj,
     float cameraNear,
     float cameraFar)
 {
     const float shadowMapResolution = static_cast<float>(SHADOW_MAP_RESOLUTION);
-    Vector3 normLightDir = lightDir.Normalize();
+    Vector3 normalizedLightDirection = lightDirection.Normalize();
 
     Matrix4x4 invCamViewProj = Matrix4x4::Inverse(cameraView * cameraProj);
 
@@ -164,14 +164,14 @@ void LightManager::UpdateCascadedShadows(
 
     for (int i = 0; i < MAX_CASCADE_COUNT; ++i)
     {
-        float nearDist = splits[i];
-        float farDist = splits[i + 1];
+        float nearDistance = splits[i];
+        float farDistance = splits[i + 1];
 
         // カメラからの距離を、投影したあとの深度に直す
         float m22 = cameraProj.m[2][2];
         float m32 = cameraProj.m[3][2];
-        float minZ = (nearDist * m22 + m32) / nearDist;
-        float maxZ = (farDist * m22 + m32) / farDist;
+        float minZ = (nearDistance * m22 + m32) / nearDistance;
+        float maxZ = (farDistance * m22 + m32) / farDistance;
 
         Vector3 frustumCorners[8] = {
             { -1.0f,  1.0f, minZ }, {  1.0f,  1.0f, minZ }, {  1.0f, -1.0f, minZ }, { -1.0f, -1.0f, minZ },
@@ -196,10 +196,10 @@ void LightManager::UpdateCascadedShadows(
         radius = std::ceil(radius * 1.1f);
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (std::abs(normLightDir.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
+        if (std::abs(normalizedLightDirection.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
 
-        Vector3 lightPos = center - (normLightDir * radius);
-        Matrix4x4 lightView = Matrix4x4::MakeLookAt(lightPos, center, up);
+        Vector3 lightPosition = center - (normalizedLightDirection * radius);
+        Matrix4x4 lightView = Matrix4x4::MakeLookAt(lightPosition, center, up);
 
         // ライトとカメラの範囲の間にある物も影を落とせるように、手前にも広げる
         float shadowNearZ = -radius * 2.0f;
@@ -234,21 +234,21 @@ void LightManager::DrawDebugLights()
         color.w = 1.0f;
 
         // 平行光源には位置がないので、ギズモ用の仮の位置に描く
-        Vector3 virtualPos = directionalLightPositions_[i];
+        Vector3 virtualPosition = directionalLightPositions_[i];
 
-        Vector3 dir = directionalLightData_[i].direction.Normalize();
+        Vector3 direction = directionalLightData_[i].direction.Normalize();
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (fabsf(dir.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
-        Vector3 right = up.Cross(dir);
-        up = dir.Cross(right).Normalize();
+        if (fabsf(direction.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
+        Vector3 right = up.Cross(direction);
+        up = direction.Cross(right).Normalize();
 
         float sunRadius = 0.5f;
         float ringRadius = 1.5f;
         float rayLength = 5.0f;
         int segments = 8;
 
-        DebugDraw::DrawSphere(virtualPos, sunRadius, color);
+        DebugDraw::DrawSphere(virtualPosition, sunRadius, color);
 
         // 平行な光に見えるよう、円の上から同じ向きの線を出す
         float step = (Math::PI * 2.0f) / segments;
@@ -260,16 +260,16 @@ void LightManager::DrawDebugLights()
             Vector3 offset1 = (right * cosf(theta) * ringRadius) + (up * sinf(theta) * ringRadius);
             Vector3 offset2 = (right * cosf(nextTheta) * ringRadius) + (up * sinf(nextTheta) * ringRadius);
 
-            Vector3 p1 = virtualPos + offset1;
-            Vector3 p2 = virtualPos + offset2;
+            Vector3 p1 = virtualPosition + offset1;
+            Vector3 p2 = virtualPosition + offset2;
 
             DebugDraw::DrawLine(p1, p2, color);
 
-            Vector3 p1End = p1 + (dir * rayLength);
+            Vector3 p1End = p1 + (direction * rayLength);
             DebugDraw::DrawLine(p1, p1End, color);
         }
 
-        DebugDraw::DrawLine(virtualPos, virtualPos + (dir * rayLength), color);
+        DebugDraw::DrawLine(virtualPosition, virtualPosition + (direction * rayLength), color);
     }
 
     for (int i = 0; i < MAX_POINT_LIGHTS; ++i)
@@ -289,22 +289,22 @@ void LightManager::DrawDebugLights()
         Vector4 color = spotLightData_[i].color;
         color.w = 1.0f;
 
-        Vector3 startPos = spotLightData_[i].position;
-        Vector3 dir = spotLightData_[i].direction;
-        float dist = spotLightData_[i].distance;
+        Vector3 startPosition = spotLightData_[i].position;
+        Vector3 direction = spotLightData_[i].direction;
+        float distance = spotLightData_[i].distance;
         float angleCos = spotLightData_[i].cosAngle;
 
-        Vector3 baseCenter = startPos + (dir * dist);
+        Vector3 baseCenter = startPosition + (direction * distance);
 
         float angle = acosf(angleCos);
-        float radius = dist * tanf(angle);
+        float radius = distance * tanf(angle);
 
-        DebugDraw::DrawLine(startPos, baseCenter, color);
+        DebugDraw::DrawLine(startPosition, baseCenter, color);
 
         Vector3 up = { 0, 1, 0 };
-        if (fabsf(dir.y) > 0.99f) up = { 1, 0, 0 }; 
-        Vector3 right = up.Cross(dir); 
-        up = dir.Cross(right).Normalize();
+        if (fabsf(direction.y) > 0.99f) up = { 1, 0, 0 }; 
+        Vector3 right = up.Cross(direction); 
+        up = direction.Cross(right).Normalize();
 
         const int segments = 16;
         float step = (Math::PI * 2.0f) / segments;
@@ -319,7 +319,7 @@ void LightManager::DrawDebugLights()
             DebugDraw::DrawLine(p1, p2, color);
             // 4本おきに始点から円まで線を引き、円錐に見せる
             if (j % 4 == 0) {
-                DebugDraw::DrawLine(startPos, p1, color);
+                DebugDraw::DrawLine(startPosition, p1, color);
             }
         }
     }
@@ -332,56 +332,56 @@ void LightManager::DrawSelectedLightGizmo()
 #ifdef ENABLE_IMGUI
     if (selectedLightType_ == SelectedLightType::None || selectedLightIndex_ < 0) return;
 
-    Matrix4x4 lightMat;
+    Matrix4x4 lightMatrix;
     Vector3 scale = { 1, 1, 1 };
-    Vector3 rot = { 0, 0, 0 };
-    Vector3 pos = { 0, 0, 0 };
+    Vector3 rotation = { 0, 0, 0 };
+    Vector3 position = { 0, 0, 0 };
 
     // ギズモはライトを直接扱えないので、ライトの値から行列を作る
     if (selectedLightType_ == SelectedLightType::Point) {
         PointLight& light = pointLightData_[selectedLightIndex_];
-        pos = light.position;
+        position = light.position;
         scale = { light.radius, light.radius, light.radius };
-        lightMat = Matrix4x4::MakeAffine(scale, rot, pos);
+        lightMatrix = Matrix4x4::MakeAffine(scale, rotation, position);
     }
     else if (selectedLightType_ == SelectedLightType::Spot) {
         SpotLight& light = spotLightData_[selectedLightIndex_];
-        pos = light.position;
-        lightMat = Matrix4x4::MakeFromDirection(light.direction, pos);
+        position = light.position;
+        lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
     }
     else if (selectedLightType_ == SelectedLightType::Directional) {
         DirectionalLight& light = directionalLightData_[selectedLightIndex_];
-        Vector3 pos = directionalLightPositions_[selectedLightIndex_];
-        lightMat = Matrix4x4::MakeFromDirection(light.direction, pos);
+        Vector3 position = directionalLightPositions_[selectedLightIndex_];
+        lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
     }
 
-    if (ImGuiManager::DrawGizmoMatrix(lightMat))
+    if (ImGuiManager::DrawGizmoMatrix(lightMatrix))
     {
-        Vector3 outPos, outRotDeg, outScale;
-        ImGuizmo::DecomposeMatrixToComponents(&lightMat.m[0][0], &outPos.x, &outRotDeg.x, &outScale.x);
+        Vector3 outPosition, outRotDeg, outScale;
+        ImGuizmo::DecomposeMatrixToComponents(&lightMatrix.m[0][0], &outPosition.x, &outRotDeg.x, &outScale.x);
 
         if (selectedLightType_ == SelectedLightType::Point) {
             PointLight& light = pointLightData_[selectedLightIndex_];
-            light.position = outPos;
+            light.position = outPosition;
             // 拡大の3軸の平均を半径にする
             light.radius = std::max(0.1f, (outScale.x + outScale.y + outScale.z) / 3.0f);
         }
         else if (selectedLightType_ == SelectedLightType::Spot) {
             SpotLight& light = spotLightData_[selectedLightIndex_];
-            light.position = outPos;
+            light.position = outPosition;
 
             // 行列のZ軸が前の向き
-            Vector3 newDir = { lightMat.m[2][0], lightMat.m[2][1], lightMat.m[2][2] };
-            light.direction = newDir.Normalize();
+            Vector3 newDirection = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
+            light.direction = newDirection.Normalize();
         }
         else if (selectedLightType_ == SelectedLightType::Directional) {
             DirectionalLight& light = directionalLightData_[selectedLightIndex_];
 
-            directionalLightPositions_[selectedLightIndex_] = outPos;
+            directionalLightPositions_[selectedLightIndex_] = outPosition;
 
             // 行列のZ軸が前の向き
-            Vector3 newDir = { lightMat.m[2][0], lightMat.m[2][1], lightMat.m[2][2] };
-            light.direction = newDir.Normalize();
+            Vector3 newDirection = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
+            light.direction = newDirection.Normalize();
         }
     }
 #endif
@@ -399,14 +399,14 @@ void LightManager::BindProperties(PropertyBinder& binder, const std::string& pre
     for (int i = 0; i < MAX_DIRECTIONAL_LIGHTS; ++i)
     {
         std::string dp = p + "Directional/" + std::to_string(i) + "/";
-        auto& dir = directionalLightData_[i];
+        auto& directionalLight = directionalLightData_[i];
 
-        binder.BindBool(dp + "Enable", &dir.enable, false);
+        binder.BindBool(dp + "Enable", &directionalLight.enable, false);
 
-        binder.Bind(dp + "Direction", &dir.direction, { 0.0f, -1.0f, 1.0f }, 0.05f);
-        binder.BindColor(dp + "Color", &dir.color, { 1.0f, 1.0f, 1.0f, 1.0f });
-        binder.Bind(dp + "Intensity", &dir.intensity, 1.0f, 0.05f, 0.0f, 100.0f);
-        binder.Bind(dp + "VolumetricScattering", &dir.volumetricScatteringIntensity, 5.0f, 0.1f, 0.0f, 50.0f);
+        binder.Bind(dp + "Direction", &directionalLight.direction, { 0.0f, -1.0f, 1.0f }, 0.05f);
+        binder.BindColor(dp + "Color", &directionalLight.color, { 1.0f, 1.0f, 1.0f, 1.0f });
+        binder.Bind(dp + "Intensity", &directionalLight.intensity, 1.0f, 0.05f, 0.0f, 100.0f);
+        binder.Bind(dp + "VolumetricScattering", &directionalLight.volumetricScatteringIntensity, 5.0f, 0.1f, 0.0f, 50.0f);
     }
 
     binder.Bind(p + "Shadow/Distance", &shadowDistance_, 300.0f, 1.0f, 5.0f, 2000.0f);

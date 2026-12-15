@@ -17,9 +17,9 @@ void GameObjectManager::Initialize()
     }
 }
 
-void GameObjectManager::SetupNewObject(GameObject* obj)
+void GameObjectManager::SetupNewObject(GameObject* object)
 {
-    obj->Initialize();
+    object->Initialize();
 }
 
 void GameObjectManager::Update()
@@ -58,7 +58,7 @@ void GameObjectManager::Update()
 void GameObjectManager::RemoveDeadObjects()
 {
     auto it = std::remove_if(objects_.begin(), objects_.end(),
-        [](const std::unique_ptr<GameObject>& obj) { return obj->IsDead(); });
+        [](const std::unique_ptr<GameObject>& object) { return object->IsDead(); });
 
     // 消すと物が壊れるので、先にIDの登録を外す
     for (auto i = it; i != objects_.end(); ++i)
@@ -74,18 +74,18 @@ void GameObjectManager::MergePendingObjects()
     std::vector<std::unique_ptr<GameObject>> pending;
     pending.swap(pendingObjects_);
 
-    for (auto& obj : pending)
+    for (auto& object : pending)
     {
         // 作ったフレームのうちにDestroyされた物は、足さずに捨てる
-        if (obj->IsDead())
+        if (object->IsDead())
         {
-            obj->OnDestroy();
-            idMap_.erase(obj->GetId());
+            object->OnDestroy();
+            idMap_.erase(object->GetId());
             continue;
         }
 
-        GameObject* raw = obj.get();
-        objects_.push_back(std::move(obj));
+        GameObject* raw = object.get();
+        objects_.push_back(std::move(object));
         isSortNeeded_ = true;
         SetupNewObject(raw);
     }
@@ -95,11 +95,11 @@ void GameObjectManager::Draw()
 {
     const bool wasIterating = isIterating_;
     isIterating_ = true;
-    for (auto& obj : objects_)
+    for (auto& object : objects_)
     {
-        if (obj->IsActive() && !obj->IsDead())
+        if (object->IsActive() && !object->IsDead())
         {
-            obj->Draw();
+            object->Draw();
         }
     }
     isIterating_ = wasIterating;
@@ -110,29 +110,29 @@ void GameObjectManager::DebugGui()
     // エディターのボタンで物を作っても、回している配列には足さない
     const bool wasIterating = isIterating_;
     isIterating_ = true;
-    for (auto& obj : objects_)
+    for (auto& object : objects_)
     {
-        if (obj->IsActive() && !obj->IsDead())
+        if (object->IsActive() && !object->IsDead())
         {
-            obj->DebugGui();
+            object->DebugGui();
         }
     }
     isIterating_ = wasIterating;
 }
 
-void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
+void GameObjectManager::AddObject(std::unique_ptr<GameObject> object)
 {
-    obj->AttachToManager(this, nextId_++);
-    idMap_[obj->GetId()] = obj.get();
+    object->AttachToManager(this, nextId_++);
+    idMap_[object->GetId()] = object.get();
 
     if (isIterating_)
     {
-        pendingObjects_.push_back(std::move(obj)); // 回している最中は待機リストへ、次のUpdateの最後に足す
+        pendingObjects_.push_back(std::move(object)); // 回している最中は待機リストへ、次のUpdateの最後に足す
         return;
     }
 
-    GameObject* raw = obj.get();
-    objects_.push_back(std::move(obj));
+    GameObject* raw = object.get();
+    objects_.push_back(std::move(object));
     isSortNeeded_ = true;
 
     if (isInitialized_)
@@ -143,11 +143,11 @@ void GameObjectManager::AddObject(std::unique_ptr<GameObject> obj)
 
 GameObject* GameObjectManager::FindObjectWithTag(uint32_t tag)
 {
-    for (auto& obj : objects_)
+    for (auto& object : objects_)
     {
-        if (IsAlive(obj.get()) && obj->CompareTag(tag))
+        if (IsAlive(object.get()) && object->CompareTag(tag))
         {
-            return obj.get();
+            return object.get();
         }
     }
     return nullptr;
@@ -156,11 +156,11 @@ GameObject* GameObjectManager::FindObjectWithTag(uint32_t tag)
 std::vector<GameObject*> GameObjectManager::FindObjectsWithTag(uint32_t tag)
 {
     std::vector<GameObject*> result;
-    for (auto& obj : objects_)
+    for (auto& object : objects_)
     {
-        if (IsAlive(obj.get()) && obj->CompareTag(tag))
+        if (IsAlive(object.get()) && object->CompareTag(tag))
         {
-            result.push_back(obj.get());
+            result.push_back(object.get());
         }
     }
     return result;

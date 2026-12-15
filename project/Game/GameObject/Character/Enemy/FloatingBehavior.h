@@ -226,13 +226,13 @@ private:
     float scanDirection_ = 1.0f;
 
     // 演出
-    FS::ParticleEmitter* moveFireEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* moveFireEmitter_ = nullptr;
+    FS::ParticleEmitter* explosionEmitter_ = nullptr;
+    FS::ParticleEmitter* deathSparkEmitter_ = nullptr;
     FS::ParticleEmitter* thrusterFireEmitterPtrs_[kThrusterCount] = {};
-    FS::ParticleEmitter* tracerEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* chargeEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* thrusterHitZapEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* tracerEmitter_ = nullptr;
+    FS::ParticleEmitter* chargeEmitter_ = nullptr;
+    FS::ParticleEmitter* thrusterHitZapEmitter_ = nullptr;
     FS::WorldTransform chargeTarget_;
     int soundHandleID_ = -1;
 };

@@ -152,11 +152,11 @@ Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Vector3& rotate, con
 
 Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Quaternion& rotation, const Vector3& translation) 
 {
-    Matrix4x4 rotMat = rotation.ToMatrix();
-    Matrix4x4 scaleMat = Matrix4x4::MakeScale(scale);
-    Matrix4x4 transMat = Matrix4x4::MakeTranslate(translation);
+    Matrix4x4 rotationMatrix = rotation.ToMatrix();
+    Matrix4x4 scaleMatrix = Matrix4x4::MakeScale(scale);
+    Matrix4x4 translationMatrix = Matrix4x4::MakeTranslate(translation);
     // 大きさ、回転、移動の順に掛ける
-    return scaleMat * rotMat * transMat;
+    return scaleMatrix * rotationMatrix * translationMatrix;
 }
 
 Matrix4x4 Matrix4x4::MakeOrthographic(float left, float top, float right, float bottom, float nearClip, float farClip)
@@ -449,21 +449,21 @@ void Matrix4x4::ExtractTranslationAndRotation(
 {
     outTranslation = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
 
-    Matrix4x4 rotMat;
-    rotMat.m[0][0] = matrix.m[0][0]; rotMat.m[0][1] = matrix.m[0][1]; rotMat.m[0][2] = matrix.m[0][2];
-    rotMat.m[1][0] = matrix.m[1][0]; rotMat.m[1][1] = matrix.m[1][1]; rotMat.m[1][2] = matrix.m[1][2];
-    rotMat.m[2][0] = matrix.m[2][0]; rotMat.m[2][1] = matrix.m[2][1]; rotMat.m[2][2] = matrix.m[2][2];
+    Matrix4x4 rotationMatrix;
+    rotationMatrix.m[0][0] = matrix.m[0][0]; rotationMatrix.m[0][1] = matrix.m[0][1]; rotationMatrix.m[0][2] = matrix.m[0][2];
+    rotationMatrix.m[1][0] = matrix.m[1][0]; rotationMatrix.m[1][1] = matrix.m[1][1]; rotationMatrix.m[1][2] = matrix.m[1][2];
+    rotationMatrix.m[2][0] = matrix.m[2][0]; rotationMatrix.m[2][1] = matrix.m[2][1]; rotationMatrix.m[2][2] = matrix.m[2][2];
 
-    outRotation = Quaternion::FromMatrix(rotMat);
+    outRotation = Quaternion::FromMatrix(rotationMatrix);
 }
 
-Matrix4x4 Matrix4x4::RemoveScale(const Matrix4x4& mat)
+Matrix4x4 Matrix4x4::RemoveScale(const Matrix4x4& matrix)
 {
-    Matrix4x4 result = mat;
+    Matrix4x4 result = matrix;
 
-    float sx = Vector3{ mat.m[0][0], mat.m[0][1], mat.m[0][2] }.Length();
-    float sy = Vector3{ mat.m[1][0], mat.m[1][1], mat.m[1][2] }.Length();
-    float sz = Vector3{ mat.m[2][0], mat.m[2][1], mat.m[2][2] }.Length();
+    float sx = Vector3{ matrix.m[0][0], matrix.m[0][1], matrix.m[0][2] }.Length();
+    float sy = Vector3{ matrix.m[1][0], matrix.m[1][1], matrix.m[1][2] }.Length();
+    float sz = Vector3{ matrix.m[2][0], matrix.m[2][1], matrix.m[2][2] }.Length();
 
     for (int i = 0; i < 3; ++i)
     {

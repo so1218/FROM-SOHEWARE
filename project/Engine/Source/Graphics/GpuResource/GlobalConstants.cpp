@@ -36,7 +36,7 @@ void GlobalConstants::SetCullingView(const Matrix4x4& viewProjection, const Vect
 void GlobalConstants::Update(
     const Matrix4x4& viewMatrix,
     const Matrix4x4& projectionMatrix,
-    const Vector3& eyePos,
+    const Vector3& eyePosition,
     float nearClip,
     float farClip,
     const DirectionalLight& mainLight
@@ -46,20 +46,20 @@ void GlobalConstants::Update(
     frameData_->prevViewProj = frameData_->viewProjectionMatrix;
     frameData_->prevCameraWorldPosition = frameData_->cameraWorldPosition;
 
-    Matrix4x4 matViewProjection = viewMatrix * projectionMatrix;
-    Matrix4x4 invVP = Matrix4x4::Inverse(matViewProjection);
+    Matrix4x4 viewProjectionMatrix = viewMatrix * projectionMatrix;
+    Matrix4x4 invVP = Matrix4x4::Inverse(viewProjectionMatrix);
     Matrix4x4 invProj = Matrix4x4::Inverse(projectionMatrix);
 
     frameData_->lightViewProj = mainLight.viewProj;
 
-    frameData_->cameraWorldPosition = eyePos;
-    frameData_->cullingCameraPosition = eyePos;
-    frameData_->viewProjectionMatrix = matViewProjection;
+    frameData_->cameraWorldPosition = eyePosition;
+    frameData_->cullingCameraPosition = eyePosition;
+    frameData_->viewProjectionMatrix = viewProjectionMatrix;
     frameData_->invViewProj = invVP;
     frameData_->invProjMatrix = invProj;
 
     Frustum frustum;
-    frustum.ExtractFromMatrix(matViewProjection);
+    frustum.ExtractFromMatrix(viewProjectionMatrix);
     for (int i = 0; i < 6; ++i)
     {
         frameData_->frustumPlanes[i] = {
@@ -79,9 +79,9 @@ void GlobalConstants::Update(
     frameData_->nearClip = nearClip;
     frameData_->farClip = farClip;
 
-    Vector3 dir = mainLight.direction;
-    float len = sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-    frameData_->mainLightDirection = { dir.x / len, dir.y / len, dir.z / len };
+    Vector3 direction = mainLight.direction;
+    float length = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    frameData_->mainLightDirection = { direction.x / length, direction.y / length, direction.z / length };
 
     // シェーダーで掛けなくていいように、色に強さを掛けて送る
     frameData_->mainLightColor = 

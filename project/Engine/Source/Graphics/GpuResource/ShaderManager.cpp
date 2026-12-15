@@ -122,13 +122,13 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
     }
 
     LOG_INFO("シェーダーをコンパイルする: {}", StringUtils::ConvertString(filePath));
-    std::wstring absoluteShaderDir = fs::absolute(L"Engine/Shaders").wstring();
+    std::wstring absoluteShaderDirectory = fs::absolute(L"Engine/Shaders").wstring();
     std::vector<LPCWSTR> arguments = {
         filePath.c_str(),
         L"-E", L"main",
         L"-T", profile,
         L"-Zpr",
-        L"-I", absoluteShaderDir.c_str(),
+        L"-I", absoluteShaderDirectory.c_str(),
         L"-Zi", L"-Qembed_debug", // PIXなどでシェーダーを調べられるようにデバッグ情報を埋め込む
         kOptimizationArgument,
     };

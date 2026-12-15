@@ -68,15 +68,15 @@ public:
         UpdateViewProjectionMatrix();
     }
 
-    const Matrix4x4& GetViewMatrix() const { return matView_; }
-    const Matrix4x4& GetProjectionMatrix() const { return matProjection_; }
-    const Matrix4x4& GetViewProjectionMatrix() const { return matViewProjection_; }
+    const Matrix4x4& GetViewMatrix() const { return viewMatrix_; }
+    const Matrix4x4& GetProjectionMatrix() const { return projectionMatrix_; }
+    const Matrix4x4& GetViewProjectionMatrix() const { return viewProjectionMatrix_; }
 
     /// Setの付く関数が中で呼ぶので、ふつうは自分で呼ばなくてよい
     void UpdateViewProjectionMatrix() {
-        matView_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
-        matProjection_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);
-        matViewProjection_ = matView_ * matProjection_;
+        viewMatrix_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
+        projectionMatrix_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);
+        viewProjectionMatrix_ = viewMatrix_ * projectionMatrix_;
     }
 
 private:
@@ -88,9 +88,9 @@ private:
     float nearClip_ = 0.1f;
     float farClip_ = 500.0f;
 
-    Matrix4x4 matView_;
-    Matrix4x4 matProjection_;
-    Matrix4x4 matViewProjection_;
+    Matrix4x4 viewMatrix_;
+    Matrix4x4 projectionMatrix_;
+    Matrix4x4 viewProjectionMatrix_;
 };
 
 }

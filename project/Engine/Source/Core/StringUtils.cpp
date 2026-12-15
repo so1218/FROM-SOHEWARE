@@ -4,39 +4,39 @@
 namespace FS
 {
 
-std::wstring StringUtils::ConvertString(const std::string& str)
+std::wstring StringUtils::ConvertString(const std::string& text)
 {
-    if (str.empty()) {
+    if (text.empty()) {
         return std::wstring();
     }
 
-    auto sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&str[0]), static_cast<int>(str.size()), NULL, 0);
+    auto sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&text[0]), static_cast<int>(text.size()), NULL, 0);
     if (sizeNeeded == 0) {
         return std::wstring();
     }
     std::wstring result(sizeNeeded, 0);
-    MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&str[0]), static_cast<int>(str.size()), &result[0], sizeNeeded);
+    MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&text[0]), static_cast<int>(text.size()), &result[0], sizeNeeded);
     return result;
 }
 
-std::string StringUtils::ConvertString(const std::wstring& str) 
+std::string StringUtils::ConvertString(const std::wstring& text) 
 {
-    if (str.empty()) {
+    if (text.empty()) {
         return std::string();
     }
 
-    auto sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), NULL, 0, NULL, NULL);
+    auto sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), NULL, 0, NULL, NULL);
     if (sizeNeeded == 0) {
         return std::string();
     }
     std::string result(sizeNeeded, 0);
-    WideCharToMultiByte(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), result.data(), sizeNeeded, NULL, NULL);
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), sizeNeeded, NULL, NULL);
     return result;
 }
 
-std::string StringUtils::Trim(const std::string& str)
+std::string StringUtils::Trim(const std::string& text)
 {
-    std::string s = str;
+    std::string s = text;
     // Windowsの改行のファイルをgetlineで読むと、行の末尾に\rが残る
     if (!s.empty() && s.back() == '\r') s.pop_back();
 

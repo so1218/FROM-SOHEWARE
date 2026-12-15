@@ -57,7 +57,7 @@ void Ground::BindTerrain()
     auto onShapeChanged = [terrain]() { terrain->MarkShapeChanged(); };
 
     binder_->Bind("Terrain_Position", &terrain->GetPosition(), { 0.0f, 0.0f, 0.0f }, 1.0f, onShapeChanged);
-    binder_->BindTexture("Terrain_Heightmap", terrain->GetHeightmapNamePtr(), terrain->GetHeightmapHandlePtr(), "white1x1", TextureType::Noise,
+    binder_->BindTexture("Terrain_Heightmap", terrain->GetHeightmapNamePointer(), terrain->GetHeightmapHandlePointer(), "white1x1", TextureType::Noise,
         [terrain]()
         {
             terrain->LoadFromHeightmap(terrain->GetHeightmapName(), terrain->GetParams().cellSize);

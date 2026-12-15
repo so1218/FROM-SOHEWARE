@@ -21,7 +21,7 @@ void SkyboxRenderer::Initialize(const RenderEnvironment& env)
     std::vector<VertexData> vertices;
     std::vector<uint32_t> indices;
 
-    ShapeGenerator::SkyBoxGenerator(vertices, indices);
+    ShapeGenerator::CreateSkyboxMesh(vertices, indices);
     skyboxMesh_.Initialize(env.device->GetDevice(), vertices, indices);
 
     skyboxWvpResource_ = BufferManager::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
@@ -48,9 +48,9 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
 {
     if (!isSubmitted_) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Skybox Pass");
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Skybox Pass");
 
     // 空がカメラについてくるよう、ビュー行列から平行移動を除く
     Matrix4x4 view = viewMatrix;
@@ -63,18 +63,18 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
 
     skyboxMaterialHandle_.materialData->color = Math::Uint32ToColorVector(currentColor_);
 
-    cmdList->SetPipelineState(env.psoManager->GetPSO("Skybox"));
-    cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skybox"));
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->SetPipelineState(env.psoManager->GetPSO("Skybox"));
+    commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skybox"));
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    cmdList->IASetVertexBuffers(0, 1, &skyboxMesh_.GetVertexBufferView());
-    cmdList->IASetIndexBuffer(&skyboxMesh_.GetIndexBufferView());
+    commandList->IASetVertexBuffers(0, 1, &skyboxMesh_.GetVertexBufferView());
+    commandList->IASetIndexBuffer(&skyboxMesh_.GetIndexBufferView());
 
-    cmdList->SetGraphicsRootConstantBufferView(0, skyboxMaterialHandle_.resource->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(1, skyboxWvpResource_->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(currentTextureIndex_));
+    commandList->SetGraphicsRootConstantBufferView(0, skyboxMaterialHandle_.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, skyboxWvpResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(currentTextureIndex_));
 
-    cmdList->DrawIndexedInstanced(static_cast<uint32_t>(skyboxMesh_.GetIndexCount()), 1, 0, 0, 0);
+    commandList->DrawIndexedInstanced(static_cast<uint32_t>(skyboxMesh_.GetIndexCount()), 1, 0, 0, 0);
 }
 
 }

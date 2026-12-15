@@ -112,7 +112,7 @@ private:
     float rotationDecelerationTime_ = 0.04f;   
     float positionLerpSpeed_ = 8.0f;
 
-    FS::Vector3 smoothedTargetPos_;
+    FS::Vector3 smoothedTargetPosition_;
 
     float minPitch_ = -0.8f;
     float maxPitch_ = 1.4f;

@@ -49,11 +49,11 @@ WorldTransform& WorldTransform::operator=(const WorldTransform& other)
         scale_ = other.scale_;
         translation_ = other.translation_;
         rotation_ = other.rotation_;
-        matWorldPrev_ = other.matWorldPrev_;
+        previousWorldMatrix_ = other.previousWorldMatrix_;
         parent_ = nullptr;
 
         // 親の分も含んだ、コピーした時点のワールド行列を引き継ぐ
-        matWorld_ = other.GetWorldMatrix();
+        worldMatrix_ = other.GetWorldMatrix();
         computedScale_ = scale_;
         computedTranslation_ = translation_;
         computedRotation_ = rotation_;
@@ -86,12 +86,12 @@ void WorldTransform::Initialize(
 const Matrix4x4& WorldTransform::GetWorldMatrix() const
 {
     RefreshWorldMatrix();
-    return matWorld_;
+    return worldMatrix_;
 }
 
 void WorldTransform::SetWorldMatrix(const Matrix4x4& worldMatrix)
 {
-    matWorld_ = worldMatrix;
+    worldMatrix_ = worldMatrix;
     computedScale_ = scale_;
     computedTranslation_ = translation_;
     computedRotation_ = rotation_;
@@ -128,7 +128,7 @@ void WorldTransform::RefreshWorldMatrix() const
 void WorldTransform::ComputeWorldMatrix() const
 {
     Matrix4x4 localMatrix = Matrix4x4::MakeAffine(scale_, rotation_, translation_);
-    matWorld_ = parent_ ? localMatrix * parent_->GetWorldMatrix() : localMatrix;
+    worldMatrix_ = parent_ ? localMatrix * parent_->GetWorldMatrix() : localMatrix;
 
     computedScale_ = scale_;
     computedTranslation_ = translation_;

@@ -249,7 +249,7 @@ void TitleMenu::DrawStartPrompt(float opacity)
 
     // 同じ見た目の文字で前と後ろを描くので、保存している中身と位置は最後に戻す
     const std::string savedText = startText_->GetText();
-    const Vector2 basePosition = *startText_->GetPositionPtr();
+    const Vector2 basePosition = *startText_->GetPositionPointer();
 
     startText_->SetText(startPrefix_);
     const float prefixWidth = startPrefix_.empty() ? 0.0f : startText_->MeasureSize().x;
@@ -271,7 +271,7 @@ void TitleMenu::DrawStartPrompt(float opacity)
         startText_->Draw();
     }
 
-    startIcon_->SetScreenAnchor(*startText_->GetScreenAnchorPtr());
+    startIcon_->SetScreenAnchor(*startText_->GetScreenAnchorPointer());
     startIcon_->SetPosition({ iconCenterX, basePosition.y + startIconOffsetY_ });
     startIcon_->SetSize({ startIconSize_, startIconSize_ });
     startIcon_->SetColor(Vector4(1.0f, 1.0f, 1.0f, opacity));
@@ -302,7 +302,7 @@ void TitleMenu::DrawBestRecord(float opacity)
     bestText_->SetText(text);
 
     // 保存している文字の位置を、絵と文字のまとまりの中心として使う
-    const Vector2 basePosition = *bestText_->GetPositionPtr();
+    const Vector2 basePosition = *bestText_->GetPositionPointer();
     const float textWidth = bestText_->MeasureSize().x;
     const float groupLeft = basePosition.x - (bestIconSize_ + bestIconGap_ + textWidth) * 0.5f;
 
@@ -344,7 +344,7 @@ void TitleMenu::DrawStageSelect(float opacity)
     const float bob = (std::sin(arrowTimer_ * stageArrowBobSpeed_) * 0.5f + 0.5f) * stageArrowBobDistance_;
     const float halfNameWidth = stageText_->MeasureSize().x * 0.5f;
     const float iconCenterX = halfNameWidth + stageArrowGap_ + stageArrowSize_ * 0.5f + bob;
-    const Vector2& namePosition = *stageText_->GetPositionPtr();
+    const Vector2& namePosition = *stageText_->GetPositionPointer();
 
     stageLeftIcon_->SetPosition({ namePosition.x - iconCenterX, namePosition.y });
     stageRightIcon_->SetPosition({ namePosition.x + iconCenterX, namePosition.y });

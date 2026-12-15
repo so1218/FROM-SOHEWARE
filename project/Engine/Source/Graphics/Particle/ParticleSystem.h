@@ -18,7 +18,7 @@ class ParticleConfigManager;
 class ParticleSystem
 {
 public:
-    const char* kConfigDirectoryPath_ = "Assets/Data/Particle/";
+    static constexpr const char* kConfigDirectoryPath = "Assets/Data/Particle/";
 
     ParticleSystem(Engine* engine);
     ~ParticleSystem();

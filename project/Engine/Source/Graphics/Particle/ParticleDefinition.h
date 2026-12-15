@@ -42,16 +42,16 @@ struct VelocityModule
     {
         if (randomDirection)
         {
-            Vector3 d_norm = direction.Normalize();
+            Vector3 centerDirection = direction.Normalize();
 
             // directionを軸にした座標を作る
             Vector3 up = { 0.0f, 1.0f, 0.0f };
             // 軸がYとほぼ平行だと外積が0になるので、Xを使う
-            if (abs(d_norm.y) > 0.999f) {
+            if (abs(centerDirection.y) > 0.999f) {
                 up = { 1.0f, 0.0f, 0.0f };
             }
-            Vector3 u = d_norm.Cross(up).Normalize();
-            Vector3 v = d_norm.Cross(u);
+            Vector3 tangent = centerDirection.Cross(up).Normalize();
+            Vector3 bitangent = centerDirection.Cross(tangent);
 
             float phi = Math::RandomFloat(0.0f, 2.0f * Math::PI);
             // cosを一様に選ぶと、円錐の中に偏らずに散る
@@ -59,12 +59,12 @@ struct VelocityModule
             float cosTheta = Math::RandomFloat(cosf(maxAngleRad), 1.0f);
             float theta = acosf(cosTheta);
 
-            Vector3 randomDir =
-                (u * cosf(phi) * sinf(theta)) +
-                (v * sinf(phi) * sinf(theta)) +
-                (d_norm * cosf(theta));
+            Vector3 spreadDirection =
+                (tangent * cosf(phi) * sinf(theta)) +
+                (bitangent * sinf(phi) * sinf(theta)) +
+                (centerDirection * cosf(theta));
 
-            return randomDir.Normalize() * speed;
+            return spreadDirection.Normalize() * speed;
         }
         else
         {
@@ -127,10 +127,10 @@ struct ColorOverLifetimeModule
 
     Vector4 Evaluate(float t) const
     {
-        float eased_t = Easing::Evaluate(this->easingType, t);  
+        float easedProgress = Easing::Evaluate(this->easingType, t);  
         Vector4 startVec = Math::Uint32ToColorVector(startColor);
         Vector4 endVec = Math::Uint32ToColorVector(endColor);
-        return Math::Lerp(startVec, endVec, eased_t);         
+        return Math::Lerp(startVec, endVec, easedProgress);         
     }
 };
 
@@ -150,21 +150,21 @@ struct SizeOverLifetimeModule
     {
         if (oscillate)
         {
-            float sin_wave = sinf(t * frequency * 2.0f * Math::PI);
-            float eased_t = sin_wave * 0.5f + 0.5f;
-            return Math::Lerp(startScale, endScale, eased_t);
+            float sineWave = sinf(t * frequency * 2.0f * Math::PI);
+            float easedProgress = sineWave * 0.5f + 0.5f;
+            return Math::Lerp(startScale, endScale, easedProgress);
         }
         else
         {
-            float eased_t = Easing::Evaluate(this->easingType, t);
+            float easedProgress = Easing::Evaluate(this->easingType, t);
 
-            return Math::Lerp(startScale, endScale, eased_t);
+            return Math::Lerp(startScale, endScale, easedProgress);
         }
     }
 };
 
-/// 粒に貼るテクスチャで、名前と違いコマ送りはしない
-struct TextureSheetAnimationModule
+/// 粒に貼るテクスチャ
+struct ParticleTextureModule
 {
     bool enabled = false;
     std::string textureName = "white1x1";
@@ -273,7 +273,7 @@ struct ParticleConfig
     PhysicsModule physics;
     RotationOverLifetimeModule rotation;
     ShapeModule shape;
-    TextureSheetAnimationModule textureSheet;
+    ParticleTextureModule texture;
     TrailModule trail;
     AttractionModule attraction;
     NoiseModule noise;
@@ -287,7 +287,7 @@ struct ParticleConfig
     /// テクスチャの名前を変えたら呼ぶ
     void RefreshResources()
     {
-        textureSheet.RefreshHandle();
+        texture.RefreshHandle();
     }
 };
 

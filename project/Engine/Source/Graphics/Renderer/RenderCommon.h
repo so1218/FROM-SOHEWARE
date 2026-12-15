@@ -69,7 +69,7 @@ struct ModelSubmission
     Vector4 instancingColor;         
     Matrix4x4 wvpMatrix;             
     Matrix4x4 worldInverseTranspose;
-    Matrix4x4 prevWorldMatrix;    
+    Matrix4x4 previousWorldMatrix;    
 
     /// ビット0がカメラ、ビット1から先が影のカスケードに映っているか
     uint8_t viewMask;        

@@ -65,7 +65,7 @@ void GameUI::Initialize()
     binder_->BindString("MissionStartSound", missionStartSoundName_, [this](const std::string& name) { missionStartSoundName_ = name; });
     binder_->Bind("MissionStartSoundVolume", &missionStartSoundVolume_, 0.8f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("TimeBarScreenAnchor", &timeBarScreenAnchor_, { 0.03f, 0.17f }, 0.01f, 0.0f, 1.0f);
-    binder_->Bind("TimeBarPos", &timeBarPos_, { 0.0f, 62.0f }, 1.0f);
+    binder_->Bind("TimeBarPos", &timeBarPosition_, { 0.0f, 62.0f }, 1.0f);
     binder_->Bind("TimeBarSize", &timeBarSize_, { 320.0f, 6.0f }, 1.0f, 0.0f, 1280.0f);
     binder_->BindColor("TimeBarBackColor", &timeBarBackColor_, { 1.0f, 1.0f, 1.0f, 0.2f });
     binder_->BindColor("TimeBarStormColor", &timeBarStormColor_, { 0.6f, 0.1f, 0.08f, 0.6f });
@@ -127,13 +127,13 @@ void GameUI::Draw()
     if (flashRatio > 0.0f)
     {
         const float flash = flashRatio * flashRatio;
-        const float baseFontSize = *timeText_->GetFontSizePtr();
-        const Vector4 baseColor = *timeText_->GetColorPtr();
-        *timeText_->GetFontSizePtr() = baseFontSize * (1.0f + (clockFlashScale_ - 1.0f) * flash);
-        *timeText_->GetColorPtr() = baseColor + (clockFlashColor_ - baseColor) * flash;
+        const float baseFontSize = *timeText_->GetFontSizePointer();
+        const Vector4 baseColor = *timeText_->GetColorPointer();
+        *timeText_->GetFontSizePointer() = baseFontSize * (1.0f + (clockFlashScale_ - 1.0f) * flash);
+        *timeText_->GetColorPointer() = baseColor + (clockFlashColor_ - baseColor) * flash;
         timeText_->Draw();
-        *timeText_->GetFontSizePtr() = baseFontSize;
-        *timeText_->GetColorPtr() = baseColor;
+        *timeText_->GetFontSizePointer() = baseFontSize;
+        *timeText_->GetColorPointer() = baseColor;
     }
     else
     {
@@ -159,8 +159,8 @@ void GameUI::DrawObjective()
     // 描くときだけ位置と色を変え、描いたら保存している値に戻す
     for (Text* text : { objectiveTitleText_.get(), objectiveSubText_.get() })
     {
-        const Vector2 basePosition = *text->GetPositionPtr();
-        const Vector4 baseColor = *text->GetColorPtr();
+        const Vector2 basePosition = *text->GetPositionPointer();
+        const Vector4 baseColor = *text->GetColorPointer();
         text->SetPosition({ basePosition.x + slideX, basePosition.y });
         text->SetColor(baseColor + (objectiveIntroColor_ - baseColor) * flash);
         text->SetOpacity(objectiveVisibility_);
@@ -184,7 +184,7 @@ void GameUI::DrawObjective()
             Vector4 drawColor = color;
             drawColor.w *= objectiveVisibility_;
             sprite.SetScreenAnchor(timeBarScreenAnchor_);
-            sprite.SetPosition({ timeBarPos_.x + slideX + timeBarSize_.x * startRatio, timeBarPos_.y });
+            sprite.SetPosition({ timeBarPosition_.x + slideX + timeBarSize_.x * startRatio, timeBarPosition_.y });
             sprite.SetSize({ timeBarSize_.x * (endRatio - startRatio), timeBarSize_.y });
             sprite.SetColor(drawColor);
             sprite.Draw();

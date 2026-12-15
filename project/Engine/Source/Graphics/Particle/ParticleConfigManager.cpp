@@ -28,17 +28,17 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 
         if (configJson.contains("velocityModule"))
         {
-            auto& velJson = configJson["velocityModule"];
-            config.velocity.enabled = velJson.value("enabled", false);
-            config.velocity.speed = velJson.value("speed", 1.0f);
-            config.velocity.randomDirection = velJson.value("randomDirection", false);
-            config.velocity.angleRange = velJson.value("angleRange", 90.0f);
-            if (velJson.contains("direction") && velJson["direction"].is_array() && velJson["direction"].size() == 3)
+            auto& velocityJson = configJson["velocityModule"];
+            config.velocity.enabled = velocityJson.value("enabled", false);
+            config.velocity.speed = velocityJson.value("speed", 1.0f);
+            config.velocity.randomDirection = velocityJson.value("randomDirection", false);
+            config.velocity.angleRange = velocityJson.value("angleRange", 90.0f);
+            if (velocityJson.contains("direction") && velocityJson["direction"].is_array() && velocityJson["direction"].size() == 3)
             {
                 config.velocity.direction = {
-                    velJson["direction"][0].get<float>(),
-                    velJson["direction"][1].get<float>(),
-                    velJson["direction"][2].get<float>()
+                    velocityJson["direction"][0].get<float>(),
+                    velocityJson["direction"][1].get<float>(),
+                    velocityJson["direction"][2].get<float>()
                 };
             }
         }
@@ -62,29 +62,29 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 
         if (configJson.contains("rotationModule"))
         {
-            auto& rotJson = configJson["rotationModule"];
-            config.rotation.enabled = rotJson.value("enabled", false);
-            config.rotation.isBillboard = rotJson.value("isBillboard", true);
+            auto& rotationJson = configJson["rotationModule"];
+            config.rotation.enabled = rotationJson.value("enabled", false);
+            config.rotation.isBillboard = rotationJson.value("isBillboard", true);
 
-            config.rotation.minAngularVelocity2D = rotJson.value("minAngularVelocity2D", 0.0f);
-            config.rotation.maxAngularVelocity2D = rotJson.value("maxAngularVelocity2D", 0.0f);
+            config.rotation.minAngularVelocity2D = rotationJson.value("minAngularVelocity2D", 0.0f);
+            config.rotation.maxAngularVelocity2D = rotationJson.value("maxAngularVelocity2D", 0.0f);
 
-            if (rotJson.contains("minAngularVelocity3D")) {
-                auto& v = rotJson["minAngularVelocity3D"];
-                config.rotation.minAngularVelocity3D = { v[0], v[1], v[2] };
+            if (rotationJson.contains("minAngularVelocity3D")) {
+                auto& values = rotationJson["minAngularVelocity3D"];
+                config.rotation.minAngularVelocity3D = { values[0], values[1], values[2] };
             }
-            if (rotJson.contains("maxAngularVelocity3D")) {
-                auto& v = rotJson["maxAngularVelocity3D"];
-                config.rotation.maxAngularVelocity3D = { v[0], v[1], v[2] };
+            if (rotationJson.contains("maxAngularVelocity3D")) {
+                auto& values = rotationJson["maxAngularVelocity3D"];
+                config.rotation.maxAngularVelocity3D = { values[0], values[1], values[2] };
             }
 
-            if (rotJson.contains("minStartRotation")) {
-                auto& v = rotJson["minStartRotation"];
-                config.rotation.minStartRotation = { v[0], v[1], v[2] };
+            if (rotationJson.contains("minStartRotation")) {
+                auto& values = rotationJson["minStartRotation"];
+                config.rotation.minStartRotation = { values[0], values[1], values[2] };
             }
-            if (rotJson.contains("maxStartRotation")) {
-                auto& v = rotJson["maxStartRotation"];
-                config.rotation.maxStartRotation = { v[0], v[1], v[2] };
+            if (rotationJson.contains("maxStartRotation")) {
+                auto& values = rotationJson["maxStartRotation"];
+                config.rotation.maxStartRotation = { values[0], values[1], values[2] };
             }
         }
 
@@ -114,9 +114,9 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 
         if (configJson.contains("textureSheetModule"))
         {
-            auto& texJson = configJson["textureSheetModule"];
-            config.textureSheet.enabled = texJson.value("enabled", false);
-            config.textureSheet.textureName = texJson.value("textureName", "white1x1");
+            auto& textureJson = configJson["textureSheetModule"];
+            config.texture.enabled = textureJson.value("enabled", false);
+            config.texture.textureName = textureJson.value("textureName", "white1x1");
         }
 
         if (configJson.contains("colorOverLifetimeModule"))
@@ -148,17 +148,17 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
         }
         if (configJson.contains("attractionModule"))
         {
-            auto& attrJson = configJson["attractionModule"];
-            config.attraction.enabled = attrJson.value("enabled", false);
-            if (attrJson.contains("target")) {
-                config.attraction.target = { attrJson["target"][0], attrJson["target"][1], attrJson["target"][2] };
+            auto& attractionJson = configJson["attractionModule"];
+            config.attraction.enabled = attractionJson.value("enabled", false);
+            if (attractionJson.contains("target")) {
+                config.attraction.target = { attractionJson["target"][0], attractionJson["target"][1], attractionJson["target"][2] };
             }
-            if (attrJson.contains("offset") && attrJson["offset"].is_array()) {
+            if (attractionJson.contains("offset") && attractionJson["offset"].is_array()) {
                 config.attraction.offset = {
-                    attrJson["offset"][0], attrJson["offset"][1], attrJson["offset"][2]
+                    attractionJson["offset"][0], attractionJson["offset"][1], attractionJson["offset"][2]
                 };
             }
-            config.attraction.strength = attrJson.value("strength", 1.0f);
+            config.attraction.strength = attractionJson.value("strength", 1.0f);
         }
         if (configJson.contains("trailModule"))
         {
@@ -245,7 +245,7 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
 
 void ParticleConfigManager::LoadAllParticleDefinitions()
 {
-    const std::string& directoryPath = particleSystem_->kConfigDirectoryPath_;
+    const std::string& directoryPath = particleSystem_->kConfigDirectoryPath;
 
     if (!std::filesystem::exists(directoryPath)) {
         LOG_WARN("パーティクルの設定のフォルダが無い: {}", directoryPath);
@@ -337,8 +337,8 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         }},
         { "textureSheetModule",
         {
-            { "enabled", config.textureSheet.enabled },
-            { "textureName", config.textureSheet.textureName },
+            { "enabled", config.texture.enabled },
+            { "textureName", config.texture.textureName },
         }},
         { "colorOverLifetimeModule",
         {
@@ -425,7 +425,7 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         { "EmitterConfig", emitterConfigJson }
     };
 
-    std::string filename = particleSystem_->kConfigDirectoryPath_ + presetName + ".json";
+    std::string filename = particleSystem_->kConfigDirectoryPath + presetName + ".json";
     std::ofstream ofs(filename);
     if (!ofs)
     {

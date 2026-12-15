@@ -32,7 +32,7 @@ void ParticleRenderer::Initialize(const RenderEnvironment& env)
 
 void ParticleRenderer::BeginFrame()
 {
-    prevCount_ = static_cast<uint32_t>(requests_.size());
+    previousCount_ = static_cast<uint32_t>(requests_.size());
     requests_.clear();
 
     currentFrameIndex_ = (currentFrameIndex_ + 1) % kFrameCount;
@@ -69,9 +69,9 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
 {
     if (requests_.empty()) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Particle Pass (%zu Requests)", requests_.size());
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Particle Pass (%zu Requests)", requests_.size());
 
     std::stable_sort(requests_.begin(), requests_.end(), [](const ParticleRequest& a, const ParticleRequest& b) {
         return a.blendMode < b.blendMode;
@@ -81,10 +81,10 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
         dstBase[i] = requests_[i].data;
     }
 
-    cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Particle"));
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->SetGraphicsRootConstantBufferView(1, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(0));
+    commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Particle"));
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->SetGraphicsRootConstantBufferView(1, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(3, env.srvManager->GetSRVHandleGPU(0));
 
     D3D12_GPU_VIRTUAL_ADDRESS bufferGPUAddress = particleInstanceBuffer_[currentFrameIndex_]->GetGPUVirtualAddress();
 
@@ -101,7 +101,7 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
             currentPSO = env.psoManager->GetPSO(GetPSOName(startReq.blendMode));
             if (currentPSO)
             {
-                cmdList->SetPipelineState(currentPSO);
+                commandList->SetPipelineState(currentPSO);
             }
             lastBlendMode = startReq.blendMode;
         }
@@ -118,9 +118,9 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
 
         uint32_t instanceCount = static_cast<uint32_t>(drawCallEnd - drawCallStart);
 
-        cmdList->SetGraphicsRootShaderResourceView(0, bufferGPUAddress + (sizeof(ParticleInstanceData) * drawCallStart));
+        commandList->SetGraphicsRootShaderResourceView(0, bufferGPUAddress + (sizeof(ParticleInstanceData) * drawCallStart));
 
-        cmdList->DrawInstanced(6, instanceCount, 0, 0);
+        commandList->DrawInstanced(6, instanceCount, 0, 0);
 
         drawCallStart = drawCallEnd;
     }

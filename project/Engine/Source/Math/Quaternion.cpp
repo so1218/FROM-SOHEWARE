@@ -25,11 +25,11 @@ Quaternion Quaternion::Identity()
 
 Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to)
 {
-    float fromLenSq = from.LengthSq();
-    float toLenSq = to.LengthSq();
+    float fromLengthSquared = from.LengthSq();
+    float toLengthSquared = to.LengthSq();
 
     // どちらかが0ベクトルなら、向きが決まらないので回さない
-    if (fromLenSq < kEpsilon || toLenSq < kEpsilon)
+    if (fromLengthSquared < kEpsilon || toLengthSquared < kEpsilon)
     {
         return Quaternion::Identity();
     }
@@ -61,15 +61,15 @@ Quaternion Quaternion::MakeFromTwoVectors(const Vector3& from, const Vector3& to
     }
 
     Vector3 cross = v0.Cross(v1);
-    float crossLen = cross.Length();
+    float crossLength = cross.Length();
 
     // 平行に近くて軸が決まらないときは回さない
-    if (crossLen < kEpsilon)
+    if (crossLength < kEpsilon)
     {
         return Quaternion::Identity();
     }
 
-    Vector3 axis = cross / crossLen;
+    Vector3 axis = cross / crossLength;
     float angle = std::acos(std::clamp(dot, -1.0f, 1.0f)); // 誤差で1を少し超えるとacosがNaNを返す
 
     return Quaternion::FromAxisAngle(axis, angle);
@@ -190,8 +190,8 @@ Vector3 Quaternion::RotateVector(const Vector3& v) const
 
 Quaternion Quaternion::FromAxisAngle(const Vector3& axis, float angle)
 {
-    float axisLenSq = axis.LengthSq();
-    if (axisLenSq < kEpsilon)
+    float axisLengthSquared = axis.LengthSq();
+    if (axisLengthSquared < kEpsilon)
     {
         // 軸の長さが0なら回さない
         return Identity();
@@ -262,55 +262,55 @@ Quaternion Quaternion::FromEuler(const Vector3& euler)
 
 Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
 {
-    float fLenSq = forward.LengthSq();
-    if (fLenSq < kEpsilon)
+    float forwardLengthSquared = forward.LengthSq();
+    if (forwardLengthSquared < kEpsilon)
     {
         return Quaternion::Identity();
     }
 
-    Vector3 f = forward.Normalize();
+    Vector3 forwardAxis = forward.Normalize();
 
-    Vector3 u = up;
-    if (u.LengthSq() < kEpsilon)
+    Vector3 upAxis = up;
+    if (upAxis.LengthSq() < kEpsilon)
     {
-        u = Vector3(0.0f, 1.0f, 0.0f);
+        upAxis = Vector3(0.0f, 1.0f, 0.0f);
     }
     else
     {
-        u = u.Normalize();
+        upAxis = upAxis.Normalize();
     }
 
-    Vector3 r = u.Cross(f);
-    float rLenSq = r.LengthSq();
+    Vector3 rightAxis = upAxis.Cross(forwardAxis);
+    float rightLengthSquared = rightAxis.LengthSq();
 
     // upとforwardが平行だと右が決まらないので、別の上を使う
-    if (rLenSq < kEpsilon)
+    if (rightLengthSquared < kEpsilon)
     {
-        if (std::abs(u.y) > 0.99f) 
+        if (std::abs(upAxis.y) > 0.99f) 
         {
-            u = Vector3(0.0f, 0.0f, 1.0f);
+            upAxis = Vector3(0.0f, 0.0f, 1.0f);
         }
         else 
         {
-            u = Vector3(0.0f, 1.0f, 0.0f);
+            upAxis = Vector3(0.0f, 1.0f, 0.0f);
         }
 
-        r = u.Cross(f);
-        if (r.LengthSq() < kEpsilon) return Quaternion::Identity();
+        rightAxis = upAxis.Cross(forwardAxis);
+        if (rightAxis.LengthSq() < kEpsilon) return Quaternion::Identity();
     }
 
-    r = r.Normalize();
+    rightAxis = rightAxis.Normalize();
 
-    Vector3 newUp = f.Cross(r);
+    Vector3 newUp = forwardAxis.Cross(rightAxis);
 
     // FromMatrixに合わせて、上の3行に右と上と前の軸を入れる
-    Matrix4x4 mat;
-    mat.m[0][0] = r.x;     mat.m[0][1] = r.y;     mat.m[0][2] = r.z;     mat.m[0][3] = 0.0f;
-    mat.m[1][0] = newUp.x; mat.m[1][1] = newUp.y; mat.m[1][2] = newUp.z; mat.m[1][3] = 0.0f;
-    mat.m[2][0] = f.x;     mat.m[2][1] = f.y;     mat.m[2][2] = f.z;     mat.m[2][3] = 0.0f;
-    mat.m[3][0] = 0.0f;    mat.m[3][1] = 0.0f;    mat.m[3][2] = 0.0f;    mat.m[3][3] = 1.0f;
+    Matrix4x4 matrix;
+    matrix.m[0][0] = rightAxis.x;     matrix.m[0][1] = rightAxis.y;     matrix.m[0][2] = rightAxis.z;     matrix.m[0][3] = 0.0f;
+    matrix.m[1][0] = newUp.x; matrix.m[1][1] = newUp.y; matrix.m[1][2] = newUp.z; matrix.m[1][3] = 0.0f;
+    matrix.m[2][0] = forwardAxis.x;     matrix.m[2][1] = forwardAxis.y;     matrix.m[2][2] = forwardAxis.z;     matrix.m[2][3] = 0.0f;
+    matrix.m[3][0] = 0.0f;    matrix.m[3][1] = 0.0f;    matrix.m[3][2] = 0.0f;    matrix.m[3][3] = 1.0f;
 
-    return Quaternion::FromMatrix(mat);
+    return Quaternion::FromMatrix(matrix);
 }
 
 Matrix4x4 Quaternion::ToMatrix() const 

@@ -29,7 +29,7 @@ void Enemy::Initialize()
         hp_ = behavior_->GetBodyConfig().maxHP;
         std::string particleName = behavior_->GetDamageParticleName();
 
-        damageParticlePtr_ = engine_->GetParticleSystem()->SpawnEmitter(particleName);
+        damageParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter(particleName);
     }
 
 }
@@ -58,17 +58,17 @@ void Enemy::TakeDamage(int damage, const Vector3& hitPoint, const Vector3& hitNo
     hp_ -= damage;
 
     // 被弾パーティクルの再生
-    if (damageParticlePtr_)
+    if (damageParticleEmitter_)
     {
         // 着弾座標をセット
-        damageParticlePtr_->SetPosition(hitPoint);
+        damageParticleEmitter_->SetPosition(hitPoint);
 
         // 着弾面の法線ベクトルから回転を作成してセット
-        Quaternion rot = Quaternion::LookRotation(hitNormal, { 0.0f, 1.0f, 0.0f });
-        damageParticlePtr_->SetRotation(rot);
+        Quaternion rotation = Quaternion::LookRotation(hitNormal, { 0.0f, 1.0f, 0.0f });
+        damageParticleEmitter_->SetRotation(rotation);
 
         // 再生
-        damageParticlePtr_->Play();
+        damageParticleEmitter_->Play();
     }
 
     // 敵固有の被弾リアクション
@@ -101,10 +101,10 @@ void Enemy::Die()
     isDefeated_ = true;
     if (behavior_) behavior_->OnDeath(this);
     // 敵はこのあと消えるので、被弾のパーティクルは出し終わったら消えるようにする
-    if (damageParticlePtr_)
+    if (damageParticleEmitter_)
     {
-        damageParticlePtr_->DestroyWhenFinished();
-        damageParticlePtr_ = nullptr;
+        damageParticleEmitter_->DestroyWhenFinished();
+        damageParticleEmitter_ = nullptr;
     }
     SetActive(false);
 }
@@ -112,10 +112,10 @@ void Enemy::Die()
 void Enemy::Despawn()
 {
     if (behavior_) behavior_->OnDespawn(this);
-    if (damageParticlePtr_)
+    if (damageParticleEmitter_)
     {
-        damageParticlePtr_->Destroy();
-        damageParticlePtr_ = nullptr;
+        damageParticleEmitter_->Destroy();
+        damageParticleEmitter_ = nullptr;
     }
     SetActive(false);
 }

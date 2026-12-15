@@ -2,22 +2,22 @@
 #include "Window.h"
 
 #ifdef ENABLE_IMGUI
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, uint32_t msg, WPARAM wParam, LPARAM lParam);
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, uint32_t message, WPARAM wParam, LPARAM lParam);
 #endif
 
 namespace FS
 {
 
-LRESULT CALLBACK Window::WindowProc(HWND hwnd, uint32_t msg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK Window::WindowProc(HWND hwnd, uint32_t message, WPARAM wParam, LPARAM lParam)
 {
 #ifdef ENABLE_IMGUI
-    if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam))
+    if (ImGui_ImplWin32_WndProcHandler(hwnd, message, wParam, lParam))
     {
         return true;
     }
 #endif
 
-    switch (msg)
+    switch (message)
     {
 
     case WM_DESTROY:
@@ -35,7 +35,7 @@ LRESULT CALLBACK Window::WindowProc(HWND hwnd, uint32_t msg, WPARAM wParam, LPAR
         break;
     }
 
-    return DefWindowProc(hwnd, msg, wParam, lParam);
+    return DefWindowProc(hwnd, message, wParam, lParam);
 }
 
 void Window::Create(const std::wstring& windowTitle, bool isFullscreen)

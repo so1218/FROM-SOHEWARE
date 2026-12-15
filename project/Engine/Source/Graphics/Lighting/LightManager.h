@@ -53,7 +53,7 @@ public:
 
     /// 影を落とす距離までをカスケードに分け、それぞれのライトの行列を作る
     void UpdateCascadedShadows(
-        const Vector3& lightDir,
+        const Vector3& lightDirection,
         const Matrix4x4& cameraView,
         const Matrix4x4& cameraProj,
         float cameraNear,

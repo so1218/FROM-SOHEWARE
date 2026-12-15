@@ -194,10 +194,10 @@ uint32_t TextureLoader::LoadWithAutoDDS(const std::string& filePath, TextureType
     {
         ApplyColorSpace(mipImages, type);
     }
-    TextureResources texResources = UploadTexture(mipImages);
+    TextureResources textureResources = UploadTexture(mipImages);
 
-    textureCache_[filePath] = texResources.srvIndex;
-    return texResources.srvIndex;
+    textureCache_[filePath] = textureResources.srvIndex;
+    return textureResources.srvIndex;
 }
 
 DirectX::ScratchImage TextureLoader::LoadTexture(const std::string& filePath)
@@ -353,11 +353,11 @@ uint32_t TextureLoader::Load(const std::string& filePath)
 
     DirectX::ScratchImage mipImages = LoadTexture(filePath);
 
-    TextureResources texResources = UploadTexture(mipImages);
+    TextureResources textureResources = UploadTexture(mipImages);
 
-    textureCache_[filePath] = texResources.srvIndex;
+    textureCache_[filePath] = textureResources.srvIndex;
 
-    return texResources.srvIndex;
+    return textureResources.srvIndex;
 }
 
 uint32_t TextureLoader::LoadFromImage(const std::string& cacheKey, DirectX::ScratchImage& image)

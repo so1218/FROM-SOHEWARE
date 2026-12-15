@@ -79,24 +79,24 @@ public:
     Vector2 MeasureSize() const;
 
     // PropertyBinderに渡すポインター
-    Vector2* GetPositionPtr() { return &position_; }
-    Vector2* GetScreenAnchorPtr() { return &screenAnchor_; }
-    Vector2* GetPivotPtr() { return &pivot_; }
-    int32_t* GetAlignPtr() { return reinterpret_cast<int32_t*>(&align_); }
-    int32_t* GetDirectionPtr() { return reinterpret_cast<int32_t*>(&direction_); }
-    float* GetCharacterSpacingPtr() { return &characterSpacing_; }
-    float* GetWrapLengthPtr() { return &wrapLength_; }
-    float* GetFontSizePtr() { return &fontSize_; }
-    float* GetLineSpacingPtr() { return &lineSpacing_; }
-    Vector4* GetColorPtr() { return &color_; }
-    float* GetOutlineWidthPtr() { return &outlineWidth_; }
-    Vector4* GetOutlineColorPtr() { return &outlineColor_; }
-    Vector2* GetShadowOffsetPtr() { return &shadowOffset_; }
-    Vector4* GetShadowColorPtr() { return &shadowColor_; }
-    float* GetShadowSoftnessPtr() { return &shadowSoftness_; }
-    float* GetShadowSpreadPtr() { return &shadowSpread_; }
-    int* GetLayerOrderPtr() { return &layerOrder_; }
-    bool* GetIsVisiblePtr() { return &isVisible_; }
+    Vector2* GetPositionPointer() { return &position_; }
+    Vector2* GetScreenAnchorPointer() { return &screenAnchor_; }
+    Vector2* GetPivotPointer() { return &pivot_; }
+    int32_t* GetAlignPointer() { return reinterpret_cast<int32_t*>(&align_); }
+    int32_t* GetDirectionPointer() { return reinterpret_cast<int32_t*>(&direction_); }
+    float* GetCharacterSpacingPointer() { return &characterSpacing_; }
+    float* GetWrapLengthPointer() { return &wrapLength_; }
+    float* GetFontSizePointer() { return &fontSize_; }
+    float* GetLineSpacingPointer() { return &lineSpacing_; }
+    Vector4* GetColorPointer() { return &color_; }
+    float* GetOutlineWidthPointer() { return &outlineWidth_; }
+    Vector4* GetOutlineColorPointer() { return &outlineColor_; }
+    Vector2* GetShadowOffsetPointer() { return &shadowOffset_; }
+    Vector4* GetShadowColorPointer() { return &shadowColor_; }
+    float* GetShadowSoftnessPointer() { return &shadowSoftness_; }
+    float* GetShadowSpreadPointer() { return &shadowSpread_; }
+    int* GetLayerOrderPointer() { return &layerOrder_; }
+    bool* GetIsVisiblePointer() { return &isVisible_; }
 
 private:
     /// 1文字の置き場所で、位置は文章の左上から

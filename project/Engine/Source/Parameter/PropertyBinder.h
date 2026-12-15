@@ -40,30 +40,30 @@ public:
 
     // 保存した値があれば、defaultValueではなくその値をptrに入れる
     // minとmaxが両方0なら、範囲を決めない
-    void Bind(const std::string& key, int32_t* ptr, int32_t defaultValue, float speed = 1.0f, int32_t min = 0, int32_t max = 0);
-    void Bind(const std::string& key, uint32_t* ptr, uint32_t defaultValue, float speed = 1.0f, uint32_t min = 0, uint32_t max = 0);
-    void Bind(const std::string& key, float* ptr, float defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
-    void Bind(const std::string& key, float* ptr, float defaultValue, float speed, float min, float max, std::function<void()> onChange);
-    void Bind(const std::string& key, bool* ptr, bool defaultValue);
-    void Bind(const std::string& key, Vector2* ptr, const Vector2& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
-    void Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
-    void Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
-    void Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, std::function<void()> onChange);
-    void Bind(const std::string& key, Vector4* ptr, const Vector4& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, int32_t* target, int32_t defaultValue, float speed = 1.0f, int32_t min = 0, int32_t max = 0);
+    void Bind(const std::string& key, uint32_t* target, uint32_t defaultValue, float speed = 1.0f, uint32_t min = 0, uint32_t max = 0);
+    void Bind(const std::string& key, float* target, float defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, float* target, float defaultValue, float speed, float min, float max, std::function<void()> onChange);
+    void Bind(const std::string& key, bool* target, bool defaultValue);
+    void Bind(const std::string& key, Vector2* target, const Vector2& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
+    void Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, std::function<void()> onChange);
+    void Bind(const std::string& key, Vector4* target, const Vector4& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
 
-    void BindColor(const std::string& key, Vector3* ptr, const Vector3& defaultValue);
-    void BindColor(const std::string& key, Vector4* ptr, const Vector4& defaultValue);
-    void BindColor(const std::string& key, uint32_t* ptr, uint32_t defaultValue);
+    void BindColor(const std::string& key, Vector3* target, const Vector3& defaultValue);
+    void BindColor(const std::string& key, Vector4* target, const Vector4& defaultValue);
+    void BindColor(const std::string& key, uint32_t* target, uint32_t defaultValue);
 
-    void BindBool(const std::string& key, int32_t* ptr, bool defaultValue);
-    void BindBool(const std::string& key, uint32_t* ptr, bool defaultValue);
-    void BindCombo(const std::string& key, int32_t* ptr, int32_t defaultValue, const char* items);
+    void BindBool(const std::string& key, int32_t* target, bool defaultValue);
+    void BindBool(const std::string& key, uint32_t* target, bool defaultValue);
+    void BindCombo(const std::string& key, int32_t* target, int32_t defaultValue, const char* items);
     /// 回転はクォータニオンで持ち、ImGuiでの編集と保存はオイラー角で行う
     void BindRotation(const std::string& key, Quaternion* rotation, float speed = 0.01f, std::function<void()> onChange = nullptr);
 
     void BindModelName(const std::string& key, std::string* currentModelName, const std::string& defaultName, std::function<void(const std::string&)> onChange = nullptr);
     void BindTexture(const std::string& key, const std::string& initialValue, std::function<void(const std::string&)> onValueChanged, const std::string& defaultName = "white1x1", TextureType filterType = TextureType::Albedo);
-    void BindTexture(const std::string& key, std::string* currentTextureName, uint32_t* currentHandlePtr, const std::string& defaultName, TextureType filterType = TextureType::Albedo, std::function<void()> callback = nullptr);
+    void BindTexture(const std::string& key, std::string* currentTextureName, uint32_t* currentTextureHandle, const std::string& defaultName, TextureType filterType = TextureType::Albedo, std::function<void()> callback = nullptr);
 
     /// 文字列を入力欄で編集する
     void BindString(const std::string& key, const std::string& defaultValue, std::function<void(const std::string&)> onChange, bool isMultiline = false);
@@ -92,13 +92,13 @@ public:
 
 private:
     template<typename T, typename GetFunc>
-    void RegisterAndLoad(const std::string& key, const T& defaultValue, T* ptr, GetFunc&& getFunc) {
-        RegisterItem(key, defaultValue, ptr);
-        *ptr = getFunc(&ParameterStore::GetInstance(), groupPath_, key);
+    void RegisterAndLoad(const std::string& key, const T& defaultValue, T* target, GetFunc&& getFunc) {
+        RegisterItem(key, defaultValue, target);
+        *target = getFunc(&ParameterStore::GetInstance(), groupPath_, key);
     }
 
     template<typename T>
-    void RegisterItem(const std::string& key, const T& defaultValue, T* ptr);
+    void RegisterItem(const std::string& key, const T& defaultValue, T* target);
 
     /// keyが保存されている場所を表す文字列
     std::string DescribeKey(const std::string& key) const;
@@ -119,8 +119,8 @@ private:
     /// ParameterStoreに値を入れ、変数にも反映する
     void ApplyStoredValue(const std::string& key, const std::any& value, bool recordUndo);
 
-    void BindBoolInternal(const std::string& key, int32_t* ptr, bool defaultValue);
-    void BindVector3Internal(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
+    void BindBoolInternal(const std::string& key, int32_t* target, bool defaultValue);
+    void BindVector3Internal(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
     void BindMaterialProperties(const std::string& prefix, MaterialHandle* handle);
 
     /// 9方向のボタンで画面基準と基準点をまとめて設定する

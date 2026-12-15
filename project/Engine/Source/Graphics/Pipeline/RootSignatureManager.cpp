@@ -22,11 +22,11 @@ ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& n
     }
 
     LOG_INFO("ルートシグネチャを作る: {}", name);
-    Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSig = CreateRootSignature(name);
-    assert(rootSig != nullptr);
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = CreateRootSignature(name);
+    assert(rootSignature != nullptr);
 
-    rootSignatureCache_[name] = rootSig;
-    return rootSig.Get();
+    rootSignatureCache_[name] = rootSignature;
+    return rootSignature.Get();
 }
 
 Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSignature(const std::string& name)

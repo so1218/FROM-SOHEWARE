@@ -10,7 +10,7 @@ class Mesh
 public:
     void InitializeVertexOnly(ID3D12Device* device, const std::vector<VertexData>& vertices);
 
-    void Initialize(ID3D12Device* device, const std::vector<VertexData>& vertices, const std::vector<uint32_t>& indies);
+    void Initialize(ID3D12Device* device, const std::vector<VertexData>& vertices, const std::vector<uint32_t>& indices);
 
     /// TrailVertexDataをmaxVertexCount個書ける、空の頂点バッファを作る
     void InitializeVertexTrail(ID3D12Device* device, size_t maxVertexCount);

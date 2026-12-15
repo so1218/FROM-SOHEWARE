@@ -20,7 +20,7 @@ void Fade::Initialize()
 {
     spriteSize_ = { Engine::GetUIWidth(), Engine::GetUIHeight() };
 
-    sprite_->SetPosition(spritePos_);
+    sprite_->SetPosition(spritePosition_);
     sprite_->SetSize(spriteSize_);
     sprite_->SetColor(0x000000FF);
     sprite_->SetLayerOrder(9999);
@@ -55,7 +55,7 @@ void Fade::Update()
         counter_ = duration_;
     }
 
-    float t = (duration_ > 0.0f) ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
+    float progress = (duration_ > 0.0f) ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
 
     float alpha = 1.0f;
 
@@ -63,11 +63,11 @@ void Fade::Update()
     {
         if (status_ == Status::FadeIn)
         {
-            alpha = 1.0f - t;
+            alpha = 1.0f - progress;
         }
         else
         {
-            alpha = t;
+            alpha = progress;
         }
     }
 
@@ -86,11 +86,11 @@ void Fade::Update()
 
             if (status_ == Status::FadeIn)
             {
-                material->dissolveThreshold = t;
+                material->dissolveThreshold = progress;
             }
             else
             {
-                material->dissolveThreshold = 1.0f - t;
+                material->dissolveThreshold = 1.0f - progress;
             }
         }
     }

@@ -32,12 +32,12 @@ void RenderCoordinator::Initialize(
 
     auto [texColor, rtvColor, srvColor, uavIndexColor] = offscreenRTVManager_->CreateOffscreenRenderTarget(
         Engine::GetClientWidth(), Engine::GetClientHeight(), offscreenRTVManager_->GetClearColor(), DXGI_FORMAT_R16G16B16A16_FLOAT);
-    offscreenTexColor_ = texColor;
+    offscreenColorTexture_ = texColor;
     offscreenRtvColor_ = rtvColor;
 
     auto [texNormal, rtvNormal, srvNormal, uavIndexNormal] = offscreenRTVManager_->CreateOffscreenRenderTarget(
         Engine::GetClientWidth(), Engine::GetClientHeight(), Vector4(0, 0, 0, 0), DXGI_FORMAT_R16G16B16A16_FLOAT);
-    offscreenTexNormal_ = texNormal;
+    offscreenNormalTexture_ = texNormal;
     offscreenRtvNormal_ = rtvNormal;
 }
 
@@ -89,26 +89,26 @@ void RenderCoordinator::EndFrame()
 
 void RenderCoordinator::BeginOffscreenRender()
 {
-    auto* cmdList = commandManager_->GetCommandList();
+    auto* commandList = commandManager_->GetCommandList();
 
     D3D12_RESOURCE_BARRIER barriers[2];
-    barriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenTexColor_.Get(), currentOffscreenState_, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    barriers[1] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenTexNormal_.Get(), currentOffscreenState_, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    cmdList->ResourceBarrier(2, barriers);
+    barriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenColorTexture_.Get(), currentOffscreenState_, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    barriers[1] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenNormalTexture_.Get(), currentOffscreenState_, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    commandList->ResourceBarrier(2, barriers);
 
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles[2] = { offscreenRtvColor_, offscreenRtvNormal_ };
-    cmdList->OMSetRenderTargets(2, rtvHandles, FALSE, &offscreenDsvHandle_);
+    commandList->OMSetRenderTargets(2, rtvHandles, FALSE, &offscreenDsvHandle_);
 
     Vector4 cc = offscreenRTVManager_->GetClearColor();
     float clearColorDefault[] = { cc.x, cc.y, cc.z, cc.w };
     float clearColorZero[] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
-    cmdList->ClearRenderTargetView(offscreenRtvColor_, clearColorDefault, 0, nullptr);
-    cmdList->ClearRenderTargetView(offscreenRtvNormal_, clearColorZero, 0, nullptr);
-    cmdList->ClearDepthStencilView(offscreenDsvHandle_, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+    commandList->ClearRenderTargetView(offscreenRtvColor_, clearColorDefault, 0, nullptr);
+    commandList->ClearRenderTargetView(offscreenRtvNormal_, clearColorZero, 0, nullptr);
+    commandList->ClearDepthStencilView(offscreenDsvHandle_, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-    cmdList->RSSetViewports(1, &renderContext_->GetViewport());
-    cmdList->RSSetScissorRects(1, &renderContext_->GetScissorRect());
+    commandList->RSSetViewports(1, &renderContext_->GetViewport());
+    commandList->RSSetScissorRects(1, &renderContext_->GetScissorRect());
 }
 
 void RenderCoordinator::EndOffscreenRender()
@@ -118,8 +118,8 @@ void RenderCoordinator::EndOffscreenRender()
     // ピクセルシェーダーからもコンピュートからも読めるようにする
     D3D12_RESOURCE_STATES readState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
 
-    barriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenTexColor_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, readState);
-    barriers[1] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenTexNormal_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, readState);
+    barriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenColorTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, readState);
+    barriers[1] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenNormalTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, readState);
     
     commandManager_->GetCommandList()->ResourceBarrier(2, barriers);
 
@@ -128,24 +128,24 @@ void RenderCoordinator::EndOffscreenRender()
 
 void RenderCoordinator::TransitionDepthToShaderResource()
 {
-    auto* cmdList = commandManager_->GetCommandList();
+    auto* commandList = commandManager_->GetCommandList();
     D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         offscreenDepthResource_,
         D3D12_RESOURCE_STATE_DEPTH_WRITE,
         D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
     );
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 }
 
 void RenderCoordinator::TransitionDepthToDepthWrite()
 {
-    auto* cmdList = commandManager_->GetCommandList();
+    auto* commandList = commandManager_->GetCommandList();
     D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         offscreenDepthResource_,
         D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_DEPTH_WRITE
     );
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 }
 
 }

@@ -14,7 +14,7 @@ public:
     void Update(
         const Matrix4x4& viewMatrix,
         const Matrix4x4& projectionMatrix,
-        const Vector3& eyePos,
+        const Vector3& eyePosition,
         float nearClip,
         float farClip,
         const DirectionalLight& mainLight

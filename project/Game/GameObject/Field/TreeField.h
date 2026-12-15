@@ -28,8 +28,8 @@ public:
     void Draw() override {}
     void DebugGui() override;
 
-    bool ResolveCollision(FS::Vector3& playerPos, float playerRadius) const;
-    bool Raycast(const FS::Vector3& rayStart, const FS::Vector3& rayDir, float maxDistance, TreeRaycastHit* outHit) const;
+    bool ResolveCollision(FS::Vector3& playerPosition, float playerRadius) const;
+    bool Raycast(const FS::Vector3& rayStart, const FS::Vector3& rayDirection, float maxDistance, TreeRaycastHit* outHit) const;
 
 private:
     void GenerateTrees();

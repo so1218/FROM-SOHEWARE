@@ -99,7 +99,7 @@ void Player::Initialize()
 
     binder_->Bind("InteractionRadius", &interactionRadius_, 1.5f, 0.1f);
     binder_->Bind("InteractionForce", &interactionForce_, 1.0f, 0.1f);
-    binder_->Bind("MaxVerticalDist", &maxVerticalDist_, 2.0f, 0.1f);
+    binder_->Bind("MaxVerticalDist", &maxVerticalDistance_, 2.0f, 0.1f);
 
     binder_->Bind("MaxDamageMultiplier", &config.maxDamageMultiplier, 1.5f, 0.05f, 1.0f, 3.0f);
     binder_->Bind("MaxBulletSpread", &config.maxBulletSpread, 0.04f, 0.001f, 0.0f, 0.2f);
@@ -168,13 +168,13 @@ void Player::Update()
     // 衝突判定・境界チェック
     if (treeField_)
     {
-        Vector3 pos = GetTransform().translation_;
+        Vector3 position = GetTransform().translation_;
         // 木の幹とは、箱の幅の半分を半径とする円で判定する
         float playerRadius = colliderSize_.x * 0.5f;
 
-        if (treeField_->ResolveCollision(pos, playerRadius))
+        if (treeField_->ResolveCollision(position, playerRadius))
         {
-            GetTransform().translation_ = pos;
+            GetTransform().translation_ = position;
         }
     }
 
@@ -184,9 +184,9 @@ void Player::Update()
         constexpr float kFieldEdgeMargin = 1.0f;
         const Vector2 center = terrain_->GetCenterXZ();
         const Vector2 halfSize = terrain_->GetSizeXZ() * 0.5f - Vector2(kFieldEdgeMargin, kFieldEdgeMargin);
-        Vector3& pos = GetTransform().translation_;
-        pos.x = std::clamp(pos.x, center.x - halfSize.x, center.x + halfSize.x);
-        pos.z = std::clamp(pos.z, center.y - halfSize.y, center.y + halfSize.y);
+        Vector3& position = GetTransform().translation_;
+        position.x = std::clamp(position.x, center.x - halfSize.x, center.x + halfSize.x);
+        position.z = std::clamp(position.z, center.y - halfSize.y, center.y + halfSize.y);
     }
 
     concealment_->Update(GetTransform().translation_, GetColliderCenter(), IsCrawling(), isControllable_);
@@ -256,22 +256,22 @@ void Player::Update()
     }
 
     // インタラクションデータの送信
-    Vector3 currentPos = GetTransform().translation_;
+    Vector3 currentPosition = GetTransform().translation_;
     Vector3 velocity = { 0.0f, 0.0f, 0.0f };
     if (deltaTime > 0.0001f) {
-        velocity = (currentPos - prevPosition_) / deltaTime;
+        velocity = (currentPosition - previousPosition_) / deltaTime;
     }
-    prevPosition_ = currentPos;
+    previousPosition_ = currentPosition;
 
     InteractionEntity entity{};
-    entity.position = currentPos;
+    entity.position = currentPosition;
     entity.radius = interactionRadius_;
     entity.velocity = velocity;
-    entity.maxVerticalDist = maxVerticalDist_;
+    entity.maxVerticalDist = maxVerticalDistance_;
     entity.forceMultiplier = interactionForce_;
 
     engine_->GetRendererManager()->SubmitInteractionEntity(entity);
-    engine_->GetRendererManager()->SetWorldInteractionCenter({ currentPos.x, currentPos.z });
+    engine_->GetRendererManager()->SetWorldInteractionCenter({ currentPosition.x, currentPosition.z });
 }
 
 // 入力から移動方向を取得
@@ -289,28 +289,28 @@ Vector3 Player::ReadMoveInput() const
         return Vector3::Zero();
     }
 
-    const float dirX = moveAxis.x / inputMagnitude;
-    const float dirY = moveAxis.y / inputMagnitude;
+    const float directionX = moveAxis.x / inputMagnitude;
+    const float directionY = moveAxis.y / inputMagnitude;
 
     // カメラ基準の水平移動方向を算出
-    const auto& camRot = camera_->GetWorldTransform().rotation_;
-    Vector3 cameraForward = camRot.RotateVector({ 0.0f, 0.0f, 1.0f });
-    Vector3 cameraRight = camRot.RotateVector({ 1.0f, 0.0f, 0.0f });
+    const auto& cameraRotation = camera_->GetWorldTransform().rotation_;
+    Vector3 cameraForward = cameraRotation.RotateVector({ 0.0f, 0.0f, 1.0f });
+    Vector3 cameraRight = cameraRotation.RotateVector({ 1.0f, 0.0f, 0.0f });
 
     cameraForward.y = 0.0f;
     cameraRight.y = 0.0f;
     cameraForward = cameraForward.Normalize();
     cameraRight = cameraRight.Normalize();
 
-    return (cameraForward * dirY + cameraRight * dirX).Normalize() * inputMagnitude;
+    return (cameraForward * directionY + cameraRight * directionX).Normalize() * inputMagnitude;
 }
 
-void Player::UpdateRotation(const Vector3& moveDir)
+void Player::UpdateRotation(const Vector3& moveDirection)
 {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
-    if (moveDir.Length() > 0.0f) 
+    if (moveDirection.Length() > 0.0f) 
     {
-        lastMoveDirection_ = moveDir;
+        lastMoveDirection_ = moveDirection;
     }
 
     if (lastMoveDirection_.Length() > 0.001f)
@@ -324,9 +324,9 @@ void Player::UpdateRotation(const Vector3& moveDir)
     }
 }
 
-void Player::ApplyHorizontalMovement(const Vector3& moveDir, float speed)
+void Player::ApplyHorizontalMovement(const Vector3& moveDirection, float speed)
 {
-    GetTransform().translation_ += moveDir * speed * TimeManager::GetInstance().GetDeltaTime();
+    GetTransform().translation_ += moveDirection * speed * TimeManager::GetInstance().GetDeltaTime();
 }
 
 void Player::ApplyGravity()
@@ -408,12 +408,12 @@ void Player::FireWeapon()
         return;
     }
 
-    CollisionManager* colManager = GetManager() ? GetManager()->GetCollisionManager() : nullptr;
+    CollisionManager* collisionManager = GetManager() ? GetManager()->GetCollisionManager() : nullptr;
 
     // レティクルから現在のフォーカス率を取得して射撃に渡す
     float focusRatio = reticle_->GetFocusRatio();
 
-    if (weapon_->Fire(camera_, focusRatio, config.maxDamageMultiplier, config.maxBulletSpread, colManager, treeField_, terrain_))
+    if (weapon_->Fire(camera_, focusRatio, config.maxDamageMultiplier, config.maxBulletSpread, collisionManager, treeField_, terrain_))
     {
         if (reticle_)
         {
@@ -581,7 +581,7 @@ void Player::ResetToSpawn()
     concealment_->Reset();
     // 押したままのダッシュは、押し直すまで効かない
     CancelSprintInput();
-    prevAnimNormalizedTime_ = 0.0f;
+    previousAnimationNormalizedTime_ = 0.0f;
     if (followCamera_)
     {
         followCamera_->SetAiming(false);
@@ -613,7 +613,7 @@ void Player::PlaceAtSpawn()
     GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, yaw, 0.0f }));
     // 止まっている間も最後に動いた方向へ向き直るので、合わせる
     lastMoveDirection_ = { std::sin(yaw), 0.0f, std::cos(yaw) };
-    prevPosition_ = spawnPosition_;
+    previousPosition_ = spawnPosition_;
 }
 
 void Player::UpdateFootstepEvents()
@@ -628,14 +628,14 @@ void Player::UpdateFootstepEvents()
     const float rightFootStepTime = 0.60f;
 
     // アニメーションが1周して0.0に戻った場合の補正
-    if (currentNormalizedTime < prevAnimNormalizedTime_)
+    if (currentNormalizedTime < previousAnimationNormalizedTime_)
     {
-        prevAnimNormalizedTime_ -= 1.0f;
+        previousAnimationNormalizedTime_ -= 1.0f;
     }
 
     // 前フレームと現在フレームの間で接地タイミングを跨いだか判定
-    bool isLeftFoot = (prevAnimNormalizedTime_ < leftFootStepTime && currentNormalizedTime >= leftFootStepTime);
-    bool isRightFoot = (prevAnimNormalizedTime_ < rightFootStepTime && currentNormalizedTime >= rightFootStepTime);
+    bool isLeftFoot = (previousAnimationNormalizedTime_ < leftFootStepTime && currentNormalizedTime >= leftFootStepTime);
+    bool isRightFoot = (previousAnimationNormalizedTime_ < rightFootStepTime && currentNormalizedTime >= rightFootStepTime);
 
     if (isLeftFoot)
     {
@@ -647,19 +647,19 @@ void Player::UpdateFootstepEvents()
     }
 
     // 次フレームのために正規化した進捗率を保持
-    prevAnimNormalizedTime_ = std::fmod(currentNormalizedTime, 1.0f);
-    if (prevAnimNormalizedTime_ < 0.0f) prevAnimNormalizedTime_ += 1.0f;
+    previousAnimationNormalizedTime_ = std::fmod(currentNormalizedTime, 1.0f);
+    if (previousAnimationNormalizedTime_ < 0.0f) previousAnimationNormalizedTime_ += 1.0f;
 }
 
 void Player::ResetFootstepState()
 {
     if (animationModel_)
     {
-        prevAnimNormalizedTime_ = animationModel_->GetNormalizedTime();
+        previousAnimationNormalizedTime_ = animationModel_->GetNormalizedTime();
     }
     else
     {
-        prevAnimNormalizedTime_ = 0.0f;
+        previousAnimationNormalizedTime_ = 0.0f;
     }
 }
 

@@ -36,7 +36,7 @@ private:
     std::unique_ptr<Sprite> sprite_;
     std::unique_ptr<PropertyBinder> binder_;
 
-    Vector2 spritePos_ = { 0.0f, 0.0f };
+    Vector2 spritePosition_ = { 0.0f, 0.0f };
     Vector2 spriteSize_ = { 0.0f, 0.0f };
 
     bool useAlphaFade_ = true;

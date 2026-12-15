@@ -82,9 +82,9 @@ D3D12_GPU_DESCRIPTOR_HANDLE ShadowMap::GetSRVHandle() const
     return srvManager_->GetSRVHandleGPU(srvIndex_);
 }
 
-D3D12_CPU_DESCRIPTOR_HANDLE ShadowMap::GetSRVHandleCPU() const
+D3D12_CPU_DESCRIPTOR_HANDLE ShadowMap::GetCopySourceHandleCPU() const
 {
-    return srvManager_->GetSRVHandleCPU_ForCopying(srvIndex_);
+    return srvManager_->GetCopySourceHandleCPU(srvIndex_);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE ShadowMap::GetDSVHandle(uint32_t cascadeIndex) const
@@ -115,15 +115,15 @@ void ShadowMap::TransitionToRead(ID3D12GraphicsCommandList* commandList)
     commandList->ResourceBarrier(1, &barrier);
 }
 
-void ShadowMap::BeginPass(ID3D12GraphicsCommandList* cmdList, uint32_t cascadeIndex)
+void ShadowMap::BeginPass(ID3D12GraphicsCommandList* commandList, uint32_t cascadeIndex)
 {
     D3D12_CPU_DESCRIPTOR_HANDLE shadowDSV = GetDSVHandle(cascadeIndex);
-    cmdList->OMSetRenderTargets(0, nullptr, FALSE, &shadowDSV);
+    commandList->OMSetRenderTargets(0, nullptr, FALSE, &shadowDSV);
 
-    cmdList->ClearDepthStencilView(shadowDSV, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+    commandList->ClearDepthStencilView(shadowDSV, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-    cmdList->RSSetViewports(1, &viewport_);
-    cmdList->RSSetScissorRects(1, &scissorRect_);
+    commandList->RSSetViewports(1, &viewport_);
+    commandList->RSSetScissorRects(1, &scissorRect_);
 }
 
 }

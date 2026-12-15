@@ -104,9 +104,9 @@ struct SkinCluster
     uint32_t paletteSrvIndex;
 
     // 1フレーム前のパレット
-    Microsoft::WRL::ComPtr<ID3D12Resource> prevPaletteResource;
-    std::span<WellForGPU> prevMappedPalette;
-    uint32_t prevPaletteSrvIndex;
+    Microsoft::WRL::ComPtr<ID3D12Resource> previousPaletteResource;
+    std::span<WellForGPU> previousMappedPalette;
+    uint32_t previousPaletteSrvIndex;
 };
 
 Skeleton CreateSkeleton(const Node& rootNode);
@@ -115,7 +115,7 @@ void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animat
 /// blendFactorが0でprevAnimation、1でcurrentAnimationの姿勢になる
 void ApplyBlendAnimation(
     Skeleton& skeleton,
-    const Animation& prevAnimation, float prevTime,
+    const Animation& previousAnimation, float previousTime,
     const Animation& currentAnimation, float currentTime,
     float blendFactor);
 void UpdateSkeleton(Skeleton& skeleton);

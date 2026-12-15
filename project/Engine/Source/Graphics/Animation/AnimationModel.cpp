@@ -36,13 +36,13 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
     {
         MaterialHandle newMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
-        auto& texManager = TextureManager::GetInstance();
+        auto& textureManager = TextureManager::GetInstance();
 
-        newMaterial.textureHandle = texManager.Get("white1x1");
-        newMaterial.envMapHandle = texManager.Get("pureSky"); 
-        newMaterial.toonRampHandle = texManager.Get("toonRamp_01");    
-        newMaterial.dissolveMapHandle = texManager.Get("white1x1"); 
-        newMaterial.normalMapHandle = texManager.Get("white1x1");
+        newMaterial.textureHandle = textureManager.Get("white1x1");
+        newMaterial.envMapHandle = textureManager.Get("pureSky"); 
+        newMaterial.toonRampHandle = textureManager.Get("toonRamp_01");    
+        newMaterial.dissolveMapHandle = textureManager.Get("white1x1"); 
+        newMaterial.normalMapHandle = textureManager.Get("white1x1");
 
         if (newMaterial.materialData)
         {
@@ -69,7 +69,7 @@ AnimationModel::~AnimationModel()
     if (engine_ && engine_->GetSRVManager())
     {
         engine_->GetSRVManager()->FreeSRV(skinCluster_.paletteSrvIndex);
-        engine_->GetSRVManager()->FreeSRV(skinCluster_.prevPaletteSrvIndex);
+        engine_->GetSRVManager()->FreeSRV(skinCluster_.previousPaletteSrvIndex);
     }
 }
 
@@ -101,21 +101,21 @@ void AnimationModel::Update()
         }
 
         // 前のアニメーションも流し続け、ブレンドの時間が過ぎたら切り替えを終える
-        if (isBlending_ && prevAnimation_)
+        if (isBlending_ && previousAnimation_)
         {
             blendTimer_ += deltaTime;
-            prevAnimationTime_ += deltaTime * prevSpeedScale_;
-            if (prevAnimation_->duration > 0.0f)
+            previousAnimationTime_ += deltaTime * previousSpeedScale_;
+            if (previousAnimation_->duration > 0.0f)
             {
                 // ループしないアニメーションは最後の姿勢で止める
-                prevAnimationTime_ = prevIsLoop_
-                    ? std::fmod(prevAnimationTime_, prevAnimation_->duration)
-                    : (std::min)(prevAnimationTime_, prevAnimation_->duration);
+                previousAnimationTime_ = previousIsLoop_
+                    ? std::fmod(previousAnimationTime_, previousAnimation_->duration)
+                    : (std::min)(previousAnimationTime_, previousAnimation_->duration);
             }
             if (blendTimer_ >= blendDuration_)
             {
                 isBlending_ = false;
-                prevAnimation_ = nullptr;
+                previousAnimation_ = nullptr;
             }
         }
     }
@@ -135,11 +135,11 @@ void AnimationModel::Update()
             ? Easing::Evaluate(easingType_, animationTime_ / animation->duration) * animation->duration
             : 0.0f;
 
-        if (isBlending_ && prevAnimation_)
+        if (isBlending_ && previousAnimation_)
         {
             ApplyBlendAnimation(
                 skeleton_,
-                *prevAnimation_, prevAnimationTime_,
+                *previousAnimation_, previousAnimationTime_,
                 *animation, playbackTime,
                 blendTimer_ / blendDuration_
             );
@@ -198,11 +198,11 @@ void AnimationModel::Play(const Animation* animation, bool isLoop, float speedSc
 
     if (blendTime > 0.0f && animeModelData_.currentAnimation != nullptr)
     {
-        prevAnimation_ = animeModelData_.currentAnimation;
-        prevAnimationTime_ = animationTime_;
+        previousAnimation_ = animeModelData_.currentAnimation;
+        previousAnimationTime_ = animationTime_;
         // 前のアニメーションは、前の再生のしかたのまま流す
-        prevIsLoop_ = isLoop_;
-        prevSpeedScale_ = speedScale_;
+        previousIsLoop_ = isLoop_;
+        previousSpeedScale_ = speedScale_;
         blendDuration_ = blendTime;
         blendTimer_ = 0.0f;
         isBlending_ = true;
@@ -317,12 +317,12 @@ std::string AnimationModel::FindJointName(std::string_view boneName) const
 
 void AnimationModel::SetUVTransform(const UVTransform& uvTransform)
 {
-    for (auto& mat : materials_)
+    for (auto& material : materials_)
     {
-        mat.uvTransformData = uvTransform;
-        if (mat.materialData)
+        material.uvTransformData = uvTransform;
+        if (material.materialData)
         {
-            mat.materialData->uvTransform = uvTransform.MakeMatrix();
+            material.materialData->uvTransform = uvTransform.MakeMatrix();
         }
     }
 }
@@ -331,37 +331,37 @@ void AnimationModel::SetTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
 
-    for (auto& mat : materials_) mat.textureHandle = handle;
+    for (auto& material : materials_) material.textureHandle = handle;
 }
 
 void AnimationModel::SetEnvironmentMapTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& mat : materials_) mat.envMapHandle = handle;
+    for (auto& material : materials_) material.envMapHandle = handle;
 }
 
 void AnimationModel::SetToonRampTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& mat : materials_) mat.toonRampHandle = handle;
+    for (auto& material : materials_) material.toonRampHandle = handle;
 }
 
 void AnimationModel::SetDissolveTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& mat : materials_) mat.dissolveMapHandle = handle;
+    for (auto& material : materials_) material.dissolveMapHandle = handle;
 }
 
 void AnimationModel::SetNormalMapTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& mat : materials_) mat.normalMapHandle = handle;
+    for (auto& material : materials_) material.normalMapHandle = handle;
 }
 
 void AnimationModel::SetColor(const Vector4& color)
 {
-    for (auto& mat : materials_) {
-        if (mat.materialData) mat.materialData->color = color;
+    for (auto& material : materials_) {
+        if (material.materialData) material.materialData->color = color;
     }
 }
 
@@ -374,30 +374,30 @@ void AnimationModel::SetBaseColor(uint32_t color) { baseColor_ = Math::Uint32ToC
 
 void AnimationModel::SetEmissiveIntensity(float intensity)
 {
-    for (auto& mat : materials_) {
-        if (mat.materialData) mat.materialData->emissiveIntensity = intensity;
+    for (auto& material : materials_) {
+        if (material.materialData) material.materialData->emissiveIntensity = intensity;
     }
 }
 
 void AnimationModel::SetEnableOutline(bool enable)
 {
     int flag = enable ? 1 : 0;
-    for (auto& mat : materials_) {
-        if (mat.materialData) mat.materialData->enableOutline = flag;
+    for (auto& material : materials_) {
+        if (material.materialData) material.materialData->enableOutline = flag;
     }
 }
 
 void AnimationModel::SetOutlineWidth(float width)
 {
-    for (auto& mat : materials_) {
-        if (mat.materialData) mat.materialData->outlineWidth = width;
+    for (auto& material : materials_) {
+        if (material.materialData) material.materialData->outlineWidth = width;
     }
 }
 
 void AnimationModel::SetOutlineColor(const Vector4& color)
 {
-    for (auto& mat : materials_) {
-        if (mat.materialData) mat.materialData->outlineColor = color;
+    for (auto& material : materials_) {
+        if (material.materialData) material.materialData->outlineColor = color;
     }
 }
 
@@ -409,18 +409,18 @@ void AnimationModel::SetOutlineColor(uint32_t color)
 void AnimationModel::SetEnableDissolve(bool enable)
 {
     int flag = enable ? 1 : 0;
-    for (auto& mat : materials_) {
-        if (mat.materialData) mat.materialData->enableDissolve = flag;
+    for (auto& material : materials_) {
+        if (material.materialData) material.materialData->enableDissolve = flag;
     }
 }
 
 void AnimationModel::UpdateUV()
 {
-    for (auto& mat : materials_)
+    for (auto& material : materials_)
     {
-        if (mat.materialData)
+        if (material.materialData)
         {
-            mat.materialData->uvTransform = mat.uvTransformData.MakeMatrix();
+            material.materialData->uvTransform = material.uvTransformData.MakeMatrix();
         }
     }
 }
@@ -515,7 +515,7 @@ MaterialHandle* AnimationModel::GetMaterialHandle(size_t index)
     return &materials_[index];
 }
 
-Vector4* AnimationModel::GetMaterialColorPtr(size_t index)
+Vector4* AnimationModel::GetMaterialColorPointer(size_t index)
 {
     if (IsValidMaterialIndex(index) && materials_[index].materialData) {
         return &materials_[index].materialData->color;
@@ -532,11 +532,11 @@ Vector3 AnimationModel::GetSkinnedVertexPosition(size_t meshIndex, size_t vertex
 {
     const auto& mesh = animeModelData_.modelData->meshes[meshIndex];
 
-    const Vector4& origPos = mesh.vertices[vertexIndex].position;
+    const Vector4& originalPosition = mesh.vertices[vertexIndex].position;
 
     const auto& influence = skinCluster_.meshInfluences[meshIndex].mappedInfluence[vertexIndex];
 
-    Vector3 skinnedPos = { 0.0f, 0.0f, 0.0f };
+    Vector3 skinnedPosition = { 0.0f, 0.0f, 0.0f };
 
     for (int i = 0; i < kNumMaxInfluence; ++i)
     {
@@ -547,17 +547,17 @@ Vector3 AnimationModel::GetSkinnedVertexPosition(size_t meshIndex, size_t vertex
 
         const Matrix4x4& jointMatrix = skinCluster_.palette[jointIndex].skeletonSpaceMatrix;
 
-        Vector3 transformedPos;
-        transformedPos.x = origPos.x * jointMatrix.m[0][0] + origPos.y * jointMatrix.m[1][0] + origPos.z * jointMatrix.m[2][0] + 1.0f * jointMatrix.m[3][0];
-        transformedPos.y = origPos.x * jointMatrix.m[0][1] + origPos.y * jointMatrix.m[1][1] + origPos.z * jointMatrix.m[2][1] + 1.0f * jointMatrix.m[3][1];
-        transformedPos.z = origPos.x * jointMatrix.m[0][2] + origPos.y * jointMatrix.m[1][2] + origPos.z * jointMatrix.m[2][2] + 1.0f * jointMatrix.m[3][2];
+        Vector3 transformedPosition;
+        transformedPosition.x = originalPosition.x * jointMatrix.m[0][0] + originalPosition.y * jointMatrix.m[1][0] + originalPosition.z * jointMatrix.m[2][0] + 1.0f * jointMatrix.m[3][0];
+        transformedPosition.y = originalPosition.x * jointMatrix.m[0][1] + originalPosition.y * jointMatrix.m[1][1] + originalPosition.z * jointMatrix.m[2][1] + 1.0f * jointMatrix.m[3][1];
+        transformedPosition.z = originalPosition.x * jointMatrix.m[0][2] + originalPosition.y * jointMatrix.m[1][2] + originalPosition.z * jointMatrix.m[2][2] + 1.0f * jointMatrix.m[3][2];
 
-        skinnedPos.x += transformedPos.x * weight;
-        skinnedPos.y += transformedPos.y * weight;
-        skinnedPos.z += transformedPos.z * weight;
+        skinnedPosition.x += transformedPosition.x * weight;
+        skinnedPosition.y += transformedPosition.y * weight;
+        skinnedPosition.z += transformedPosition.z * weight;
     }
 
-    return skinnedPos;
+    return skinnedPosition;
 }
 
 }

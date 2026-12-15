@@ -47,7 +47,7 @@ public:
     const Matrix4x4& GetWorldMatrix() const;
     /// ワールド行列を直接決めるが、あとでscale_などを変えると、そこから作り直して上書きされる
     void SetWorldMatrix(const Matrix4x4& worldMatrix);
-    const Matrix4x4& GetPrevWorldMatrix() const { return matWorldPrev_; }
+    const Matrix4x4& GetPreviousWorldMatrix() const { return previousWorldMatrix_; }
     Vector3 GetWorldPosition() const;
 
     void SetScale(const Vector3& scale) { scale_ = scale; }
@@ -68,10 +68,10 @@ private:
     WorldTransform* parent_ = nullptr;
 
     /// 1フレーム前のワールド行列
-    Matrix4x4 matWorldPrev_ = Matrix4x4::MakeIdentity();
+    Matrix4x4 previousWorldMatrix_ = Matrix4x4::MakeIdentity();
 
     // 最後に計算したときの値を覚えておき、変わったかを比べる
-    mutable Matrix4x4 matWorld_;
+    mutable Matrix4x4 worldMatrix_;
     mutable Vector3 computedScale_;
     mutable Vector3 computedTranslation_;
     mutable Quaternion computedRotation_;

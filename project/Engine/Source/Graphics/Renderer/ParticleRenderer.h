@@ -32,7 +32,7 @@ public:
 
     void Draw(const RenderEnvironment& env);
 
-    uint32_t GetCount() const { return prevCount_; }
+    uint32_t GetCount() const { return previousCount_; }
     uint32_t GetMaxCount() const { return kMaxCount; }
 
 private:
@@ -48,7 +48,7 @@ private:
 
     std::vector<ParticleRequest> requests_;
 
-    uint32_t prevCount_ = 0;
+    uint32_t previousCount_ = 0;
 };
 
 }

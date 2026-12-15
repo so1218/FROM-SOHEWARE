@@ -184,9 +184,9 @@ void BufferViewer::Execute(ID3D12GraphicsCommandList* commandList, const Inputs&
     const uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     const D3D12_CPU_DESCRIPTOR_HANDLE heapStartCPU = passHeap_->GetCPUDescriptorHandleForHeapStart();
     const D3D12_GPU_DESCRIPTOR_HANDLE heapStartGPU = passHeap_->GetGPUDescriptorHandleForHeapStart();
-    device->CopyDescriptorsSimple(1, heapStartCPU, srvManager->GetSRVHandleCPU_ForCopying(target.srvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    device->CopyDescriptorsSimple(1, heapStartCPU, srvManager->GetCopySourceHandleCPU(target.srvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     device->CopyDescriptorsSimple(1, CD3DX12_CPU_DESCRIPTOR_HANDLE(heapStartCPU, 1, handleSize),
-        srvManager->GetSRVHandleCPU_ForCopying(outputUavIndex_), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        srvManager->GetCopySourceHandleCPU(outputUavIndex_), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     std::array<D3D12_RESOURCE_BARRIER, 2> barriers{};
     uint32_t barrierCount = 0;

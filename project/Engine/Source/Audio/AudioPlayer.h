@@ -79,7 +79,7 @@ public:
     void Update();
 
     /// エンジンがカメラに合わせて毎フレーム呼ぶ
-    void SetListener(const Vector3& pos, const Vector3& front, const Vector3& up);
+    void SetListener(const Vector3& position, const Vector3& front, const Vector3& up);
     /// シーンを切り替えたときにエンジンが呼ぶ
     void InvalidateListener() { hasListener_ = false; }
 

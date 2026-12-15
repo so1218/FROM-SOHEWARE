@@ -45,15 +45,15 @@ Collider* GameObject::AddBoxCollider(const Vector3& size)
 
 Collider* GameObject::AddColliderWithShape(std::unique_ptr<Collider> collider)
 {
-    Collider* ptr = collider.get();
+    Collider* rawCollider = collider.get();
     colliders_.push_back(std::move(collider));
 
     // マネージャーに追加される前なら、追加されたときに登録する
     if (collisionManager_)
     {
-        collisionManager_->AddCollider(ptr);
+        collisionManager_->AddCollider(rawCollider);
     }
-    return ptr;
+    return rawCollider;
 }
 
 void GameObject::AttachToManager(GameObjectManager* manager, uint64_t id)

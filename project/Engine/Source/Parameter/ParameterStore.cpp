@@ -146,32 +146,32 @@ void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPat
 			std::string label = itemName;
 
 			if (value.type() == typeid(int32_t)) {
-				int32_t* ptr = std::any_cast<int32_t>(&value);
-				ImGui::DragInt(label.c_str(), ptr, (float)dragSensitivity_);
+				int32_t* typedValue = std::any_cast<int32_t>(&value);
+				ImGui::DragInt(label.c_str(), typedValue, (float)dragSensitivity_);
 			}
 			else if (value.type() == typeid(float)) {
-				float* ptr = std::any_cast<float>(&value);
-				ImGui::DragFloat(label.c_str(), ptr, dragSensitivity_);
+				float* typedValue = std::any_cast<float>(&value);
+				ImGui::DragFloat(label.c_str(), typedValue, dragSensitivity_);
 			}
 			else if (value.type() == typeid(bool)) {
-				bool* ptr = std::any_cast<bool>(&value);
-				ImGui::Checkbox(label.c_str(), ptr);
+				bool* typedValue = std::any_cast<bool>(&value);
+				ImGui::Checkbox(label.c_str(), typedValue);
 			}
 			else if (value.type() == typeid(Vector2)) {
-				Vector2* ptr = std::any_cast<Vector2>(&value);
-				ImGui::DragFloat2(label.c_str(), reinterpret_cast<float*>(ptr), dragSensitivity_);
+				Vector2* typedValue = std::any_cast<Vector2>(&value);
+				ImGui::DragFloat2(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
 			}
 			else if (value.type() == typeid(Vector3)) {
-				Vector3* ptr = std::any_cast<Vector3>(&value);
-				ImGui::DragFloat3(label.c_str(), reinterpret_cast<float*>(ptr), dragSensitivity_);
+				Vector3* typedValue = std::any_cast<Vector3>(&value);
+				ImGui::DragFloat3(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
 			}
 			else if (value.type() == typeid(Vector4)) {
-				Vector4* ptr = std::any_cast<Vector4>(&value);
-				ImGui::ColorEdit4(label.c_str(), reinterpret_cast<float*>(ptr));
+				Vector4* typedValue = std::any_cast<Vector4>(&value);
+				ImGui::ColorEdit4(label.c_str(), reinterpret_cast<float*>(typedValue));
 			}
 			else if (value.type() == typeid(std::string)) {
-				std::string* ptr = std::any_cast<std::string>(&value);
-				InputString(label.c_str(), ptr);
+				std::string* typedValue = std::any_cast<std::string>(&value);
+				InputString(label.c_str(), typedValue);
 			}
 		}
 
@@ -264,9 +264,9 @@ const ParameterStore::Group* ParameterStore::FindGroup(const std::vector<std::st
 	const Group* current = &it->second;
 	for (size_t i = 1; i < groupPath.size(); ++i)
 	{
-		auto itSub = current->subGroups.find(groupPath[i]);
-		if (itSub == current->subGroups.end()) return nullptr;
-		current = &itSub->second;
+		auto subGroupIterator = current->subGroups.find(groupPath[i]);
+		if (subGroupIterator == current->subGroups.end()) return nullptr;
+		current = &subGroupIterator->second;
 	}
 	return current;
 }
@@ -323,12 +323,12 @@ std::unordered_map<std::string, std::any> ParameterStore::LoadSavedGroup(const s
 	const json* node = itTop != root.end() ? &*itTop : &root;
 	for (size_t i = 1; i < groupPath.size(); ++i)
 	{
-		auto itSub = node->find(groupPath[i]);
-		if (itSub == node->end() || !itSub->is_object())
+		auto subGroupIterator = node->find(groupPath[i]);
+		if (subGroupIterator == node->end() || !subGroupIterator->is_object())
 		{
 			return savedValues;
 		}
-		node = &*itSub;
+		node = &*subGroupIterator;
 	}
 
 	for (auto it = node->begin(); it != node->end(); ++it)
@@ -400,8 +400,8 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 	// ファイル名は先頭のグループ名で決まり、{"Player", "Stage1"}ならPlayer.json
 	const std::string& topLevelName = groupPath[0];
-	std::string filePathStr = kDirectoryPath_ + topLevelName + ".json";
-	std::filesystem::path filePath = filePathStr;
+	std::string filePathString = kDirectoryPath_ + topLevelName + ".json";
+	std::filesystem::path filePath = filePathString;
 
 	Group* targetGroup = &datas_[topLevelName];
 	for (size_t i = 1; i < groupPath.size(); ++i) {
@@ -424,7 +424,7 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 		// 読めないまま書くと、ファイルにあったほかのグループの値が消えるので、保存しない
 		if (rootJson.is_discarded())
 		{
-			DevError::Report(std::format("{} の JSON が壊れているので、保存しなかった\nマージでぶつかった印などが残っていないか確認する", filePathStr));
+			DevError::Report(std::format("{} の JSON が壊れているので、保存しなかった\nマージでぶつかった印などが残っていないか確認する", filePathString));
 			return;
 		}
 	}
@@ -437,21 +437,21 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 	*currentJsonNode = GroupToJson(*targetGroup);
 
-	std::filesystem::path dir = filePath.parent_path();
-	if (!std::filesystem::exists(dir))
+	std::filesystem::path directory = filePath.parent_path();
+	if (!std::filesystem::exists(directory))
 	{
-		std::filesystem::create_directories(dir);
+		std::filesystem::create_directories(directory);
 	}
 
 	std::ofstream ofs(filePath);
 
 	if (ofs.fail()) {
-		DevError::Report(std::format("{} を開けなかったので、保存しなかった\n読み取り専用になっていないか、ほかのアプリで開いていないか確認する", filePathStr));
+		DevError::Report(std::format("{} を開けなかったので、保存しなかった\n読み取り専用になっていないか、ほかのアプリで開いていないか確認する", filePathString));
 		return;
 	}
 	ofs << std::setw(4) << rootJson << std::endl;
 	ofs.close();
-	LOG_INFO("調整値を保存した: {}", filePathStr);
+	LOG_INFO("調整値を保存した: {}", filePathString);
 }
 
 void ParameterStore::SaveAllFiles()
@@ -509,16 +509,16 @@ json ParameterStore::GroupToJson(const Group& group)
 
 void ParameterStore::LoadFiles()
 {
-	std::filesystem::path dir = kDirectoryPath_;
+	std::filesystem::path directory = kDirectoryPath_;
 	size_t loadedCount = 0;
 
-	if (!std::filesystem::exists(dir))
+	if (!std::filesystem::exists(directory))
 	{
 		return;
 	}
 
 	// フォルダの中も読む
-	for (const auto& entry : std::filesystem::recursive_directory_iterator(dir))
+	for (const auto& entry : std::filesystem::recursive_directory_iterator(directory))
 	{
 		if (!entry.is_regular_file()) continue;
 
@@ -528,13 +528,13 @@ void ParameterStore::LoadFiles()
 		std::string filename = filePath.stem().string();
 
 		// 名前に.があるときは、最初の.までをグループ名にする
-		size_t dotPos = filename.find('.');
-		if (dotPos != std::string::npos)
+		size_t dotIndex = filename.find('.');
+		if (dotIndex != std::string::npos)
 		{
-			filename = filename.substr(0, dotPos);
+			filename = filename.substr(0, dotIndex);
 		}
 
-		const std::filesystem::path folder = std::filesystem::relative(filePath.parent_path(), dir);
+		const std::filesystem::path folder = std::filesystem::relative(filePath.parent_path(), directory);
 		if (!folder.empty() && folder != ".")
 		{
 			filename = folder.generic_string() + "/" + filename;
@@ -620,9 +620,9 @@ void ParameterStore::ClearGroup(const std::vector<std::string>& groupPath)
 
 	for (size_t i = 1; i < groupPath.size(); ++i)
 	{
-		auto itSub = current->subGroups.find(groupPath[i]);
-		if (itSub == current->subGroups.end()) return;
-		current = &itSub->second;
+		auto subGroupIterator = current->subGroups.find(groupPath[i]);
+		if (subGroupIterator == current->subGroups.end()) return;
+		current = &subGroupIterator->second;
 	}
 
 	current->items.clear();

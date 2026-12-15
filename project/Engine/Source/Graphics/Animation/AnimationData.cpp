@@ -117,19 +117,19 @@ void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animat
 
 void ApplyBlendAnimation(
 	Skeleton& skeleton,
-	const Animation& prevAnimation, float prevTime,
+	const Animation& previousAnimation, float previousTime,
 	const Animation& currentAnimation, float currentTime,
 	float blendFactor)
 {
 	for (Joint& joint : skeleton.joints)
 	{
 		// 初期値は前フレームの値ではなく、初期姿勢にしておく
-		const WorldTransform prevTransform = EvaluateJoint(joint, prevAnimation, prevTime);
+		const WorldTransform previousTransform = EvaluateJoint(joint, previousAnimation, previousTime);
 		const WorldTransform currentTransform = EvaluateJoint(joint, currentAnimation, currentTime);
 
-		joint.transform.translation_ = Math::Lerp(prevTransform.translation_, currentTransform.translation_, blendFactor);
-		joint.transform.rotation_ = Quaternion::Slerp(prevTransform.rotation_, currentTransform.rotation_, blendFactor);
-		joint.transform.scale_ = Math::Lerp(prevTransform.scale_, currentTransform.scale_, blendFactor);
+		joint.transform.translation_ = Math::Lerp(previousTransform.translation_, currentTransform.translation_, blendFactor);
+		joint.transform.rotation_ = Quaternion::Slerp(previousTransform.rotation_, currentTransform.rotation_, blendFactor);
+		joint.transform.scale_ = Math::Lerp(previousTransform.scale_, currentTransform.scale_, blendFactor);
 	}
 }
 
@@ -178,14 +178,14 @@ SkinCluster CreateSkinCluster(
 		skinCluster.paletteResource.Get(), paletteSrvDesc);
 
 	// 1フレーム前のパレット
-	skinCluster.prevPaletteResource = BufferManager::CreateBufferResource(
+	skinCluster.previousPaletteResource = BufferManager::CreateBufferResource(
 		device.Get(), sizeof(WellForGPU) * skeleton.joints.size());
-	WellForGPU* prevMappedPalette = nullptr;
-	skinCluster.prevPaletteResource->Map(0, nullptr, reinterpret_cast<void**>(&prevMappedPalette));
-	skinCluster.prevMappedPalette = { prevMappedPalette, skeleton.joints.size() };
+	WellForGPU* previousMappedPalette = nullptr;
+	skinCluster.previousPaletteResource->Map(0, nullptr, reinterpret_cast<void**>(&previousMappedPalette));
+	skinCluster.previousMappedPalette = { previousMappedPalette, skeleton.joints.size() };
 
-	skinCluster.prevPaletteSrvIndex = srvManager->CreateSRV(
-		skinCluster.prevPaletteResource.Get(), paletteSrvDesc);
+	skinCluster.previousPaletteSrvIndex = srvManager->CreateSRV(
+		skinCluster.previousPaletteResource.Get(), paletteSrvDesc);
 
 	skinCluster.palette.resize(skeleton.joints.size(),
 		WellForGPU{ Matrix4x4::MakeIdentity(), Matrix4x4::MakeIdentity() });
@@ -286,7 +286,7 @@ void UploadSkinCluster(SkinCluster& skinCluster)
 		skinCluster.uploadedPalette.empty() ? skinCluster.palette : skinCluster.uploadedPalette;
 
 	// GPU用のメモリは書き込むだけにして、読まない
-	std::memcpy(skinCluster.prevMappedPalette.data(), previousPalette.data(), sizeof(WellForGPU) * previousPalette.size());
+	std::memcpy(skinCluster.previousMappedPalette.data(), previousPalette.data(), sizeof(WellForGPU) * previousPalette.size());
 	std::memcpy(skinCluster.mappedPalette.data(), skinCluster.palette.data(), sizeof(WellForGPU) * skinCluster.palette.size());
 
 	skinCluster.uploadedPalette = skinCluster.palette;

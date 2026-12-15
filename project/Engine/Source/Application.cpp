@@ -26,15 +26,15 @@ Application::~Application()
 
 void Application::Run()
 {
-    MSG msg{};
+    MSG message{};
     // ウィンドウが閉じられるか、終了を要求されるまでのループ
-    while (msg.message != WM_QUIT && !engine_->IsQuitRequested())
+    while (message.message != WM_QUIT && !engine_->IsQuitRequested())
     {
         // ウィンドウにメッセージが来ていたら最優先で処理する
-        if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+        if (PeekMessage(&message, NULL, 0, 0, PM_REMOVE))
         {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
+            TranslateMessage(&message);
+            DispatchMessage(&message);
             continue;
         }
 

@@ -60,7 +60,7 @@ flowchart TD
 
 ### 画面全体の効果
 
-`PostEffectManager::ExecutePostEffects()` が次の順に行い、最後に `FinalCompositePass` で合成します。各パスは `IPostEffect` を継承しています。
+`PostEffectManager::ExecutePostEffects()` が次の順に行い、最後に `FinalCompositePass` で合成します。各パスは `PostEffectPass` を継承しています。
 
 | 順番 | パス | 内容 |
 | :--- | :--- | :--- |
@@ -74,7 +74,7 @@ flowchart TD
 
 ## 画面全体の効果を足す
 
-1. `IPostEffect` を継承したクラスを作り、`InitializeBase()` で出力先を作って `Execute()` を書く
+1. `PostEffectPass` を継承したクラスを作り、`InitializeBase()` で出力先を作って `Execute()` を書く
 2. 描画設定の JSON (`Engine/Assets/Data/PSODefinitions/`) とシェーダー (`Engine/Shaders/PostProcess/`) を足す
 3. `PostEffectManager` のメンバーに足し、`Initialize()` で初期化、`ExecutePostEffects()` の適切な位置で実行する
 4. 結果を合成に使うなら、`FinalCompositePass` の入力にも足す

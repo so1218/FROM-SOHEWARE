@@ -169,22 +169,22 @@ void RendererManager::UpdateCullingFrustums()
 
 void RendererManager::DrawPostEffectsProcess(uint32_t inputSrvIndex)
 {
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 
-	PIXScopedEvent(cmdList, FS::PIXColors::PostProcess, "Post Effects Pass");
+	PIXScopedEvent(commandList, FS::PIXColors::PostProcess, "Post Effects Pass");
 
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	cmdList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
-	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostEffects"));
+	commandList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
+	commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostEffects"));
 
-	cmdList->SetGraphicsRootConstantBufferView(0, postEffectManager_->GetPostEffectDataAddress());
+	commandList->SetGraphicsRootConstantBufferView(0, postEffectManager_->GetPostEffectDataAddress());
 
-	cmdList->SetGraphicsRootDescriptorTable(1, srvManager_->GetSRVHandleGPU(inputSrvIndex));
+	commandList->SetGraphicsRootDescriptorTable(1, srvManager_->GetSRVHandleGPU(inputSrvIndex));
 
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	cmdList->DrawInstanced(3, 1, 0, 0);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->DrawInstanced(3, 1, 0, 0);
 }
 
 void RendererManager::DrawFullScreenQuadWithOffscreenTexture()
@@ -194,20 +194,20 @@ void RendererManager::DrawFullScreenQuadWithOffscreenTexture()
 
 void RendererManager::DrawFinalResult(uint32_t srvIndex)
 {
-	auto cmdList = commandManager_->GetCommandList();
+	auto commandList = commandManager_->GetCommandList();
 
-	PIXScopedEvent(cmdList, FS::PIXColors::PostProcess, "Draw Final Result To BackBuffer");
+	PIXScopedEvent(commandList, FS::PIXColors::PostProcess, "Draw Final Result To BackBuffer");
 
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	cmdList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
-	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
+	commandList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
+	commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
 
-	cmdList->SetGraphicsRootDescriptorTable(0, srvManager_->GetSRVHandleGPU(srvIndex));
+	commandList->SetGraphicsRootDescriptorTable(0, srvManager_->GetSRVHandleGPU(srvIndex));
 
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	cmdList->DrawInstanced(3, 1, 0, 0);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->DrawInstanced(3, 1, 0, 0);
 }
 
 void RendererManager::PrepareShadowBatches()
@@ -221,9 +221,9 @@ void RendererManager::PrepareShadowBatches()
 		treeRenderer_->PrepareBatches();
 	}
 
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 }
 
 void RendererManager::DrawSceneForShadow(uint32_t cascadeIndex)
@@ -246,22 +246,22 @@ void RendererManager::DrawSceneForShadow(uint32_t cascadeIndex)
 
 void RendererManager::Draw3D()
 {
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	// 地形を不透明の最初に描き、後ろの物を深度で早く省く
 	if (terrainRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "地形");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "地形");
 		terrainRenderer_->Draw(env_, shadowMap_, grassFireMapSrvIndex_, grassFireCBAddress_);
 	}
 
 	if (foliageRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "植物 (Foliage)");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "植物 (Foliage)");
 		foliageRenderer_->Draw(
 			env_,
 			shadowMap_,
@@ -273,13 +273,13 @@ void RendererManager::Draw3D()
 
 	if (treeRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "木");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "木");
 		treeRenderer_->Draw(env_, shadowMap_, windMapSrvIndex_);
 	}
 
 	if (modelRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "モデル (不透明)");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "モデル (不透明)");
 		modelRenderer_->Draw(env_, RenderGroup::Opaque, shadowMap_);
 
 		if (env_.statistics)
@@ -291,14 +291,14 @@ void RendererManager::Draw3D()
 
 	if (grassRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "草");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "草");
 		grassRenderer_->Draw(env_, grassTextureHandle_, shadowMap_, grassMaterialData_, grassCullingData_,
 			interactionData_.cbAddress, srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex()),
 			grassFireCBAddress_, srvManager_->GetSRVHandleGPU(grassFireMapSrvIndex_));
 	}
 
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "空とデバッグ表示");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "空とデバッグ表示");
 
 		if (modelRenderer_) 
 		{
@@ -322,7 +322,7 @@ void RendererManager::Draw3D()
 	}
 
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "半透明 (モデル・パーティクル・トレイル・雷)");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "半透明 (モデル・パーティクル・トレイル・雷)");
 
 		if (modelRenderer_)
 		{
@@ -348,11 +348,11 @@ void RendererManager::Draw3D()
 
 void RendererManager::DrawUI()
 {
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 
 	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	if (spriteRenderer_)
 	{

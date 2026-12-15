@@ -40,11 +40,11 @@ void FoliageField::Initialize()
             const auto& meshPart = modelData->meshes[0];
 
             // メッシュのAABBからカリングサイズを計算
-            FS::Vector3 minPos = meshPart.localAABB.min;
-            FS::Vector3 maxPos = meshPart.localAABB.max;
+            FS::Vector3 minPosition = meshPart.localAABB.min;
+            FS::Vector3 maxPosition = meshPart.localAABB.max;
 
-            float currentYOffset = (minPos.y + maxPos.y) * 0.5f;
-            FS::Vector3 size = { maxPos.x - minPos.x, maxPos.y - minPos.y, maxPos.z - minPos.z };
+            float currentYOffset = (minPosition.y + maxPosition.y) * 0.5f;
+            FS::Vector3 size = { maxPosition.x - minPosition.x, maxPosition.y - minPosition.y, maxPosition.z - minPosition.z };
             float currentRadius = std::sqrt(size.x * size.x + size.y * size.y + size.z * size.z) * 0.5f;
 
             // 複数のレイヤーがある場合は一番大きいモデルを基準
@@ -158,12 +158,12 @@ void FoliageField::Update()
 
     // 色や風などはエディターですぐ確かめられるように、毎フレーム送る
     for (size_t i = 0; i < layers_.size(); ++i) {
-        auto* matPtr = foliageSystem_->GetMaterialData(i);
-        if (matPtr) *matPtr = layers_[i].material;
+        auto* materialData = foliageSystem_->GetMaterialData(i);
+        if (materialData) *materialData = layers_[i].material;
     }
 
-    auto* cullPtr = foliageSystem_->GetCullingData();
-    if (cullPtr) *cullPtr = cullingData_;
+    auto* cullingData = foliageSystem_->GetCullingData();
+    if (cullingData) *cullingData = cullingData_;
 
     foliageSystem_->UpdateConfigs(layers_);
     foliageSystem_->Update();

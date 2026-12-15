@@ -76,14 +76,14 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     outPushVector = { 0.0f, 0.0f, 0.0f };
     if (!other) return false;
 
-    FS::Vector3 myPos = GetWorldPosition();
+    FS::Vector3 myPosition = GetWorldPosition();
     const FS::Vector3 halfSize = GetHalfSize();
-    FS::Vector3 otherPos = other->GetWorldPosition();
+    FS::Vector3 otherPosition = other->GetWorldPosition();
 
     // 箱と箱
     if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Box)
     {
-        FS::Vector3 diff = otherPos - myPos;
+        FS::Vector3 diff = otherPosition - myPosition;
 
         float overlapX = (halfSize.x + other->GetHalfSize().x) - std::abs(diff.x);
         float overlapY = (halfSize.y + other->GetHalfSize().y) - std::abs(diff.y);
@@ -111,30 +111,30 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     // 自分が球、相手が箱
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Box)
     {
-        FS::Vector3 boxMin = otherPos - other->GetHalfSize();
-        FS::Vector3 boxMax = otherPos + other->GetHalfSize();
+        FS::Vector3 boxMin = otherPosition - other->GetHalfSize();
+        FS::Vector3 boxMax = otherPosition + other->GetHalfSize();
 
         // 球の中心に一番近い箱の上の点
         FS::Vector3 closest;
-        closest.x = std::clamp(myPos.x, boxMin.x, boxMax.x);
-        closest.y = std::clamp(myPos.y, boxMin.y, boxMax.y);
-        closest.z = std::clamp(myPos.z, boxMin.z, boxMax.z);
+        closest.x = std::clamp(myPosition.x, boxMin.x, boxMax.x);
+        closest.y = std::clamp(myPosition.y, boxMin.y, boxMax.y);
+        closest.z = std::clamp(myPosition.z, boxMin.z, boxMax.z);
 
-        FS::Vector3 diff = closest - myPos;
-        float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        FS::Vector3 diff = closest - myPosition;
+        float distanceSquared = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
 
-        if (distSq < radius_ * radius_)
+        if (distanceSquared < radius_ * radius_)
         {
-            if (distSq > 0.0001f)
+            if (distanceSquared > 0.0001f)
             {
-                float dist = std::sqrt(distSq);
-                float overlap = radius_ - dist;
-                outPushVector = (diff / dist) * overlap; 
+                float distance = std::sqrt(distanceSquared);
+                float overlap = radius_ - distance;
+                outPushVector = (diff / distance) * overlap; 
             }
             else
             {
                 // 球の中心が箱の中に入ったときは、球が一番近い面から出るのと逆の向きに箱を押す
-                outPushVector = -CalculateEscapeVector(myPos, boxMin, boxMax, radius_);
+                outPushVector = -CalculateEscapeVector(myPosition, boxMin, boxMax, radius_);
             }
             return true;
         }
@@ -143,30 +143,30 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     // 自分が箱、相手が球
     else if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Sphere)
     {
-        FS::Vector3 boxMin = myPos - halfSize;
-        FS::Vector3 boxMax = myPos + halfSize;
+        FS::Vector3 boxMin = myPosition - halfSize;
+        FS::Vector3 boxMax = myPosition + halfSize;
 
         // 球の中心に一番近い箱の上の点
         FS::Vector3 closest;
-        closest.x = std::clamp(otherPos.x, boxMin.x, boxMax.x);
-        closest.y = std::clamp(otherPos.y, boxMin.y, boxMax.y);
-        closest.z = std::clamp(otherPos.z, boxMin.z, boxMax.z);
+        closest.x = std::clamp(otherPosition.x, boxMin.x, boxMax.x);
+        closest.y = std::clamp(otherPosition.y, boxMin.y, boxMax.y);
+        closest.z = std::clamp(otherPosition.z, boxMin.z, boxMax.z);
 
-        FS::Vector3 diff = otherPos - closest;
-        float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        FS::Vector3 diff = otherPosition - closest;
+        float distanceSquared = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
 
-        if (distSq < other->GetRadius() * other->GetRadius())
+        if (distanceSquared < other->GetRadius() * other->GetRadius())
         {
-            if (distSq > 0.0001f) 
+            if (distanceSquared > 0.0001f) 
             {
-                float dist = std::sqrt(distSq);
-                float overlap = other->GetRadius() - dist;
-                outPushVector = (diff / dist) * overlap;
+                float distance = std::sqrt(distanceSquared);
+                float overlap = other->GetRadius() - distance;
+                outPushVector = (diff / distance) * overlap;
             }
             else
             {
                 // 球の中心が箱の中に入ったときは、一番近い面から外へ押し出す
-                outPushVector = CalculateEscapeVector(otherPos, boxMin, boxMax, other->GetRadius());
+                outPushVector = CalculateEscapeVector(otherPosition, boxMin, boxMax, other->GetRadius());
             }
             return true;
         }
@@ -175,22 +175,22 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     // 球と球
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Sphere)
     {
-        FS::Vector3 diff = otherPos - myPos;
-        float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-        float minDist = radius_ + other->GetRadius();
+        FS::Vector3 diff = otherPosition - myPosition;
+        float distanceSquared = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        float minDistance = radius_ + other->GetRadius();
 
-        if (distSq < minDist * minDist)
+        if (distanceSquared < minDistance * minDistance)
         {
-            float dist = std::sqrt(distSq);
-            if (dist > 0.0001f)
+            float distance = std::sqrt(distanceSquared);
+            if (distance > 0.0001f)
             {
-                float overlap = minDist - dist;
-                outPushVector = (diff / dist) * overlap;
+                float overlap = minDistance - distance;
+                outPushVector = (diff / distance) * overlap;
             }
             else
             {
                 // 中心が重なって向きが決まらないときは、上へ押し出す
-                outPushVector = { 0.0f, minDist, 0.0f };
+                outPushVector = { 0.0f, minDistance, 0.0f };
             }
             return true;
         }

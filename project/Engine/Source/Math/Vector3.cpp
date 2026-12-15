@@ -97,12 +97,12 @@ float Vector3::LengthSq() const
 
 Vector3 Vector3::Normalize() const
 {
-    float len = Length();
-    if (len == 0.0f)
+    float length = Length();
+    if (length == 0.0f)
     {
         return Vector3(0, 0, 0);
     }
-    return Vector3(x / len, y / len, z / len);
+    return Vector3(x / length, y / length, z / length);
 }
 
 float Vector3::Dot(const Vector3& other) const

@@ -276,24 +276,24 @@ void PlayerReticle::DrawAmmoHint(bool isIncendiary, float centerX, float centerY
     const float incendiaryWidth = incendiaryNameText_->MeasureSize().x;
     const float totalWidth = hintIconSize_ + hintIconGap_ + normalWidth + hintNameGap_ + separatorWidth + hintNameGap_ + incendiaryWidth;
     const float left = centerX - totalWidth * 0.5f;
-    const float y = centerY + hintOffsetY_;
+    const float hintY = centerY + hintOffsetY_;
 
     const float iconX = left + hintIconSize_ * 0.5f;
-    switchIcon_->SetPosition({ iconX, y });
+    switchIcon_->SetPosition({ iconX, hintY });
     switchIcon_->SetSize({ hintIconSize_, hintIconSize_ });
     switchIcon_->SetColor(Vector4(1.0f, 1.0f, 1.0f, opacity));
     switchIcon_->Draw();
 
     // 今の弾は弾の色ではっきり、もう片方と区切りは白で薄く
     const Vector4 inactiveColor(1.0f, 1.0f, 1.0f, 1.0f);
-    float x = left + hintIconSize_ + hintIconGap_;
+    float nameX = left + hintIconSize_ + hintIconGap_;
     const auto drawName = [&](Text* text, float width, bool isActive, const Vector4& activeColor)
         {
             text->SetColor(isActive ? activeColor : inactiveColor);
             text->SetOpacity(opacity * (isActive ? 1.0f : hintInactiveOpacity_));
-            text->SetPosition({ x + width * 0.5f, y });
+            text->SetPosition({ nameX + width * 0.5f, hintY });
             text->Draw();
-            x += width + hintNameGap_;
+            nameX += width + hintNameGap_;
         };
     drawName(normalNameText_.get(), normalWidth, !isIncendiary, config_.normalColor);
     drawName(separatorText_.get(), separatorWidth, false, inactiveColor);

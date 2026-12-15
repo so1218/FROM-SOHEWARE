@@ -171,15 +171,15 @@ void TreeField::GenerateTrees()
     }
 }
 
-bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
+bool TreeField::ResolveCollision(Vector3& playerPosition, float playerRadius) const
 {
     bool isHit = false;
 
     for (const TreeCollider& tree : colliders_)
     {
         // 幹は縦に長いのでXZ平面の円で押し戻す
-        const float offsetX = playerPos.x - tree.position.x;
-        const float offsetZ = playerPos.z - tree.position.z;
+        const float offsetX = playerPosition.x - tree.position.x;
+        const float offsetZ = playerPosition.z - tree.position.z;
         const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
         const float minDistance = playerRadius + tree.radius;
 
@@ -187,8 +187,8 @@ bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
         {
             const float distance = std::sqrt(distanceSq);
             const float overlap = minDistance - distance;
-            playerPos.x += offsetX / distance * overlap;
-            playerPos.z += offsetZ / distance * overlap;
+            playerPosition.x += offsetX / distance * overlap;
+            playerPosition.z += offsetZ / distance * overlap;
             isHit = true;
         }
     }
@@ -196,22 +196,22 @@ bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
     return isHit;
 }
 
-bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDir, float maxDistance, TreeRaycastHit* outHit) const
+bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDirection, float maxDistance, TreeRaycastHit* outHit) const
 {
     bool isHit = false;
     float closestDistance = maxDistance;
     TreeRaycastHit closestHit{};
 
     const Vector2 rayStartXZ = { rayStart.x, rayStart.z };
-    const Vector2 rayDirXZ = { rayDir.x, rayDir.z };
+    const Vector2 rayDirectionXZ = { rayDirection.x, rayDirection.z };
     const float hitHeight = leafMaterial_.treeHeight * kHitHeightRate;
 
     for (const TreeCollider& tree : colliders_)
     {
         // XZ平面でレイと幹の円が交わるか
         const Vector2 fromCenter = rayStartXZ - Vector2(tree.position.x, tree.position.z);
-        const float a = rayDirXZ.Dot(rayDirXZ);
-        const float b = 2.0f * fromCenter.Dot(rayDirXZ);
+        const float a = rayDirectionXZ.Dot(rayDirectionXZ);
+        const float b = 2.0f * fromCenter.Dot(rayDirectionXZ);
         const float c = fromCenter.Dot(fromCenter) - tree.radius * tree.radius;
         const float discriminant = b * b - 4.0f * a * c;
         if (discriminant < 0.0f) continue;
@@ -220,7 +220,7 @@ bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDir, float ma
         const float distance = (-b - std::sqrt(discriminant)) / (2.0f * a);
         if (distance <= 0.0f || distance >= closestDistance) continue;
 
-        const Vector3 hitPoint = rayStart + rayDir * distance;
+        const Vector3 hitPoint = rayStart + rayDirection * distance;
         if (hitPoint.y < tree.position.y || hitPoint.y > tree.position.y + hitHeight) continue;
 
         const Vector3 normalXZ = Vector3(hitPoint.x - tree.position.x, 0.0f, hitPoint.z - tree.position.z);

@@ -22,12 +22,12 @@ public:
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedBuffer(
         ID3D12Device* device,
         size_t elementCount,
-        T** outMappedPtr)
+        T** outMappedData)
     {
         size_t sizeInBytes = sizeof(T) * elementCount;
         auto buffer = CreateBufferResource(device, sizeInBytes);
 
-        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedPtr));
+        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedData));
         return buffer;
     }
 
@@ -35,13 +35,13 @@ public:
     template <typename T>
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedConstantBuffer(
         ID3D12Device* device,
-        T** outMappedPtr)
+        T** outMappedData)
     {
         // 定数バッファのビューは256バイトの倍数でないと作れない
         size_t sizeInBytes = (sizeof(T) + 255) & ~255;
         auto buffer = CreateBufferResource(device, sizeInBytes);
 
-        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedPtr));
+        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedData));
         return buffer;
     }
 
@@ -50,14 +50,14 @@ public:
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateMappedConstantBufferArray(
         ID3D12Device* device,
         size_t elementCount,
-        T** outMappedPtr)
+        T** outMappedData)
     {
         size_t alignedSizePerElement = (sizeof(T) + 255) & ~255;
         size_t totalSizeInBytes = alignedSizePerElement * elementCount;
 
         auto buffer = CreateBufferResource(device, totalSizeInBytes);
 
-        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedPtr));
+        buffer->Map(0, nullptr, reinterpret_cast<void**>(outMappedData));
         return buffer;
     }
 };

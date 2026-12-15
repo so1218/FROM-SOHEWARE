@@ -32,34 +32,34 @@ void DoFPass::Initialize(Engine* engine,
     cbData_->bokehHighlightIntensity = 50.0f;
 }
 
-void DoFPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void DoFPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Depth Of Field Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Depth Of Field Pass");
 
     D3D12_GPU_DESCRIPTOR_HANDLE sceneSrvGPU = context.GetGPUHandle(context.sceneColorSrvIndex);
     D3D12_GPU_DESCRIPTOR_HANDLE depthSrvGPU = context.GetGPUHandle(context.sceneDepthSrvIndex);
 
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    cmdList->SetGraphicsRootSignature(
+    commandList->SetGraphicsRootSignature(
         engine_->GetRootSignatureManager()->GetRootSignature("DoF"));
-    cmdList->SetPipelineState(
+    commandList->SetPipelineState(
         psoManager_->GetPSO("DoF"));
 
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         0, constantBuffer_->GetGPUVirtualAddress());
 
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         1,
         engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
 
-    cmdList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
-    cmdList->SetGraphicsRootDescriptorTable(3, depthSrvGPU);
+    commandList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
+    commandList->SetGraphicsRootDescriptorTable(3, depthSrvGPU);
 
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

@@ -188,11 +188,11 @@ void CollisionManager::DrawColliders() const
     }
 }
 
-bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal)
+bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal)
 {
     // rayDirの長さが1なので、2次方程式のt² の係数が1になり、解の公式が短くなる
     Vector3 oc = rayOrigin - sphereCenter;
-    float b = oc.Dot(rayDir);
+    float b = oc.Dot(rayDirection);
     float c = oc.Dot(oc) - sphereRadius * sphereRadius;
     float discriminant = b * b - c;
 
@@ -208,31 +208,31 @@ bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& ra
     }
 
     outT = t;
-    Vector3 hitPoint = rayOrigin + rayDir * t;
+    Vector3 hitPoint = rayOrigin + rayDirection * t;
     outNormal = (hitPoint - sphereCenter).Normalize();
     return true;
 }
 
-bool CollisionManager::RaycastBox(const Vector3& rayOrigin, const Vector3& rayDir, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal)
+bool CollisionManager::RaycastBox(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal)
 {
     float tMin = 0.0f;
     float tMax = FLT_MAX;
     Vector3 hitNormal = { 0.0f, 0.0f, 0.0f };
 
     float origin[3] = { rayOrigin.x, rayOrigin.y, rayOrigin.z };
-    float dir[3] = { rayDir.x, rayDir.y, rayDir.z };
+    float rayDirectionArray[3] = { rayDirection.x, rayDirection.y, rayDirection.z };
     float minB[3] = { boxMin.x, boxMin.y, boxMin.z };
     float maxB[3] = { boxMax.x, boxMax.y, boxMax.z };
 
     for (int i = 0; i < 3; ++i)
     {
-        if (std::abs(dir[i]) < 0.00001f)
+        if (std::abs(rayDirectionArray[i]) < 0.00001f)
         {
             if (origin[i] < minB[i] || origin[i] > maxB[i]) return false;
         }
         else
         {
-            float invD = 1.0f / dir[i];
+            float invD = 1.0f / rayDirectionArray[i];
             float t0 = (minB[i] - origin[i]) * invD;
             float t1 = (maxB[i] - origin[i]) * invD;
 
@@ -270,7 +270,7 @@ bool CollisionManager::Raycast(
 {
     bool hasHit = false;
     float closestT = maxDistance;
-    Vector3 normalizedDir = rayDirection.Normalize();
+    Vector3 normalizedDirection = rayDirection.Normalize();
 
     for (Collider* collider : colliders_)
     {
@@ -279,36 +279,36 @@ bool CollisionManager::Raycast(
 
         if ((collider->GetCollisionLayer() & layerMask) == 0) continue;
 
-        float t = 0.0f;
+        float hitDistance = 0.0f;
         Vector3 normal = { 0.0f, 0.0f, 0.0f };
         bool isHit = false;
 
-        Vector3 pos = collider->GetWorldPosition();
+        Vector3 colliderPosition = collider->GetWorldPosition();
 
         if (collider->GetType() == CollisionShapeType::Sphere)
         {
-            isHit = RaycastSphere(rayOrigin, normalizedDir, pos, collider->GetRadius(), t, normal);
+            isHit = RaycastSphere(rayOrigin, normalizedDirection, colliderPosition, collider->GetRadius(), hitDistance, normal);
         }
         else if (collider->GetType() == CollisionShapeType::Box)
         {
             Vector3 size = collider->GetHalfSize();
-            Vector3 boxMin = pos - size;
-            Vector3 boxMax = pos + size;
-            isHit = RaycastBox(rayOrigin, normalizedDir, boxMin, boxMax, t, normal);
+            Vector3 boxMin = colliderPosition - size;
+            Vector3 boxMax = colliderPosition + size;
+            isHit = RaycastBox(rayOrigin, normalizedDirection, boxMin, boxMax, hitDistance, normal);
         }
 
-        if (isHit && t >= 0.0f && t < closestT)
+        if (isHit && hitDistance >= 0.0f && hitDistance < closestT)
         {
-            closestT = t;
+            closestT = hitDistance;
             hasHit = true;
 
             if (outHit)
             {
                 outHit->hitCollider = collider;
                 outHit->hitObject = collider->GetOwner();
-                outHit->point = rayOrigin + normalizedDir * t;
+                outHit->point = rayOrigin + normalizedDirection * hitDistance;
                 outHit->normal = normal;
-                outHit->distance = t;
+                outHit->distance = hitDistance;
             }
         }
     }
@@ -329,7 +329,7 @@ bool CollisionManager::SphereCast(
 
     bool hasHit = false;
     float closestT = maxDistance;
-    const Vector3 normalizedDir = direction.Normalize();
+    const Vector3 normalizedDirection = direction.Normalize();
 
     for (Collider* collider : colliders_)
     {
@@ -337,7 +337,7 @@ bool CollisionManager::SphereCast(
         if (!IsOwnerAlive(collider)) continue;
         if ((collider->GetCollisionLayer() & layerMask) == 0) continue;
 
-        float t = 0.0f;
+        float hitDistance = 0.0f;
         Vector3 normal = { 0.0f, 0.0f, 0.0f };
         bool isHit = false;
         const Vector3 center = collider->GetWorldPosition();
@@ -347,28 +347,28 @@ bool CollisionManager::SphereCast(
         {
             const float expandedRadius = collider->GetRadius() + radius;
             if ((origin - center).LengthSq() < expandedRadius * expandedRadius) continue;
-            isHit = RaycastSphere(origin, normalizedDir, center, expandedRadius, t, normal);
+            isHit = RaycastSphere(origin, normalizedDirection, center, expandedRadius, hitDistance, normal);
         }
         else if (collider->GetType() == CollisionShapeType::Box)
         {
             // 角は丸めずに箱のまま太らせるので、角の近くでは少し早く当たる
             const Vector3 halfSize = collider->GetHalfSize() + Vector3(radius, radius, radius);
             if (IsBoxOverlap(center, halfSize, origin, Vector3(0.0f, 0.0f, 0.0f))) continue;
-            isHit = RaycastBox(origin, normalizedDir, center - halfSize, center + halfSize, t, normal);
+            isHit = RaycastBox(origin, normalizedDirection, center - halfSize, center + halfSize, hitDistance, normal);
         }
 
-        if (isHit && t >= 0.0f && t < closestT)
+        if (isHit && hitDistance >= 0.0f && hitDistance < closestT)
         {
-            closestT = t;
+            closestT = hitDistance;
             hasHit = true;
 
             if (outHit)
             {
                 outHit->hitCollider = collider;
                 outHit->hitObject = collider->GetOwner();
-                outHit->point = origin + normalizedDir * t;
+                outHit->point = origin + normalizedDirection * hitDistance;
                 outHit->normal = normal;
-                outHit->distance = t;
+                outHit->distance = hitDistance;
             }
         }
     }

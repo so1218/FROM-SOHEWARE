@@ -77,14 +77,14 @@ void ParticleEditor::ShowEditor()
         }
         else
         {
-            if (selectedPresetIdx_ >= presetNames.size())
+            if (selectedPresetIndex_ >= presetNames.size())
             {
-                selectedPresetIdx_ = 0;
+                selectedPresetIndex_ = 0;
             }
 
-            ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIdx_, presetNames.data(), (int)presetNames.size());
+            ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIndex_, presetNames.data(), (int)presetNames.size());
 
-            const std::string& selectedPresetName = presetNameStrings[selectedPresetIdx_];
+            const std::string& selectedPresetName = presetNameStrings[selectedPresetIndex_];
 
             // 何度も押すので、スクロールしなくても見えるプリセットのすぐ下に置く
             if (ImGui::Button("セーブ"))
@@ -106,7 +106,7 @@ void ParticleEditor::ShowEditor()
             auto& config = definition.particleConfig;
             auto& emitterConfig = definition.emitterConfig;
 
-            auto ShowTexturePalette = [&](const char* label, std::string& currentTexName, TextureType filterType)
+            auto ShowTexturePalette = [&](const char* label, std::string& currentTextureName, TextureType filterType)
                 {
                     if (ImGui::TreeNode(label))
                     {
@@ -124,11 +124,11 @@ void ParticleEditor::ShowEditor()
                             }
 
                             auto gpuHandle = engine_->GetSRVManager()->GetSRVHandleGPU(data.handle);
-                            ImTextureID imTexID = (ImTextureID)gpuHandle.ptr;
+                            ImTextureID textureId = (ImTextureID)gpuHandle.ptr;
 
                             ImGui::PushID((int)i);
 
-                            bool isSelected = (currentTexName == data.name);
+                            bool isSelected = (currentTextureName == data.name);
 
                             if (isSelected) {
                                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 0.0f, 1.0f));
@@ -137,10 +137,10 @@ void ParticleEditor::ShowEditor()
                                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
                             }
 
-                            if (ImGui::ImageButton("TexBtn", imTexID, ImVec2(32, 32),
+                            if (ImGui::ImageButton("TexBtn", textureId, ImVec2(32, 32),
                                 ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1)))
                             {
-                                currentTexName = data.name;
+                                currentTextureName = data.name;
 
                                 config.RefreshResources();
                             }
@@ -151,7 +151,7 @@ void ParticleEditor::ShowEditor()
                             {
                                 ImGui::BeginTooltip();
                                 ImGui::Text("%s", data.name.c_str());
-                                ImGui::Image(imTexID, ImVec2(128, 128));
+                                ImGui::Image(textureId, ImVec2(128, 128));
                                 ImGui::EndTooltip();
                             }
 
@@ -239,16 +239,16 @@ void ParticleEditor::ShowEditor()
             {
                 if (ImGui::TreeNode("初速モジュール"))
                 {
-                    auto& vel = config.velocity;
+                    auto& velocity = config.velocity;
 
-                    ImGui::Checkbox(LeftLabel("有効##Velocity").c_str(), &vel.enabled);
-                    ImGui::DragFloat(LeftLabel("速度").c_str(), &vel.speed, 0.01f, 0.0f, 1000.0f);
-                    ImGui::Checkbox(LeftLabel("ランダム方向").c_str(), &vel.randomDirection);
+                    ImGui::Checkbox(LeftLabel("有効##Velocity").c_str(), &velocity.enabled);
+                    ImGui::DragFloat(LeftLabel("速度").c_str(), &velocity.speed, 0.01f, 0.0f, 1000.0f);
+                    ImGui::Checkbox(LeftLabel("ランダム方向").c_str(), &velocity.randomDirection);
 
-                    if (vel.randomDirection)
-                        ImGui::SliderFloat(LeftLabel("拡散角度").c_str(), &vel.angleRange, 0.0f, 360.0f, "%.0f 度");
+                    if (velocity.randomDirection)
+                        ImGui::SliderFloat(LeftLabel("拡散角度").c_str(), &velocity.angleRange, 0.0f, 360.0f, "%.0f 度");
 
-                    ImGui::DragFloat3(LeftLabel("方向").c_str(), &vel.direction.x, 0.01f);
+                    ImGui::DragFloat3(LeftLabel("方向").c_str(), &velocity.direction.x, 0.01f);
 
                     ImGui::TreePop();
                 }
@@ -276,28 +276,28 @@ void ParticleEditor::ShowEditor()
 
                 if (ImGui::TreeNode("回転モジュール"))
                 {
-                    auto& rot = config.rotation;
+                    auto& rotation = config.rotation;
 
-                    ImGui::Checkbox(LeftLabel("有効##Rotation").c_str(), &rot.enabled);
+                    ImGui::Checkbox(LeftLabel("有効##Rotation").c_str(), &rotation.enabled);
                     ImGui::Separator();
-                    ImGui::Checkbox(LeftLabel("ビルボード").c_str(), &rot.isBillboard);
+                    ImGui::Checkbox(LeftLabel("ビルボード").c_str(), &rotation.isBillboard);
                     ImGui::Separator();
 
                     ImGui::Text("初期角度");
-                    ImGui::DragFloat3(LeftLabel("最小##StartRotMin").c_str(), &rot.minStartRotation.x, 1.0f);
-                    ImGui::DragFloat3(LeftLabel("最大##StartRotMax").c_str(), &rot.maxStartRotation.x, 1.0f);
+                    ImGui::DragFloat3(LeftLabel("最小##StartRotMin").c_str(), &rotation.minStartRotation.x, 1.0f);
+                    ImGui::DragFloat3(LeftLabel("最大##StartRotMax").c_str(), &rotation.maxStartRotation.x, 1.0f);
 
                     ImGui::Separator();
                     ImGui::Text("回転速度");
-                    if (rot.isBillboard)
+                    if (rotation.isBillboard)
                     {
-                        ImGui::DragFloat(LeftLabel("最小速度 (2D)").c_str(), &rot.minAngularVelocity2D, 1.0f);
-                        ImGui::DragFloat(LeftLabel("最大速度 (2D)").c_str(), &rot.maxAngularVelocity2D, 1.0f);
+                        ImGui::DragFloat(LeftLabel("最小速度 (2D)").c_str(), &rotation.minAngularVelocity2D, 1.0f);
+                        ImGui::DragFloat(LeftLabel("最大速度 (2D)").c_str(), &rotation.maxAngularVelocity2D, 1.0f);
                     }
                     else
                     {
-                        ImGui::DragFloat3(LeftLabel("最小速度 (3D)").c_str(), &rot.minAngularVelocity3D.x, 1.0f);
-                        ImGui::DragFloat3(LeftLabel("最大速度 (3D)").c_str(), &rot.maxAngularVelocity3D.x, 1.0f);
+                        ImGui::DragFloat3(LeftLabel("最小速度 (3D)").c_str(), &rotation.minAngularVelocity3D.x, 1.0f);
+                        ImGui::DragFloat3(LeftLabel("最大速度 (3D)").c_str(), &rotation.maxAngularVelocity3D.x, 1.0f);
                     }
 
                     ImGui::TreePop();
@@ -335,7 +335,7 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                ShowTexturePalette("テクスチャモジュール", config.textureSheet.textureName, TextureType::Particle);
+                ShowTexturePalette("テクスチャモジュール", config.texture.textureName, TextureType::Particle);
 
                 ImGui::Separator();
 

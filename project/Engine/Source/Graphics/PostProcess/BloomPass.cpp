@@ -10,13 +10,13 @@
 namespace FS
 {
 
-void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* pso)
+void BloomPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager)
 {
     // 半分のサイズからスタート
-    uint32_t curW = std::max(1u, w / 2);
-    uint32_t curH = std::max(1u, h / 2);
-    InitializeBase(engine, curW, curH);
-    psoManager_ = pso;
+    uint32_t currentWidth = std::max(1u, width / 2);
+    uint32_t currentHeight = std::max(1u, height / 2);
+    InitializeBase(engine, currentWidth, currentHeight);
+    psoManager_ = psoManager;
 
     settings_.radius = 1.0f;
     mipChain_.resize(kMaxMipLevels);
@@ -27,11 +27,11 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
     for (uint32_t i = 0; i < kMaxMipLevels; ++i)
     {
         auto& mip = mipChain_[i];
-        mip.width = curW;
-        mip.height = curH;
+        mip.width = currentWidth;
+        mip.height = currentHeight;
 
-        mip.viewport = { 0.0f, 0.0f, static_cast<float>(curW), static_cast<float>(curH), 0.0f, 1.0f };
-        mip.scissorRect = { 0, 0, static_cast<LONG>(curW), static_cast<LONG>(curH) };
+        mip.viewport = { 0.0f, 0.0f, static_cast<float>(currentWidth), static_cast<float>(currentHeight), 0.0f, 1.0f };
+        mip.scissorRect = { 0, 0, static_cast<LONG>(currentWidth), static_cast<LONG>(currentHeight) };
 
         if (i == 0)
         {
@@ -42,7 +42,7 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
         else
         {
             auto [resource, rtvHandle, srvIndex, uavIndex] = offscreenRTV->CreateOffscreenRenderTarget(
-                curW, curH, Vector4(0, 0, 0, 0), DXGI_FORMAT_R16G16B16A16_FLOAT
+                currentWidth, currentHeight, Vector4(0, 0, 0, 0), DXGI_FORMAT_R16G16B16A16_FLOAT
             );
             mip.resource = resource;
             mip.rtvHandle = rtvHandle;
@@ -50,27 +50,27 @@ void BloomPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* p
         }
 
         mip.constantBuffer = BufferManager::CreateMappedConstantBuffer<BloomSettings>(device, &mip.cbData);
-        mip.cbData->texelSize = { 1.0f / curW, 1.0f / curH };
+        mip.cbData->texelSize = { 1.0f / currentWidth, 1.0f / currentHeight };
         mip.cbData->radius = 1.0f;
 
-        curW = std::max(1u, curW / 2);
-        curH = std::max(1u, curH / 2);
+        currentWidth = std::max(1u, currentWidth / 2);
+        currentHeight = std::max(1u, currentHeight / 2);
     }
 }
 
-void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void BloomPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Bloom Dual Filter Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Bloom Dual Filter Pass");
 
     D3D12_GPU_DESCRIPTOR_HANDLE inputSRV = (overrideInput.ptr != 0)
         ? overrideInput
         : context.GetGPUHandle(context.sceneColorSrvIndex);
 
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     // 縮めながらぼかしていき、小さい段ほど広くにじむ
-    cmdList->SetPipelineState(psoManager_->GetPSO("Downsample"));
+    commandList->SetPipelineState(psoManager_->GetPSO("Downsample"));
 
     D3D12_GPU_DESCRIPTOR_HANDLE currentInputSRV = inputSRV;
 
@@ -81,27 +81,27 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
         CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             mip.resource.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET
         );
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
 
-        cmdList->RSSetViewports(1, &mip.viewport);
-        cmdList->RSSetScissorRects(1, &mip.scissorRect);
-        cmdList->OMSetRenderTargets(1, &mip.rtvHandle, FALSE, nullptr);
+        commandList->RSSetViewports(1, &mip.viewport);
+        commandList->RSSetScissorRects(1, &mip.scissorRect);
+        commandList->OMSetRenderTargets(1, &mip.rtvHandle, FALSE, nullptr);
 
-        cmdList->SetGraphicsRootDescriptorTable(2, currentInputSRV);
-        cmdList->SetGraphicsRootConstantBufferView(0, mip.constantBuffer->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootDescriptorTable(2, currentInputSRV);
+        commandList->SetGraphicsRootConstantBufferView(0, mip.constantBuffer->GetGPUVirtualAddress());
 
-        cmdList->DrawInstanced(3, 1, 0, 0);
+        commandList->DrawInstanced(3, 1, 0, 0);
 
         barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             mip.resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
         );
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
 
         currentInputSRV = context.GetGPUHandle(mip.srvIndex);
     }
 
     // 小さい段から順に広げて、1つ大きい段に足していく
-    cmdList->SetPipelineState(psoManager_->GetPSO("Upsample"));
+    commandList->SetPipelineState(psoManager_->GetPSO("Upsample"));
 
     for (int i = static_cast<int>(mipChain_.size()) - 2; i >= 0; --i)
     {
@@ -113,21 +113,21 @@ void BloomPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectCont
         CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             targetMip.resource.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET
         );
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
 
-        cmdList->RSSetViewports(1, &targetMip.viewport);
-        cmdList->RSSetScissorRects(1, &targetMip.scissorRect);
-        cmdList->OMSetRenderTargets(1, &targetMip.rtvHandle, FALSE, nullptr);
+        commandList->RSSetViewports(1, &targetMip.viewport);
+        commandList->RSSetScissorRects(1, &targetMip.scissorRect);
+        commandList->OMSetRenderTargets(1, &targetMip.rtvHandle, FALSE, nullptr);
 
-        cmdList->SetGraphicsRootDescriptorTable(2, context.GetGPUHandle(inputMip.srvIndex));
-        cmdList->SetGraphicsRootConstantBufferView(0, targetMip.constantBuffer->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootDescriptorTable(2, context.GetGPUHandle(inputMip.srvIndex));
+        commandList->SetGraphicsRootConstantBufferView(0, targetMip.constantBuffer->GetGPUVirtualAddress());
 
-        cmdList->DrawInstanced(3, 1, 0, 0);
+        commandList->DrawInstanced(3, 1, 0, 0);
 
         barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             targetMip.resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
         );
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
     }
 }
 

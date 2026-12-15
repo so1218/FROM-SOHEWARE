@@ -405,8 +405,8 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
 {
     if (!IsActive()) return;
 
-    FS::GameObject* hitObj = other->GetOwner();
-    if (!hitObj || !hitObj->CompareTag(ObjectTag::Player)) return;
+    FS::GameObject* hitObject = other->GetOwner();
+    if (!hitObject || !hitObject->CompareTag(ObjectTag::Player)) return;
 
     // 拾ったら消える
     if (GetBehavior() == PropBehavior::Disappear)
@@ -422,10 +422,10 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
         FS::Vector3 pushVector;
         if (mine->CalculatePushBackVector(other, pushVector))
         {
-            hitObj->GetTransform().translation_ += pushVector;
+            hitObject->GetTransform().translation_ += pushVector;
 
             // 上に押し戻され、かつ落ちているときだけ、プロップの上に立っている
-            Player* player = static_cast<Player*>(hitObj);
+            Player* player = static_cast<Player*>(hitObject);
             if (pushVector.y > 0.0f && player->GetVelocityY() <= 0.0f)
             {
                 player->SetVelocityY(0.0f);

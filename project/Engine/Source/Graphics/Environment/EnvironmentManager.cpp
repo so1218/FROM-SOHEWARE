@@ -169,17 +169,17 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
 
 inline FogProfile LerpFogProfile(const FogProfile& a, const FogProfile& b, float t)
 {
-    FogProfile res;
-    res.noiseScale = FS::Math::Lerp(a.noiseScale, b.noiseScale, t);
-    res.noiseIntensity = FS::Math::Lerp(a.noiseIntensity, b.noiseIntensity, t);
-    res.heightDensity = FS::Math::Lerp(a.heightDensity, b.heightDensity, t);
-    res.heightFalloff = FS::Math::Lerp(a.heightFalloff, b.heightFalloff, t);
-    res.ambientLight = FS::Math::Lerp(a.ambientLight, b.ambientLight, t);
-    res.extinction = FS::Math::Lerp(a.extinction, b.extinction, t);
-    res.erosion = FS::Math::Lerp(a.erosion, b.erosion, t);
-    res.windSpeedMultiplier = FS::Math::Lerp(a.windSpeedMultiplier, b.windSpeedMultiplier, t);
-    res.sunScattering = FS::Math::Lerp(a.sunScattering, b.sunScattering, t);
-    return res;
+    FogProfile result;
+    result.noiseScale = FS::Math::Lerp(a.noiseScale, b.noiseScale, t);
+    result.noiseIntensity = FS::Math::Lerp(a.noiseIntensity, b.noiseIntensity, t);
+    result.heightDensity = FS::Math::Lerp(a.heightDensity, b.heightDensity, t);
+    result.heightFalloff = FS::Math::Lerp(a.heightFalloff, b.heightFalloff, t);
+    result.ambientLight = FS::Math::Lerp(a.ambientLight, b.ambientLight, t);
+    result.extinction = FS::Math::Lerp(a.extinction, b.extinction, t);
+    result.erosion = FS::Math::Lerp(a.erosion, b.erosion, t);
+    result.windSpeedMultiplier = FS::Math::Lerp(a.windSpeedMultiplier, b.windSpeedMultiplier, t);
+    result.sunScattering = FS::Math::Lerp(a.sunScattering, b.sunScattering, t);
+    return result;
 }
 
 // 昼の霧をどれだけ使うかで、空の色と同じく5~7時で夜から昼へ、17~19時で昼から夜へ移る
@@ -199,21 +199,21 @@ inline float CalculateDayFogRatio(float timeOfDay)
 
 inline WeatherVisualParams LerpVisualParams(const WeatherVisualParams& a, const WeatherVisualParams& b, float t)
 {
-    WeatherVisualParams res;
-    res.metalness = FS::Math::Lerp(a.metalness, b.metalness, t);
-    res.roughness = FS::Math::Lerp(a.roughness, b.roughness, t);
-    res.environmentMapIntensity = FS::Math::Lerp(a.environmentMapIntensity, b.environmentMapIntensity, t);
-    res.rippleSize = FS::Math::Lerp(a.rippleSize, b.rippleSize, t);
-    res.normalIntensity = FS::Math::Lerp(a.normalIntensity, b.normalIntensity, t);
-    res.color = {
+    WeatherVisualParams result;
+    result.metalness = FS::Math::Lerp(a.metalness, b.metalness, t);
+    result.roughness = FS::Math::Lerp(a.roughness, b.roughness, t);
+    result.environmentMapIntensity = FS::Math::Lerp(a.environmentMapIntensity, b.environmentMapIntensity, t);
+    result.rippleSize = FS::Math::Lerp(a.rippleSize, b.rippleSize, t);
+    result.normalIntensity = FS::Math::Lerp(a.normalIntensity, b.normalIntensity, t);
+    result.color = {
         FS::Math::Lerp(a.color.x, b.color.x, t),
         FS::Math::Lerp(a.color.y, b.color.y, t),
         FS::Math::Lerp(a.color.z, b.color.z, t),
         FS::Math::Lerp(a.color.w, b.color.w, t)
     };
-    res.emissiveIntensity = FS::Math::Lerp(a.emissiveIntensity, b.emissiveIntensity, t);
-    res.fog = LerpFogProfile(a.fog, b.fog, t);
-    return res;
+    result.emissiveIntensity = FS::Math::Lerp(a.emissiveIntensity, b.emissiveIntensity, t);
+    result.fog = LerpFogProfile(a.fog, b.fog, t);
+    return result;
 }
 
 float EnvironmentManager::CalculateVisualTime(float time) const
@@ -258,12 +258,12 @@ void EnvironmentManager::Update(LightManager* lightManager)
     float timeOffset = visualTime - 6.0f;
     float angle = (timeOffset / 24.0f) * (Math::PI * 2.0f);
 
-    Vector3 sunDir;
-    sunDir.x = -std::cosf(angle); sunDir.y = -std::sinf(angle); sunDir.z = 0.3f;
-    float length = std::sqrtf(sunDir.x * sunDir.x + sunDir.y * sunDir.y + sunDir.z * sunDir.z);
-    sunDir.x /= length; sunDir.y /= length; sunDir.z /= length;
-    Vector3 moonDir = { -sunDir.x, -sunDir.y, -sunDir.z };
-    sunDirection_ = sunDir;
+    Vector3 sunDirection;
+    sunDirection.x = -std::cosf(angle); sunDirection.y = -std::sinf(angle); sunDirection.z = 0.3f;
+    float length = std::sqrtf(sunDirection.x * sunDirection.x + sunDirection.y * sunDirection.y + sunDirection.z * sunDirection.z);
+    sunDirection.x /= length; sunDirection.y /= length; sunDirection.z /= length;
+    Vector3 moonDirection = { -sunDirection.x, -sunDirection.y, -sunDirection.z };
+    sunDirection_ = sunDirection;
 
     if (visualTime >= 5.0f && visualTime < 6.0f) {
         float t = (visualTime - 5.0f) / 1.0f;
@@ -355,20 +355,20 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     auto lightData = lightManager->GetDirectionalLightData();
 
-    if (sunDir.y <= 0.0f) {
-        lightData[0].direction = sunDir;
+    if (sunDirection.y <= 0.0f) {
+        lightData[0].direction = sunDirection;
     }
     else {
-        lightData[0].direction = moonDir;
+        lightData[0].direction = moonDirection;
     }
     lightData[0].intensity = finalLightIntensity;
     lightData[0].volumetricScatteringIntensity = currentVisualParams_.fog.sunScattering;
     lightData[0].color = { currentProfile_.directionalLightColor.x, currentProfile_.directionalLightColor.y, currentProfile_.directionalLightColor.z, 1.0f };
 
     // 空の色に天候の色を混ぜる
-    float w = currentWeatherProfile_.skyColorBlendWeight;
-    currentProfile_.zenithColor = FS::Math::Lerp(currentProfile_.zenithColor, currentWeatherProfile_.skyZenithColor, w);
-    currentProfile_.horizonColor = FS::Math::Lerp(currentProfile_.horizonColor, currentWeatherProfile_.skyHorizonColor, w);
+    float skyBlendWeight = currentWeatherProfile_.skyColorBlendWeight;
+    currentProfile_.zenithColor = FS::Math::Lerp(currentProfile_.zenithColor, currentWeatherProfile_.skyZenithColor, skyBlendWeight);
+    currentProfile_.horizonColor = FS::Math::Lerp(currentProfile_.horizonColor, currentWeatherProfile_.skyHorizonColor, skyBlendWeight);
 
     // 雲が出ると、太陽のまわりの光も弱くする
     currentProfile_.sunAtmosphereGlow *= currentWeatherProfile_.atmosphereGlowDimmer;
@@ -392,10 +392,10 @@ void EnvironmentManager::Update(LightManager* lightManager)
         cbData_->windTurbulence = currentWeatherProfile_.windTurbulence;
 
         // 雨や雷雨では空の光が雲で散らされるので、天候が空の色を変える強さだけ環境光の色味を抜く
-        auto removeTint = [w](const Vector3& color)
+        auto removeTint = [skyBlendWeight](const Vector3& color)
             {
                 float luminance = color.x * 0.2126f + color.y * 0.7152f + color.z * 0.0722f;
-                return FS::Math::Lerp(color, Vector3{ luminance, luminance, luminance }, w);
+                return FS::Math::Lerp(color, Vector3{ luminance, luminance, luminance }, skyBlendWeight);
             };
         const Vector3 ambientSky = removeTint(currentProfile_.ambientSkyColor);
         const Vector3 ambientGround = removeTint(currentProfile_.ambientGroundColor);

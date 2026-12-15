@@ -43,7 +43,7 @@ public:
     /// 積んだものを並べかえ、インスタンス描画のバッチとバッファを作る
     void PrepareBatches();
 
-    uint32_t GetCount() const { return prevCount_; }
+    uint32_t GetCount() const { return previousCount_; }
     /// このフレームに送られたメッシュのうち、カメラの視錐台で調べた数と通った数
     uint32_t GetCameraCandidateCount() const { return cameraCandidateCount_; }
     uint32_t GetCameraVisibleCount() const { return cameraVisibleCount_; }
@@ -71,10 +71,10 @@ private:
 
     const std::vector<Mesh>& GetOrCreateBatch(const ModelData& modelData);
 
-    void DrawCore(const RenderEnvironment& env, const ModelSubmission& sub, ShadowMap* shadowMap,
+    void DrawCore(const RenderEnvironment& env, const ModelSubmission& submission, ShadowMap* shadowMap,
         uint32_t instanceCount, uint32_t startInstanceLocation);
 
-    TransformationMatrix* GetPerObjectMappedPtr(size_t index) const {
+    TransformationMatrix* GetPerObjectMappedPointer(size_t index) const {
         return reinterpret_cast<TransformationMatrix*>(perObjectMappedData_ + (index * kAlignedPerObjectSize));
     }
     D3D12_GPU_VIRTUAL_ADDRESS GetPerObjectGPUAddress(size_t index) const {
@@ -93,7 +93,7 @@ private:
     std::vector<ModelSubmission> modelSubmissions_;
 
     uint32_t indexModel_ = 0;
-    uint32_t prevCount_ = 0;
+    uint32_t previousCount_ = 0;
 
     Matrix4x4 viewMatrix_;
     Matrix4x4 viewProjectionMatrix_;
@@ -102,7 +102,6 @@ private:
 
     std::vector<RenderBatch> batches_;
 
-    int totalDrawCalls = 0;
     uint32_t cameraCandidateCount_ = 0;
     uint32_t cameraVisibleCount_ = 0;
 

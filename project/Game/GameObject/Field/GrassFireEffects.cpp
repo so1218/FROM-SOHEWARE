@@ -242,10 +242,10 @@ void GrassFireEffects::SubmitFireLight(const std::vector<float>& readback, uint3
 
         const float u = (static_cast<float>(index % resolution) + 0.5f) / static_cast<float>(resolution);
         const float v = (static_cast<float>(index / resolution) + 0.5f) / static_cast<float>(resolution);
-        const float x = fire.areaCenter.x + (u - 0.5f) * fire.areaSize.x;
-        const float z = fire.areaCenter.y + (v - 0.5f) * fire.areaSize.y;
-        const float offsetX = x - strongestPeak.position.x;
-        const float offsetZ = z - strongestPeak.position.z;
+        const float worldX = fire.areaCenter.x + (u - 0.5f) * fire.areaSize.x;
+        const float worldZ = fire.areaCenter.y + (v - 0.5f) * fire.areaSize.y;
+        const float offsetX = worldX - strongestPeak.position.x;
+        const float offsetZ = worldZ - strongestPeak.position.z;
         const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
         if (distanceSq > gatherRadiusSq)
         {
@@ -253,8 +253,8 @@ void GrassFireEffects::SubmitFireLight(const std::vector<float>& readback, uint3
         }
 
         totalWeight += intensity;
-        sumX += x * intensity;
-        sumZ += z * intensity;
+        sumX += worldX * intensity;
+        sumZ += worldZ * intensity;
         sumDistanceSq += distanceSq * intensity;
     }
     if (totalWeight <= 0.0f)

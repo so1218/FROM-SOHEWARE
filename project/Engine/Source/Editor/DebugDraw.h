@@ -19,7 +19,7 @@ public:
     static void DrawLine(const Vector3& start, const Vector3& end, const Vector4& color);
     static void DrawAABB(const Vector3& min, const Vector3& max, const Vector4& color);
     /// sizeは箱の辺の長さ
-    static void DrawOBB(const Vector3& center, const Vector3& size, const Matrix4x4& rot, const Vector4& color);
+    static void DrawOBB(const Vector3& center, const Vector3& size, const Matrix4x4& rotation, const Vector4& color);
     static void DrawSphere(const Vector3& center, float radius, const Vector4& color);
     static void DrawFrustum(const Matrix4x4& viewProjectionMatrix, const Vector4& color);
 #else

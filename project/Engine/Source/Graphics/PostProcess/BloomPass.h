@@ -1,17 +1,17 @@
 #pragma once
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "PSOManager.h"
 
 namespace FS
 {
 
 /// 明るい所を、縮小と拡大を繰り返してにじませる
-class BloomPass : public IPostEffect
+class BloomPass : public PostEffectPass
 {
 public:
-    void Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* pso);
+    void Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager);
 
-    void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+    void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput) override;
 
     BloomSettings* GetSettings() { return &settings_; }

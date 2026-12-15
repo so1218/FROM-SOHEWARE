@@ -47,23 +47,23 @@ void ModelManager::Load(const std::string& name, const std::string& path)
     }
 
     // Modelが最初に使うマテリアルを、メッシュごとに作っておく
-    auto& texManager = TextureManager::GetInstance();
+    auto& textureManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {
-        MaterialHandle defMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialHandle defaultMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
-        defMat.textureHandle = texManager.Get("white1x1");
-        defMat.envMapHandle = texManager.Get("pureSky");
-        defMat.toonRampHandle = texManager.Get("toonRamp_01");
-        defMat.dissolveMapHandle = texManager.Get("white1x1");
-        defMat.normalMapHandle = texManager.Get("white1x1");
+        defaultMaterial.textureHandle = textureManager.Get("white1x1");
+        defaultMaterial.envMapHandle = textureManager.Get("pureSky");
+        defaultMaterial.toonRampHandle = textureManager.Get("toonRamp_01");
+        defaultMaterial.dissolveMapHandle = textureManager.Get("white1x1");
+        defaultMaterial.normalMapHandle = textureManager.Get("white1x1");
 
-        if (defMat.materialData)
+        if (defaultMaterial.materialData)
         {
-            defMat.materialData->uvTransform = defMat.uvTransformData.MakeMatrix();
+            defaultMaterial.materialData->uvTransform = defaultMaterial.uvTransformData.MakeMatrix();
         }
 
-        data.defaultMaterials.push_back(defMat);
+        data.defaultMaterials.push_back(defaultMaterial);
     }
 
     models_[name] = std::make_unique<ModelData>(std::move(data));

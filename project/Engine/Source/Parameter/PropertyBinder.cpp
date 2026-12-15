@@ -323,27 +323,27 @@ namespace
 #endif
     }
 
-    void PropertyBinder::BindBoolInternal(const std::string& key, int32_t* ptr, bool defaultValue)
+    void PropertyBinder::BindBoolInternal(const std::string& key, int32_t* target, bool defaultValue)
     {
-        RegisterAndLoad(key, defaultValue ? 1 : 0, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue ? 1 : 0, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetIntValue(path, k);
             });
-        RegisterRevert(key, std::any(int32_t(defaultValue ? 1 : 0)), [this, key, ptr]()
+        RegisterRevert(key, std::any(int32_t(defaultValue ? 1 : 0)), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr](const std::string& nameOverride) 
+        items_[key] = [this, key, target](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
-            bool isChecked = (*ptr != 0);
+            bool isChecked = (*target != 0);
 
             if (ImGui::Checkbox(label.c_str(), &isChecked))
             {
-                *ptr = isChecked ? 1 : 0;
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                *target = isChecked ? 1 : 0;
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -351,14 +351,14 @@ namespace
 #endif
     }
 
-    void PropertyBinder::BindBool(const std::string& key, int32_t* ptr, bool defaultValue)
+    void PropertyBinder::BindBool(const std::string& key, int32_t* target, bool defaultValue)
     {
-        BindBoolInternal(key, ptr, defaultValue);
+        BindBoolInternal(key, target, defaultValue);
     }
 
-    void PropertyBinder::BindBool(const std::string& key, uint32_t* ptr, bool defaultValue)
+    void PropertyBinder::BindBool(const std::string& key, uint32_t* target, bool defaultValue)
     {
-        BindBoolInternal(key, reinterpret_cast<int32_t*>(ptr), defaultValue);
+        BindBoolInternal(key, reinterpret_cast<int32_t*>(target), defaultValue);
     }
 
     void PropertyBinder::BindRotation(const std::string& key, Quaternion* rotation, float speed, std::function<void()> onChange)
@@ -417,25 +417,25 @@ namespace
         }
     }
 
-    void PropertyBinder::BindCombo(const std::string& key, int32_t* ptr, int32_t defaultValue, const char* items)
+    void PropertyBinder::BindCombo(const std::string& key, int32_t* target, int32_t defaultValue, const char* items)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetIntValue(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, items](const std::string& nameOverride) 
+        items_[key] = [this, key, target, items](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
 
-            if (ImGui::Combo(label.c_str(), ptr, items)) 
+            if (ImGui::Combo(label.c_str(), target, items)) 
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -443,25 +443,25 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, int32_t* ptr, int32_t defaultValue, float speed, int32_t min, int32_t max)
+    void PropertyBinder::Bind(const std::string& key, int32_t* target, int32_t defaultValue, float speed, int32_t min, int32_t max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetIntValue(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetIntValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, speed, min, max](const std::string& nameOverride) 
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
 
-            if (ImGui::DragInt(label.c_str(), ptr, speed, min, max))
+            if (ImGui::DragInt(label.c_str(), target, speed, min, max))
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -469,28 +469,28 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, uint32_t* ptr, uint32_t defaultValue, float speed, uint32_t min, uint32_t max)
+    void PropertyBinder::Bind(const std::string& key, uint32_t* target, uint32_t defaultValue, float speed, uint32_t min, uint32_t max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k)
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return static_cast<uint32_t>(parameterStore->GetIntValue(path, k));
             });
         // 保存するとint32_tで読み込まれるので、初期値もint32_tで持つ
-        RegisterRevert(key, std::any(static_cast<int32_t>(defaultValue)), [this, key, ptr]()
+        RegisterRevert(key, std::any(static_cast<int32_t>(defaultValue)), [this, key, target]()
             {
-                *ptr = static_cast<uint32_t>(ParameterStore::GetInstance().GetIntValue(groupPath_, key));
+                *target = static_cast<uint32_t>(ParameterStore::GetInstance().GetIntValue(groupPath_, key));
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, speed, min, max](const std::string& nameOverride)
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            int val = static_cast<int>(*ptr);
+            int intValue = static_cast<int>(*target);
 
-            if (ImGui::DragInt(label.c_str(), &val, speed, static_cast<int>(min), static_cast<int>(max)))
+            if (ImGui::DragInt(label.c_str(), &intValue, speed, static_cast<int>(min), static_cast<int>(max)))
             {
-                *ptr = static_cast<uint32_t>(val);
-                ParameterStore::GetInstance().SetValue(groupPath_, key, val);
+                *target = static_cast<uint32_t>(intValue);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, intValue);
                 return true;
             }
             return false;
@@ -498,25 +498,25 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, float* ptr, float defaultValue, float speed, float min, float max)
+    void PropertyBinder::Bind(const std::string& key, float* target, float defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetFloatValue(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, speed, min, max](const std::string& nameOverride)
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
 
-            if (ImGui::DragFloat(label.c_str(), ptr, speed, min, max))
+            if (ImGui::DragFloat(label.c_str(), target, speed, min, max))
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -524,26 +524,26 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, float* ptr, float defaultValue, float speed, float min, float max, std::function<void()> onChange)
+    void PropertyBinder::Bind(const std::string& key, float* target, float defaultValue, float speed, float min, float max, std::function<void()> onChange)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetFloatValue(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target, onChange]()
             {
-                *ptr = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
                 if (onChange) onChange();
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, speed, min, max, onChange](const std::string& nameOverride) 
+        items_[key] = [this, key, target, speed, min, max, onChange](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
 
-            if (ImGui::DragFloat(label.c_str(), ptr, speed, min, max))
+            if (ImGui::DragFloat(label.c_str(), target, speed, min, max))
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 if (onChange) {
                     onChange();
                 }
@@ -554,24 +554,24 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, bool* ptr, bool defaultValue)
+    void PropertyBinder::Bind(const std::string& key, bool* target, bool defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetBoolValue(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetBoolValue(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetBoolValue(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr](const std::string& nameOverride)
+        items_[key] = [this, key, target](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::Checkbox(label.c_str(), ptr)) 
+            if (ImGui::Checkbox(label.c_str(), target)) 
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -579,24 +579,24 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, Vector2* ptr, const Vector2& defaultValue, float speed, float min, float max)
+    void PropertyBinder::Bind(const std::string& key, Vector2* target, const Vector2& defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetVector2Value(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetVector2Value(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetVector2Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, speed, min, max](const std::string& nameOverride) 
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::DragFloat2(label.c_str(), &ptr->x, speed, min, max))
+            if (ImGui::DragFloat2(label.c_str(), &target->x, speed, min, max))
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -604,39 +604,39 @@ namespace
 #endif
     }
 
-    void PropertyBinder::Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max)
+    void PropertyBinder::Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max)
     {
-        BindVector3Internal(key, ptr, defaultValue, speed, min, max, nullptr);
+        BindVector3Internal(key, target, defaultValue, speed, min, max, nullptr);
     }
 
-    void PropertyBinder::Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange)
+    void PropertyBinder::Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange)
     {
-        BindVector3Internal(key, ptr, defaultValue, speed, min, max, onChange);
+        BindVector3Internal(key, target, defaultValue, speed, min, max, onChange);
     }
 
-    void PropertyBinder::Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, std::function<void()> onChange)
+    void PropertyBinder::Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, std::function<void()> onChange)
     {
-        BindVector3Internal(key, ptr, defaultValue, speed, 0.0f, 0.0f, onChange);
+        BindVector3Internal(key, target, defaultValue, speed, 0.0f, 0.0f, onChange);
     }
 
-    void PropertyBinder::Bind(const std::string& key, Vector4* ptr, const Vector4& defaultValue, float speed, float min, float max)
+    void PropertyBinder::Bind(const std::string& key, Vector4* target, const Vector4& defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetVector4Value(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetVector4Value(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetVector4Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr, speed, min, max](const std::string& nameOverride)
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::DragFloat4(label.c_str(), &ptr->x, speed, min, max))
+            if (ImGui::DragFloat4(label.c_str(), &target->x, speed, min, max))
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -644,24 +644,24 @@ namespace
 #endif
     }
 
-    void PropertyBinder::BindColor(const std::string& key, Vector3* ptr, const Vector3& defaultValue)
+    void PropertyBinder::BindColor(const std::string& key, Vector3* target, const Vector3& defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetVector3Value(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr](const std::string& nameOverride) 
+        items_[key] = [this, key, target](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::ColorEdit3(label.c_str(), &ptr->x)) 
+            if (ImGui::ColorEdit3(label.c_str(), &target->x)) 
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -669,24 +669,24 @@ namespace
 #endif
     }
 
-    void PropertyBinder::BindColor(const std::string& key, Vector4* ptr, const Vector4& defaultValue)
+    void PropertyBinder::BindColor(const std::string& key, Vector4* target, const Vector4& defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, ptr, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
             {
             return parameterStore->GetVector4Value(path, k);
             });
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr]()
+        RegisterRevert(key, std::any(defaultValue), [this, key, target]()
             {
-                *ptr = ParameterStore::GetInstance().GetVector4Value(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetVector4Value(groupPath_, key);
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr](const std::string& nameOverride) 
+        items_[key] = [this, key, target](const std::string& nameOverride) 
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::ColorEdit4(label.c_str(), &ptr->x)) 
+            if (ImGui::ColorEdit4(label.c_str(), &target->x)) 
             {
-                ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
             }
             return false;
@@ -694,7 +694,7 @@ namespace
 #endif
     }
 
-    void PropertyBinder::BindColor(const std::string& key, uint32_t* ptr, uint32_t defaultValue)
+    void PropertyBinder::BindColor(const std::string& key, uint32_t* target, uint32_t defaultValue)
     {
         auto* parameterStore = &ParameterStore::GetInstance();
 
@@ -705,21 +705,21 @@ namespace
             parameterStore->AddItem(groupPath_, key, Math::Uint32ToColorVector(defaultValue));
         }
 
-        *ptr = Math::ColorVectorToUint32(parameterStore->GetVector4Value(groupPath_, key));
-        RegisterRevert(key, std::any(Math::Uint32ToColorVector(defaultValue)), [this, key, ptr]()
+        *target = Math::ColorVectorToUint32(parameterStore->GetVector4Value(groupPath_, key));
+        RegisterRevert(key, std::any(Math::Uint32ToColorVector(defaultValue)), [this, key, target]()
             {
-                *ptr = Math::ColorVectorToUint32(ParameterStore::GetInstance().GetVector4Value(groupPath_, key));
+                *target = Math::ColorVectorToUint32(ParameterStore::GetInstance().GetVector4Value(groupPath_, key));
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, ptr](const std::string& nameOverride)
+        items_[key] = [this, key, target](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            Vector4 tempColor = Math::Uint32ToColorVector(*ptr);
+            Vector4 tempColor = Math::Uint32ToColorVector(*target);
 
             if (ImGui::ColorEdit4(label.c_str(), &tempColor.x)) 
             {
-                *ptr = Math::ColorVectorToUint32(tempColor);
+                *target = Math::ColorVectorToUint32(tempColor);
                 ParameterStore::GetInstance().SetValue(groupPath_, key, tempColor);
                 return true;
             }
@@ -740,14 +740,14 @@ namespace
         }
     }
 
-    void PropertyBinder::BindVector3Internal(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange)
+    void PropertyBinder::BindVector3Internal(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange)
     {
-        RegisterItem(key, defaultValue, ptr);
+        RegisterItem(key, defaultValue, target);
 
-        *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
-        RegisterRevert(key, std::any(defaultValue), [this, key, ptr, onChange]()
+        *target = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
+        RegisterRevert(key, std::any(defaultValue), [this, key, target, onChange]()
             {
-                *ptr = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
+                *target = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
                 if (onChange) onChange();
             });
 
@@ -756,9 +756,9 @@ namespace
             {
                 std::string label = MakeLabel(key, nameOverride);
 
-                if (ImGui::DragFloat3(label.c_str(), &ptr->x, speed, min, max))
+                if (ImGui::DragFloat3(label.c_str(), &target->x, speed, min, max))
                 {
-                    ParameterStore::GetInstance().SetValue(groupPath_, key, *ptr);
+                    ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
 
                     if (onChange)
                     {

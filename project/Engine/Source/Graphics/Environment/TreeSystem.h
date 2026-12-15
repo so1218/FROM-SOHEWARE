@@ -39,7 +39,7 @@ public:
     [[nodiscard]] TreeMaterialHandle CreateTreeMaterial(
         const LeafMaterialData& leafData,
         const TrunkMaterialData& trunkData,
-        uint32_t leafTex, uint32_t trunkTex,
+        uint32_t leafTexture, uint32_t trunkTexture,
         uint32_t trunkNormal = 0
     );
 

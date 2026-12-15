@@ -115,15 +115,15 @@ private:
 
     IDirectInputDevice8* keyboard_ = nullptr;
     BYTE keys_[256] = {};
-    BYTE prevKeys_[256] = {};
+    BYTE previousKeys_[256] = {};
 
     IDirectInputDevice8* mouse_ = nullptr;
     DIMOUSESTATE mouseState_ = {};
-    DIMOUSESTATE prevMouseState_ = {};
+    DIMOUSESTATE previousMouseState_ = {};
     POINT mousePosition_ = {};
 
     XINPUT_STATE padStates_[kMaxPadCount] = {};
-    XINPUT_STATE prevPadStates_[kMaxPadCount] = {};
+    XINPUT_STATE previousPadStates_[kMaxPadCount] = {};
     bool isPadConnected_[kMaxPadCount] = {};
     float vibrationTimers_[kMaxPadCount] = {};
     /// つながっていない番号を次に調べるまでの時間

@@ -75,7 +75,7 @@ void FollowCamera::Initialize()
 
     if (target_)
     {
-        smoothedTargetPos_ = target_->GetWorldPosition();
+        smoothedTargetPosition_ = target_->GetWorldPosition();
     }
 }
 
@@ -167,9 +167,9 @@ void FollowCamera::UpdateCamera(Camera* camera)
     float finalYaw = currentYaw_ + recoilYaw_;
     float finalPitch = currentPitch_ + recoilPitch_;
 
-    Vector3 actualPlayerPos = target_->translation_;
+    Vector3 actualPlayerPosition = target_->translation_;
     const float positionBlend = 1.0f - std::exp(-positionLerpSpeed_ * dt);
-    smoothedTargetPos_ = Vector3::Lerp(smoothedTargetPos_, actualPlayerPos, positionBlend);
+    smoothedTargetPosition_ = Vector3::Lerp(smoothedTargetPosition_, actualPlayerPosition, positionBlend);
 
     Quaternion yawRotation = Quaternion::FromEuler({ 0.0f, finalYaw, 0.0f });
     Vector3 rotatedShoulderOffset = yawRotation.RotateVector(currentShoulderOffset_);
@@ -181,13 +181,13 @@ void FollowCamera::UpdateCamera(Camera* camera)
         std::cos(finalYaw) * horizontalDistance
     };
 
-    Vector3 centerPos = smoothedTargetPos_ + currentLookAtOffset_;
+    Vector3 centerPosition = smoothedTargetPosition_ + currentLookAtOffset_;
 
     // 岩や建物があれば、肩越しのずれと距離を縮めてプレイヤー側へ寄せる
     const float shoulderLength = rotatedShoulderOffset.Length();
-    UpdateCollisionPull(shoulderPull_, shoulderPullVelocity_, shoulderLength - CastPropDistance(centerPos, rotatedShoulderOffset), dt);
+    UpdateCollisionPull(shoulderPull_, shoulderPullVelocity_, shoulderLength - CastPropDistance(centerPosition, rotatedShoulderOffset), dt);
     const float shoulderScale = (shoulderLength > 0.0001f) ? std::max(0.0f, shoulderLength - shoulderPull_) / shoulderLength : 1.0f;
-    const Vector3 desiredCameraTarget = centerPos + rotatedShoulderOffset * shoulderScale;
+    const Vector3 desiredCameraTarget = centerPosition + rotatedShoulderOffset * shoulderScale;
 
     // 近すぎるとプレイヤーに埋まるので、最低限の距離は残す
     const float minCameraDistance = std::min(propCollisionMinDistance_, distance_);
@@ -195,13 +195,13 @@ void FollowCamera::UpdateCamera(Camera* camera)
     UpdateCollisionPull(distancePull_, distancePullVelocity_, distance_ - allowedDistance, dt);
     const float cameraDistance = std::max(distance_ - distancePull_, minCameraDistance);
     const float distanceScale = (distance_ > 0.0001f) ? cameraDistance / distance_ : 1.0f;
-    Vector3 finalCameraPos = desiredCameraTarget + sphereOffset * distanceScale;
+    Vector3 finalCameraPosition = desiredCameraTarget + sphereOffset * distanceScale;
 
     // 地面に埋まらないように持ち上げる
     if (terrain_)
     {
         float maxTerrainHeight = -FLT_MAX;
-        float h = 0.0f;
+        float terrainHeight = 0.0f;
 
         Vector2 checkOffsets[] = {
             { 0.0f, 0.0f },
@@ -213,25 +213,25 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
         for (const auto& offset : checkOffsets)
         {
-            if (terrain_->GetHeightAt(finalCameraPos.x + offset.x, finalCameraPos.z + offset.y, h))
+            if (terrain_->GetHeightAt(finalCameraPosition.x + offset.x, finalCameraPosition.z + offset.y, terrainHeight))
             {
-                maxTerrainHeight = std::max(maxTerrainHeight, h);
+                maxTerrainHeight = std::max(maxTerrainHeight, terrainHeight);
             }
         }
 
         if (maxTerrainHeight != -FLT_MAX)
         {
             float minCamY = maxTerrainHeight + minGroundOffset_;
-            if (finalCameraPos.y < minCamY)
+            if (finalCameraPosition.y < minCamY)
             {
-                finalCameraPos.y = minCamY;
+                finalCameraPosition.y = minCamY;
             }
         }
     }
 
-    Vector3 finalCameraForward = (desiredCameraTarget - finalCameraPos).Normalize();
+    Vector3 finalCameraForward = (desiredCameraTarget - finalCameraPosition).Normalize();
 
-    camera->SetTranslation(finalCameraPos);
+    camera->SetTranslation(finalCameraPosition);
     camera->SetRotation(Quaternion::LookRotation(finalCameraForward, { 0.0f, 1.0f, 0.0f }));
 }
 
@@ -321,7 +321,7 @@ void FollowCamera::Reset(Camera* camera)
     recoilPitch_ = 0.0f;
     recoilYaw_ = 0.0f;
 
-    smoothedTargetPos_ = target_->GetWorldPosition();
+    smoothedTargetPosition_ = target_->GetWorldPosition();
 
     yawRate_ = pitchRate_ = distanceVelocity_ = fovVelocity_ = 0.0f;
     shoulderOffsetVelocity_ = { 0.0f, 0.0f, 0.0f };
@@ -354,8 +354,8 @@ void FollowCamera::AddRecoil(float pitchAmount, float yawAmount)
     // ピッチは大きいほど見下ろすので、引いて照準を上げる
     recoilPitch_ -= pitchAmount;
 
-    float randYaw = GameRandom::Range(-yawAmount, yawAmount);
-    recoilYaw_ += randYaw;
+    float randomYaw = GameRandom::Range(-yawAmount, yawAmount);
+    recoilYaw_ += randomYaw;
 }
 
 float FollowCamera::SmoothDamp(float current, float target, float& currentVelocity,

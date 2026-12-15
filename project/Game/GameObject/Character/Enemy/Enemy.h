@@ -52,7 +52,7 @@ private:
 
     std::unique_ptr<FS::Model> model_;
     FS::Collider* collider_ = nullptr; 
-    FS::ParticleEmitter* damageParticlePtr_ = nullptr;
+    FS::ParticleEmitter* damageParticleEmitter_ = nullptr;
 
     /// 振る舞いを保持するポインタ
     std::unique_ptr<IEnemyBehavior> behavior_;

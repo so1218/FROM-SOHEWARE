@@ -22,12 +22,12 @@ void TextureManager::LoadAllTextures(Engine* engine)
 
     for (const auto& filePath : allFiles)
     {
-        const std::string extLower = StringUtils::ToLower(filePath.extension().string());
+        const std::string lowerExtension = StringUtils::ToLower(filePath.extension().string());
         const std::string stem = filePath.stem().string();
         const std::string stemLower = StringUtils::ToLower(stem);
 
         // 元の画像と同じ名前の.ddsが並んでいるときは、元の画像のほうを読む
-        if (extLower == ".dds")
+        if (lowerExtension == ".dds")
         {
             if (fs::exists(filePath.parent_path() / (stem + ".png")) ||
                 fs::exists(filePath.parent_path() / (stem + ".jpg")) ||
@@ -92,17 +92,17 @@ const TextureHandleData* TextureManager::GetMetaData(const std::string& name)
 
 TextureType TextureManager::DetectTypeFromPath(const std::filesystem::path& path)
 {
-    const std::string pathStr = StringUtils::ToLower(path.generic_string());
+    const std::string pathString = StringUtils::ToLower(path.generic_string());
 
-    if (pathStr.find("/albedo/") != std::string::npos ||
-        pathStr.find("/utility/") != std::string::npos)      return TextureType::Albedo;
-    if (pathStr.find("/particles/") != std::string::npos) return TextureType::Particle;
-    if (pathStr.find("/ui/") != std::string::npos)        return TextureType::UI;
-    if (pathStr.find("/environments/") != std::string::npos ||
-        pathStr.find("/cubemap/") != std::string::npos)     return TextureType::CubeMap;
-    if (pathStr.find("/normal/") != std::string::npos)    return TextureType::Normal;
-    if (pathStr.find("/ramps/") != std::string::npos)     return TextureType::Toon;
-    if (pathStr.find("/noise/") != std::string::npos)     return TextureType::Noise;
+    if (pathString.find("/albedo/") != std::string::npos ||
+        pathString.find("/utility/") != std::string::npos)      return TextureType::Albedo;
+    if (pathString.find("/particles/") != std::string::npos) return TextureType::Particle;
+    if (pathString.find("/ui/") != std::string::npos)        return TextureType::UI;
+    if (pathString.find("/environments/") != std::string::npos ||
+        pathString.find("/cubemap/") != std::string::npos)     return TextureType::CubeMap;
+    if (pathString.find("/normal/") != std::string::npos)    return TextureType::Normal;
+    if (pathString.find("/ramps/") != std::string::npos)     return TextureType::Toon;
+    if (pathString.find("/noise/") != std::string::npos)     return TextureType::Noise;
 
     const std::string filename = StringUtils::ToLower(path.stem().string());
 

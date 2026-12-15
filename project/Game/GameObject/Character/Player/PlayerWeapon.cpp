@@ -41,13 +41,13 @@ void PlayerWeapon::Initialize()
     casingModel_->MakeMaterialUnique();
 
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
-    muzzleFlashEmitterPtr_ = particleSystem->SpawnEmitter("muzzleFlash");
-    shotSmokeEmitterPtr_ = particleSystem->SpawnEmitter("shotSmokeParticle");
-    shotSparkEmitterPtr_ = particleSystem->SpawnEmitter("shotSparkParticle");
-    bulletTracerEmitterPtr_ = particleSystem->SpawnEmitter("bulletTracer");
-    incendiaryTracerEmitterPtr_ = particleSystem->SpawnEmitter("incendiaryTracer");
-    incendiaryMuzzleBurstEmitterPtr_ = particleSystem->SpawnEmitter("incendiaryMuzzleBurst");
-    woodHitBulletEmitterPtr_ = particleSystem->SpawnEmitter("woodHitBullet");
+    muzzleFlashEmitter_ = particleSystem->SpawnEmitter("muzzleFlash");
+    shotSmokeEmitter_ = particleSystem->SpawnEmitter("shotSmokeParticle");
+    shotSparkEmitter_ = particleSystem->SpawnEmitter("shotSparkParticle");
+    bulletTracerEmitter_ = particleSystem->SpawnEmitter("bulletTracer");
+    incendiaryTracerEmitter_ = particleSystem->SpawnEmitter("incendiaryTracer");
+    incendiaryMuzzleBurstEmitter_ = particleSystem->SpawnEmitter("incendiaryMuzzleBurst");
+    woodHitBulletEmitter_ = particleSystem->SpawnEmitter("woodHitBullet");
 
     // Binderへ登録
     binder_->BindModel("P365Model", model_.get());
@@ -148,44 +148,44 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
     });
 
     // 正しいワールド行列から銃口位置を取得
-    Vector3 muzzlePos = GetMuzzleWorldPosition();
+    Vector3 muzzlePosition = GetMuzzleWorldPosition();
 
     // パーティクルの位置と向きの更新
-    if (muzzleFlashEmitterPtr_)
+    if (muzzleFlashEmitter_)
     {
-        muzzleFlashEmitterPtr_->SetPosition(muzzlePos);
+        muzzleFlashEmitter_->SetPosition(muzzlePosition);
         if (camera)
         {
             Vector3 forward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
-            Quaternion rot = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
-            muzzleFlashEmitterPtr_->SetRotation(rot);
+            Quaternion rotation = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
+            muzzleFlashEmitter_->SetRotation(rotation);
         }
     }
 
-    if (incendiaryMuzzleBurstEmitterPtr_)
+    if (incendiaryMuzzleBurstEmitter_)
     {
-        incendiaryMuzzleBurstEmitterPtr_->SetPosition(muzzlePos);
+        incendiaryMuzzleBurstEmitter_->SetPosition(muzzlePosition);
     }
 
-    if (shotSmokeEmitterPtr_)
+    if (shotSmokeEmitter_)
     {
-        shotSmokeEmitterPtr_->SetPosition(muzzlePos);
+        shotSmokeEmitter_->SetPosition(muzzlePosition);
         if (camera)
         {
             Vector3 forward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
-            Quaternion rot = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
-            shotSmokeEmitterPtr_->SetRotation(rot);
+            Quaternion rotation = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
+            shotSmokeEmitter_->SetRotation(rotation);
         }
     }
 
-    if (shotSparkEmitterPtr_)
+    if (shotSparkEmitter_)
     {
-        shotSparkEmitterPtr_->SetPosition(muzzlePos);
+        shotSparkEmitter_->SetPosition(muzzlePosition);
         if (camera)
         {
             Vector3 forward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
-            Quaternion rot = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
-            shotSparkEmitterPtr_->SetRotation(rot);
+            Quaternion rotation = Quaternion::LookRotation(forward, { 0.0f, 1.0f, 0.0f });
+            shotSparkEmitter_->SetRotation(rotation);
         }
     }
 
@@ -199,7 +199,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
         float currentVolumetric = config_.muzzleFlashVolumetricIntensity * alpha;
 
         engine_->GetLightManager()->SubmitPointLight(
-            muzzlePos,
+            muzzlePosition,
             config_.muzzleFlashColor,
             currentIntensity,
             config_.muzzleFlashRadius,
@@ -239,18 +239,18 @@ void PlayerWeapon::IgniteAt(const Terrain* terrain, const Vector3& hitPoint)
     ++igniteCount_;
 }
 
-PlayerWeapon::ShotTrace PlayerWeapon::TraceShot(const Vector3& rayStart, const Vector3& direction, CollisionManager* colManager,
+PlayerWeapon::ShotTrace PlayerWeapon::TraceShot(const Vector3& rayStart, const Vector3& direction, CollisionManager* collisionManager,
     const TreeField* treeField, const Terrain* terrain) const
 {
     ShotTrace trace;
 
     RaycastHit hitInfo;
     const uint32_t targetMask = CollisionLayer::Enemy | CollisionLayer::Prop;
-    bool hasColliderHit = colManager->Raycast(rayStart, direction, config_.maxDistance, &hitInfo, targetMask);
+    bool hasColliderHit = collisionManager->Raycast(rayStart, direction, config_.maxDistance, &hitInfo, targetMask);
 
     // 弱点は体の当たり判定の中に入っているので、同じ敵の体に当たったときも弱点を優先する
     RaycastHit weakPointHit;
-    if (colManager->Raycast(rayStart, direction, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
+    if (collisionManager->Raycast(rayStart, direction, config_.maxDistance, &weakPointHit, CollisionLayer::EnemyWeakPoint) &&
         (!hasColliderHit || weakPointHit.hitObject == hitInfo.hitObject || weakPointHit.distance < hitInfo.distance))
     {
         hitInfo = weakPointHit;
@@ -297,13 +297,13 @@ PlayerWeapon::ShotTrace PlayerWeapon::TraceShot(const Vector3& rayStart, const V
     return trace;
 }
 
-bool PlayerWeapon::IsEnemyAtCenter(const Camera* camera, CollisionManager* colManager, const TreeField* treeField, const Terrain* terrain) const
+bool PlayerWeapon::IsEnemyAtCenter(const Camera* camera, CollisionManager* collisionManager, const TreeField* treeField, const Terrain* terrain) const
 {
-    if (!camera || !colManager) return false;
+    if (!camera || !collisionManager) return false;
 
     const Vector3 rayStart = camera->GetWorldTransform().translation_;
     const Vector3 forward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
-    const ShotTrace trace = TraceShot(rayStart, forward, colManager, treeField, terrain);
+    const ShotTrace trace = TraceShot(rayStart, forward, collisionManager, treeField, terrain);
     if (trace.kind != ShotTrace::Kind::Collider || !trace.hitObject || !trace.hitObject->CompareTag(ObjectTag::Enemy))
     {
         return false;
@@ -312,10 +312,10 @@ bool PlayerWeapon::IsEnemyAtCenter(const Camera* camera, CollisionManager* colMa
     return !static_cast<const Enemy*>(trace.hitObject)->IsDefeated();
 }
 
-bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, CollisionManager* colManager,
+bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, CollisionManager* collisionManager,
     TreeField* treeField, const Terrain* terrain)
 {
-    if (!camera || !colManager || !CanFire()) return false;
+    if (!camera || !collisionManager || !CanFire()) return false;
 
     --GetCurrentAmmo();
     fireCooldown_ = config_.fireInterval;
@@ -333,14 +333,14 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     }
 
     muzzleFlashTimer_ = config_.muzzleFlashDuration;
-    if (muzzleFlashEmitterPtr_) muzzleFlashEmitterPtr_->Play();
-    if (isIncendiary && incendiaryMuzzleBurstEmitterPtr_)
+    if (muzzleFlashEmitter_) muzzleFlashEmitter_->Play();
+    if (isIncendiary && incendiaryMuzzleBurstEmitter_)
     {
-        incendiaryMuzzleBurstEmitterPtr_->SetPosition(GetMuzzleWorldPosition());
-        incendiaryMuzzleBurstEmitterPtr_->Play();
+        incendiaryMuzzleBurstEmitter_->SetPosition(GetMuzzleWorldPosition());
+        incendiaryMuzzleBurstEmitter_->Play();
     }
-    if (shotSmokeEmitterPtr_)   shotSmokeEmitterPtr_->Play();
-    if (shotSparkEmitterPtr_)   shotSparkEmitterPtr_->Play();
+    if (shotSmokeEmitter_)   shotSmokeEmitter_->Play();
+    if (shotSparkEmitter_)   shotSparkEmitter_->Play();
     Eject(config_.casing, "bullet", casingModel_.get());
 
     // カメラからのレイとレティクル拡散の計算
@@ -348,19 +348,19 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     Vector3 baseForward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
 
     float currentSpread = maxBulletSpread * (1.0f - focusRatio);
-    float randPitch = GameRandom::Range(-currentSpread, currentSpread);
-    float randYaw = GameRandom::Range(-currentSpread, currentSpread);
+    float randomPitch = GameRandom::Range(-currentSpread, currentSpread);
+    float randomYaw = GameRandom::Range(-currentSpread, currentSpread);
 
-    Quaternion spreadRot = Quaternion::FromEuler({ randPitch, randYaw, 0.0f });
-    Vector3 finalRayDir = spreadRot.RotateVector(baseForward).Normalize();
+    Quaternion spreadRotation = Quaternion::FromEuler({ randomPitch, randomYaw, 0.0f });
+    Vector3 finalRayDirection = spreadRotation.RotateVector(baseForward).Normalize();
 
     float damageMult = 1.0f + (maxDamageMultiplier - 1.0f) * focusRatio;
     int finalDamage = static_cast<int>(config_.baseDamage * damageMult);
 
     // ターゲット位置の決定
-    Vector3 targetPoint = rayStart + finalRayDir * config_.maxDistance;
+    Vector3 targetPoint = rayStart + finalRayDirection * config_.maxDistance;
 
-    const ShotTrace trace = TraceShot(rayStart, finalRayDir, colManager, treeField, terrain);
+    const ShotTrace trace = TraceShot(rayStart, finalRayDirection, collisionManager, treeField, terrain);
 
     if (trace.kind == ShotTrace::Kind::Terrain)
     {
@@ -372,11 +372,11 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
         targetPoint = trace.point;
 
         // 木の表面の法線の方向へ木屑が飛び散るようにする
-        if (woodHitBulletEmitterPtr_)
+        if (woodHitBulletEmitter_)
         {
-            woodHitBulletEmitterPtr_->SetPosition(trace.point);
-            woodHitBulletEmitterPtr_->SetRotation(Quaternion::LookRotation(trace.normal, { 0.0f, 1.0f, 0.0f }));
-            woodHitBulletEmitterPtr_->Play();
+            woodHitBulletEmitter_->SetPosition(trace.point);
+            woodHitBulletEmitter_->SetRotation(Quaternion::LookRotation(trace.normal, { 0.0f, 1.0f, 0.0f }));
+            woodHitBulletEmitter_->Play();
         }
         IgniteAt(terrain, trace.point);
     }
@@ -394,30 +394,30 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     }
 
     // 銃口から着弾点に向けた弾道の生成
-    ParticleEmitter* tracerEmitter = isIncendiary ? incendiaryTracerEmitterPtr_ : bulletTracerEmitterPtr_;
+    ParticleEmitter* tracerEmitter = isIncendiary ? incendiaryTracerEmitter_ : bulletTracerEmitter_;
     if (tracerEmitter)
     {
-        Vector3 muzzlePos = GetMuzzleWorldPosition();
-        Vector3 bulletDir = (targetPoint - muzzlePos);
+        Vector3 muzzlePosition = GetMuzzleWorldPosition();
+        Vector3 bulletDirection = (targetPoint - muzzlePosition);
 
-        if (bulletDir.LengthSq() > 0.001f)
+        if (bulletDirection.LengthSq() > 0.001f)
         {
             // 着弾点に届いたところで消えるよう寿命を決める
-            const float tracerDistance = bulletDir.Length();
+            const float tracerDistance = bulletDirection.Length();
             const float tracerSpeed = engine_->GetParticleSystem()->GetConfig(isIncendiary ? "incendiaryTracer" : "bulletTracer").velocity.speed;
             if (tracerSpeed > 0.0f)
             {
                 tracerEmitter->lifetime_ = tracerDistance / tracerSpeed;
             }
 
-            bulletDir = bulletDir.Normalize();
+            bulletDirection = bulletDirection.Normalize();
 
             // 銃口からターゲット方向を向くQuaternionを計算
-            Quaternion tracerRot = Quaternion::LookRotation(bulletDir, { 0.0f, 1.0f, 0.0f });
+            Quaternion tracerRotation = Quaternion::LookRotation(bulletDirection, { 0.0f, 1.0f, 0.0f });
 
             // エミッターの位置と向きをセット
-            tracerEmitter->SetPosition(muzzlePos);
-            tracerEmitter->SetRotation(tracerRot);
+            tracerEmitter->SetPosition(muzzlePosition);
+            tracerEmitter->SetRotation(tracerRotation);
 
             // 発射
             tracerEmitter->Play();

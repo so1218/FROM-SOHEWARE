@@ -57,10 +57,10 @@ void BilateralBlurPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     cbDataBlurY_->direction = { 0.0f, 1.0f };
 }
 
-void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Bilateral Blur Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Bilateral Blur Pass");
 
     D3D12_GPU_DESCRIPTOR_HANDLE inputSRV = (overrideInput.ptr != 0)
         ? overrideInput
@@ -73,9 +73,9 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
     cbDataBlurY_->depthTolerance = settingsData_->depthTolerance;
     cbDataBlurY_->normalTolerance = settingsData_->normalTolerance;
 
-    cmdList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("BilateralBlur"));
-    cmdList->SetPipelineState(psoManager_->GetPSO("BilateralBlur"));
-    cmdList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("BilateralBlur"));
+    commandList->SetPipelineState(psoManager_->GetPSO("BilateralBlur"));
+    commandList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
 
     // 横にぼかして中間バッファへ書き、そのあと縦にぼかして出力へ書く
 
@@ -83,42 +83,42 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEf
         intermediateResource_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_RENDER_TARGET);
-    cmdList->ResourceBarrier(1, &barrierToRTV);
+    commandList->ResourceBarrier(1, &barrierToRTV);
 
-    cmdList->RSSetViewports(1, &viewport_);
-    cmdList->RSSetScissorRects(1, &scissorRect_);
-    cmdList->OMSetRenderTargets(1, &intermediateRTV_, FALSE, nullptr);
-    const float clearCol[] = { 0, 0, 0, 1 };
-    cmdList->ClearRenderTargetView(intermediateRTV_, clearCol, 0, nullptr);
+    commandList->RSSetViewports(1, &viewport_);
+    commandList->RSSetScissorRects(1, &scissorRect_);
+    commandList->OMSetRenderTargets(1, &intermediateRTV_, FALSE, nullptr);
+    const float clearColor[] = { 0, 0, 0, 1 };
+    commandList->ClearRenderTargetView(intermediateRTV_, clearColor, 0, nullptr);
 
-    cmdList->SetGraphicsRootConstantBufferView(0, constantBufferBlurX_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, constantBufferBlurX_->GetGPUVirtualAddress());
 
-    cmdList->SetGraphicsRootDescriptorTable(2, inputSRV);
-    cmdList->SetGraphicsRootDescriptorTable(3, depthSRV); 
-    cmdList->SetGraphicsRootDescriptorTable(4, normalSRV); 
+    commandList->SetGraphicsRootDescriptorTable(2, inputSRV);
+    commandList->SetGraphicsRootDescriptorTable(3, depthSRV); 
+    commandList->SetGraphicsRootDescriptorTable(4, normalSRV); 
 
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
     auto barrierToSRV = CD3DX12_RESOURCE_BARRIER::Transition(
         intermediateResource_.Get(),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    cmdList->ResourceBarrier(1, &barrierToSRV);
+    commandList->ResourceBarrier(1, &barrierToSRV);
 
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    cmdList->SetGraphicsRootConstantBufferView(0, constantBufferBlurY_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, constantBufferBlurY_->GetGPUVirtualAddress());
 
     D3D12_GPU_DESCRIPTOR_HANDLE intermediateSRVHandle = engine_->GetSRVManager()->GetSRVHandleGPU(intermediateSRVIndex_);
-    cmdList->SetGraphicsRootDescriptorTable(2, intermediateSRVHandle);
+    commandList->SetGraphicsRootDescriptorTable(2, intermediateSRVHandle);
 
-    cmdList->SetGraphicsRootDescriptorTable(3, depthSRV);
-    cmdList->SetGraphicsRootDescriptorTable(4, normalSRV);
+    commandList->SetGraphicsRootDescriptorTable(3, depthSRV);
+    commandList->SetGraphicsRootDescriptorTable(4, normalSRV);
 
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

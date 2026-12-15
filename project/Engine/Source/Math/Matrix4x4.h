@@ -54,7 +54,7 @@ public:
         Vector3& outTranslation,
         Quaternion& outRotation
     );
-    static Matrix4x4 RemoveScale(const Matrix4x4& mat);
+    static Matrix4x4 RemoveScale(const Matrix4x4& matrix);
     static Matrix4x4 MakeFromAxes(const Vector3& right, const Vector3& up, const Vector3& forward, const Vector3& translation);
     /// directionをZ軸にした行列を作る
     static Matrix4x4 MakeFromDirection(const Vector3& direction, const Vector3& translation);

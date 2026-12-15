@@ -284,7 +284,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\FinalCompositePass.cpp">
       <Filter>Graphics\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\IPostEffect.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\PostEffectPass.cpp">
       <Filter>Graphics\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\NoiseTextureGenerator.cpp">
@@ -706,7 +706,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\FinalCompositePass.h">
       <Filter>Graphics\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\IPostEffect.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\PostEffectPass.h">
       <Filter>Graphics\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\NoiseTextureGenerator.h">

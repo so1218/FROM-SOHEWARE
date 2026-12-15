@@ -18,7 +18,7 @@ public:
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandle() const;
 
     /// CopyDescriptorsSimpleのコピー元にするヒープの位置を返す
-    D3D12_CPU_DESCRIPTOR_HANDLE GetSRVHandleCPU() const;
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU() const;
 
     D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle(uint32_t cascadeIndex) const;
 

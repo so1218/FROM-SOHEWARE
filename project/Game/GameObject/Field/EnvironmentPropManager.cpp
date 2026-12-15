@@ -369,14 +369,14 @@ void EnvironmentPropManager::DebugGui()
     if (selectedProp_ != nullptr)
     {
         auto& targetTransform = selectedProp_->GetTransformRef();
-        const FS::Vector3 oldPos = targetTransform.translation_;
+        const FS::Vector3 oldPosition = targetTransform.translation_;
         const FS::Quaternion oldRotation = targetTransform.rotation_;
         const FS::Vector3 oldScale = targetTransform.scale_;
 
         FS::ImGuiManager::DrawGizmo(targetTransform);
 
         // 動かしたら保存データにも書く
-        if (oldPos != targetTransform.translation_ ||
+        if (oldPosition != targetTransform.translation_ ||
             std::abs(FS::Quaternion::Dot(oldRotation, targetTransform.rotation_)) < 0.99999f ||
             oldScale != targetTransform.scale_)
         {

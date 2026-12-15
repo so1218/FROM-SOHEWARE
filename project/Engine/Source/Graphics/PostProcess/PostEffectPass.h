@@ -9,7 +9,7 @@ class Engine;
 class OffscreenRTVManager;
 
 /// 1枚の出力テクスチャに描くポストエフェクトの土台
-class IPostEffect
+class PostEffectPass
 {
 protected:
     // 出力用レンダーターゲット
@@ -26,7 +26,7 @@ protected:
     Engine* engine_ = nullptr;
 
 public:
-    virtual ~IPostEffect();
+    virtual ~PostEffectPass();
 
     /// isComputeならUAVも作る
     void InitializeBase(
@@ -38,38 +38,38 @@ public:
     );
 
     /// overrideInputはシーンの色のかわりの入力で、BloomPassとBilateralBlurPassしか見ない
-    virtual void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context, 
+    virtual void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context, 
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) = 0;
 
     D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU();
     uint32_t GetSRVIndex() const { return srvIndex_; }
 
     /// コンピュートで書く前に呼ぶ
-    void PreCompute(ID3D12GraphicsCommandList* cmdList) {
+    void PreCompute(ID3D12GraphicsCommandList* commandList) {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             textureResource_.Get(),
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
     }
 
     /// コンピュートで書いたあとに呼ぶ
-    void PostCompute(ID3D12GraphicsCommandList* cmdList) {
+    void PostCompute(ID3D12GraphicsCommandList* commandList) {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             textureResource_.Get(),
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
     }
 
     ID3D12Resource* GetResource() const { return textureResource_.Get(); }
 
 protected:
     /// 出力を描き先にしてクリアする
-    void PreDraw(ID3D12GraphicsCommandList* cmdList);
+    void PreDraw(ID3D12GraphicsCommandList* commandList);
 
     /// 出力をシェーダーで読める状態に戻す
-    void PostDraw(ID3D12GraphicsCommandList* cmdList);
+    void PostDraw(ID3D12GraphicsCommandList* commandList);
 };
 
 }

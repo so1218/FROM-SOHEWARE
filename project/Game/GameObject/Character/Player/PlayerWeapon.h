@@ -92,11 +92,11 @@ public:
     void DebugGui(); 
 
     /// terrainを渡すと、弾が地面で止まる
-    bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* colManager,
+    bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* collisionManager,
         TreeField* treeField, const FS::Terrain* terrain);
 
     /// レティクルの真ん中から撃ったら敵に当たるか
-    bool IsEnemyAtCenter(const FS::Camera* camera, FS::CollisionManager* colManager, const TreeField* treeField, const FS::Terrain* terrain) const;
+    bool IsEnemyAtCenter(const FS::Camera* camera, FS::CollisionManager* collisionManager, const TreeField* treeField, const FS::Terrain* terrain) const;
 
     void ToggleAmmoType();
     AmmoType GetAmmoType() const { return ammoType_; }
@@ -141,7 +141,7 @@ private:
         FS::Collider* hitCollider = nullptr;
     };
     /// 撃つときとレティクルの判定で、当たる物の決め方をそろえる
-    ShotTrace TraceShot(const FS::Vector3& rayStart, const FS::Vector3& direction, FS::CollisionManager* colManager,
+    ShotTrace TraceShot(const FS::Vector3& rayStart, const FS::Vector3& direction, FS::CollisionManager* collisionManager,
         const TreeField* treeField, const FS::Terrain* terrain) const;
 
     /// 銃から飛び出した物
@@ -168,13 +168,13 @@ private:
     FS::Camera* camera_ = nullptr;   
     std::unique_ptr<FS::Model> model_;
     std::unique_ptr<FS::PropertyBinder> binder_; 
-    FS::ParticleEmitter* muzzleFlashEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* shotSmokeEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* shotSparkEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* bulletTracerEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* incendiaryTracerEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* incendiaryMuzzleBurstEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* woodHitBulletEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* muzzleFlashEmitter_ = nullptr;
+    FS::ParticleEmitter* shotSmokeEmitter_ = nullptr;
+    FS::ParticleEmitter* shotSparkEmitter_ = nullptr;
+    FS::ParticleEmitter* bulletTracerEmitter_ = nullptr;
+    FS::ParticleEmitter* incendiaryTracerEmitter_ = nullptr;
+    FS::ParticleEmitter* incendiaryMuzzleBurstEmitter_ = nullptr;
+    FS::ParticleEmitter* woodHitBulletEmitter_ = nullptr;
 
     FS::WorldTransform handTransform_;
     FS::WorldTransform reloadTiltTransform_;   

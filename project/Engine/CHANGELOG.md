@@ -181,7 +181,19 @@
 - コメントの書き方をそろえた。ヘッダーで宣言の説明に使っているコメントを `///` にし、Doxygen のドキュメントに出るようにした。コメントに「。」を使わず、2 文は行を分ける。「初期化」「ゲッター」のような何をするかだけの見出しと、`/* */` でコメントアウトしたままのコードを消した。区切り線 (`// =====`) を消し、見出しは 1 行だけにした。動きは変わらない
   - `Docs/concepts/comments.md` を今の決まりに合わせた。ヘッダーの宣言の説明は `///` で書き、文の終わり方は変数なら名詞、関数なら「〜する」、理由なら常体にする
 
+- 変数の名前を、略さない名前にそろえた。`cmdList` を `commandList` に、`pos`・`dir`・`rot`・`mat` などの略称と、長い関数の中の 1 文字の変数を、何の値か分かる名前にした。snake_case の変数を camelCase にした。決まりは `Docs/concepts/naming.md` に書いた
+
 ### 対応が必要
+- 名前を変えた関数と型を直す
+  - `SRVManager::GetSRVHandleCPU_ForCopying` → `GetCopySourceHandleCPU`。中身が同じだった `GetSRVHandleCPU_Visible` は消したので `GetSRVHandleCPU` を使う
+  - `ShadowMap::GetSRVHandleCPU` → `GetCopySourceHandleCPU`、`PostEffectContext::GetCPUHandle` → `GetCopySourceHandleCPU` (どちらもコピー元のヒープの位置を返していた)
+  - `TextureSheetAnimationModule` → `ParticleTextureModule`、`ParticleConfig::textureSheet` → `texture` (コマ送りはしていなかった)。JSON のキーは変わらない
+  - `ShapeGenerator::SkyBoxGenerator` → `CreateSkyboxMesh`、`SkydomeGenerator` → `CreateSkydomeMesh`
+  - `ParticleSystem::kConfigDirectoryPath_` → `static constexpr` の `kConfigDirectoryPath`
+  - `WorldTransform::GetPrevWorldMatrix` → `GetPreviousWorldMatrix`
+  - `Text`・`Sprite`・`AnimationModel`・`Terrain` の `Get〜Ptr` → `Get〜Pointer` (`GetColorPtr` → `GetColorPointer` など)
+  - `RenderCameraState::eyePos` → `eyePosition`、`ModelSubmission::prevWorldMatrix` → `previousWorldMatrix`
+  - `IPostEffect` → `PostEffectPass` (`IPostEffect.h` → `PostEffectPass.h`)。中身を持つ基底クラスで、インターフェースではないので `I` を外した
 - `GlobalVariables` を `ParameterStore` に名前を変えた。役目が「どこからでも触れる変数」ではなく「調整値を持って JSON に保存する」なので、それに合わせた。ゲーム側の `GlobalVariables` と `#include "GlobalVariables.h"` を `ParameterStore` に置きかえ、保存した値のフォルダ `Assets/Data/GlobalVariables` を `Assets/Data/ParameterStore` に移す。JSON の中身とキーは変わらない
 - `FogInteractionData::trailBaseHeight` を使っていたら消す
 - `GrassFireConstants::windSpreadBias` を使っていたら消す

@@ -123,7 +123,7 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 	{
 		camera.view = debugCamera_->GetViewMatrix();
 		camera.projection = debugCamera_->GetProjectionMatrix();
-		camera.eyePos = debugCamera_->GetCameraWorldPosition();
+		camera.eyePosition = debugCamera_->GetCameraWorldPosition();
 
 #ifdef ENABLE_DEBUG_DRAW
 		// シーンのカメラが映している範囲
@@ -145,11 +145,11 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 {
 	camera_ = camera;
 
-	globalConstants_->Update(camera.view, camera.projection, camera.eyePos,
+	globalConstants_->Update(camera.view, camera.projection, camera.eyePosition,
 		camera.nearClip, camera.farClip,
 		lightManager_->GetDirectionalLightData()[0]);
 
-	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePos);
+	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePosition);
 	// GPUカリングもカリングを止めた時のカメラで行う
 	globalConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
 
@@ -162,7 +162,7 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 
 	Vector3 camUp = { camera.view.m[0][1], camera.view.m[1][1], camera.view.m[2][1] };
 	Vector3 camFront = { camera.view.m[0][2], camera.view.m[1][2], camera.view.m[2][2] };
-	AudioPlayer::GetInstance().SetListener(camera.eyePos, camFront, camUp);
+	AudioPlayer::GetInstance().SetListener(camera.eyePosition, camFront, camUp);
 }
 
 void Engine::BeginFrame()
@@ -182,7 +182,7 @@ void Engine::BeginFrame()
 
 	AudioPlayer::GetInstance().Update();
 
-	GetPostEffectManager()->Update(camera_.view, camera_.projection, camera_.eyePos);
+	GetPostEffectManager()->Update(camera_.view, camera_.projection, camera_.eyePosition);
 
 #ifdef ENABLE_IMGUI
 	debugGuiManager_->BeginSceneView(srvManager_.get(), GetPostEffectManager()->GetFinalPassSRVIndex());

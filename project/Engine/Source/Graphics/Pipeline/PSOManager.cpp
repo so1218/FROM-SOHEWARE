@@ -122,7 +122,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     DevError::ScopedContext context(std::format("PSO の定義 {}.json", psoName));
 
     PSODescription desc = LoadPSODefinition(psoName);
-    ID3D12RootSignature* rootSig = rootSignatureManager_->GetRootSignature(desc.RootSignature);
+    ID3D12RootSignature* rootSignature = rootSignatureManager_->GetRootSignature(desc.RootSignature);
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
 
@@ -136,7 +136,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
         }
 
         D3D12_COMPUTE_PIPELINE_STATE_DESC computeDesc{};
-        computeDesc.pRootSignature = rootSig;
+        computeDesc.pRootSignature = rootSignature;
         computeDesc.CS = { csBlob->GetBufferPointer(), csBlob->GetBufferSize() };
         computeDesc.Flags = D3D12_PIPELINE_STATE_FLAG_NONE;
 
@@ -163,7 +163,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     }
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-    psoDesc.pRootSignature = rootSig;
+    psoDesc.pRootSignature = rootSignature;
     psoDesc.VS = { vsBlob->GetBufferPointer(), vsBlob->GetBufferSize() };
     psoDesc.PS = psBlob ? D3D12_SHADER_BYTECODE{ psBlob->GetBufferPointer(), psBlob->GetBufferSize() } : D3D12_SHADER_BYTECODE{};
 

@@ -58,7 +58,7 @@ void TreeSystem::Update()
 TreeMaterialHandle TreeSystem::CreateTreeMaterial(
     const LeafMaterialData& leafData,
     const TrunkMaterialData& trunkData,
-    uint32_t leafTex, uint32_t trunkTex,
+    uint32_t leafTexture, uint32_t trunkTexture,
     uint32_t trunkNormal)
 {
     TreeMaterialHandle handle{};
@@ -78,8 +78,8 @@ TreeMaterialHandle TreeSystem::CreateTreeMaterial(
         *handle.mappedTrunkData = trunkData;
     }
 
-    handle.leafTextureHandle = leafTex;
-    handle.trunkTextureHandle = trunkTex;
+    handle.leafTextureHandle = leafTexture;
+    handle.trunkTextureHandle = trunkTexture;
     handle.trunkNormalMapHandle = trunkNormal;
 
     materialBuffers_.push_back(handle.leafMaterialBuffer);

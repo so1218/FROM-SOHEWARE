@@ -139,11 +139,11 @@ public:
 
     uint32_t GetTerrainHeightMapSRVIndex() const { return terrainHeightMapSrvIndex_; }
 
-    void SetWorldInteractionData(uint32_t srvIndex, float worldSize, const Vector2& centerPos, D3D12_GPU_VIRTUAL_ADDRESS cbAddress)
+    void SetWorldInteractionData(uint32_t srvIndex, float worldSize, const Vector2& centerPosition, D3D12_GPU_VIRTUAL_ADDRESS cbAddress)
     {
         interactionData_.srvIndex = srvIndex;
         interactionData_.worldSize = worldSize;
-        interactionData_.centerWorldPos = Vector2(centerPos.x, centerPos.y);
+        interactionData_.centerWorldPos = Vector2(centerPosition.x, centerPosition.y);
         interactionData_.cbAddress = cbAddress;
     }
     void SubmitInteractionEntity(const InteractionEntity& entity) {

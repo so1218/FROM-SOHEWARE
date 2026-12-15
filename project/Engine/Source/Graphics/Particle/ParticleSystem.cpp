@@ -74,8 +74,8 @@ void ParticleSystem::SpawnParticle(
 
     if (config.velocity.enabled)
     {
-        Vector3 localVel = config.velocity.GetInitialVelocity();
-        particle.velocity = transform.rotation_.RotateVector(localVel);
+        Vector3 localVelocity = config.velocity.GetInitialVelocity();
+        particle.velocity = transform.rotation_.RotateVector(localVelocity);
     }
 
     particle.color = config.colorOverLifetime.enabled ? config.colorOverLifetime.Evaluate(0.0f) : config.baseColor;
@@ -83,32 +83,32 @@ void ParticleSystem::SpawnParticle(
 
     if (config.rotation.enabled)
     {
-        const auto& rotConfig = config.rotation;
-        Vector3 startRot = {
-            Math::RandomFloat(rotConfig.minStartRotation.x, rotConfig.maxStartRotation.x),
-            Math::RandomFloat(rotConfig.minStartRotation.y, rotConfig.maxStartRotation.y),
-            Math::RandomFloat(rotConfig.minStartRotation.z, rotConfig.maxStartRotation.z)
+        const auto& rotationConfig = config.rotation;
+        Vector3 startRotation = {
+            Math::RandomFloat(rotationConfig.minStartRotation.x, rotationConfig.maxStartRotation.x),
+            Math::RandomFloat(rotationConfig.minStartRotation.y, rotationConfig.maxStartRotation.y),
+            Math::RandomFloat(rotationConfig.minStartRotation.z, rotationConfig.maxStartRotation.z)
         };
 
         particle.rotation = {
-            Math::ToRadians(startRot.x),
-            Math::ToRadians(startRot.y),
-            Math::ToRadians(startRot.z)
+            Math::ToRadians(startRotation.x),
+            Math::ToRadians(startRotation.y),
+            Math::ToRadians(startRotation.z)
         };
 
-        if (rotConfig.isBillboard)
+        if (rotationConfig.isBillboard)
         {
-            float velZ = Math::RandomFloat(rotConfig.minAngularVelocity2D, rotConfig.maxAngularVelocity2D);
-            particle.currentAngularVelocity = { 0.0f, 0.0f, velZ };
+            float angularVelocityZ = Math::RandomFloat(rotationConfig.minAngularVelocity2D, rotationConfig.maxAngularVelocity2D);
+            particle.currentAngularVelocity = { 0.0f, 0.0f, angularVelocityZ };
         }
         else
         {
             // 最初のフレームから初期角度の向きで描く
             particle.transform.rotation_ = Quaternion::FromEuler(particle.rotation);
             particle.currentAngularVelocity = {
-                Math::RandomFloat(rotConfig.minAngularVelocity3D.x, rotConfig.maxAngularVelocity3D.x),
-                Math::RandomFloat(rotConfig.minAngularVelocity3D.y, rotConfig.maxAngularVelocity3D.y),
-                Math::RandomFloat(rotConfig.minAngularVelocity3D.z, rotConfig.maxAngularVelocity3D.z)
+                Math::RandomFloat(rotationConfig.minAngularVelocity3D.x, rotationConfig.maxAngularVelocity3D.x),
+                Math::RandomFloat(rotationConfig.minAngularVelocity3D.y, rotationConfig.maxAngularVelocity3D.y),
+                Math::RandomFloat(rotationConfig.minAngularVelocity3D.z, rotationConfig.maxAngularVelocity3D.z)
             };
         }
     }
@@ -160,9 +160,9 @@ void ParticleSystem::Update()
     float totalTime = TimeManager::GetInstance().GetTotalTime();
 
     auto envManager = &EnvironmentManager::GetInstance();
-    Vector2 globalWindDir = envManager->GetWindDirection();
+    Vector2 globalWindDirection = envManager->GetWindDirection();
     float globalWindSpeed = envManager->GetWindSpeed();
-    Vector3 baseWindVelocity = { globalWindDir.x * globalWindSpeed, 0.0f, globalWindDir.y * globalWindSpeed };
+    Vector3 baseWindVelocity = { globalWindDirection.x * globalWindSpeed, 0.0f, globalWindDirection.y * globalWindSpeed };
 
     gNoiseGen.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 
@@ -195,7 +195,7 @@ void ParticleSystem::Update()
 
         if (!isExpired)
         {
-            float t = particleState.lifetime > 0.0f ? (particleState.age / particleState.lifetime) : 1.0f;
+            float lifeRatio = particleState.lifetime > 0.0f ? (particleState.age / particleState.lifetime) : 1.0f;
 
             if (config.noise.enabled)
             {
@@ -203,20 +203,20 @@ void ParticleSystem::Update()
                 gNoiseGen.SetFrequency(noiseConfig.frequency);
 
                 float scroll = totalTime * noiseConfig.scrollSpeed;
-                Vector3 samplePos = particleState.transform.translation_;
-                samplePos.y -= scroll;
+                Vector3 samplePosition = particleState.transform.translation_;
+                samplePosition.y -= scroll;
 
                 Vector3 noiseForce = { 0.0f, 0.0f, 0.0f };
 
                 if (noiseConfig.type == NoiseModule::NoiseType::Curl)
                 {
-                    const float e = 0.01f;
-                    float n1 = gNoiseGen.GetNoise(samplePos.x, samplePos.y + e, samplePos.z);
-                    float n2 = gNoiseGen.GetNoise(samplePos.x, samplePos.y - e, samplePos.z);
-                    float n3 = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z + e);
-                    float n4 = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z - e);
-                    float n5 = gNoiseGen.GetNoise(samplePos.x + e, samplePos.y, samplePos.z);
-                    float n6 = gNoiseGen.GetNoise(samplePos.x - e, samplePos.y, samplePos.z);
+                    const float sampleOffset = 0.01f;
+                    float n1 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y + sampleOffset, samplePosition.z);
+                    float n2 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y - sampleOffset, samplePosition.z);
+                    float n3 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z + sampleOffset);
+                    float n4 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z - sampleOffset);
+                    float n5 = gNoiseGen.GetNoise(samplePosition.x + sampleOffset, samplePosition.y, samplePosition.z);
+                    float n6 = gNoiseGen.GetNoise(samplePosition.x - sampleOffset, samplePosition.y, samplePosition.z);
 
                     noiseForce.x = (n1 - n2) - (n3 - n4);
                     noiseForce.y = (n3 - n4) - (n5 - n6);
@@ -226,14 +226,14 @@ void ParticleSystem::Update()
                 {
                     if (noiseConfig.separateAxes)
                     {
-                        noiseForce.x = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z);
-                        noiseForce.y = gNoiseGen.GetNoise(samplePos.x + 100.0f, samplePos.y + 100.0f, samplePos.z + 100.0f);
-                        noiseForce.z = gNoiseGen.GetNoise(samplePos.x + 200.0f, samplePos.y + 200.0f, samplePos.z + 200.0f);
+                        noiseForce.x = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z);
+                        noiseForce.y = gNoiseGen.GetNoise(samplePosition.x + 100.0f, samplePosition.y + 100.0f, samplePosition.z + 100.0f);
+                        noiseForce.z = gNoiseGen.GetNoise(samplePosition.x + 200.0f, samplePosition.y + 200.0f, samplePosition.z + 200.0f);
                     }
                     else
                     {
-                        float val = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z);
-                        noiseForce = { val, val, val };
+                        float noiseValue = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z);
+                        noiseForce = { noiseValue, noiseValue, noiseValue };
                     }
                 }
 
@@ -254,11 +254,11 @@ void ParticleSystem::Update()
 
             if (config.attraction.enabled)
             {
-                Vector3 targetPos = particleState.attractionTarget ?
+                Vector3 targetPosition = particleState.attractionTarget ?
                     (particleState.attractionTarget->translation_ + config.attraction.offset) :
                     config.attraction.target;
 
-                Vector3 directionToTarget = targetPos - particleState.transform.translation_;
+                Vector3 directionToTarget = targetPosition - particleState.transform.translation_;
                 particleState.velocity += directionToTarget.Normalize() * config.attraction.strength * deltaTime;
             }
 
@@ -288,31 +288,31 @@ void ParticleSystem::Update()
             }
 
             if (config.colorOverLifetime.enabled)
-                particleState.color = config.colorOverLifetime.Evaluate(t);
+                particleState.color = config.colorOverLifetime.Evaluate(lifeRatio);
 
             if (config.sizeOverLifetime.enabled)
-                particleState.transform.scale_ = config.sizeOverLifetime.Evaluate(t);
+                particleState.transform.scale_ = config.sizeOverLifetime.Evaluate(lifeRatio);
         }
 
         if (config.trail.enabled)
         {
-            Vector3 currentPos = particleState.transform.translation_;
+            Vector3 currentPosition = particleState.transform.translation_;
 
             if (!isExpired)
             {
                 bool shouldAdd = particleState.trailHistory.empty();
                 if (!shouldAdd)
                 {
-                    Vector3 lastPos = particleState.trailHistory.back().position;
-                    float distSq = (currentPos - lastPos).LengthSq();
-                    if (distSq >= config.trail.minVertexDistance * config.trail.minVertexDistance)
+                    Vector3 lastPosition = particleState.trailHistory.back().position;
+                    float distanceSquared = (currentPosition - lastPosition).LengthSq();
+                    if (distanceSquared >= config.trail.minVertexDistance * config.trail.minVertexDistance)
                         shouldAdd = true;
                 }
 
                 if (shouldAdd)
                 {
                     TrailPoint newPoint;
-                    newPoint.position = currentPos;
+                    newPoint.position = currentPosition;
                     newPoint.rotation = particleState.transform.rotation_;
                     newPoint.time = particleState.age;
                     particleState.trailHistory.push_back(newPoint);
@@ -334,7 +334,7 @@ void ParticleSystem::Update()
             engine_->GetRendererManager()->SubmitParticleInstance(
                 particleState.transform,
                 Math::ColorVectorToUint32(particleState.color),
-                config.textureSheet.textureHandle,
+                config.texture.textureHandle,
                 particleState.rotation.z,
                 config.blendMode,
                 config.rotation.isBillboard,
@@ -349,9 +349,9 @@ void ParticleSystem::Update()
 ParticleEmitter* ParticleSystem::SpawnEmitter(const std::string& presetName, std::source_location location)
 {
     std::unique_ptr<ParticleEmitter> emitter = CreateEmitter(presetName, location);
-    ParticleEmitter* emitterPtr = emitter.get();
+    ParticleEmitter* rawEmitter = emitter.get();
     AddEmitter(std::move(emitter));
-    return emitterPtr;
+    return rawEmitter;
 }
 
 void ParticleSystem::AddEmitter(std::unique_ptr<ParticleEmitter> emitter)

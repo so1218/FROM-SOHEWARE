@@ -135,12 +135,12 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
 
     if (FAILED(hr))
     {
-        std::string errorMsg = "ルートシグネチャ \"" + nameForLogging + "\" をシリアライズできなかった";
+        std::string errorMessage = "ルートシグネチャ \"" + nameForLogging + "\" をシリアライズできなかった";
         if (errorBlob)
         {
-            errorMsg += "\n" + std::string(reinterpret_cast<const char*>(errorBlob->GetBufferPointer()));
+            errorMessage += "\n" + std::string(reinterpret_cast<const char*>(errorBlob->GetBufferPointer()));
         }
-        LOG_ERROR("{}", errorMsg);
+        LOG_ERROR("{}", errorMessage);
         return nullptr;
     }
 

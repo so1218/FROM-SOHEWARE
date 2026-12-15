@@ -9,10 +9,10 @@ class ShapeGenerator
 {
 public:
     /// 内側から見える、1辺が2の立方体
-    static void SkyBoxGenerator(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices);
+    static void CreateSkyboxMesh(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices);
 
     /// 内側から見える半径1の球で、UVは経度と緯度
-    static void SkydomeGenerator(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices, uint32_t slices = 32, uint32_t stacks = 16);
+    static void CreateSkydomeMesh(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices, uint32_t slices = 32, uint32_t stacks = 16);
 
 };
 

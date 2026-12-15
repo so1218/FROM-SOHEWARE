@@ -238,13 +238,13 @@ void ImGuiManager::BeginFrame()
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
 
-    ImVec2 dockPos = viewport->Pos;
+    ImVec2 dockPosition = viewport->Pos;
     ImVec2 dockSize = viewport->Size;
 
     // メニューバーが出ているときは、その下からDockSpaceを置く
     if (showGui_ && ImGui::GetItemRectSize().y > 0.0f)
     {
-        dockPos.y += ImGui::GetItemRectSize().y;
+        dockPosition.y += ImGui::GetItemRectSize().y;
         dockSize.y -= ImGui::GetItemRectSize().y;
     }
 
@@ -279,7 +279,7 @@ void ImGuiManager::BeginFrame()
     }
 
     // エディターを隠している間も、DockSpaceは作り続ける
-    ImGui::SetNextWindowPos(dockPos);
+    ImGui::SetNextWindowPos(dockPosition);
     ImGui::SetNextWindowSize(dockSize);
     ImGui::SetNextWindowViewport(viewport->ID);
 

@@ -20,7 +20,7 @@ public:
     void Initialize(Engine* engine, PSOManager* psoManager);
 
     /// settingsの範囲と燃え方、このフレームの火種で、1フレーム分燃え広げる
-    void Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireConstants& settings,
+    void Execute(ID3D12GraphicsCommandList* commandList, const GrassFireConstants& settings,
         const std::vector<GrassFireIgnition>& ignitions, uint32_t densityMapSrvIndex, bool isResetRequested);
 
     // 描画で読む地図と定数

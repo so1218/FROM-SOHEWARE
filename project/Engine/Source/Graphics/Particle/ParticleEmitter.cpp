@@ -64,11 +64,11 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
 
         Vector3 rotatedOffset = targetMatrix.TransformVector(finalOffset);
 
-        Vector3 targetPos = targetToFollow_->translation_ + rotatedOffset;
+        Vector3 targetPosition = targetToFollow_->translation_ + rotatedOffset;
 
-        if (followX_) position_.x = targetPos.x;
-        if (followY_) position_.y = targetPos.y;
-        if (followZ_) position_.z = targetPos.z;
+        if (followX_) position_.x = targetPosition.x;
+        if (followY_) position_.y = targetPosition.y;
+        if (followZ_) position_.z = targetPosition.z;
 
     }
 

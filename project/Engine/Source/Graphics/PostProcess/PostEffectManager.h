@@ -1,6 +1,6 @@
 #pragma once
 #include "Structures.h"
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "BrightExtractPass.h"
 #include "BloomPass.h"
 #include "DoFPass.h"
@@ -97,13 +97,13 @@ public:
 
     void Initialize(
         Engine* engine,
-        RootSignatureManager* rootSigManager, PSOManager* psoManager,
+        RootSignatureManager* rootSignatureManager, PSOManager* psoManager,
         SRVManager* srvManager,
         uint32_t sceneDepthSrvIndex);
 
     void Update(const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Vector3& cameraPosition);
 
-    void ExecutePostEffects(ID3D12GraphicsCommandList* cmdList);
+    void ExecutePostEffects(ID3D12GraphicsCommandList* commandList);
 
     BrightExtractSettings* GetBrightSettings() const { return brightPass_->GetSettings(); }
     BloomSettings* GetBloomSettings() const { return bloomPass_->GetSettings(); }
@@ -136,8 +136,8 @@ public:
     void ClearScreenEffects();
     bool IsScreenEffectPlaying(ScreenEffectHandle handle) const;
 
-    void BeginFinalComposite(ID3D12GraphicsCommandList* cmdList);
-    void EndFinalComposite(ID3D12GraphicsCommandList* cmdList);
+    void BeginFinalComposite(ID3D12GraphicsCommandList* commandList);
+    void EndFinalComposite(ID3D12GraphicsCommandList* commandList);
 
     /// 前のシーンで重ねていた演出もここで消す
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "PostEffect");

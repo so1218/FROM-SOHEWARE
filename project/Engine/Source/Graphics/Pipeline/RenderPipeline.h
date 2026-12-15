@@ -28,7 +28,7 @@ struct RenderCameraState
 {
     Matrix4x4 view;
     Matrix4x4 projection;
-    Vector3 eyePos;
+    Vector3 eyePosition;
     float nearClip;
     float farClip;
 };

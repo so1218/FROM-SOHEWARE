@@ -27,23 +27,23 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
 
     for (int i = 0; i < kFrameCount; ++i)
     {
-        frameRes_[i].inputInstanceBuffer = BufferManager::CreateMappedBuffer<TreeInstanceData>(
-            device, maxTotalInstances, &frameRes_[i].mappedInputInstanceData);
+        frameResources_[i].inputInstanceBuffer = BufferManager::CreateMappedBuffer<TreeInstanceData>(
+            device, maxTotalInstances, &frameResources_[i].mappedInputInstanceData);
 
-        frameRes_[i].outputInstanceBuffer = BufferManager::CreateUAVBufferResource(
+        frameResources_[i].outputInstanceBuffer = BufferManager::CreateUAVBufferResource(
             device, sizeof(TreeInstanceData) * maxTotalInstances);
 
-        frameRes_[i].outputSrvIndex = srvManager->CreateStructuredBufferSRV(
-            frameRes_[i].outputInstanceBuffer.Get(), maxTotalInstances, sizeof(TreeInstanceData));
+        frameResources_[i].outputSrvIndex = srvManager->CreateStructuredBufferSRV(
+            frameResources_[i].outputInstanceBuffer.Get(), maxTotalInstances, sizeof(TreeInstanceData));
 
-        frameRes_[i].indirectArgsBuffer = BufferManager::CreateUAVBufferResource(
+        frameResources_[i].indirectArgsBuffer = BufferManager::CreateUAVBufferResource(
             device, sizeof(AlignedDrawIndexedArguments) * maxTotalBatches);
 
-        frameRes_[i].indirectArgsUploadBuffer = BufferManager::CreateMappedBuffer<AlignedDrawIndexedArguments>(
-            device, maxTotalBatches, &frameRes_[i].mappedIndirectArgs);
+        frameResources_[i].indirectArgsUploadBuffer = BufferManager::CreateMappedBuffer<AlignedDrawIndexedArguments>(
+            device, maxTotalBatches, &frameResources_[i].mappedIndirectArgs);
 
-        frameRes_[i].cullingDataBuffer = BufferManager::CreateMappedConstantBufferArray<TreeCullingData>(
-            device, maxTotalBatches, &frameRes_[i].mappedCullingData);
+        frameResources_[i].cullingDataBuffer = BufferManager::CreateMappedConstantBufferArray<TreeCullingData>(
+            device, maxTotalBatches, &frameResources_[i].mappedCullingData);
     }
 
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
@@ -55,11 +55,11 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
 
-    D3D12_COMMAND_SIGNATURE_DESC cmdSigDesc = {};
-    cmdSigDesc.ByteStride = sizeof(AlignedDrawIndexedArguments);
-    cmdSigDesc.NumArgumentDescs = 1;
-    cmdSigDesc.pArgumentDescs = &argDesc;
-    device->CreateCommandSignature(&cmdSigDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
+    D3D12_COMMAND_SIGNATURE_DESC commandSignatureDesc = {};
+    commandSignatureDesc.ByteStride = sizeof(AlignedDrawIndexedArguments);
+    commandSignatureDesc.NumArgumentDescs = 1;
+    commandSignatureDesc.pArgumentDescs = &argDesc;
+    device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
 }
 
 void TreeRenderer::BeginFrame()
@@ -108,20 +108,20 @@ void TreeRenderer::Submit(
             {
                 if (submissions_.size() >= kMaxInstances) return;
 
-                TreeSubmission sub{};
-                sub.modelData = &modelData;
-                sub.meshIndex = meshIndex;
-                sub.treeMaterial = treeMaterial;
-                sub.worldMatrix = currentWorld;
+                TreeSubmission submission{};
+                submission.modelData = &modelData;
+                submission.meshIndex = meshIndex;
+                submission.treeMaterial = treeMaterial;
+                submission.worldMatrix = currentWorld;
 
                 // メッシュIndex 0を幹、1以降を葉
-                sub.isLeaf = (meshIndex >= 1);
-                if (sub.isLeaf && !treeMaterial.isLeafVisible)
+                submission.isLeaf = (meshIndex >= 1);
+                if (submission.isLeaf && !treeMaterial.isLeafVisible)
                 {
                     continue;
                 }
 
-                submissions_.push_back(sub);
+                submissions_.push_back(submission);
             }
 
             for (const auto& child : node.children)
@@ -153,17 +153,17 @@ void TreeRenderer::PrepareBatches()
 
     uint32_t instanceCount = 0;
     currentInstanceLocation_ = 0;
-    auto& curRes = frameRes_[currentFrameIndex_];
+    auto& frameResource = frameResources_[currentFrameIndex_];
 
     // 並べた順に見て、メッシュかマテリアルが変わったらバッチを区切る
     for (size_t i = 0; i < submissions_.size(); ++i)
     {
-        const auto& sub = submissions_[i];
+        const auto& submission = submissions_[i];
 
         if (currentInstanceLocation_ + instanceCount >= kMaxInstances) break;
 
-        auto& instanceGPU = curRes.mappedInputInstanceData[currentInstanceLocation_ + instanceCount];
-        instanceGPU.worldMatrix = sub.worldMatrix;
+        auto& instanceGPU = frameResource.mappedInputInstanceData[currentInstanceLocation_ + instanceCount];
+        instanceGPU.worldMatrix = submission.worldMatrix;
         instanceGPU.lodFade = 1.0f; // カリングのCSが距離から上書きする
 
         instanceCount++;
@@ -173,23 +173,23 @@ void TreeRenderer::PrepareBatches()
 
         if (!isLast)
         {
-            const auto& nextSub = submissions_[i + 1];
+            const auto& nextSubmission = submissions_[i + 1];
             shouldFlush = (
-                sub.isLeaf != nextSub.isLeaf ||
-                sub.modelData != nextSub.modelData ||
-                sub.meshIndex != nextSub.meshIndex ||
-                sub.treeMaterial.leafMaterialBuffer.Get() != nextSub.treeMaterial.leafMaterialBuffer.Get() ||
-                sub.treeMaterial.trunkMaterialBuffer.Get() != nextSub.treeMaterial.trunkMaterialBuffer.Get()
+                submission.isLeaf != nextSubmission.isLeaf ||
+                submission.modelData != nextSubmission.modelData ||
+                submission.meshIndex != nextSubmission.meshIndex ||
+                submission.treeMaterial.leafMaterialBuffer.Get() != nextSubmission.treeMaterial.leafMaterialBuffer.Get() ||
+                submission.treeMaterial.trunkMaterialBuffer.Get() != nextSubmission.treeMaterial.trunkMaterialBuffer.Get()
                 );
         }
 
         if (shouldFlush)
         {
             TreeBatch batch{};
-            batch.modelData = sub.modelData;
-            batch.meshIndex = sub.meshIndex;
-            batch.treeMaterial = sub.treeMaterial;
-            batch.isLeaf = sub.isLeaf;
+            batch.modelData = submission.modelData;
+            batch.meshIndex = submission.meshIndex;
+            batch.treeMaterial = submission.treeMaterial;
+            batch.isLeaf = submission.isLeaf;
             batch.instanceCount = instanceCount;
             batch.startInstanceLocation = currentInstanceLocation_;
 
@@ -205,11 +205,11 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
 {
     if (batches_.empty()) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Tree Main Pass");
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Tree Main Pass");
 
-    auto& curRes = frameRes_[currentFrameIndex_];
+    auto& frameResource = frameResources_[currentFrameIndex_];
 
     // カメラと影のカスケードで同じバッファを使うので、パスごとに場所を分ける
     uint32_t passIndex = currentPassIndex_++;
@@ -220,8 +220,8 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
     cameraFrustum.ExtractFromMatrix(viewProjectionMatrix_);
 
     uint32_t alignedSize = (sizeof(TreeCullingData) + 255) & ~255;
-    uint8_t* ptr = reinterpret_cast<uint8_t*>(curRes.mappedCullingData) + (batchOffset * alignedSize);
-    AlignedDrawIndexedArguments* mappedArgs = curRes.mappedIndirectArgs + batchOffset;
+    uint8_t* cullingDataAddress = reinterpret_cast<uint8_t*>(frameResource.mappedCullingData) + (batchOffset * alignedSize);
+    AlignedDrawIndexedArguments* mappedArgs = frameResource.mappedIndirectArgs + batchOffset;
 
     for (size_t i = 0; i < batches_.size(); ++i)
     {
@@ -243,78 +243,78 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
         cullingData.approxTreeHeight = this->currentTreeHeight_;
         cullingData.approxTreeRadius = this->currentTreeRadius_;
 
-        for (int p = 0; p < 6; ++p)
+        for (int planeIndex = 0; planeIndex < 6; ++planeIndex)
         {
-            cullingData.frustumPlanes[p] = Vector4(
-                cameraFrustum.planes[p].a, cameraFrustum.planes[p].b,
-                cameraFrustum.planes[p].c, cameraFrustum.planes[p].d
+            cullingData.frustumPlanes[planeIndex] = Vector4(
+                cameraFrustum.planes[planeIndex].a, cameraFrustum.planes[planeIndex].b,
+                cameraFrustum.planes[planeIndex].c, cameraFrustum.planes[planeIndex].d
             );
         }
 
-        *reinterpret_cast<TreeCullingData*>(ptr + i * alignedSize) = cullingData;
+        *reinterpret_cast<TreeCullingData*>(cullingDataAddress + i * alignedSize) = cullingData;
     }
 
     D3D12_RESOURCE_BARRIER resetBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        curRes.indirectArgsBuffer.Get(),
+        frameResource.indirectArgsBuffer.Get(),
         D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,
         D3D12_RESOURCE_STATE_COPY_DEST);
-    cmdList->ResourceBarrier(1, &resetBarrier);
+    commandList->ResourceBarrier(1, &resetBarrier);
 
-    cmdList->CopyBufferRegion(
-        curRes.indirectArgsBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
-        curRes.indirectArgsUploadBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
+    commandList->CopyBufferRegion(
+        frameResource.indirectArgsBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
+        frameResource.indirectArgsUploadBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
         sizeof(AlignedDrawIndexedArguments) * batches_.size());
 
     D3D12_RESOURCE_BARRIER csBarriers[2] = {
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
     };
-    cmdList->ResourceBarrier(2, csBarriers);
+    commandList->ResourceBarrier(2, csBarriers);
 
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Tree Culling CS");
+        PIXScopedEvent(commandList, FS::PIXColors::Compute, "Tree Culling CS");
 
-        cmdList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("TreeCullingCS"));
-        cmdList->SetPipelineState(env.psoManager->GetPSO("TreeCullingCS"));
+        commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("TreeCullingCS"));
+        commandList->SetPipelineState(env.psoManager->GetPSO("TreeCullingCS"));
 
-        cmdList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
 
         for (size_t i = 0; i < batches_.size(); ++i)
         {
             const auto& batch = batches_[i];
 
-            D3D12_GPU_VIRTUAL_ADDRESS cbAddress = curRes.cullingDataBuffer->GetGPUVirtualAddress() + ((batchOffset + i) * alignedSize);
-            cmdList->SetComputeRootConstantBufferView(1, cbAddress);
+            D3D12_GPU_VIRTUAL_ADDRESS cbAddress = frameResource.cullingDataBuffer->GetGPUVirtualAddress() + ((batchOffset + i) * alignedSize);
+            commandList->SetComputeRootConstantBufferView(1, cbAddress);
 
-            D3D12_GPU_VIRTUAL_ADDRESS inputSrvAddress = curRes.inputInstanceBuffer->GetGPUVirtualAddress()
+            D3D12_GPU_VIRTUAL_ADDRESS inputSrvAddress = frameResource.inputInstanceBuffer->GetGPUVirtualAddress()
                 + (batch.startInstanceLocation * sizeof(TreeInstanceData));
-            cmdList->SetComputeRootShaderResourceView(2, inputSrvAddress);
+            commandList->SetComputeRootShaderResourceView(2, inputSrvAddress);
 
-            D3D12_GPU_VIRTUAL_ADDRESS outputUavAddress = curRes.outputInstanceBuffer->GetGPUVirtualAddress()
+            D3D12_GPU_VIRTUAL_ADDRESS outputUavAddress = frameResource.outputInstanceBuffer->GetGPUVirtualAddress()
                 + ((batch.startInstanceLocation + instanceOffset) * sizeof(TreeInstanceData));
-            cmdList->SetComputeRootUnorderedAccessView(3, outputUavAddress);
+            commandList->SetComputeRootUnorderedAccessView(3, outputUavAddress);
 
-            D3D12_GPU_VIRTUAL_ADDRESS indirectUavAddress = curRes.indirectArgsBuffer->GetGPUVirtualAddress()
+            D3D12_GPU_VIRTUAL_ADDRESS indirectUavAddress = frameResource.indirectArgsBuffer->GetGPUVirtualAddress()
                 + ((batchOffset + i) * sizeof(AlignedDrawIndexedArguments));
-            cmdList->SetComputeRootUnorderedAccessView(4, indirectUavAddress);
+            commandList->SetComputeRootUnorderedAccessView(4, indirectUavAddress);
 
             uint32_t groupX = (batch.instanceCount + 63) / 64;
-            cmdList->Dispatch(groupX, 1, 1);
+            commandList->Dispatch(groupX, 1, 1);
         }
     }
 
     D3D12_RESOURCE_BARRIER drawBarriers[2] = {
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)
     };
-    cmdList->ResourceBarrier(2, drawBarriers);
+    commandList->ResourceBarrier(2, drawBarriers);
 
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Tree Indirect Draw");
+        PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Tree Indirect Draw");
 
         ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
-        cmdList->SetDescriptorHeaps(1, heaps);
-        cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        commandList->SetDescriptorHeaps(1, heaps);
+        commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
         for (size_t i = 0; i < batches_.size(); ++i)
         {
@@ -328,50 +328,50 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
 
             if (batch.isLeaf)
             {
-                cmdList->SetPipelineState(env.psoManager->GetPSO("TreeFoliage"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("TreeFoliage"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("TreeFoliage"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("TreeFoliage"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(2, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(3, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(2, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(3, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
 
-                cmdList->SetGraphicsRoot32BitConstants(5, 2, &offsetData, 0);
+                commandList->SetGraphicsRoot32BitConstants(5, 2, &offsetData, 0);
 
-                cmdList->SetGraphicsRootDescriptorTable(6, shadowMap->GetSRVHandle());
-                cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(curRes.outputSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(9, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.leafTextureHandle));
+                commandList->SetGraphicsRootDescriptorTable(6, shadowMap->GetSRVHandle());
+                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(9, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.leafTextureHandle));
             }
             else
             {
-                cmdList->SetPipelineState(env.psoManager->GetPSO("TreeTrunk"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("TreeTrunk"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("TreeTrunk"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("TreeTrunk"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(4, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(5, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(6, batch.treeMaterial.trunkMaterialBuffer->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(7, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(4, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(5, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(6, batch.treeMaterial.trunkMaterialBuffer->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(7, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
 
-                cmdList->SetGraphicsRoot32BitConstants(8, 2, &offsetData, 0);
+                commandList->SetGraphicsRoot32BitConstants(8, 2, &offsetData, 0);
 
-                cmdList->SetGraphicsRootDescriptorTable(9, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.trunkTextureHandle));
-                cmdList->SetGraphicsRootDescriptorTable(10, shadowMap->GetSRVHandle());
-                cmdList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.trunkNormalMapHandle));
-                cmdList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(curRes.outputSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(9, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.trunkTextureHandle));
+                commandList->SetGraphicsRootDescriptorTable(10, shadowMap->GetSRVHandle());
+                commandList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.trunkNormalMapHandle));
+                commandList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
             }
 
-            cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
-            cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+            commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
+            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
             uint32_t argsOffset = static_cast<uint32_t>((batchOffset + i) * sizeof(AlignedDrawIndexedArguments));
-            cmdList->ExecuteIndirect(commandSignature_.Get(), 1, curRes.indirectArgsBuffer.Get(), argsOffset, nullptr, 0);
+            commandList->ExecuteIndirect(commandSignature_.Get(), 1, frameResource.indirectArgsBuffer.Get(), argsOffset, nullptr, 0);
         }
     }
 
@@ -385,8 +385,8 @@ void TreeRenderer::Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint
             candidateCount += batches_[batchIndex].instanceCount;
         }
         env.statistics->AddCpuCount(RenderStatistics::Category::Tree, RenderStatistics::CountKind::Candidate, candidateCount);
-        env.statistics->CopyGpuCount(cmdList, RenderStatistics::Category::Tree, RenderStatistics::CountKind::Drawn,
-            curRes.indirectArgsBuffer.Get(), static_cast<uint64_t>(batchOffset) * sizeof(AlignedDrawIndexedArguments), batchCount,
+        env.statistics->CopyGpuCount(commandList, RenderStatistics::Category::Tree, RenderStatistics::CountKind::Drawn,
+            frameResource.indirectArgsBuffer.Get(), static_cast<uint64_t>(batchOffset) * sizeof(AlignedDrawIndexedArguments), batchCount,
             sizeof(AlignedDrawIndexedArguments), offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
 }
@@ -395,11 +395,11 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
 {
     if (batches_.empty() || currentPassIndex_ >= kMaxPasses) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Shadow, "Tree Shadow Pass (Cascade %u)", cascadeIndex);
+    PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Tree Shadow Pass (Cascade %u)", cascadeIndex);
 
-    auto& curRes = frameRes_[currentFrameIndex_];
+    auto& frameResource = frameResources_[currentFrameIndex_];
 
     uint32_t passIndex = currentPassIndex_++;
     uint32_t instanceOffset = passIndex * kMaxInstances;
@@ -411,8 +411,8 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
     lightFrustum.ExtractFromMatrix(shadowData->cascadeLightViewProj[cascadeIndex]);
 
     uint32_t alignedSize = (sizeof(TreeCullingData) + 255) & ~255;
-    uint8_t* cullingPtr = reinterpret_cast<uint8_t*>(curRes.mappedCullingData) + (batchOffset * alignedSize);
-    AlignedDrawIndexedArguments* mappedArgs = curRes.mappedIndirectArgs + batchOffset;
+    uint8_t* cullingDataBytes = reinterpret_cast<uint8_t*>(frameResource.mappedCullingData) + (batchOffset * alignedSize);
+    AlignedDrawIndexedArguments* mappedArgs = frameResource.mappedIndirectArgs + batchOffset;
 
     for (size_t i = 0; i < batches_.size(); ++i)
     {
@@ -433,74 +433,74 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
         cullingData.approxTreeHeight = this->currentTreeHeight_;
         cullingData.approxTreeRadius = this->currentTreeRadius_;
 
-        for (int p = 0; p < 6; ++p) {
-            cullingData.frustumPlanes[p] = Vector4(
-                lightFrustum.planes[p].a, lightFrustum.planes[p].b,
-                lightFrustum.planes[p].c, lightFrustum.planes[p].d
+        for (int planeIndex = 0; planeIndex < 6; ++planeIndex) {
+            cullingData.frustumPlanes[planeIndex] = Vector4(
+                lightFrustum.planes[planeIndex].a, lightFrustum.planes[planeIndex].b,
+                lightFrustum.planes[planeIndex].c, lightFrustum.planes[planeIndex].d
             );
         }
-        *reinterpret_cast<TreeCullingData*>(cullingPtr + i * alignedSize) = cullingData;
+        *reinterpret_cast<TreeCullingData*>(cullingDataBytes + i * alignedSize) = cullingData;
     }
 
     D3D12_RESOURCE_BARRIER resetBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, D3D12_RESOURCE_STATE_COPY_DEST);
-    cmdList->ResourceBarrier(1, &resetBarrier);
+        frameResource.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, D3D12_RESOURCE_STATE_COPY_DEST);
+    commandList->ResourceBarrier(1, &resetBarrier);
 
-    cmdList->CopyBufferRegion(
-        curRes.indirectArgsBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
-        curRes.indirectArgsUploadBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
+    commandList->CopyBufferRegion(
+        frameResource.indirectArgsBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
+        frameResource.indirectArgsUploadBuffer.Get(), batchOffset * sizeof(AlignedDrawIndexedArguments),
         sizeof(AlignedDrawIndexedArguments) * batches_.size());
 
     D3D12_RESOURCE_BARRIER csBarriers[2] = {
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
     };
-    cmdList->ResourceBarrier(2, csBarriers);
+    commandList->ResourceBarrier(2, csBarriers);
 
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Tree Shadow Culling CS");
+        PIXScopedEvent(commandList, FS::PIXColors::Compute, "Tree Shadow Culling CS");
 
-        cmdList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("TreeCullingCS"));
-        cmdList->SetPipelineState(env.psoManager->GetPSO("TreeCullingCS"));
+        commandList->SetComputeRootSignature(env.rootSignatureManager->GetRootSignature("TreeCullingCS"));
+        commandList->SetPipelineState(env.psoManager->GetPSO("TreeCullingCS"));
 
-        cmdList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+        commandList->SetComputeRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
 
         for (size_t i = 0; i < batches_.size(); ++i)
         {
             const auto& batch = batches_[i];
 
-            D3D12_GPU_VIRTUAL_ADDRESS cbAddress = curRes.cullingDataBuffer->GetGPUVirtualAddress() + ((batchOffset + i) * alignedSize);
-            cmdList->SetComputeRootConstantBufferView(1, cbAddress);
+            D3D12_GPU_VIRTUAL_ADDRESS cbAddress = frameResource.cullingDataBuffer->GetGPUVirtualAddress() + ((batchOffset + i) * alignedSize);
+            commandList->SetComputeRootConstantBufferView(1, cbAddress);
 
-            D3D12_GPU_VIRTUAL_ADDRESS inputSrvAddress = curRes.inputInstanceBuffer->GetGPUVirtualAddress()
+            D3D12_GPU_VIRTUAL_ADDRESS inputSrvAddress = frameResource.inputInstanceBuffer->GetGPUVirtualAddress()
                 + (batch.startInstanceLocation * sizeof(TreeInstanceData));
-            cmdList->SetComputeRootShaderResourceView(2, inputSrvAddress);
+            commandList->SetComputeRootShaderResourceView(2, inputSrvAddress);
 
-            D3D12_GPU_VIRTUAL_ADDRESS outputUavAddress = curRes.outputInstanceBuffer->GetGPUVirtualAddress()
+            D3D12_GPU_VIRTUAL_ADDRESS outputUavAddress = frameResource.outputInstanceBuffer->GetGPUVirtualAddress()
                 + ((batch.startInstanceLocation + instanceOffset) * sizeof(TreeInstanceData));
-            cmdList->SetComputeRootUnorderedAccessView(3, outputUavAddress);
+            commandList->SetComputeRootUnorderedAccessView(3, outputUavAddress);
 
-            D3D12_GPU_VIRTUAL_ADDRESS indirectUavAddress = curRes.indirectArgsBuffer->GetGPUVirtualAddress()
+            D3D12_GPU_VIRTUAL_ADDRESS indirectUavAddress = frameResource.indirectArgsBuffer->GetGPUVirtualAddress()
                 + ((batchOffset + i) * sizeof(AlignedDrawIndexedArguments));
-            cmdList->SetComputeRootUnorderedAccessView(4, indirectUavAddress);
+            commandList->SetComputeRootUnorderedAccessView(4, indirectUavAddress);
 
             uint32_t groupX = (batch.instanceCount + 63) / 64;
-            cmdList->Dispatch(groupX, 1, 1);
+            commandList->Dispatch(groupX, 1, 1);
         }
     }
 
     D3D12_RESOURCE_BARRIER drawBarriers[2] = {
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
-        CD3DX12_RESOURCE_BARRIER::Transition(curRes.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.outputInstanceBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE),
+        CD3DX12_RESOURCE_BARRIER::Transition(frameResource.indirectArgsBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)
     };
-    cmdList->ResourceBarrier(2, drawBarriers);
+    commandList->ResourceBarrier(2, drawBarriers);
 
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Shadow, "Tree Shadow Indirect Draw");
+        PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Tree Shadow Indirect Draw");
 
         ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
-        cmdList->SetDescriptorHeaps(1, heaps);
-        cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        commandList->SetDescriptorHeaps(1, heaps);
+        commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
         for (size_t i = 0; i < batches_.size(); ++i)
         {
@@ -514,41 +514,41 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
 
             if (batch.isLeaf)
             {
-                cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTreeFoliage"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTreeFoliage"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTreeFoliage"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTreeFoliage"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(1, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRoot32BitConstants(2, 2, &offsetData, 0);
-                cmdList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRoot32BitConstant(4, cascadeIndex, 0);
-                cmdList->SetGraphicsRootConstantBufferView(5, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(1, batch.treeMaterial.leafMaterialBuffer->GetGPUVirtualAddress());
+                commandList->SetGraphicsRoot32BitConstants(2, 2, &offsetData, 0);
+                commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRoot32BitConstant(4, cascadeIndex, 0);
+                commandList->SetGraphicsRootConstantBufferView(5, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
 
-                cmdList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(curRes.outputSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.leafTextureHandle));
+                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(batch.treeMaterial.leafTextureHandle));
             }
             else
             {
-                cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTreeTrunk"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTreeTrunk"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTreeTrunk"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTreeTrunk"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(1, batch.treeMaterial.trunkMaterialBuffer->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRoot32BitConstants(2, 2, &offsetData, 0);
-                cmdList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRoot32BitConstant(4, cascadeIndex, 0);
-                cmdList->SetGraphicsRootConstantBufferView(5, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(1, batch.treeMaterial.trunkMaterialBuffer->GetGPUVirtualAddress());
+                commandList->SetGraphicsRoot32BitConstants(2, 2, &offsetData, 0);
+                commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRoot32BitConstant(4, cascadeIndex, 0);
+                commandList->SetGraphicsRootConstantBufferView(5, EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress());
 
-                cmdList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(curRes.outputSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(frameResource.outputSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(windMapSrvIndex));
             }
 
-            cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
-            cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+            commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
+            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
             uint32_t argsOffset = static_cast<uint32_t>((batchOffset + i) * sizeof(AlignedDrawIndexedArguments));
-            cmdList->ExecuteIndirect(commandSignature_.Get(), 1, curRes.indirectArgsBuffer.Get(), argsOffset, nullptr, 0);
+            commandList->ExecuteIndirect(commandSignature_.Get(), 1, frameResource.indirectArgsBuffer.Get(), argsOffset, nullptr, 0);
         }
     }
 }

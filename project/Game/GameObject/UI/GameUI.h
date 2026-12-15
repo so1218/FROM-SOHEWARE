@@ -64,7 +64,7 @@ private:
     float stormHour_ = 19.0f;
     float endHour_ = 20.0f;
     FS::Vector2 timeBarScreenAnchor_ = { 0.03f, 0.17f };
-    FS::Vector2 timeBarPos_ = { 0.0f, 62.0f };
+    FS::Vector2 timeBarPosition_ = { 0.0f, 62.0f };
     FS::Vector2 timeBarSize_ = { 320.0f, 6.0f };
     FS::Vector4 timeBarBackColor_ = { 1.0f, 1.0f, 1.0f, 0.2f };
     FS::Vector4 timeBarStormColor_ = { 0.6f, 0.1f, 0.08f, 0.6f };

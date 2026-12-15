@@ -1,19 +1,19 @@
 #pragma once
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "PSOManager.h"
 
 namespace FS
 {
 
 /// シーンに、ブルームとDoFと霧とSSAOを合わせる
-class FinalCompositePass : public IPostEffect
+class FinalCompositePass : public PostEffectPass
 {
 public:
     void Initialize(
         Engine* engine,
-        uint32_t w,
-        uint32_t h,
-        PSOManager* pso,
+        uint32_t width,
+        uint32_t height,
+        PSOManager* psoManager,
         SRVManager* srvManager
     );
 
@@ -28,7 +28,7 @@ public:
         D3D12_CPU_DESCRIPTOR_HANDLE ssaoSRV
     );
 
-    void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+    void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) override;
 
     FinalCompositeSettings* GetSettings() const { return cbData_; }
