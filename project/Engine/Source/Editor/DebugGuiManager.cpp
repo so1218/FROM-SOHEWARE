@@ -42,18 +42,8 @@ void DebugGuiManager::Update()
 
     DrawPerformanceSummary();
 
+    // 絵の見せ方はSceneのメニューバーに置き、ここには全体の状態とツールだけを置く
     TimeManager* time = &TimeManager::GetInstance();
-    RendererManager* rendererManager = engine_->GetRendererManager();
-    DebugCamera* debugCamera = engine_->GetDebugCamera();
-
-    ImGui::SeparatorText("表示");
-    const ToggleItem displayToggles[] = {
-        { "デバッグカメラ", debugCamera->IsEnabled(), [debugCamera](bool isOn) { debugCamera->SetEnabled(isOn); }, "エディターの表示のときだけ、自由に動かせるカメラで見る (Y キーでも切り替わる)" },
-        { "デバッグ描画", DebugDraw::IsEnabled(), [](bool isOn) { DebugDraw::SetEnabled(isOn); }, "当たり判定や視錐台などの線を出す" },
-        { "スプライト", rendererManager->IsSpriteDrawEnabled(), [rendererManager](bool isOn) { rendererManager->SetSpriteDrawEnabled(isOn); }, "UI のスプライトを描く" },
-        { "Scene に性能", isPerformanceOverlayVisible_, [this](bool isOn) { isPerformanceOverlayVisible_ = isOn; }, "Scene の右上に FPS と GPU の時間を重ねる" },
-    };
-    DrawToggleGrid(displayToggles);
 
     ImGui::SeparatorText("時間");
     bool isPaused = time->IsPaused();
@@ -84,19 +74,6 @@ void DebugGuiManager::Update()
     };
     DrawToggleGrid(toolToggles);
 
-    ImGui::Spacing();
-    if (ImGui::CollapsingHeader("デバッグカメラの設定"))
-    {
-        if (debugCamera_)
-        {
-            debugCamera_->DebugGui(*engineBinder_);
-        }
-    }
-    if (ImGui::CollapsingHeader("時間の詳細"))
-    {
-        DrawTimeSettings();
-    }
-
     ImGui::End();
 
     Logger::GetInstance().DrawGui(&isLogOpen_);
@@ -125,11 +102,11 @@ void DebugGuiManager::DrawPerformanceSummary()
 
     ImGui::Text("%.1f FPS", averageFps);
     ImGui::SameLine();
-    ImGui::TextDisabled("|");
+    ImGui::Text("|");
     ImGui::SameLine();
     ImGui::Text("フレーム %.2f ms", frameMilliseconds);
     ImGui::SameLine();
-    ImGui::TextDisabled("|");
+    ImGui::Text("|");
     ImGui::SameLine();
     if (gpuMilliseconds > 0.0f)
     {
@@ -137,7 +114,7 @@ void DebugGuiManager::DrawPerformanceSummary()
     }
     else
     {
-        ImGui::TextDisabled("GPU -");
+        ImGui::Text("GPU -");
     }
 }
 
@@ -169,16 +146,6 @@ void DebugGuiManager::DrawToggleGrid(std::span<const ToggleItem> items)
         ImGui::SetItemTooltip("%s", item.tooltip);
     }
     ImGui::PopID();
-}
-
-void DebugGuiManager::DrawTimeSettings()
-{
-    TimeManager* time = &TimeManager::GetInstance();
-
-    ImGui::Text("瞬間 FPS            : %.1f", time->GetFPS());
-    ImGui::Text("DeltaTime (Scaled)  : %.2f ms", time->GetDeltaTime() * 1000.0f);
-    ImGui::Text("DeltaTime (Unscaled): %.2f ms", time->GetUnscaledDeltaTime() * 1000.0f);
-    ImGui::Text("総実行時間 (Total)  : %.2f s", time->GetTotalTime());
 }
 
 void DebugGuiManager::DrawRenderStatisticsWindow()
@@ -292,6 +259,108 @@ void DebugGuiManager::DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec
     drawList->AddText(ImVec2(boxMin.x + kPadding, boxMin.y + kPadding), IM_COL32(255, 255, 255, 230), text);
 }
 
+void DebugGuiManager::DrawSceneMenuBar()
+{
+    if (!ImGui::BeginMenuBar()) return;
+
+    // ほかのエンジンのビューポートと同じく、絵の見せ方と絵の上での操作は絵のすぐ上に置く
+    // ショートカットの文字は既定で灰色なので、普通の文字と同じ色にして読みやすくする
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImGui::GetStyleColorVec4(ImGuiCol_Text));
+
+    DrawGizmoOperationButtons();
+    ImGui::Separator();
+    DrawDisplayMenu();
+    DrawDebugCameraMenu();
+
+    ImGui::PopStyleColor();
+    ImGui::EndMenuBar();
+}
+
+void DebugGuiManager::DrawGizmoOperationButtons()
+{
+    struct GizmoOperationItem
+    {
+        const char* label;
+        const char* tooltip;
+        int operation;
+    };
+    const GizmoOperationItem items[] = {
+        { "移動", "選んだ物を動かす (1キー)", ImGuizmo::TRANSLATE },
+        { "回転", "選んだ物を回す (2キー)", ImGuizmo::ROTATE },
+        { "拡大", "選んだ物の大きさを変える (3キー)", ImGuizmo::SCALE },
+    };
+
+    // 何を切り替えるボタンかが分かるよう、前に名前を出す
+    ImGui::TextUnformatted("ギズモ");
+    for (const GizmoOperationItem& item : items)
+    {
+        // 選んでいるものは背景の色を変えて、今どれかが分かるようにする
+        const bool isSelected = ImGuiManager::GetGizmoOperation() == item.operation;
+        if (ImGui::MenuItem(item.label, nullptr, isSelected))
+        {
+            ImGuiManager::SetGizmoOperation(item.operation);
+        }
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("%s", item.tooltip);
+        }
+    }
+}
+
+void DebugGuiManager::DrawDisplayMenu()
+{
+    if (!ImGui::BeginMenu("表示")) return;
+
+    bool isDebugDrawEnabled = DebugDraw::IsEnabled();
+    if (ImGui::MenuItem("デバッグ描画", nullptr, &isDebugDrawEnabled))
+    {
+        DebugDraw::SetEnabled(isDebugDrawEnabled);
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("当たり判定や視錐台などの線を出す");
+    }
+
+    RendererManager* rendererManager = engine_->GetRendererManager();
+    bool isSpriteDrawEnabled = rendererManager->IsSpriteDrawEnabled();
+    if (ImGui::MenuItem("スプライト", nullptr, &isSpriteDrawEnabled))
+    {
+        rendererManager->SetSpriteDrawEnabled(isSpriteDrawEnabled);
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("UI のスプライトを描く");
+    }
+
+    ImGui::MenuItem("FPS と GPU の時間", nullptr, &isPerformanceOverlayVisible_);
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("Scene の右上に重ねて出す");
+    }
+
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawDebugCameraMenu()
+{
+    if (!debugCamera_) return;
+
+    if (ImGui::BeginMenu("デバッグカメラ"))
+    {
+        // メニューは中身で幅が決まるので、幅を決めておかないと残りの幅に伸ばす入力欄が0になって触れない
+        ImGui::Dummy(ImVec2(ImGui::GetFontSize() * 20.0f, 0.0f));
+
+        bool isEnabled = debugCamera_->IsEnabled();
+        if (ImGui::MenuItem("使う", "Yキー", &isEnabled))
+        {
+            debugCamera_->SetEnabled(isEnabled);
+        }
+        ImGui::Separator();
+        debugCamera_->DebugGui(*engineBinder_);
+        ImGui::EndMenu();
+    }
+}
+
 void DebugGuiManager::BeginSceneView(
     ShaderDescriptorHeap* shaderDescriptorHeap,
     uint32_t srvIndexToShow)
@@ -314,8 +383,10 @@ void DebugGuiManager::BeginSceneView(
 
     // 絵をウィンドウの端まで出すため、余白を0にする
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::Begin(EditorWindowName::kScene);
+    ImGui::Begin(EditorWindowName::kScene, nullptr, ImGuiWindowFlags_MenuBar);
     ImGui::PopStyleVar();
+
+    DrawSceneMenuBar();
     isSceneViewBegun_ = true;
 
     ImVec2 windowSize = ImGui::GetContentRegionAvail();

@@ -112,18 +112,9 @@ void DebugCamera::BindProperties(PropertyBinder& binder)
 
 void DebugCamera::DebugGui(PropertyBinder& binder)
 {
-
-    binder.Draw("DebugCamera/Target", "注視点");
-    binder.Draw("DebugCamera/Distance", "注視点からの距離");
-    binder.Draw("DebugCamera/Pitch", "ピッチ (縦回転)");
-    binder.Draw("DebugCamera/Yaw", "ヨー (横回転)");
-
-    ImGui::Separator();
-
     binder.Draw("DebugCamera/DragSpeed", "ドラッグ速度");
     binder.Draw("DebugCamera/RotateSpeed", "回転速度");
     binder.Draw("DebugCamera/ZoomSpeed", "ズーム速度");
-    
 }
 
 Matrix4x4 DebugCamera::GetViewMatrix() const

@@ -33,6 +33,7 @@
 #include "StageCatalog.h"
 #include "GameRecords.h"
 #include "GameInput.h"
+#include "DebugCamera.h"
 
 using namespace FS;
 
@@ -400,8 +401,12 @@ void PlayScene::UpdateCursorLock()
     const bool isInGame = (IsPlayablePhase(phase_) || phase_ == Phase::Intro) && !isPaused_;
     const bool isGuiVisible = ImGuiManager::IsGuiVisible();
 
+    // デバッグカメラで見ている間はGizmoや選択にマウスを使うので、ゲームには渡さない
+    const DebugCamera* debugCamera = engine_->GetDebugCamera();
+    const bool isDebugCameraEnabled = debugCamera && debugCamera->IsEnabled();
+
     // エディターを出している間は、シーンのウィンドウを左クリックするとマウスで遊べる
-    if (!isInGame || isGuiVisible != wasGuiVisible_)
+    if (!isInGame || isGuiVisible != wasGuiVisible_ || isDebugCameraEnabled)
     {
         isEditorMouseCaptured_ = false;
     }

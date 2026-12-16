@@ -15,6 +15,7 @@ bool ImGuiManager::isGuiVisible_ = true;
 bool ImGuiManager::isGuiVisible_ = false;
 #endif
 bool ImGuiManager::isDockInitialized_ = false;
+int ImGuiManager::framesSinceGuiShown_ = 0;
 bool ImGuiManager::isSceneResetRequested_ = false;
 int ImGuiManager::gizmoOperation_ = ImGuizmo::TRANSLATE;
 Vector2 ImGuiManager::sceneRectMin_ = { 0.0f, 0.0f };
@@ -298,6 +299,21 @@ void ImGuiManager::BeginFrame()
     ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
 
     ImGui::End();
+
+    // 並んだタブはあとから出たウィンドウが選ばれるので、エディターを出してから少し待って全体のデバッグ情報を前に出す
+    constexpr int kFramesBeforeSelectingTab = 3;
+    if (!isGuiVisible_)
+    {
+        framesSinceGuiShown_ = 0;
+    }
+    else if (framesSinceGuiShown_ < kFramesBeforeSelectingTab)
+    {
+        ++framesSinceGuiShown_;
+        if (framesSinceGuiShown_ == kFramesBeforeSelectingTab)
+        {
+            ImGui::SetWindowFocus(EditorWindowName::kGlobalDebug);
+        }
+    }
 #endif
 }
 
@@ -328,6 +344,7 @@ void ImGuiManager::DrawMenuBar()
 
                 // 次のフレームで最初の並びを作り直す
                 isDockInitialized_ = false;
+                framesSinceGuiShown_ = 0;
             }
 
             if (ImGui::MenuItem("シーン表示サイズのリセット"))

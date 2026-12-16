@@ -58,11 +58,18 @@ private:
     void DrawPerformanceSummary();
     /// チェックを名前の長さに合わせて横に並べ、入りきらなければ折り返す
     void DrawToggleGrid(std::span<const ToggleItem> items);
-    void DrawTimeSettings();
     /// カリングを止める操作と、描画の統計のウィンドウを出す
     void DrawRenderStatisticsWindow();
     /// Sceneの右上にFPSとGPUの時間を重ねる
     void DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec2& sceneMax);
+    /// Sceneの絵の上に、Gizmoの切り替えと表示とデバッグカメラのメニューを出す
+    void DrawSceneMenuBar();
+    /// 移動と回転と拡大のボタンを並べ、選んでいるものを目立たせる
+    void DrawGizmoOperationButtons();
+    /// デバッグ描画とスプライトと性能の表示を切り替える
+    void DrawDisplayMenu();
+    /// デバッグカメラのオンとオフと速さ
+    void DrawDebugCameraMenu();
 };
 
 }

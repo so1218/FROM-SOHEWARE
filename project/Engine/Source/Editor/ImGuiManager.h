@@ -38,6 +38,10 @@ public:
     /// ドラッグしている間はtrueを返す
     static bool DrawGizmoMatrix(Matrix4x4& worldMatrix);
 
+    /// ImGuizmo::OPERATIONの値で、Gizmoで移動と回転と拡大のどれをするか
+    static int GetGizmoOperation() { return gizmoOperation_; }
+    static void SetGizmoOperation(int operation) { gizmoOperation_ = operation; }
+
     /// Sceneのウィンドウでゲームの絵を描いた範囲と、マウスが上にあるかを受け取る
     static void SetSceneViewRect(const Vector2& min, const Vector2& size, bool isHovered);
 
@@ -57,6 +61,8 @@ private:
     static void MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection);
 
     static bool isDockInitialized_;
+    /// エディターを出してからのフレーム数で、全体のデバッグ情報のタブを選ぶまで数える
+    static int framesSinceGuiShown_;
     static bool isSceneResetRequested_;
     static bool isGuiVisible_;
 

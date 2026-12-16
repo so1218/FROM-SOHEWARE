@@ -16,6 +16,7 @@ public:
     void Update();
 
     void BindProperties(PropertyBinder& binder);
+    /// マウスで動かす速さを調整する
     void DebugGui(PropertyBinder& binder);
 
     Matrix4x4 GetViewMatrix() const;
