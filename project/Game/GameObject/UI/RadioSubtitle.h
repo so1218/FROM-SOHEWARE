@@ -2,7 +2,7 @@
 #include "PropertyBinder.h"
 #include "Text.h"
 
-/// 無線の字幕
+/// 無線の話し手と台詞を、1文字ずつ打つように出して雑音を鳴らす
 class RadioSubtitle
 {
 public:

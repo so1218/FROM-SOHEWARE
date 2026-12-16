@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "FrameConstants.h"
-#include "BufferManager.h" 
+#include "GpuBufferFactory.h" 
 #include "Frustum.h"
 #include "TimeManager.h"
 #include "Engine.h"
@@ -10,7 +10,7 @@ namespace FS
 
 void FrameConstants::Initialize(ID3D12Device* device)
 {
-    constantBuffer_ = BufferManager::CreateBufferResource(device, sizeof(FrameData));
+    constantBuffer_ = GpuBufferFactory::CreateBufferResource(device, sizeof(FrameData));
 
     constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&frameData_));
 

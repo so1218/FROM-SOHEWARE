@@ -2,7 +2,7 @@
 #include "PropertyBinder.h"
 #include "Sprite.h"
 
-/// プレイヤーのHP
+/// プレイヤーのHPを持ち、画面左下にゲージを出す
 class PlayerHealth
 {
 public:

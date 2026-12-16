@@ -1,6 +1,7 @@
 #pragma once
 #include "Player.h"
 
+/// 構えたままカメラの向きを向いて歩き、撃つ
 class PlayerStateAiming : public State<Player>
 {
 public:

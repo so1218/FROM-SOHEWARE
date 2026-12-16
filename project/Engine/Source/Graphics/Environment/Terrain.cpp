@@ -3,7 +3,7 @@
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Frustum.h"
 #include "TerrainRenderer.h"
 #include "ShaderDescriptorHeap.h"
@@ -40,7 +40,7 @@ Terrain::~Terrain()
 Terrain::Terrain(Engine* engine)
     : engine_(engine)
 {
-    material_.resource = BufferManager::CreateMappedConstantBuffer(engine_->GetGraphicsDevice()->GetDevice(), &material_.data);
+    material_.resource = GpuBufferFactory::CreateMappedConstantBuffer(engine_->GetGraphicsDevice()->GetDevice(), &material_.data);
     material_.resource->SetName(L"TerrainMaterial");
 
     TerrainMaterialData& data = *material_.data;
@@ -340,7 +340,7 @@ void Terrain::CreateMesh()
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
 
     TerrainVertexData* mappedVertices = nullptr;
-    vertexBuffer_ = BufferManager::CreateMappedBuffer(device, vertices.size(), &mappedVertices);
+    vertexBuffer_ = GpuBufferFactory::CreateMappedBuffer(device, vertices.size(), &mappedVertices);
     std::memcpy(mappedVertices, vertices.data(), sizeof(TerrainVertexData) * vertices.size());
     vertexBuffer_->Unmap(0, nullptr);
 
@@ -349,7 +349,7 @@ void Terrain::CreateMesh()
     vertexBufferView_.StrideInBytes = sizeof(TerrainVertexData);
 
     uint32_t* mappedIndices = nullptr;
-    indexBuffer_ = BufferManager::CreateMappedBuffer(device, indices.size(), &mappedIndices);
+    indexBuffer_ = GpuBufferFactory::CreateMappedBuffer(device, indices.size(), &mappedIndices);
     std::memcpy(mappedIndices, indices.data(), sizeof(uint32_t) * indices.size());
     indexBuffer_->Unmap(0, nullptr);
 

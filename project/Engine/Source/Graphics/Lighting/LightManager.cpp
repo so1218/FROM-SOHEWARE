@@ -10,7 +10,7 @@ namespace FS
 
 void LightManager::Initialize(ID3D12Device* device)
 {
-    directionalLightResource_ = BufferManager::CreateBufferResource(
+    directionalLightResource_ = GpuBufferFactory::CreateBufferResource(
         device, sizeof(DirectionalLight) * MAX_DIRECTIONAL_LIGHTS);
     directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
 
@@ -24,15 +24,15 @@ void LightManager::Initialize(ID3D12Device* device)
         directionalLightPositions_[i] = { 0.0f, 10.0f, 0.0f };
     }
 
-    pointLightResource_ = BufferManager::CreateBufferResource(
+    pointLightResource_ = GpuBufferFactory::CreateBufferResource(
         device, sizeof(PointLight) * MAX_POINT_LIGHTS);
     pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
 
-    spotLightResource_ = BufferManager::CreateBufferResource(
+    spotLightResource_ = GpuBufferFactory::CreateBufferResource(
         device, sizeof(SpotLight) * MAX_SPOT_LIGHTS);
     spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
 
-    shadowDataResource_ = BufferManager::CreateMappedConstantBuffer(device, &shadowData_);
+    shadowDataResource_ = GpuBufferFactory::CreateMappedConstantBuffer(device, &shadowData_);
 
     for (int i = 0; i < MAX_CASCADE_COUNT; ++i)
     {

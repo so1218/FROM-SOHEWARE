@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
 
@@ -19,7 +19,7 @@ void LineRenderer::Initialize(const RenderEnvironment& env)
     lineBatch_.mesh.CreateDynamicMesh(env.device->GetDevice(), kMaxVertices, sizeof(LineVertex));
     lineBatch_.verticesCPU.reserve(kMaxVertices);
 
-    lineBatch_.wvpResource = BufferManager::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
+    lineBatch_.wvpResource = GpuBufferFactory::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
     lineBatch_.wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&lineBatch_.mappedWvp));
 }
 

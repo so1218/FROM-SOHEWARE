@@ -4,7 +4,7 @@
 #include "CollisionConfig.h"
 #include "AnimationModel.h"
 #include "GameInput.h"
-#include "MathUtils.h"  
+#include "MathUtils.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
 #include "GameDefine.h"
@@ -75,7 +75,6 @@ void Player::Initialize()
 
     animationModel_->Play("humanRun");
 
-    // PropertyBinderへの登録
     binder_->BindAnimationModel("PlayerModel", animationModel_.get());
     binder_->Bind("RunSpeed", &config.runSpeed, 0.2f, 0.01f);
     binder_->Bind("RotationSpeed", &config.rotationSpeed, 10.0f, 0.1f);
@@ -165,7 +164,6 @@ void Player::Update()
     health_->Update();
     isGroundedOnObject_ = false;
 
-    // 衝突判定・境界チェック
     if (treeField_)
     {
         Vector3 position = GetTransform().translation_;
@@ -202,12 +200,11 @@ void Player::Update()
     collider_->SetCenterOffset(GetCurrentColliderOffset());
     collider_->SetSize(GetCurrentColliderSize());
 
-    // 基本アニメーションの更新
     animationModel_->Update();
     animationModel_->GetTransform().translation_ = GetTransform().translation_;
     animationModel_->GetTransform().rotation_ = GetTransform().rotation_;
 
-    // エイム時の姿勢更新
+    // 構えている間は、カメラの上下に合わせて背骨と首を曲げる
     float cameraPitch = 0.0f;
     bool isAiming = followCamera_ ? followCamera_->IsAiming() : false;
 
@@ -229,14 +226,12 @@ void Player::Update()
         animationModel_->PostUpdateSkeleton();
     }
 
-    // 武器の更新
     Matrix4x4 rightHandMatrix = animationModel_->GetJointWorldMatrix(rightHandJointName_);
     if (weapon_)
     {
         weapon_->Update(rightHandMatrix, camera_);
     }
 
-    // レティクルの更新
     bool isMoving = moveDirection_.LengthSq() > 0.001f;
     if (reticle_)
     {
@@ -255,7 +250,7 @@ void Player::Update()
         followCamera_->SetEnemyAtCenter(isEnemyAtCenter);
     }
 
-    // インタラクションデータの送信
+    // 草を押しのけるため、位置と速さを渡す
     Vector3 currentPosition = GetTransform().translation_;
     Vector3 velocity = { 0.0f, 0.0f, 0.0f };
     if (deltaTime > 0.0001f) {
@@ -274,7 +269,6 @@ void Player::Update()
     engine_->GetRendererManager()->SetWorldInteractionCenter({ currentPosition.x, currentPosition.z });
 }
 
-// 入力から移動方向を取得
 Vector3 Player::ReadMoveInput() const
 {
     if (!isControllable_)
@@ -292,7 +286,7 @@ Vector3 Player::ReadMoveInput() const
     const float directionX = moveAxis.x / inputMagnitude;
     const float directionY = moveAxis.y / inputMagnitude;
 
-    // カメラ基準の水平移動方向を算出
+    // カメラから見た前と右を、水平にして使う
     const auto& cameraRotation = camera_->GetWorldTransform().rotation_;
     Vector3 cameraForward = cameraRotation.RotateVector({ 0.0f, 0.0f, 1.0f });
     Vector3 cameraRight = cameraRotation.RotateVector({ 1.0f, 0.0f, 0.0f });
@@ -308,7 +302,7 @@ Vector3 Player::ReadMoveInput() const
 void Player::UpdateRotation(const Vector3& moveDirection)
 {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
-    if (moveDirection.Length() > 0.0f) 
+    if (moveDirection.Length() > 0.0f)
     {
         lastMoveDirection_ = moveDirection;
     }
@@ -338,7 +332,7 @@ void Player::ApplyGravity()
 
 void Player::SnapToGround()
 {
-    // オブジェクトに乗っている場合
+    // プロップに乗っている間は、高さをプロップに任せる
     if (isGroundedOnObject_) return;
 
     if (!terrain_) return;
@@ -357,10 +351,9 @@ void Player::SnapToGround()
 
 bool Player::IsGrounded() const
 {
-    // プロップの上に乗っている場合
     if (isGroundedOnObject_) return true;
 
-    // 地形の上に乗っている場合
+    // 地形が無ければ、いつも接地しているとみなす
     if (!terrain_) return true;
 
     float groundHeight = 0.0f;
@@ -376,7 +369,6 @@ void Player::UpdateAimRotation()
 {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
 
-    // カメラの前方ベクトル
     Vector3 cameraForward = camera_->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
     cameraForward.y = 0.0f;
 
@@ -386,8 +378,7 @@ void Player::UpdateAimRotation()
         float targetAngleY = std::atan2(cameraForward.x, cameraForward.z);
         Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetAngleY, 0.0f });
 
-        // カメラの向きに補間
-        // フレームレートによらず同じ速さで向き、重いフレームでも行き過ぎない
+        // フレームレートによらず同じ速さでカメラの向きへ向け、重いフレームでも行き過ぎない
         Quaternion currentRotation = GetTransform().rotation_;
         GetTransform().rotation_ = Quaternion::Slerp(currentRotation, targetRotation, 1.0f - std::exp(-15.0f * deltaTime));
     }
@@ -410,14 +401,14 @@ void Player::FireWeapon()
 
     CollisionManager* collisionManager = GetManager() ? GetManager()->GetCollisionManager() : nullptr;
 
-    // レティクルから現在のフォーカス率を取得して射撃に渡す
+    // 絞っているほど、弾が散らず威力が上がる
     float focusRatio = reticle_->GetFocusRatio();
 
     if (weapon_->Fire(camera_, focusRatio, config.maxDamageMultiplier, config.maxBulletSpread, collisionManager, treeField_, terrain_))
     {
         if (reticle_)
         {
-            reticle_->OnShootRecoil(); // 射撃時の反動拡散
+            reticle_->OnShootRecoil(); // 撃つとレティクルが広がる
         }
         if (followCamera_)
         {
@@ -620,20 +611,19 @@ void Player::UpdateFootstepEvents()
 {
     if (!animationModel_) return;
 
-    // 現在のアニメーション進捗率
     float currentNormalizedTime = animationModel_->GetNormalizedTime();
 
     // humanRunアニメーションの足がつくタイミング
     const float leftFootStepTime = 0.10f;
     const float rightFootStepTime = 0.60f;
 
-    // アニメーションが1周して0.0に戻った場合の補正
+    // 1周して戻ったときは、前の値を1つ前の周にずらす
     if (currentNormalizedTime < previousAnimationNormalizedTime_)
     {
         previousAnimationNormalizedTime_ -= 1.0f;
     }
 
-    // 前フレームと現在フレームの間で接地タイミングを跨いだか判定
+    // 足がつく位置を、前のフレームから今のフレームの間に越えたら鳴らす
     bool isLeftFoot = (previousAnimationNormalizedTime_ < leftFootStepTime && currentNormalizedTime >= leftFootStepTime);
     bool isRightFoot = (previousAnimationNormalizedTime_ < rightFootStepTime && currentNormalizedTime >= rightFootStepTime);
 
@@ -646,7 +636,6 @@ void Player::UpdateFootstepEvents()
         AudioPlayer::GetInstance().Play("playerRunning", 0.3f);
     }
 
-    // 次フレームのために正規化した進捗率を保持
     previousAnimationNormalizedTime_ = std::fmod(currentNormalizedTime, 1.0f);
     if (previousAnimationNormalizedTime_ < 0.0f) previousAnimationNormalizedTime_ += 1.0f;
 }

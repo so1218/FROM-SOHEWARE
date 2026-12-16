@@ -15,7 +15,7 @@ void SSAOPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOMa
     InitializeBase(engine, width, height, DXGI_FORMAT_R8_UNORM);
     psoManager_ = psoManager;
 
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<SSAOSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<SSAOSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );

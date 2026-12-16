@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "AnimationData.h"
 #include "TimeManager.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "MathUtils.h"
 #include "ShaderDescriptorHeap.h"
 #include "WorldTransform.h"
@@ -159,7 +159,7 @@ SkinCluster CreateSkinCluster(
 	SkinCluster skinCluster;
 
 	// 今のフレームのパレット
-	skinCluster.paletteResource = BufferManager::CreateBufferResource(
+	skinCluster.paletteResource = GpuBufferFactory::CreateBufferResource(
 		device.Get(), sizeof(WellForGPU) * skeleton.joints.size());
 	WellForGPU* mappedPalette = nullptr;
 	skinCluster.paletteResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedPalette));
@@ -178,7 +178,7 @@ SkinCluster CreateSkinCluster(
 		skinCluster.paletteResource.Get(), paletteSrvDesc);
 
 	// 1フレーム前のパレット
-	skinCluster.previousPaletteResource = BufferManager::CreateBufferResource(
+	skinCluster.previousPaletteResource = GpuBufferFactory::CreateBufferResource(
 		device.Get(), sizeof(WellForGPU) * skeleton.joints.size());
 	WellForGPU* previousMappedPalette = nullptr;
 	skinCluster.previousPaletteResource->Map(0, nullptr, reinterpret_cast<void**>(&previousMappedPalette));
@@ -203,7 +203,7 @@ SkinCluster CreateSkinCluster(
 		const auto& mesh = modelData.meshes[i];
 		auto& influenceInfo = skinCluster.meshInfluences[i];
 
-		influenceInfo.influenceResource = BufferManager::CreateBufferResource(
+		influenceInfo.influenceResource = GpuBufferFactory::CreateBufferResource(
 			device.Get(),
 			sizeof(VertexInfluence) * mesh.vertices.size());
 

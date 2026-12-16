@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "ShapeGenerator.h"
 #include "Camera.h"
 #include "PostEffectManager.h"

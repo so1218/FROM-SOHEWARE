@@ -14,7 +14,7 @@ TitleMenu::TitleMenu(Engine* engine)
 {
     binder_ = std::make_unique<PropertyBinder>(engine_, "TitleMenu");
 
-    // 文字の中身・配置・見た目は、Initializeで登録して保存している値を使う
+    // 文字の中身と配置と見た目は、Initializeで登録して保存している値を使う
     titleText_ = std::make_unique<Text>(engine_, "Title");
     subtitleText_ = std::make_unique<Text>(engine_, "Title");
     startText_ = std::make_unique<Text>(engine_, "Maru");

@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
@@ -42,10 +42,10 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
 
     D3D12_DRAW_ARGUMENTS drawArgs = { 8, 0, 0, 0 };
     D3D12_DRAW_ARGUMENTS* mappedArgs = nullptr;
-    indirectArgsUploadBuffer_ = BufferManager::CreateMappedBuffer<D3D12_DRAW_ARGUMENTS>(device, 1, &mappedArgs);
+    indirectArgsUploadBuffer_ = GpuBufferFactory::CreateMappedBuffer<D3D12_DRAW_ARGUMENTS>(device, 1, &mappedArgs);
     *mappedArgs = drawArgs;
 
-    generatedGrassBuffer_ = BufferManager::CreateUAVBufferResource(
+    generatedGrassBuffer_ = GpuBufferFactory::CreateUAVBufferResource(
         device, sizeof(GrassInstanceData) * kMaxInstances);
 
     generatedSrvIndex_ = shaderDescriptorHeap->CreateStructuredBufferSRV(
@@ -53,20 +53,20 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     generatedUavIndex_ = shaderDescriptorHeap->CreateStructuredBufferUAV(
         generatedGrassBuffer_.Get(), kMaxInstances, sizeof(GrassInstanceData));
 
-    generationDataResource_ = BufferManager::CreateMappedConstantBuffer<GrassGenerationData>(
+    generationDataResource_ = GpuBufferFactory::CreateMappedConstantBuffer<GrassGenerationData>(
         device, &mappedGenData_);
 
     for (int i = 0; i < kFrameCount; ++i)
     {
-        outputInstanceBuffer_[i] = BufferManager::CreateUAVBufferResource(
+        outputInstanceBuffer_[i] = GpuBufferFactory::CreateUAVBufferResource(
             device, sizeof(GrassInstanceData) * kMaxInstances);
 
-        indirectArgsBuffer_[i] = BufferManager::CreateUAVBufferResource(
+        indirectArgsBuffer_[i] = GpuBufferFactory::CreateUAVBufferResource(
             device, sizeof(D3D12_DRAW_ARGUMENTS));
 
-        materialResource_[i] = BufferManager::CreateMappedConstantBuffer<GrassMaterialData>(
+        materialResource_[i] = GpuBufferFactory::CreateMappedConstantBuffer<GrassMaterialData>(
             device, &mappedMaterial_[i]);
-        cullingDataResource_[i] = BufferManager::CreateMappedConstantBuffer<GrassCullingData>(
+        cullingDataResource_[i] = GpuBufferFactory::CreateMappedConstantBuffer<GrassCullingData>(
             device, &mappedCullingData_[i]);
 
         outputUavIndex_[i] = shaderDescriptorHeap->CreateStructuredBufferUAV(

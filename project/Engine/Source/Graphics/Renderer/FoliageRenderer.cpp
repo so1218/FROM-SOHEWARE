@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "EnvironmentManager.h"
 #include "PIXColors.h"
 #include "RenderStatistics.h"
@@ -50,7 +50,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
     types_.resize(numTypes);
 
     uint32_t* counterResetMapped = nullptr;
-    counterResetUploadBuffer_ = BufferManager::CreateMappedBuffer<uint32_t>(device, 1, &counterResetMapped);
+    counterResetUploadBuffer_ = GpuBufferFactory::CreateMappedBuffer<uint32_t>(device, 1, &counterResetMapped);
     *counterResetMapped = 0;
 
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
@@ -64,7 +64,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
 
     for (int i = 0; i < kFrameCount; ++i)
     {
-        cullingDataResource_[i] = BufferManager::CreateMappedConstantBuffer<FoliageCullingData>(device, &mappedCullingData_[i]);
+        cullingDataResource_[i] = GpuBufferFactory::CreateMappedConstantBuffer<FoliageCullingData>(device, &mappedCullingData_[i]);
 
         for (size_t typeIndex = 0; typeIndex < numTypes; ++typeIndex)
         {
@@ -73,14 +73,14 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
                 typeResource.config = configs[typeIndex];
             }
 
-            typeResource.generationDataResource[i] = BufferManager::CreateMappedConstantBuffer<FoliageGenerationData>(device, &typeResource.mappedGenData[i]);
-            typeResource.materialResource[i] = BufferManager::CreateMappedConstantBuffer<FoliageMaterialData>(device, &typeResource.mappedMaterial[i]);
+            typeResource.generationDataResource[i] = GpuBufferFactory::CreateMappedConstantBuffer<FoliageGenerationData>(device, &typeResource.mappedGenData[i]);
+            typeResource.materialResource[i] = GpuBufferFactory::CreateMappedConstantBuffer<FoliageMaterialData>(device, &typeResource.mappedMaterial[i]);
 
             // 生成用のバッファはフレームで分けないので、1つ目のときだけ作る
             if (i == 0)
             {
-                typeResource.generatedBuffer = BufferManager::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
-                typeResource.appendCounterBuffer = BufferManager::CreateUAVBufferResource(device, sizeof(uint32_t));
+                typeResource.generatedBuffer = GpuBufferFactory::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
+                typeResource.appendCounterBuffer = GpuBufferFactory::CreateUAVBufferResource(device, sizeof(uint32_t));
 
                 typeResource.generatedSrvIndex = shaderDescriptorHeap->CreateStructuredBufferSRV(typeResource.generatedBuffer.Get(), kMaxInstances, sizeof(FoliageInstanceData));
                 typeResource.generatedUavIndex = shaderDescriptorHeap->CreateAppendStructuredBufferUAV(
@@ -90,10 +90,10 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
                 typeResource.counterSrvIndex = shaderDescriptorHeap->CreateRawBufferSRV(typeResource.appendCounterBuffer.Get(), sizeof(uint32_t));
             }
 
-            typeResource.outputInstanceBuffer[i] = BufferManager::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
-            typeResource.indirectArgsBuffer[i] = BufferManager::CreateUAVBufferResource(device, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
+            typeResource.outputInstanceBuffer[i] = GpuBufferFactory::CreateUAVBufferResource(device, sizeof(FoliageInstanceData) * kMaxInstances);
+            typeResource.indirectArgsBuffer[i] = GpuBufferFactory::CreateUAVBufferResource(device, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
 
-            typeResource.indirectArgsUploadBuffer[i] = BufferManager::CreateMappedBuffer<D3D12_DRAW_INDEXED_ARGUMENTS>(device, 1, &typeResource.mappedArgs[i]);
+            typeResource.indirectArgsUploadBuffer[i] = GpuBufferFactory::CreateMappedBuffer<D3D12_DRAW_INDEXED_ARGUMENTS>(device, 1, &typeResource.mappedArgs[i]);
             *typeResource.mappedArgs[i] = {};
 
             typeResource.outputUavIndex[i] = shaderDescriptorHeap->CreateStructuredBufferUAV(typeResource.outputInstanceBuffer[i].Get(), kMaxInstances, sizeof(FoliageInstanceData));

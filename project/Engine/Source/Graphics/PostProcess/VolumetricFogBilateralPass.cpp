@@ -14,7 +14,7 @@ void VolumetricFogBilateralPass::Initialize(Engine* engine, uint32_t width, uint
     psoManager_ = psoManager;
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer(
         device,
         &cbData_
     );

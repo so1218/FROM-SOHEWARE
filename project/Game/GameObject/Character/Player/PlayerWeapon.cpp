@@ -49,7 +49,6 @@ void PlayerWeapon::Initialize()
     incendiaryMuzzleBurstEmitter_ = particleSystem->SpawnEmitter("incendiaryMuzzleBurst");
     woodHitBulletEmitter_ = particleSystem->SpawnEmitter("woodHitBullet");
 
-    // Binderへ登録
     binder_->BindModel("P365Model", model_.get());
     binder_->BindColor("Muzzle Flash Color", &config_.muzzleFlashColor, { 1.0f, 0.75f, 0.3f, 1.0f });
     binder_->Bind("Muzzle Flash Intensity", &config_.muzzleFlashIntensity, 25.0f, 0.5f, 0.0f, 100.0f);
@@ -106,7 +105,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
     const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     fireCooldown_ = std::max(fireCooldown_ - deltaTime, 0.0f);
 
-    // 焼夷弾のときだけ
+    // 焼夷弾のときだけ、銃のふちを光らせる
     const int rimEnable = (ammoType_ == AmmoType::Incendiary) ? 1 : 0;
     for (size_t materialIndex = 0; materialIndex < std::min<size_t>(2, model_->GetMaterialCount()); ++materialIndex)
     {
@@ -129,8 +128,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
 
     camera_ = camera;
 
-    // 右手のワールド行列を親トランスフォームに設定
-    // 武器のモデルは子なので、読んだときに付いてくる
+    // 武器のモデルは右手の子なので、右手のワールド行列を入れれば付いてくる
     handTransform_.SetWorldMatrix(handWorldMatrix);
 
     if (config_.reloadTiltAxis.LengthSq() > 0.0001f)
@@ -147,10 +145,8 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
         return ejectedObject.elapsedTime >= ejectedObject.settings->lifeTime;
     });
 
-    // 正しいワールド行列から銃口位置を取得
     Vector3 muzzlePosition = GetMuzzleWorldPosition();
 
-    // パーティクルの位置と向きの更新
     if (muzzleFlashEmitter_)
     {
         muzzleFlashEmitter_->SetPosition(muzzlePosition);
@@ -189,7 +185,7 @@ void PlayerWeapon::Update(const Matrix4x4& handWorldMatrix, Camera* camera)
         }
     }
 
-    // フラッシュライトのタイマー処理
+    // 撃った瞬間に銃口に光を置き、だんだん弱める
     if (muzzleFlashTimer_ > 0.0f)
     {
         muzzleFlashTimer_ -= TimeManager::GetInstance().GetDeltaTime();
@@ -343,7 +339,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     if (shotSparkEmitter_)   shotSparkEmitter_->Play();
     Eject(config_.casing, "bullet", casingModel_.get());
 
-    // カメラからのレイとレティクル拡散の計算
+    // カメラから飛ばし、絞っていないほど向きをばらけさせる
     Vector3 rayStart = camera->GetWorldTransform().translation_;
     Vector3 baseForward = camera->GetWorldTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f }).Normalize();
 
@@ -354,10 +350,10 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     Quaternion spreadRotation = Quaternion::FromEuler({ randomPitch, randomYaw, 0.0f });
     Vector3 finalRayDirection = spreadRotation.RotateVector(baseForward).Normalize();
 
-    float damageMult = 1.0f + (maxDamageMultiplier - 1.0f) * focusRatio;
-    int finalDamage = static_cast<int>(config_.baseDamage * damageMult);
+    float damageMultiplier = 1.0f + (maxDamageMultiplier - 1.0f) * focusRatio;
+    int finalDamage = static_cast<int>(config_.baseDamage * damageMultiplier);
 
-    // ターゲット位置の決定
+    // 何にも当たらなければ、届く距離の先を着弾点にする
     Vector3 targetPoint = rayStart + finalRayDirection * config_.maxDistance;
 
     const ShotTrace trace = TraceShot(rayStart, finalRayDirection, collisionManager, treeField, terrain);
@@ -393,7 +389,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
         }
     }
 
-    // 銃口から着弾点に向けた弾道の生成
+    // 弾の光の筋は、カメラではなく銃口から着弾点へ飛ばす
     ParticleEmitter* tracerEmitter = isIncendiary ? incendiaryTracerEmitter_ : bulletTracerEmitter_;
     if (tracerEmitter)
     {
@@ -412,14 +408,11 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
 
             bulletDirection = bulletDirection.Normalize();
 
-            // 銃口からターゲット方向を向くQuaternionを計算
             Quaternion tracerRotation = Quaternion::LookRotation(bulletDirection, { 0.0f, 1.0f, 0.0f });
 
-            // エミッターの位置と向きをセット
             tracerEmitter->SetPosition(muzzlePosition);
             tracerEmitter->SetRotation(tracerRotation);
 
-            // 発射
             tracerEmitter->Play();
         }
     }
@@ -440,8 +433,7 @@ void PlayerWeapon::Draw()
     }
 }
 
-// 0 =構えたまま, 1 =いちばん傾けたところ
-// 始めにすっと傾け、終わりに戻す
+// 構えたままを0、いちばん傾けたところを1として、始めにすっと傾けて終わりに戻す
 float PlayerWeapon::CalculateReloadTilt() const
 {
     if (!IsReloading())
@@ -595,6 +587,6 @@ void PlayerWeapon::DebugGui()
             ImGui::TreePop();
         }
 
-        ImGui::Unindent(); 
+        ImGui::Unindent();
     }
 }

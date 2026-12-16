@@ -13,11 +13,12 @@ struct TreeCollider
 
 struct TreeRaycastHit
 {
-    FS::Vector3 point; // 着弾座標
-    FS::Vector3 normal; // 着弾面の法線
+    FS::Vector3 point; // 当たった位置
+    FS::Vector3 normal; // 当たった面の法線
     float distance; // レイの始点からの距離
 };
 
+/// 木を並べて描き、プレイヤーを押し戻して、弾の当たりを調べる
 class TreeField : public FS::GameObject
 {
 public:
@@ -45,12 +46,11 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     std::vector<TreeCollider> colliders_;
-    FS::TreeMaterial treeMaterialHandle_; // 全インスタンスで共有
+    FS::TreeMaterial treeMaterial_; // 全部の木で共有
 
-    /// 配置(変えると木を作り直す)
+    // 配置で、変えると木を作り直す
     int treeCount_ = 500;
-    /// 配置の乱数の種
-    /// 同じ種なら毎回同じ配置になり、ステージごとに変えられる
+    /// 配置の乱数の種で、同じ種なら毎回同じ配置になり、ステージごとに変えられる
     int placementSeed_ = 1337;
     float areaWidth_ = 400.0f;
     float areaDepth_ = 400.0f;

@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "TerrainRenderer.h"
 #include "ShadowMap.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
@@ -22,10 +22,10 @@ void TerrainRenderer::Initialize(const RenderEnvironment& env)
 
 void TerrainRenderer::InitializeBatch(const RenderEnvironment& env, Batch& batch)
 {
-    batch.settingsBuffer = BufferManager::CreateMappedConstantBuffer(env.device->GetDevice(), &batch.mappedSettings);
+    batch.settingsBuffer = GpuBufferFactory::CreateMappedConstantBuffer(env.device->GetDevice(), &batch.mappedSettings);
     *batch.mappedSettings = {};
 
-    batch.chunkBuffer = BufferManager::CreateMappedBuffer(env.device->GetDevice(), kMaxChunkCount, &batch.mappedChunks);
+    batch.chunkBuffer = GpuBufferFactory::CreateMappedBuffer(env.device->GetDevice(), kMaxChunkCount, &batch.mappedChunks);
 }
 
 void TerrainRenderer::BeginFrame()

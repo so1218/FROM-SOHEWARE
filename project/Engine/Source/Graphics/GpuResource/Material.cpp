@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "Material.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 
 namespace FS
 {
@@ -8,7 +8,7 @@ namespace FS
 MaterialInstance CreateMaterial(ID3D12Device* device)
 {
     MaterialInstance handle;
-    handle.resource = BufferManager::CreateMappedConstantBuffer<MaterialData>(
+    handle.resource = GpuBufferFactory::CreateMappedConstantBuffer<MaterialData>(
         device,
         &handle.materialData
     );

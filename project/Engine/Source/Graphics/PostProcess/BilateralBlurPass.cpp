@@ -36,12 +36,12 @@ void BilateralBlurPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
 
     auto device = engine->GetGraphicsDevice()->GetDevice();
    
-    constantBufferBlurX_ = BufferManager::CreateMappedConstantBuffer<BilateralBlurSettings>(
+    constantBufferBlurX_ = GpuBufferFactory::CreateMappedConstantBuffer<BilateralBlurSettings>(
         device,
         &cbDataBlurX_
     );
 
-    constantBufferBlurY_ = BufferManager::CreateMappedConstantBuffer<BilateralBlurSettings>(
+    constantBufferBlurY_ = GpuBufferFactory::CreateMappedConstantBuffer<BilateralBlurSettings>(
         device,
         &cbDataBlurY_
     );

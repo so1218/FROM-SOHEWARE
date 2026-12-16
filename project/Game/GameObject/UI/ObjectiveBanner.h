@@ -17,8 +17,7 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    /// playSecondsは本番の長さ
-    /// 暗転しないときはstartDelay秒待ってから無線を入れる
+    /// playSecondsは本番の長さで、暗転しないときはstartDelay秒待ってから無線を入れる
     void Begin(bool shouldFade, int endHour, float playSeconds, float startDelay);
     void Cancel();
 

@@ -431,7 +431,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Text.cpp">
       <Filter>Graphics\UI</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GpuBufferFactory.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.cpp">
@@ -895,7 +895,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\BlendMode.h">
       <Filter>Graphics\Pipeline</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GpuBufferFactory.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.h">

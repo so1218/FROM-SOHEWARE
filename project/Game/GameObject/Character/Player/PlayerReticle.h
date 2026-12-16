@@ -3,24 +3,26 @@
 #include "Sprite.h"
 #include "Text.h"
 
+/// 構えている間の照準で、動くと広がり、止まると絞られて、弾の残りと種類も出す
 class PlayerReticle
 {
 public:
+    /// 調整して保存する値
     struct Config
     {
-        float lineThickness = 2.0f; 
-        float lineLength = 12.0f;   
-        float maxGap = 35.0f;       
-        float minGap = 5.0f;        
-        float centerDotSize = 3.0f; 
+        float lineThickness = 2.0f;
+        float lineLength = 12.0f;
+        float maxGap = 35.0f;
+        float minGap = 5.0f;
+        float centerDotSize = 3.0f;
 
-        float focusTime = 1.0f;     
-        float expandSpeed = 8.0f;   
+        float focusTime = 1.0f;
+        float expandSpeed = 8.0f;
         float aimStartFocus = 1.0f;
 
-        float threshold = 0.8f;     
-        float midRatio = 0.35f;     
-        float finalExponent = 3.0f; 
+        float threshold = 0.8f;
+        float midRatio = 0.35f;
+        float finalExponent = 3.0f;
 
         // 弾の種類で色を変える
         FS::Vector4 normalColor = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -43,7 +45,7 @@ public:
     /// 真ん中が敵に乗っているか
     void SetEnemyAtCenter(bool isEnemyAtCenter) { isEnemyAtCenter_ = isEnemyAtCenter; }
 
-    /// フォーカス率を取得
+    /// 絞り具合で0~1、1で一番絞っている
     float GetFocusRatio() const { return focusRatio_; }
 
 private:
@@ -61,7 +63,7 @@ private:
 
     /// レティクルの下の弾の切り替えのボタン
     void DrawAmmoHint(bool isIncendiary, float centerX, float centerY);
-  
+
     std::unique_ptr<FS::Text> normalNameText_;
     std::unique_ptr<FS::Text> separatorText_;
     std::unique_ptr<FS::Text> incendiaryNameText_;
@@ -90,7 +92,7 @@ private:
     float blinkTimer_ = 0.0f;
     float pipRadius_ = 52.0f;
     float pipSize_ = 5.0f;
-    /// 粒の間の角度 と、並べる範囲の最大の角度
+    /// 粒の間の角度と、並べる範囲の最大の角度
     float pipAngleStep_ = 9.0f;
     float pipMaxSpread_ = 110.0f;
     /// 弾倉に対してこの割合以下になったら赤くする

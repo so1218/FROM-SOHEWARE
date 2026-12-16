@@ -21,7 +21,7 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
 
     // 保存した値が無いときの初期値
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer(device, &settings_);
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer(device, &settings_);
     settings_->albedo = { 0.8f, 0.8f, 0.8f };
     settings_->extinctionScale = 0.2f;
     settings_->anisotropy = 0.7f;
@@ -43,10 +43,10 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     settings_->terrainFogOffset = 0.0f;
     settings_->hasTerrain = 0;
 
-    volumeConstantBuffer_ = BufferManager::CreateMappedConstantBuffer(device, &volumeBuffer_);
+    volumeConstantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer(device, &volumeBuffer_);
     memset(volumeBuffer_, 0, sizeof(FogVolumeBuffer));
 
-    interactionConstantBuffer_ = BufferManager::CreateMappedConstantBuffer(device, &interactionData_);
+    interactionConstantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer(device, &interactionData_);
     memset(interactionData_, 0, sizeof(FogInteractionData));
 
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};

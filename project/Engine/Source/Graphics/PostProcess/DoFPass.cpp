@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "DoFPass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h" 
 #include "GraphicsDevice.h"
 #include "FrameConstants.h"
@@ -19,7 +19,7 @@ void DoFPass::Initialize(Engine* engine,
     InitializeBase(engine, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
     psoManager_ = psoManager;
 
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<DoFSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<DoFSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );

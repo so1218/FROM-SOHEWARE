@@ -5,6 +5,7 @@
 #include "ParticleEmitter.h"
 #include "Terrain.h"
 
+/// 草の燃え具合の地図から、炎と煙と火の粉と光と音を出す
 class GrassFireEffects : public FS::GameObject
 {
 public:

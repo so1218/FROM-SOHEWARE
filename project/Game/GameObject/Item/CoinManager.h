@@ -7,6 +7,7 @@
 namespace FS { class Terrain; }
 class Player;
 
+/// 倒した敵からコインを散らばらせ、プレイヤーが近づくと吸い寄せて拾わせる
 class CoinManager : public FS::GameObject
 {
 public:
@@ -92,7 +93,7 @@ private:
     Player* player_ = nullptr;
     const FS::Terrain* terrain_ = nullptr;
 
-    // マテリアルの共有元
+    /// コインのマテリアルの共有元
     std::unique_ptr<FS::Model> sourceModel_;
     std::unique_ptr<FS::PropertyBinder> binder_;
     Config config_;

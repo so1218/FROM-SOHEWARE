@@ -64,14 +64,14 @@ TreeMaterial TreeSystem::CreateTreeMaterial(
     TreeMaterial handle{};
     auto* device = engine_->GetGraphicsDevice()->GetDevice();
 
-    handle.leafMaterialBuffer = BufferManager::CreateMappedConstantBuffer(
+    handle.leafMaterialBuffer = GpuBufferFactory::CreateMappedConstantBuffer(
         device, &handle.mappedLeafData
     );
     if (handle.mappedLeafData) {
         *handle.mappedLeafData = leafData;
     }
 
-    handle.trunkMaterialBuffer = BufferManager::CreateMappedConstantBuffer(
+    handle.trunkMaterialBuffer = GpuBufferFactory::CreateMappedConstantBuffer(
         device, &handle.mappedTrunkData
     );
     if (handle.mappedTrunkData) {

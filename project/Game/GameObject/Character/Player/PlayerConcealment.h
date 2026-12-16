@@ -4,6 +4,7 @@
 
 class GrassField;
 
+/// 草や霧に隠れているかを決め、隠れている間は画面の縁を暗くし、周りの音をこもらせる
 class PlayerConcealment
 {
 public:
@@ -38,10 +39,10 @@ private:
 
     /// 画面の演出の強さ
     float effectRatio_ = 0.0f;
-    // 周りの音だけの割合
+    /// 周りの音をこもらせている割合で、画面の演出とは別に動く
     float soundRatio_ = 0.0f;
     bool isWorldSoundMuffled_ = false;
-    // 周りの音を消している割合
+    /// 周りの音を消している割合
     float silenceRatio_ = 0.0f;
     bool isWorldSoundSilenced_ = false;
 
@@ -57,6 +58,6 @@ private:
     /// 隠れている間の、世界の音の大きさとこもり具合
     float hiddenWorldVolume_ = 0.7f;
     float hiddenWorldMuffle_ = 0.6f;
-    /// 周りの音を消しきるまで
+    /// 周りの音を消しきるまでの秒数
     float silenceFadeTime_ = 1.0f;
 };

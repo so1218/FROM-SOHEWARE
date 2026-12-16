@@ -65,10 +65,10 @@ void FloatingBehavior::Initialize(Enemy* owner)
     deathSparkEmitter_ = particleSystem->SpawnEmitter("enemyDeathSpark");
     for (int thrusterIndex = 0; thrusterIndex < kThrusterCount; ++thrusterIndex)
     {
-        thrusterFireEmitterPtrs_[thrusterIndex] = particleSystem->SpawnEmitter("floatingThrusterFire");
-        if (thrusterFireEmitterPtrs_[thrusterIndex])
+        thrusterFireEmitters_[thrusterIndex] = particleSystem->SpawnEmitter("floatingThrusterFire");
+        if (thrusterFireEmitters_[thrusterIndex])
         {
-            thrusterFireEmitterPtrs_[thrusterIndex]->SetTargetToFollow(&thrusterModels_[thrusterIndex]->GetTransform());
+            thrusterFireEmitters_[thrusterIndex]->SetTargetToFollow(&thrusterModels_[thrusterIndex]->GetTransform());
         }
     }
     tracerEmitter_ = particleSystem->SpawnEmitter("floatingTracer");
@@ -147,8 +147,7 @@ void FloatingBehavior::Update(Enemy* owner)
         AudioPlayer::GetInstance().SetEmitterPosition(soundHandleID_, position);
     }
 
-    // ライトの色で状態を伝える
-    // 巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
+    // ライトの色で状態を伝え、巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
     const bool isAiming = state_ == State::LockOn || state_ == State::Fire;
     Vector4 targetSpotColor = config_.spotColor;
     if (isAiming)
@@ -205,8 +204,7 @@ void FloatingBehavior::UpdatePatrol(Enemy* owner, float deltaTime)
         ChooseWanderTarget(position);
     }
 
-    // 地形の起伏に沿って、今いる所の地面から一定の高さを飛ぶ
-    // 上空から入ってきたときは、ここへ降りてくる
+    // 地形の起伏に沿って地面から一定の高さを飛び、上空から入ってきたときはここへ降りてくる
     const float cruiseHeight = GetGroundHeight(position.x, position.z) + config_.wanderHeight;
 
     if (wanderPauseTimer_ > 0.0f)
@@ -561,7 +559,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
     Vector3 shotEnd = muzzle + shotDirection * shotDistance;
     bool hasHitPlayer = false;
 
-    // プレイヤーの当たり判定(箱)を、縦は高さ、横は円として扱う
+    // プレイヤーの当たり判定の箱を、縦は高さ、横は円として扱う
     const Vector3 playerCenter = player_->GetColliderCenter();
     const Vector3 playerHalfSize = player_->GetColliderHalfSize();
     const float distanceAlongShot = (playerCenter - muzzle).Dot(shotDirection);
@@ -589,8 +587,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
         shotEnd = groundHit;
     }
 
-    // 光る弾の筋
-    // 弾が止まる所で消えるよう寿命を決める
+    // 光る弾の筋は、弾が止まる所で消えるよう寿命を決める
     const Quaternion shotRotation = Quaternion::LookRotation(shotDirection, { 0.0f, 1.0f, 0.0f });
     if (tracerEmitter_)
     {
@@ -642,8 +639,7 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         {
             DestroyThruster(owner, thrusterIndex);
         }
-        // スラスターへのダメージは本体のHPには入れない
-        // 落とすにはスラスターを壊す
+        // 落とすにはスラスターを壊すので、スラスターへのダメージは本体のHPには入れない
         return 0;
     }
 
@@ -656,9 +652,9 @@ void FloatingBehavior::DestroyThruster(Enemy* owner, int thrusterIndex)
     thrusterColliders_[thrusterIndex]->SetEnable(false); // 同じフレームの次の弾が当たらないよう、すぐ外す
     ++destroyedThrusterCount_;
 
-    if (thrusterFireEmitterPtrs_[thrusterIndex])
+    if (thrusterFireEmitters_[thrusterIndex])
     {
-        thrusterFireEmitterPtrs_[thrusterIndex]->Play();
+        thrusterFireEmitters_[thrusterIndex]->Play();
     }
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
     const Vector3& thrusterPosition = thrusterModels_[thrusterIndex]->GetTransform().translation_;
@@ -861,7 +857,7 @@ void FloatingBehavior::ReleaseEffects()
     }
 
     // 倒れたら火も消す
-    for (ParticleEmitter*& emitter : thrusterFireEmitterPtrs_)
+    for (ParticleEmitter*& emitter : thrusterFireEmitters_)
     {
         if (emitter)
         {
@@ -879,7 +875,7 @@ void FloatingBehavior::RepairThrusters()
     }
     destroyedThrusterCount_ = 0;
 
-    for (ParticleEmitter* emitter : thrusterFireEmitterPtrs_)
+    for (ParticleEmitter* emitter : thrusterFireEmitters_)
     {
         if (emitter)
         {

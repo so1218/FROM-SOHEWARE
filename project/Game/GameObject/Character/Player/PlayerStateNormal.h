@@ -1,6 +1,7 @@
 #pragma once
 #include "Player.h"
 
+/// 立って歩き、ほかの動きへの入力を受ける
 class PlayerStateNormal : public State<Player>
 {
 public:

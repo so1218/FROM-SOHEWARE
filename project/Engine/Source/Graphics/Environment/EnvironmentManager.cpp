@@ -15,7 +15,7 @@ EnvironmentManager::~EnvironmentManager() = default;
 
 void EnvironmentManager::Initialize(Engine* engine)
 {
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );

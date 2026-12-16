@@ -1,6 +1,7 @@
 #pragma once
 #include "Player.h"
 
+/// 跳んでいる間と落ちている間で、着地したら戻る
 class PlayerStateJump : public State<Player>
 {
 public:

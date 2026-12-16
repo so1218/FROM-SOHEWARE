@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "BrightExtractPass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "PSOManager.h"
@@ -14,7 +14,7 @@ void BrightExtractPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     InitializeBase(engine, width, height); 
     psoManager_ = psoManager;
 
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<BrightExtractSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<BrightExtractSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );

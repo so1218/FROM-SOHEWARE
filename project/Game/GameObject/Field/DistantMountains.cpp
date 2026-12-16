@@ -7,8 +7,7 @@ using namespace FS;
 namespace
 {
 
-// 歩ける地形の下に沈める深さ
-// 粗い格子が細かい地形を突き抜けないようにする
+// 歩ける地形の下に沈める深さで、粗い格子が細かい地形を突き抜けないようにする
 constexpr float kSinkDepth = 2.0f;
 
 float Hash(int x, int z, int seed)
@@ -25,8 +24,7 @@ float SmoothStep(float edge0, float edge1, float value)
     return t * t * (3.0f - 2.0f * t);
 }
 
-// 0~1のなめらかなノイズ
-// 格子の角の乱数を5次の曲線で補間する
+// 格子の角の乱数を5次の曲線で補間した、0~1のなめらかなノイズ
 float ValueNoise(float x, float z, int seed)
 {
     const float cellX = std::floor(x);
@@ -47,8 +45,7 @@ float ValueNoise(float x, float z, int seed)
     return bottom + (top - bottom) * uz;
 }
 
-// 折り返したノイズを重ねて、尾根のある山の形にする
-// 0~1
+// 折り返したノイズを重ねて尾根のある山の形にし、0~1を返す
 float RidgedNoise(float x, float z, int seed, float sharpness)
 {
     constexpr int kOctaveCount = 5;
@@ -145,8 +142,7 @@ void DistantMountains::Generate()
         }
     }
 
-    // 高さを0~1に直す
-    // 地形の位置のYを真ん中の高さにする
+    // 高さを0~1に直し、地形の位置のYを真ん中の高さにする
     const float heightRange = std::max(maxHeight - minHeight, 1.0f);
     const float middleHeight = (minHeight + maxHeight) * 0.5f;
     for (float& value : heights)
@@ -158,8 +154,7 @@ void DistantMountains::Generate()
     vistaTerrain_->GetPosition() = { originX + vistaSize.x * 0.5f, middleHeight, originZ + vistaSize.y * 0.5f };
     vistaTerrain_->LoadFromHeightRatios(heights, width, height, cellSize, heightRange);
 
-    // 歩ける地形の下にあるチャンクは描かない
-    // 端は粗い格子がはみ出すので少し内側にする
+    // 歩ける地形の下にあるチャンクは描かず、端は粗い格子がはみ出すので少し内側にする
     const Vector2 margin = { cellSize * 2.0f, cellSize * 2.0f };
     vistaTerrain_->SetHiddenArea(playableMin + margin, playableMax - margin);
 
@@ -183,8 +178,7 @@ float DistantMountains::GetHeight(float worldX, float worldZ) const
 
 float DistantMountains::CalculateHeight(float worldX, float worldZ, const Vector2& playableMin, const Vector2& playableMax) const
 {
-    // 歩ける地形の中で一番近い点
-    // 端ちょうどは高さが取れないので少し内側にする
+    // 歩ける地形の中で一番近い点で、端ちょうどは高さが取れないので少し内側にする
     constexpr float kEdgeInset = 0.01f;
     const float nearestX = std::clamp(worldX, playableMin.x, playableMax.x - kEdgeInset);
     const float nearestZ = std::clamp(worldZ, playableMin.y, playableMax.y - kEdgeInset);
@@ -194,8 +188,7 @@ float DistantMountains::CalculateHeight(float worldX, float worldZ, const Vector
     const float outsideZ = worldZ - nearestZ;
     const float outsideDistance = std::sqrt(outsideX * outsideX + outsideZ * outsideZ);
 
-    // 歩ける地形の中は、その下に沈めて隠す
-    // 端では沈めずにつなげる
+    // 歩ける地形の中はその下に沈めて隠し、端では沈めずにつなげる
     if (outsideDistance <= 0.0f)
     {
         const float insideDistance = std::min({ worldX - playableMin.x, playableMax.x - worldX, worldZ - playableMin.y, playableMax.y - worldZ });

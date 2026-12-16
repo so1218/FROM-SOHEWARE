@@ -2,6 +2,7 @@
 #include "PropertyBinder.h"
 #include "Sprite.h"
 
+/// 画面を暗くしてから明けさせ、真っ暗になった瞬間を知らせる
 class ScreenFader
 {
 public:
@@ -24,7 +25,7 @@ public:
     bool IsRunning() const { return phase_ != Phase::Idle; }
     bool IsFadingOut() const { return phase_ == Phase::FadeOut; }
     bool IsFadingIn() const { return phase_ == Phase::FadeIn; }
-    // 明け始めてからの時間
+    /// 明け始めてからの時間
     float GetFadeInElapsed() const { return IsFadingIn() ? phaseTimer_ : 0.0f; }
     float GetFadeInTime() const { return fadeInTime_; }
     /// 今の暗さ

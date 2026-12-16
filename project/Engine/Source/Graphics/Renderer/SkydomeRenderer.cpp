@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "ShapeGenerator.h"
 #include "PIXColors.h"
 
@@ -23,8 +23,8 @@ void SkydomeRenderer::Initialize(const RenderEnvironment& env)
 
     for (int frameIndex = 0; frameIndex < kFrameCount; ++frameIndex)
     {
-        wvpResource_[frameIndex] = BufferManager::CreateMappedConstantBuffer(env.device->GetDevice(), &mappedWvp_[frameIndex]);
-        atmosphereSkyResource_[frameIndex] = BufferManager::CreateMappedConstantBuffer(env.device->GetDevice(), &mappedAtmosphereSky_[frameIndex]);
+        wvpResource_[frameIndex] = GpuBufferFactory::CreateMappedConstantBuffer(env.device->GetDevice(), &mappedWvp_[frameIndex]);
+        atmosphereSkyResource_[frameIndex] = GpuBufferFactory::CreateMappedConstantBuffer(env.device->GetDevice(), &mappedAtmosphereSky_[frameIndex]);
     }
 }
 

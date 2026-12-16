@@ -7,9 +7,9 @@
 
 enum class PropBehavior 
 {
-    None = 0, // 何もしない
+    None = 0,
     Disappear = 1, // 拾って消える
-    PushBack = 2, // 押し戻し
+    PushBack = 2,
 };
 
 enum class PropColliderType
@@ -18,7 +18,7 @@ enum class PropColliderType
     Box = 1,
 };
 
-/// ステージに置く小物(プロップ) 1つ分
+/// ステージに置く小物1つ分で、拾うと消えたり、プレイヤーを押し戻したりする
 class EnvironmentProp : public FS::GameObject
 {
 public:
@@ -89,7 +89,7 @@ private:
 
     FS::Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-    /// 振る舞いと当たり判定
+    // 振る舞いと当たり判定
     /// ImGuiの選択と保存はintで行うのでintで持ち、使うときはGetBehavior / GetColliderTypeで読む
     int propBehavior_ = static_cast<int>(PropBehavior::None);
     bool hasCollider_ = false;

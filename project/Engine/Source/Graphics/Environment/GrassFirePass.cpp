@@ -81,7 +81,7 @@ void GrassFirePass::Initialize(Engine* engine, PSOManager* psoManager)
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
 
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<GrassFireConstants>(device, &mappedConstants_);
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<GrassFireConstants>(device, &mappedConstants_);
     *mappedConstants_ = {};
 
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};

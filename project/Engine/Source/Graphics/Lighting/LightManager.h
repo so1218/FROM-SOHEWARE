@@ -1,5 +1,5 @@
 #pragma once
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Structures.h"
 
 namespace FS

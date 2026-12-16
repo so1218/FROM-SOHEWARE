@@ -20,10 +20,9 @@ void Enemy::Initialize()
 {
     SetTag(ObjectTag::Enemy);
 
-    // Behaviorの初期化
     if (behavior_) behavior_->Initialize(this);
 
-    // Behaviorから敵固有の初期HPと被弾パーティクルを取得
+    // HPと被弾の粒は、敵の種類ごとに決まっている
     if (behavior_)
     {
         hp_ = behavior_->GetBodyConfig().maxHP;
@@ -57,27 +56,22 @@ void Enemy::TakeDamage(int damage, const Vector3& hitPoint, const Vector3& hitNo
     }
     hp_ -= damage;
 
-    // 被弾パーティクルの再生
     if (damageParticleEmitter_)
     {
-        // 着弾座標をセット
         damageParticleEmitter_->SetPosition(hitPoint);
 
-        // 着弾面の法線ベクトルから回転を作成してセット
+        // 当たった面の法線の方へ粒を飛ばす
         Quaternion rotation = Quaternion::LookRotation(hitNormal, { 0.0f, 1.0f, 0.0f });
         damageParticleEmitter_->SetRotation(rotation);
 
-        // 再生
         damageParticleEmitter_->Play();
     }
 
-    // 敵固有の被弾リアクション
     if (behavior_)
     {
         behavior_->OnTakeDamage(this, damage, hitPoint, hitNormal);
     }
 
-    // 死亡判定
     // 墜落などの演出がある敵は、演出のあとで自分からDie()する
     if (hp_ <= 0 && !(behavior_ && behavior_->OnHealthDepleted(this)))
     {

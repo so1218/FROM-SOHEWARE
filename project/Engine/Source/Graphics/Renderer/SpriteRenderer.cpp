@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "Logger.h"
 #include "PIXColors.h"
@@ -23,11 +23,11 @@ void SpriteRenderer::Initialize(const RenderEnvironment& env, int clientWidth, i
     for (uint32_t frameIndex = 0; frameIndex < kFrameBufferCount; ++frameIndex)
     {
         instanceBuffers_[frameIndex] =
-            BufferManager::CreateBufferResource(device, sizeof(SpriteInstance) * kMaxInstanceCount);
+            GpuBufferFactory::CreateBufferResource(device, sizeof(SpriteInstance) * kMaxInstanceCount);
         instanceBuffers_[frameIndex]->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstanceBuffers_[frameIndex]));
     }
 
-    frameConstantBuffer_ = BufferManager::CreateBufferResource(device, sizeof(SpriteFrameConstants));
+    frameConstantBuffer_ = GpuBufferFactory::CreateBufferResource(device, sizeof(SpriteFrameConstants));
     frameConstantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedFrameConstants_));
     mappedFrameConstants_->projection = Matrix4x4::MakeOrthographic(
         0.0f, 0.0f, static_cast<float>(clientWidth), static_cast<float>(clientHeight), 0.0f, 100.0f);

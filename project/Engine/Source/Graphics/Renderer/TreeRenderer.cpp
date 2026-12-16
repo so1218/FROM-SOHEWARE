@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "TreeRenderer.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
@@ -27,22 +27,22 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
 
     for (int i = 0; i < kFrameCount; ++i)
     {
-        frameResources_[i].inputInstanceBuffer = BufferManager::CreateMappedBuffer<TreeInstanceData>(
+        frameResources_[i].inputInstanceBuffer = GpuBufferFactory::CreateMappedBuffer<TreeInstanceData>(
             device, maxTotalInstances, &frameResources_[i].mappedInputInstanceData);
 
-        frameResources_[i].outputInstanceBuffer = BufferManager::CreateUAVBufferResource(
+        frameResources_[i].outputInstanceBuffer = GpuBufferFactory::CreateUAVBufferResource(
             device, sizeof(TreeInstanceData) * maxTotalInstances);
 
         frameResources_[i].outputSrvIndex = shaderDescriptorHeap->CreateStructuredBufferSRV(
             frameResources_[i].outputInstanceBuffer.Get(), maxTotalInstances, sizeof(TreeInstanceData));
 
-        frameResources_[i].indirectArgsBuffer = BufferManager::CreateUAVBufferResource(
+        frameResources_[i].indirectArgsBuffer = GpuBufferFactory::CreateUAVBufferResource(
             device, sizeof(AlignedDrawIndexedArguments) * maxTotalBatches);
 
-        frameResources_[i].indirectArgsUploadBuffer = BufferManager::CreateMappedBuffer<AlignedDrawIndexedArguments>(
+        frameResources_[i].indirectArgsUploadBuffer = GpuBufferFactory::CreateMappedBuffer<AlignedDrawIndexedArguments>(
             device, maxTotalBatches, &frameResources_[i].mappedIndirectArgs);
 
-        frameResources_[i].cullingDataBuffer = BufferManager::CreateMappedConstantBufferArray<TreeCullingData>(
+        frameResources_[i].cullingDataBuffer = GpuBufferFactory::CreateMappedConstantBufferArray<TreeCullingData>(
             device, maxTotalBatches, &frameResources_[i].mappedCullingData);
     }
 

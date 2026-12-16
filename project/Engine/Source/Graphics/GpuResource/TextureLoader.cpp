@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "TextureLoader.h"
 #include "StringUtils.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "ShaderDescriptorHeap.h"
 #include "Logger.h"
 
@@ -271,7 +271,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> TextureLoader::UploadTextureData(
 
     uint64_t intermediateSize = GetRequiredIntermediateSize(texture, 0, uint32_t(subresources.size()));
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource = BufferManager::CreateBufferResource(device, intermediateSize);
+    Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource = GpuBufferFactory::CreateBufferResource(device, intermediateSize);
     intermediateResource->SetName(L"TextureUploadIntermediate");
 
     UpdateSubresources(commandList, texture, intermediateResource.Get(), 0, 0, uint32_t(subresources.size()), subresources.data());

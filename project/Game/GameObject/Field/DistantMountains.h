@@ -4,6 +4,7 @@
 #include "PropertyBinder.h"
 #include "Terrain.h"
 
+/// 歩ける地形の外に、ノイズで山の遠景の地形を作る
 class DistantMountains : public FS::GameObject
 {
 public:

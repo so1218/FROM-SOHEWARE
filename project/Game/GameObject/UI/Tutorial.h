@@ -7,6 +7,7 @@
 class Player;
 class EnemyManager;
 
+/// 操作の説明を順に出し、やったのを見て次へ進め、長押しで飛ばせる
 class Tutorial : public FS::GameObject
 {
 public:
@@ -17,7 +18,7 @@ public:
     void Draw() override;
     void DebugGui() override;
 
-    // 最初の説明から始める
+    /// 最初の説明から始める
     void Begin();
     void Stop() { StartStep(Step::Finished); }
     /// 最後の説明まで終えたか
@@ -57,7 +58,7 @@ private:
         FadeOut,
     };
 
-    /// 説明1つ分の文章と、キー・ボタンの画像
+    /// 説明1つ分の文章と、キーとボタンの画像
     struct StepContent
     {
         std::string saveKey;   
@@ -71,7 +72,7 @@ private:
     void UpdateInputDevice();
     void ApplyIcons();
     void CreatePanelTexture();
-    // 長押しで飛ばす
+    /// 長押しで飛ばしたらtrueを返す
     bool UpdateSkip(float deltaTime);
     void ApplySkipIcon();
     void DrawSkipHint();
@@ -98,7 +99,7 @@ private:
 
     std::vector<StepContent> stepContents_;
     Step currentStep_ = Step::Move;
-    // 次に始める説明
+    /// 次に始める説明
     Step resumeStep_ = Step::Move;
     Phase phase_ = Phase::Delay;
     float phaseTimer_ = 0.0f;
@@ -110,7 +111,7 @@ private:
     int ammoTypeAtStart_ = 0;
     bool isUsingController_ = false;
 
-    // パラメータ
+    // 調整する値
     bool isEnabled_ = true;
     float startDelay_ = 1.0f;      
     float fadeTime_ = 0.3f;

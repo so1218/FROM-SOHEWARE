@@ -66,7 +66,7 @@ void PostEffectManager::Initialize(
     volumetricFogBilateralPass_->Initialize(engine, volFogW, volFogH, psoManager);
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<PostEffectData>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<PostEffectData>(
         device,
         &cbData_
     );

@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "ShapeGenerator.h"
 #include "Material.h"
@@ -24,7 +24,7 @@ void SkyboxRenderer::Initialize(const RenderEnvironment& env)
     ShapeGenerator::CreateSkyboxMesh(vertices, indices);
     skyboxMesh_.Initialize(env.device->GetDevice(), vertices, indices);
 
-    skyboxWvpResource_ = BufferManager::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
+    skyboxWvpResource_ = GpuBufferFactory::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
     skyboxWvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedSkyboxWvp_));
 
     skyboxMaterialHandle_ = CreateMaterial(env.device->GetDevice());

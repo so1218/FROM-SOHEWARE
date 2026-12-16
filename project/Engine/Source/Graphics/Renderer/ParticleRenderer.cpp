@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
 
@@ -19,7 +19,7 @@ void ParticleRenderer::Initialize(const RenderEnvironment& env)
     // インスタンスバッファをフレームの数だけ作り、順に使う
     for (int i = 0; i < kFrameCount; ++i)
     {
-        particleInstanceBuffer_[i] = BufferManager::CreateMappedBuffer(
+        particleInstanceBuffer_[i] = GpuBufferFactory::CreateMappedBuffer(
             env.device->GetDevice(),
             kMaxCount,
             &mappedInstanceData_[i]

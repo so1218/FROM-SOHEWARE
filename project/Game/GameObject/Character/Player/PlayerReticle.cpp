@@ -91,7 +91,7 @@ void PlayerReticle::Update(bool isMoving, bool isAiming)
     hintTimer_ += deltaTime;
     blinkTimer_ += deltaTime;
 
-    // エイム中のアルファ値フェードイン
+    // フレームレートによらず同じ速さで濃くする
     reticleAlpha_ = Math::Lerp(reticleAlpha_, 1.0f, 1.0f - std::exp(-15.0f * deltaTime));
 
     if (!isMoving)
@@ -158,7 +158,6 @@ void PlayerReticle::Draw(bool isIncendiary)
     float thickness = config_.lineThickness;
     float length = config_.lineLength;
 
-    // 4本線の描画
     // 上
     sprite_->SetPosition({ centerX, centerY - currentGap - length * 0.5f });
     sprite_->SetSize({ thickness, length });
@@ -179,7 +178,7 @@ void PlayerReticle::Draw(bool isIncendiary)
     sprite_->SetSize({ length, thickness });
     sprite_->Draw();
 
-    // 中心ドット
+    // 絞りきったら真ん中に点を出す
     if (isFullyFocused && config_.centerDotSize > 0.0f)
     {
         float dotSize = config_.centerDotSize;

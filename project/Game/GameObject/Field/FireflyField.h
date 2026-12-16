@@ -4,6 +4,7 @@
 #include "PropertyBinder.h"
 #include "Terrain.h"
 
+/// 夜にプレイヤーのまわりへ蛍を出し、集まりごとに明滅させて光を置く
 class FireflyField : public FS::GameObject
 {
 public:

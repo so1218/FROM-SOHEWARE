@@ -226,11 +226,9 @@ void GrassField::GenerateGrass()
     uint32_t gridZ = static_cast<uint32_t>(std::ceil(areaSize.y / gridSpacing_));
     uint32_t neededGrassCount = gridX * gridZ;
 
-    // 設定した上限と必要数のうち、小さい方を採用
     genData.maxGrassCount = std::min(neededGrassCount, static_cast<uint32_t>(maxGrassCount_));
     genData.gridSpacing = gridSpacing_;
 
-    // スケールを掛け合わせて最終的な高さを決定
     genData.minHeight = minHeight_ * baseScale_;
     genData.maxHeight = maxHeight_ * baseScale_;
     genData.minWidth = minWidth_ * baseScale_;

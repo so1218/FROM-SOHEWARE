@@ -8,8 +8,7 @@ using namespace FS;
 
 namespace
 {
-    // 配置の乱数の種の初期値
-    // 保存した値が無いステージは、今までと同じ配置になる
+    // 配置の乱数の種の初期値で、保存した値が無いステージは今までと同じ配置になる
     constexpr int kDefaultPlacementSeed = 1337;
     // 弾が当たる高さ
     constexpr float kHitHeightRate = 1.5f;
@@ -109,23 +108,23 @@ void TreeField::Update()
 
 void TreeField::ApplyMaterials()
 {
-    if (!treeMaterialHandle_.leafMaterialBuffer) return;
+    if (!treeMaterial_.leafMaterialBuffer) return;
 
     trunkMaterial_.nearFadeMinDist = leafMaterial_.nearFadeMinDist;
     trunkMaterial_.nearFadeMaxDist = leafMaterial_.nearFadeMaxDist;
 
-    treeSystem_->UpdateLeafMaterial(treeMaterialHandle_, leafMaterial_);
-    treeSystem_->UpdateTrunkMaterial(treeMaterialHandle_, trunkMaterial_);
+    treeSystem_->UpdateLeafMaterial(treeMaterial_, leafMaterial_);
+    treeSystem_->UpdateTrunkMaterial(treeMaterial_, trunkMaterial_);
     treeSystem_->SetCullingParameters(maxDrawDistance_, leafMaterial_.treeHeight, treeRadius_);
 }
 
 void TreeField::ApplyTextures()
 {
-    if (!treeMaterialHandle_.leafMaterialBuffer) return;
+    if (!treeMaterial_.leafMaterialBuffer) return;
 
-    treeMaterialHandle_.leafTextureHandle = leafTextureHandle_;
-    treeMaterialHandle_.trunkTextureHandle = trunkTextureHandle_;
-    treeMaterialHandle_.trunkNormalMapHandle = trunkNormalHandle_;
+    treeMaterial_.leafTextureHandle = leafTextureHandle_;
+    treeMaterial_.trunkTextureHandle = trunkTextureHandle_;
+    treeMaterial_.trunkNormalMapHandle = trunkNormalHandle_;
 }
 
 void TreeField::GenerateTrees()
@@ -139,13 +138,13 @@ void TreeField::GenerateTrees()
     if (!modelData) return;
 
     // マテリアルは全部の木で1つを共有
-    if (!treeMaterialHandle_.leafMaterialBuffer)
+    if (!treeMaterial_.leafMaterialBuffer)
     {
-        treeMaterialHandle_ = treeSystem_->CreateTreeMaterial(
+        treeMaterial_ = treeSystem_->CreateTreeMaterial(
             leafMaterial_, trunkMaterial_, leafTextureHandle_, trunkTextureHandle_, trunkNormalHandle_);
     }
     // 木ごとにマテリアルの写しを持つので、置く前に決める
-    treeMaterialHandle_.isLeafVisible = isLeafVisible_;
+    treeMaterial_.isLeafVisible = isLeafVisible_;
 
     std::mt19937 random(static_cast<uint32_t>(placementSeed_));
     std::uniform_real_distribution<float> offsetX(-areaWidth_ * 0.5f, areaWidth_ * 0.5f);
@@ -165,7 +164,7 @@ void TreeField::GenerateTrees()
         const float rotationY = rotationRange(random);
 
         WorldTransform treeTransform(Vector3(scale, scale, scale), Vector3(0.0f, rotationY, 0.0f), position);
-        treeSystem_->AddInstance(treeTransform, *modelData, treeMaterialHandle_);
+        treeSystem_->AddInstance(treeTransform, *modelData, treeMaterial_);
 
         colliders_.push_back({ position, trunkColliderRadius_ * scale });
     }

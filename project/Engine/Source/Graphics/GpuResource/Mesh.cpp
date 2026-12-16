@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "Mesh.h"
-#include "BufferManager.h" 
+#include "GpuBufferFactory.h" 
 
 namespace FS
 {
@@ -10,7 +10,7 @@ void Mesh::InitializeVertexOnly(ID3D12Device* device, const std::vector<VertexDa
 	vertexCount_ = vertices.size();
 	size_t bufferSize = sizeof(VertexData) * vertexCount_;
 
-	vertexResource_ = BufferManager::CreateBufferResource(device, bufferSize);
+	vertexResource_ = GpuBufferFactory::CreateBufferResource(device, bufferSize);
 
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
 	std::memcpy(vertexData_, vertices.data(), bufferSize);
@@ -27,7 +27,7 @@ void Mesh::Initialize(ID3D12Device* device, const std::vector<VertexData>& verti
 	indexCount_ = indices.size();
 	size_t indexBufferSize = sizeof(uint32_t) * indexCount_;
 
-	indexResource_ = BufferManager::CreateBufferResource(device, indexBufferSize);
+	indexResource_ = GpuBufferFactory::CreateBufferResource(device, indexBufferSize);
 	
 	uint32_t* mappedIndex = nullptr;
 	indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedIndex));
@@ -44,7 +44,7 @@ void Mesh::InitializeVertexTrail(ID3D12Device* device, size_t maxVertexCount)
 	vertexCount_ = static_cast<UINT>(maxVertexCount);
 
 	const size_t bufferSize = sizeof(TrailVertexData) * maxVertexCount;
-	vertexResource_ = BufferManager::CreateBufferResource(device, bufferSize);
+	vertexResource_ = GpuBufferFactory::CreateBufferResource(device, bufferSize);
 
 	vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
 	vertexBufferView_.SizeInBytes = static_cast<UINT>(bufferSize);
@@ -57,7 +57,7 @@ void Mesh::CreateDynamicMesh(ID3D12Device* device, size_t maxVertexCount, size_t
 
 	size_t bufferSize = stride * vertexCount_;
 
-	vertexResource_ = BufferManager::CreateBufferResource(device, bufferSize);
+	vertexResource_ = GpuBufferFactory::CreateBufferResource(device, bufferSize);
 
 	vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
 	vertexBufferView_.SizeInBytes = static_cast<uint32_t>(bufferSize);

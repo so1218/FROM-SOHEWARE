@@ -216,7 +216,7 @@ void CoinManager::Collect(Coin& coin)
     AudioPlayer::GetInstance().Play("coinCollect", 0.3f);
 }
 
-// 落ちているアイテムが光の粒を立ち昇らせて「拾える」と知らせる(FF7リメイクのアイテムと同じ考え方)
+// FF7リメイクのアイテムと同じく、落ちているコインから光の粒を立ち昇らせて拾えると知らせる
 void CoinManager::UpdateSparkles(const Vector3& playerCenter)
 {
     // 地面に落ちて止まっているコインだけを、散らばった1回分ごとにまとめる

@@ -34,7 +34,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
     auto* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
 
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<InteractionConstants>(device, &cbData_);
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<InteractionConstants>(device, &cbData_);
 
     constantData_.worldSize = 200.0f;
     constantData_.trailDuration = 3.0f;

@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
 
@@ -21,13 +21,13 @@ void TrailRenderer::Initialize(const RenderEnvironment& env)
 
     trailBatch_.mesh.InitializeVertexTrail(env.device->GetDevice(), kMaxTotalVertices);
 
-    trailBatch_.materialResource = BufferManager::CreateMappedConstantBufferArray(
+    trailBatch_.materialResource = GpuBufferFactory::CreateMappedConstantBufferArray(
         env.device->GetDevice(),
         kMaxTrailCount,
         &trailBatch_.mappedMaterial
     );
 
-    trailBatch_.wvpResource = BufferManager::CreateMappedConstantBuffer(
+    trailBatch_.wvpResource = GpuBufferFactory::CreateMappedConstantBuffer(
         env.device->GetDevice(),
         &trailBatch_.mappedWvp
     );

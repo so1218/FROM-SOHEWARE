@@ -92,14 +92,14 @@ void GameUI::Update()
         ? std::min(objectiveVisibility_ + fadeStep, 1.0f)
         : std::max(objectiveVisibility_ - fadeStep, 0.0f);
 
-    // ゲームの中の時刻(0~24時間)
+    // ゲームの中の時刻で、0~24時
     const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
     const int totalMinutes = static_cast<int>(timeOfDay * 60.0f) % (24 * 60);
     const int hours = totalMinutes / 60;
     const int step = std::max(minuteStep_, 1);
     const int minutes = (totalMinutes % 60) / step * step;
 
-    // 書式をImGuiで編集している途中は 崩れることがあるので、そのときは書式をそのまま出す
+    // 書式をImGuiで編集している途中は崩れることがあるので、そのときは書式をそのまま出す
     try
     {
         timeText_->SetText(std::vformat(timeFormat_, std::make_format_args(hours, minutes)));

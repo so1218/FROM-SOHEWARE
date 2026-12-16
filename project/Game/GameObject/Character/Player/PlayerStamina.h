@@ -7,6 +7,7 @@ namespace FS
 class Camera;
 }
 
+/// ダッシュと回避とジャンプに使うスタミナを持ち、キャラクターの横に円いゲージを出す
 class PlayerStamina
 {
 public:
@@ -34,8 +35,8 @@ public:
 private:
     float maxStamina_ = 100.0f;
     float regenPerSecond_ = 30.0f;
-    float regenDelay_ = 0.8f;              
-    float exhaustedRecoverAmount_ = 40.0f; 
+    float regenDelay_ = 0.8f;
+    float exhaustedRecoverAmount_ = 40.0f;
 
     float currentStamina_ = 100.0f;
     float timeSinceUsed_ = 0.0f;
@@ -51,7 +52,7 @@ private:
     /// キャラクターの横の円いゲージ
     std::unique_ptr<FS::Sprite> wheelBack_;
     std::unique_ptr<FS::Sprite> wheelFill_;
-    // 足元からの高さ 
+    /// 足元からの高さ
     float wheelHeight_ = 1.3f;
     FS::Vector2 wheelScreenOffset_ = { 55.0f, 0.0f };
     float wheelSize_ = 44.0f;

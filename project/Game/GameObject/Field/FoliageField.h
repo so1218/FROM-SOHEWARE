@@ -6,6 +6,7 @@
 #include "Terrain.h"
 #include "RenderCommon.h"
 
+/// 地形の上に、層ごとの密度マップで植物を生やす
 class FoliageField : public FS::GameObject
 {
 public:

@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "BloomPass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "RTVManager.h"
@@ -49,7 +49,7 @@ void BloomPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOM
             mip.srvIndex = srvIndex;
         }
 
-        mip.constantBuffer = BufferManager::CreateMappedConstantBuffer<BloomSettings>(device, &mip.cbData);
+        mip.constantBuffer = GpuBufferFactory::CreateMappedConstantBuffer<BloomSettings>(device, &mip.cbData);
         mip.cbData->texelSize = { 1.0f / currentWidth, 1.0f / currentHeight };
         mip.cbData->radius = 1.0f;
 

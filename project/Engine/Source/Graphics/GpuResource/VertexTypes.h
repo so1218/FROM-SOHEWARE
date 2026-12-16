@@ -23,12 +23,6 @@ struct TrailVertexData
     Vector4 color;
 };
 
-struct LineVertexData
-{
-    Vector4 position;
-    Vector4 color;
-};
-
 /// チャンクの中で何番目の頂点かで、ワールドの位置と高さはシェーダーで決める
 struct TerrainVertexData
 {

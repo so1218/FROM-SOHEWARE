@@ -7,7 +7,7 @@
 #include "LightManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "FrameConstants.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
 #include "EnvironmentManager.h"
@@ -20,13 +20,13 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
     device_ = env.device;
 
     const size_t totalPerObjectSize = static_cast<size_t>(kAlignedPerObjectSize) * kMaxCount;
-    perObjectBatchResource_ = BufferManager::CreateMappedBuffer(
+    perObjectBatchResource_ = GpuBufferFactory::CreateMappedBuffer(
         device_->GetDevice(),
         totalPerObjectSize,
         &perObjectMappedData_
     );
 
-    instanceBuffer_.resource = BufferManager::CreateMappedBuffer(
+    instanceBuffer_.resource = GpuBufferFactory::CreateMappedBuffer(
         device_->GetDevice(),
         kMaxInstances, 
         &instanceBuffer_.mapped 

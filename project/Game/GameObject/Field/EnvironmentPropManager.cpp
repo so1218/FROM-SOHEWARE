@@ -45,7 +45,6 @@ void EnvironmentPropManager::Initialize()
     {
         const std::string childGroupName = "Prop_" + std::to_string(i);
 
-        // どのプレハブか
         std::string prefabName = parameterStore->GetStringValue({ managerGroupName_, childGroupName }, "PrefabName");
         std::string fallbackModel = prefabName;
 
@@ -178,14 +177,12 @@ void EnvironmentPropManager::AddPropToGroup(const std::string& prefabName)
 
 void EnvironmentPropManager::RemoveEnvironmentProp(int targetId)
 {
-    // 選んでいたプロップを消すなら、先に選択を外す
-    // 消したあとで番号を読むと、消えたメモリを触る
+    // 消したあとで番号を読むと消えたメモリを触るので、選んでいたプロップを消すなら先に選択を外す
     if (selectedProp_ != nullptr && selectedProp_->GetID() == targetId)
     {
         selectedProp_ = nullptr;
     }
 
-    // 指定した番号のプロップを消す
     for (auto& [prefabName, group] : groups_)
     {
         auto it = std::find_if(group.instances.begin(), group.instances.end(),
@@ -261,7 +258,6 @@ void EnvironmentPropManager::DebugGui()
 
     int deleteRequestID = -1;
 
-    // プレハブのグループごとに表示
     for (auto& [prefabName, group] : groups_)
     {
         ImGui::PushID(prefabName.c_str());
@@ -272,7 +268,6 @@ void EnvironmentPropManager::DebugGui()
         {
             ImGui::Indent();
 
-            // グループ共通のマテリアル
             if (ImGui::TreeNode("共通マテリアル設定 (Prefab)"))
             {
                 group.binder->Draw("ModelName", "ベース3Dモデル");
@@ -291,7 +286,6 @@ void EnvironmentPropManager::DebugGui()
             ImGui::Separator();
             ImGui::TextDisabled("配置済みインスタンス一覧");
 
-            // グループの中のプロップ
             for (size_t i = 0; i < group.instances.size(); ++i)
             {
                 auto& prop = group.instances[i];
@@ -347,7 +341,6 @@ void EnvironmentPropManager::DebugGui()
 
     ImGui::Separator();
 
-    // 新しいプレハブを作る
     if (ImGui::TreeNode("新規 Prefab の登録"))
     {
         static char newPrefabName[128] = "MyNewPrefab";

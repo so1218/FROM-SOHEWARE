@@ -238,7 +238,7 @@ void EnemyManager::UpdateFloatingSpawning()
 
 void EnemyManager::Update()
 {
-    // 死亡した敵のクリーンアップ
+    // 倒された敵はその場にコインを落としてから、消えた敵と一緒に片付ける
     for (const auto& enemy : enemies_)
     {
         if (enemy && !enemy->IsActive() && enemy->IsDefeated() && coinManager_)

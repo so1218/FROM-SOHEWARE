@@ -4,7 +4,7 @@ namespace FS
 {
 
 /// バッファを作り、書き込めるようにマップする
-class BufferManager
+class GpuBufferFactory
 {
 public:
     static Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(

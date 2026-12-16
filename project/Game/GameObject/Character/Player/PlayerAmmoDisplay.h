@@ -5,7 +5,7 @@
 
 class PlayerWeapon;
 
-/// 残弾表示
+/// 残弾と弾の種類を出し、リロード中は進み具合を、弾切れのときはリロードのボタンを出す
 class PlayerAmmoDisplay
 {
 public:
@@ -31,7 +31,7 @@ private:
     std::unique_ptr<FS::Sprite> reloadBarFill_;
     float elapsedTime_ = 0.0f;
 
-    // パラメータ
+    // 調整する値
     FS::Vector2 ammoTextOffset_ = { 75.0f, -45.0f };
     float ammoFontSize_ = 40.0f;
     FS::Vector2 magazineTextOffset_ = { 108.0f, -51.0f };
@@ -56,7 +56,6 @@ private:
 
     FS::Vector4 normalColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
     FS::Vector4 lowAmmoColor_ = { 1.0f, 0.35f, 0.25f, 0.95f };
-    // リロードのゲージの背景
-    FS::Vector4 emptyRoundColor_ = { 1.0f, 1.0f, 1.0f, 0.2f };
-    float lowAmmoRatio_ = 0.3f;  
+    FS::Vector4 reloadBarBackColor_ = { 1.0f, 1.0f, 1.0f, 0.2f };
+    float lowAmmoRatio_ = 0.3f;
 };

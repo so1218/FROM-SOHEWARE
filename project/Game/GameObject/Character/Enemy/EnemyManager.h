@@ -11,6 +11,7 @@ class CoinManager;
 class Player;
 class TreeField;
 
+/// 浮遊する敵とゾンビを出し、上限と間隔を守って出し直し、倒された敵を片付ける
 class EnemyManager : public FS::GameObject
 {
 public:
@@ -29,7 +30,7 @@ public:
 private:
     void SpawnEnemies();
 
-    /// 浮遊する敵
+    // 浮遊する敵
     void UpdateFloatingSpawning();
     /// 遊び始めに、プレイヤーから離れたフィールドの上に置く
     void SpawnInitialFloating(const FS::Vector3& playerPosition);
@@ -40,7 +41,7 @@ private:
     bool FindFieldPointAround(const FS::Vector3& origin, float minDistance, float maxDistance, FS::Vector3& outPoint);
     int CountAliveFloating() const;
 
-    /// ゾンビ
+    // ゾンビ
     void UpdateZombieSpawning();
     /// プレイヤーの周りの地形の上で、ほかのゾンビと重ならない場所を探す
     bool FindZombieSpawnPosition(const FS::Vector3& playerPosition, FS::Vector3& outPosition);
@@ -63,7 +64,7 @@ private:
     std::vector<std::unique_ptr<Enemy>> enemies_;
 
     std::unique_ptr<FS::PropertyBinder> binder_;
-    // 共通のパラメータ
+    // 浮遊する敵で共通の設定
     FloatingEnemyConfig floatingConfig_;
     std::unique_ptr<FS::PropertyBinder> floatingBinder_;
 
@@ -72,8 +73,7 @@ private:
     // ゾンビ
     ZombieConfig zombieConfig_;
     std::unique_ptr<FS::PropertyBinder> zombieBinder_;
-    /// 全員で共有するマテリアルを持つモデル
-    /// 描かずにImGuiでの調整だけに使う
+    /// 全員で共有するマテリアルを持つモデルで、描かずにImGuiでの調整だけに使う
     std::unique_ptr<FS::AnimationModel> zombieMaterialSource_;
     float zombieSpawnTimer_ = 0.0f;
     bool hasZombieAssets_ = false;

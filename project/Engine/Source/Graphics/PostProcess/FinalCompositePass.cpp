@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "FinalCompositePass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "FrameConstants.h"
@@ -23,7 +23,7 @@ void FinalCompositePass::Initialize(
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
 
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<FinalCompositeSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<FinalCompositeSettings>(
         device,
         &cbData_
     );

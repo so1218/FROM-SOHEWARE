@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "LightningRenderer.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "FrameConstants.h"
@@ -17,9 +17,9 @@ void LightningRenderer::Initialize(const RenderEnvironment& env)
 
     for (int i = 0; i < kFrameCount; ++i)
     {
-        vertexBuffer_[i] = BufferManager::CreateMappedBuffer(device, kMaxVertices, &mappedVertices_[i]);
-        indexBuffer_[i] = BufferManager::CreateMappedBuffer(device, kMaxIndices, &mappedIndices_[i]);
-        materialResource_[i] = BufferManager::CreateMappedConstantBuffer(device, &mappedMaterial_[i]);
+        vertexBuffer_[i] = GpuBufferFactory::CreateMappedBuffer(device, kMaxVertices, &mappedVertices_[i]);
+        indexBuffer_[i] = GpuBufferFactory::CreateMappedBuffer(device, kMaxIndices, &mappedIndices_[i]);
+        materialResource_[i] = GpuBufferFactory::CreateMappedConstantBuffer(device, &mappedMaterial_[i]);
     }
 }
 

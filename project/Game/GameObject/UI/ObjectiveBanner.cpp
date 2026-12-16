@@ -59,7 +59,7 @@ void ObjectiveBanner::Initialize()
     binder_->Bind("ReplyPulseSpeed", &replyPulseSpeed_, 3.0f, 0.1f, 0.0f, 20.0f);
     binder_->BindColor("ReplyColor", &replyColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
 
-    // 字幕の時間・見た目・音は、今までと同じキーで保存する
+    // 字幕の時間と見た目と音は、今までと同じキーで保存する
     subtitle_.BindProperties(*binder_, "");
 
     phase_ = Phase::Hidden;

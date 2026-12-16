@@ -130,7 +130,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Font.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\FontManager.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Text.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GpuBufferFactory.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\ShapeGenerator.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Math\Easing.cpp" />
@@ -318,7 +318,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\UIAnchor.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\UICommon.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\BlendMode.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GpuBufferFactory.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\ShapeGenerator.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Math\Easing.h" />

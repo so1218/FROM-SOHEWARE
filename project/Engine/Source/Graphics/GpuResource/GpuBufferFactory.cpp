@@ -1,10 +1,10 @@
 #include "pch.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 
 namespace FS
 {
 
-Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateBufferResource(
+Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateBufferResource(
     ID3D12Device* device,
     size_t sizeInBytes,
     D3D12_RESOURCE_FLAGS flags, 
@@ -45,7 +45,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateBufferResource(
     return bufferResource;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> BufferManager::CreateUAVBufferResource(ID3D12Device* device, size_t size)
+Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateUAVBufferResource(ID3D12Device* device, size_t size)
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 
