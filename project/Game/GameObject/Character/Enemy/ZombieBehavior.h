@@ -5,6 +5,7 @@
 #include "AnimationModel.h"
 #include "ParticleEmitter.h"
 #include "BurnStatus.h"
+#include "StateMachine.h"
 
 namespace FS { class Terrain; }
 
@@ -149,27 +150,34 @@ public:
     void OnTakeDamage(Enemy* owner, int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal) override;
 
 private:
-    enum class State
-    {
-        Emerge, // 足元から組み上がって現れる
-        Chase, // 追いかける
-        Attack, // 跳んで飛びかかる
-        Search, // 最後に見た所で探す
-        Wander, // うろつく
-        Dying, // 倒れて消える
-        Flinch, // 撃たれてひるむ
-    };
+    // 状態ごとの処理はZombieStates.cppにあり、ここの値と関数を使う
+    friend class ZombieStateEmerge;
+    friend class ZombieStateChase;
+    friend class ZombieStateAttack;
+    friend class ZombieStateSearch;
+    friend class ZombieStateWander;
+    friend class ZombieStateDying;
+    friend class ZombieStateFlinch;
 
-    void UpdateEmerge(Enemy* owner, float deltaTime);
-    void UpdateChase(Enemy* owner, float deltaTime);
-    void UpdateAttack(Enemy* owner, float deltaTime);
-    void UpdateSearch(Enemy* owner, float deltaTime);
-    void UpdateWander(Enemy* owner, float deltaTime);
-    void UpdateDying(Enemy* owner, float deltaTime);
-    void UpdateFlinch(Enemy* owner, float deltaTime);
+    /// 攻撃や倒れるアニメーションが無いときに次へ進むまで
+    static constexpr float kAnimationFallbackTime = 3.0f;
+
+    static bool HasAnimation(const char* name);
+    static float HorizontalDistance(const FS::Vector3& from, const FS::Vector3& to);
+
+    /// 状態を切り替え、状態の経過時間を0に戻す
+    template <class StateType, class... Arguments>
+    void ChangeState(Arguments&&... arguments)
+    {
+        stateTimer_ = 0.0f;
+        stateMachine_->ChangeState<StateType>(std::forward<Arguments>(arguments)...);
+    }
+    /// 切り替えを頼んだばかりの状態も、その状態にいるとみなす
+    template <class StateType>
+    bool IsInState() const { return stateMachine_ && stateMachine_->IsCurrentOrNextState<StateType>(); }
+
     /// 頭の当たり判定を頭の骨の位置へ動かす
     void UpdateHeadCollider(Enemy* owner);
-    void ChangeState(State state);
 
     /// 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えてtrue
     bool TryNoticePlayer(const FS::Vector3& position);
@@ -228,18 +236,13 @@ private:
     /// 足元から頭のてっぺんまでの高さで、下から組み上がるディゾルブの範囲に使う
     float bodyHeight_ = 0.0f;
 
-    State state_ = State::Emerge;
+    std::unique_ptr<StateMachine<ZombieBehavior>> stateMachine_;
+    /// 状態のUpdateから使うため、Updateで受け取ったものを持っておく
+    Enemy* owner_ = nullptr;
+    float deltaTime_ = 0.0f;
     float stateTimer_ = 0.0f;
-    float lostTimer_ = 0.0f;
-    // 飛びかかりの途中経過
-    bool hasTakenOff_ = false;
-    bool hasLanded_ = false;
-    /// 跳ぶ前に踏ん張っている時間
-    float jumpHoldTimer_ = 0.0f;
-    // 踏ん張っている間にプレイヤーの速さを測る
-    FS::Vector3 trackedPlayerPosition_ = { 0.0f, 0.0f, 0.0f };
-    FS::Vector3 playerVelocity_ = { 0.0f, 0.0f, 0.0f };
-    FS::Vector3 jumpStartPosition_ = { 0.0f, 0.0f, 0.0f };
+    /// 飛びかかって空中にいる間はひるませない
+    bool isJumping_ = false;
     FS::Vector3 jumpLandingPosition_ = { 0.0f, 0.0f, 0.0f };
     int lastPlayerShotCount_ = 0;
 

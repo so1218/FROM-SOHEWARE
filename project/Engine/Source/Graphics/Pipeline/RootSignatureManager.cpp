@@ -8,6 +8,763 @@
 namespace FS
 {
 
+namespace
+{
+
+// コンピュートシェーダーだけが使うので、ほかのシェーダーからは読ませない
+const D3D12_ROOT_SIGNATURE_FLAGS kComputeOnlyFlags =
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
+
+// 3Dモデルで共通の、フレーム、光源、環境、マテリアルの定数
+void AddModelConstantBuffers(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(3, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
+}
+
+// 3Dモデルのピクセルシェーダーが読むt0~t5のテクスチャ
+void AddModelPixelTextures(RootSignatureBuilder& builder)
+{
+    for (UINT shaderRegister = 0; shaderRegister <= 5; ++shaderRegister)
+    {
+        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, shaderRegister, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    }
+}
+
+// 3Dモデルで共通の、繰り返し、影の比較、端で止めるサンプラー
+void AddModelSamplers(RootSignatureBuilder& builder)
+{
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
+        D3D12_COMPARISON_FUNC_LESS_EQUAL);
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+}
+
+// ここから下は1つのルートシグネチャにつき1つの関数で、足した順がルートパラメーターの番号になる
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineSkinning(RootSignatureBuilder& builder)
+{
+    AddModelConstantBuffers(builder);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+
+    AddModelPixelTextures(builder);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 8, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_PIXEL);
+    AddModelSamplers(builder);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineInstancing3D(RootSignatureBuilder& builder)
+{
+    AddModelConstantBuffers(builder);
+    builder.AddConstants(7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+
+    AddModelPixelTextures(builder);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_PIXEL);
+    AddModelSamplers(builder);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineSprite(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddSRV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(
+        D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, UINT_MAX, D3D12_SHADER_VISIBILITY_PIXEL, 1);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_NONE;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineOutlineSkinning(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineLine(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineParticle(RootSignatureBuilder& builder)
+{
+    builder.AddSRV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, UINT_MAX, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineFinalCopy(RootSignatureBuilder& builder)
+{
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefinePostProcess(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 6, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefinePostEffects(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineDoF(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineSkybox(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineSkydome(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineTerrain(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(3, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(10, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(11, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL, D3D12_COMPARISON_FUNC_LESS_EQUAL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineLightning(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineTrail(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapInstanced(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapDissolveInstanced(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddConstants(7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapSkinning(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapSkinningDissolve(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapTerrain(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(10, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapTreeFoliage(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddConstants(3, 2, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(5, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 6, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 8, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddStaticSampler(3, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineShadowMapTreeTrunk(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(3, 2, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddConstants(5, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 6, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineSSAO(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineBilateralBlur(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineGrass(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(7, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 12, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    // 草の燃え具合の地図(t13)と、その範囲と燃え方(b9)
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 13, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(9, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
+        D3D12_COMPARISON_FUNC_LESS_EQUAL);
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddStaticSampler(3, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_NONE;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineGrassCullingCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineGrassGenerationCS(RootSignatureBuilder& builder)
+{
+    // 地形の設定とハイトマップは、地形のシェーダーと同じb10とt9
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(10, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineTreeFoliage(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddConstants(9, 2, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 12, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
+        D3D12_COMPARISON_FUNC_LESS_EQUAL);
+
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddStaticSampler(3, D3D12_FILTER_ANISOTROPIC,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineTreeTrunk(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(3, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddConstants(9, 2, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 5, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
+        D3D12_COMPARISON_FUNC_LESS_EQUAL);
+
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineTreeCullingCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddSRV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddUAV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddUAV(1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineFoliage(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL, 0);
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX, 0);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL, 0);
+
+    builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX, 0);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_VERTEX);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_VERTEX,
+        D3D12_COMPARISON_FUNC_NEVER, D3D12_FLOAT32_MAX);
+
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
+        D3D12_COMPARISON_FUNC_LESS_EQUAL, D3D12_FLOAT32_MAX);
+
+    builder.AddStaticSampler(3, D3D12_FILTER_ANISOTROPIC,
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL,
+        D3D12_COMPARISON_FUNC_ALWAYS, D3D12_FLOAT32_MAX);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineFoliageGenerationCS(RootSignatureBuilder& builder)
+{
+    // 地形の設定とハイトマップは、地形のシェーダーと同じb10とt9
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddCBV(10, D3D12_SHADER_VISIBILITY_ALL, 0);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL,
+        D3D12_COMPARISON_FUNC_ALWAYS, D3D12_FLOAT32_MAX);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineFoliageCullingCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL, 0);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineGenerate3DNoiseCS(RootSignatureBuilder& builder)
+{
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineVolumetricFogBilateralCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return kComputeOnlyFlags;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineVolumetricFogInjectionCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(3, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(6, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(7, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 3, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL, D3D12_COMPARISON_FUNC_LESS_EQUAL);
+    builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineVoxelSpatialFilterCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineVoxelTemporalResolveCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(
+        0,
+        D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+        D3D12_SHADER_VISIBILITY_ALL
+    );
+
+    return D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineVoxelIntegrateCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineVolumetricFogResolveCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineGrassFireReadbackCS(RootSignatureBuilder& builder)
+{
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_NONE;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineGrassFireCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_NONE;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineWorldInteractionCS(RootSignatureBuilder& builder)
+{
+    builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 3, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    builder.AddStaticSampler(
+        0,
+        D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+        D3D12_SHADER_VISIBILITY_ALL
+    );
+
+    builder.AddStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
+}
+
+D3D12_ROOT_SIGNATURE_FLAGS DefineBufferViewerCS(RootSignatureBuilder& builder)
+{
+    builder.AddConstants(0, sizeof(BufferViewConstants) / sizeof(uint32_t), D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+    builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
+
+    return D3D12_ROOT_SIGNATURE_FLAG_NONE;
+}
+
+using RootSignatureDefinition = D3D12_ROOT_SIGNATURE_FLAGS (*)(RootSignatureBuilder& builder);
+
+// キーはPSOの定義のJSONのRootSignatureに書いた名前
+const std::unordered_map<std::string_view, RootSignatureDefinition> kRootSignatureDefinitions = {
+    { "Skinning", DefineSkinning },
+    { "Instancing3D", DefineInstancing3D },
+    { "Sprite", DefineSprite },
+    { "OutlineSkinning", DefineOutlineSkinning },
+    { "Line", DefineLine },
+    { "Particle", DefineParticle },
+    { "FinalCopy", DefineFinalCopy },
+    { "PostProcess", DefinePostProcess },
+    { "PostEffects", DefinePostEffects },
+    { "DoF", DefineDoF },
+    { "Skybox", DefineSkybox },
+    { "Skydome", DefineSkydome },
+    { "Terrain", DefineTerrain },
+    { "Lightning", DefineLightning },
+    { "Trail", DefineTrail },
+    { "ShadowMapInstanced", DefineShadowMapInstanced },
+    { "ShadowMapDissolveInstanced", DefineShadowMapDissolveInstanced },
+    { "ShadowMapSkinning", DefineShadowMapSkinning },
+    { "ShadowMapSkinningDissolve", DefineShadowMapSkinningDissolve },
+    { "ShadowMapTerrain", DefineShadowMapTerrain },
+    { "ShadowMapTreeFoliage", DefineShadowMapTreeFoliage },
+    { "ShadowMapTreeTrunk", DefineShadowMapTreeTrunk },
+    { "SSAO", DefineSSAO },
+    { "BilateralBlur", DefineBilateralBlur },
+    { "Grass", DefineGrass },
+    { "GrassCullingCS", DefineGrassCullingCS },
+    { "GrassGenerationCS", DefineGrassGenerationCS },
+    { "TreeFoliage", DefineTreeFoliage },
+    { "TreeTrunk", DefineTreeTrunk },
+    { "TreeCullingCS", DefineTreeCullingCS },
+    { "Foliage", DefineFoliage },
+    { "FoliageGenerationCS", DefineFoliageGenerationCS },
+    { "FoliageCullingCS", DefineFoliageCullingCS },
+    { "Generate3DNoiseCS", DefineGenerate3DNoiseCS },
+    { "VolumetricFogBilateralCS", DefineVolumetricFogBilateralCS },
+    { "VolumetricFogInjectionCS", DefineVolumetricFogInjectionCS },
+    { "VoxelSpatialFilterCS", DefineVoxelSpatialFilterCS },
+    { "VoxelTemporalResolveCS", DefineVoxelTemporalResolveCS },
+    { "VoxelIntegrateCS", DefineVoxelIntegrateCS },
+    { "VolumetricFogResolveCS", DefineVolumetricFogResolveCS },
+    { "GrassFireReadbackCS", DefineGrassFireReadbackCS },
+    { "GrassFireCS", DefineGrassFireCS },
+    { "WorldInteractionCS", DefineWorldInteractionCS },
+    { "BufferViewerCS", DefineBufferViewerCS },
+};
+
+}
+
 void RootSignatureManager::Initialize(ID3D12Device* device)
 {
     device_ = device;
@@ -31,723 +788,15 @@ ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& n
 
 Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSignature(const std::string& name)
 {
+    const auto definition = kRootSignatureDefinitions.find(name);
+    if (definition == kRootSignatureDefinitions.end())
+    {
+        DevError::Fatal(std::format("ルートシグネチャ \"{}\" は定義されていない\nRootSignatureManager.cpp に Define〜 の関数を足し、kRootSignatureDefinitions に登録する", name));
+    }
+
     RootSignatureBuilder builder;
-
-    if (name == "Skinning" || name == "Instancing3D")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(3, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);   
-
-        if (name == "Skinning")
-        {
-            builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
-        }
-        else if (name == "Instancing3D")
-        {
-            builder.AddConstants(7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        }
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 5, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-
-        if (name == "Skinning")
-        {
-            builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 8, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-            builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        }
-
-        if (name == "Instancing3D")
-        {
-            builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-        }
-
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
-            D3D12_COMPARISON_FUNC_LESS_EQUAL);
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Sprite")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);   
-        builder.AddSRV(0, D3D12_SHADER_VISIBILITY_ALL);      
-        builder.AddDescriptorTableRange(                   
-            D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, UINT_MAX, D3D12_SHADER_VISIBILITY_PIXEL, 1);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
-    }
-    if (name == "OutlineSkinning")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Line")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Particle")
-    {
-        builder.AddSRV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, UINT_MAX, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "FinalCopy")
-    {
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "PostProcess")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 6, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "PostEffects")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "DoF")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Skybox")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Skydome")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Terrain")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(3, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(10, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(11, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL, D3D12_COMPARISON_FUNC_LESS_EQUAL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-
-    if (name == "Lightning")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Trail")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapInstanced")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);         
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);         
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_VERTEX);         
-        builder.AddConstants(7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);         
-        builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapDissolveInstanced")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);          
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);          
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);             
-        builder.AddConstants(7, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);          
-        builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapSkinning")
-    {
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapSkinningDissolve")
-    {
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapTerrain")
-    {
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddConstants(9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(10, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapTreeFoliage")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddConstants(3, 2, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddConstants(5, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 6, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 8, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddStaticSampler(3, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "ShadowMapTreeTrunk")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddConstants(3, 2, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddConstants(5, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 6, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 7, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "SSAO")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "BilateralBlur")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "Grass")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX); 
-        builder.AddCBV(7, D3D12_SHADER_VISIBILITY_ALL);    
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_VERTEX); 
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL);  
-
-        builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);   
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 12, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-
-        // 草の燃え具合の地図(t13)と、その範囲と燃え方(b9)
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 13, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(9, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
-            D3D12_COMPARISON_FUNC_LESS_EQUAL);
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX); 
-        builder.AddStaticSampler(3, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
-    }
-    if (name == "GrassCullingCS")
-    {
-        RootSignatureBuilder builder;
-
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "GrassGenerationCS")
-    {
-        RootSignatureBuilder builder;
-
-        // 地形の設定とハイトマップは、地形のシェーダーと同じb10とt9
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(10, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "TreeFoliage")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);   
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL);   
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL);   
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL); 
-
-        builder.AddConstants(9, 2, D3D12_SHADER_VISIBILITY_VERTEX); 
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 12, 1, D3D12_SHADER_VISIBILITY_PIXEL); 
-
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
-            D3D12_COMPARISON_FUNC_LESS_EQUAL);
-
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX); 
-
-        builder.AddStaticSampler(3, D3D12_FILTER_ANISOTROPIC,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "TreeTrunk")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);   
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddCBV(3, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL);   
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_PIXEL); 
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL); 
-
-        builder.AddConstants(9, 2, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 5, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 10, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 11, 1, D3D12_SHADER_VISIBILITY_VERTEX);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL);
-
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
-            D3D12_COMPARISON_FUNC_LESS_EQUAL); 
-
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_VERTEX); 
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "TreeCullingCS")
-    {
-        RootSignatureBuilder builder;
-
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddSRV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddUAV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddUAV(1, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "Foliage")
-    {
-        RootSignatureBuilder builder;
-
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);    
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL, 0);  
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL, 0);    
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL, 0);    
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_VERTEX, 0); 
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_PIXEL, 0);  
-
-        builder.AddSRV(10, D3D12_SHADER_VISIBILITY_VERTEX, 0);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL);  
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_VERTEX,
-            D3D12_COMPARISON_FUNC_NEVER, D3D12_FLOAT32_MAX);
-
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_PIXEL,
-            D3D12_COMPARISON_FUNC_LESS_EQUAL, D3D12_FLOAT32_MAX);
-
-        builder.AddStaticSampler(3, D3D12_FILTER_ANISOTROPIC,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL,
-            D3D12_COMPARISON_FUNC_ALWAYS, D3D12_FLOAT32_MAX);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, name);
-    }
-    if (name == "FoliageGenerationCS")
-    {
-        RootSignatureBuilder builder;
-
-        // 地形の設定とハイトマップは、地形のシェーダーと同じb10とt9
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddCBV(10, D3D12_SHADER_VISIBILITY_ALL, 0);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL,
-            D3D12_COMPARISON_FUNC_ALWAYS, D3D12_FLOAT32_MAX);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "FoliageCullingCS")
-    {
-        RootSignatureBuilder builder;
-
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL, 0);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 1, D3D12_SHADER_VISIBILITY_ALL, 0);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "Generate3DNoiseCS")
-    {
-        RootSignatureBuilder builder;
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    else if (name == "VolumetricFogBilateralCS")
-    {
-        RootSignatureBuilder builder;
-
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags =
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS |
-            D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS;
-
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "VolumetricFogInjectionCS")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL); 
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL); 
-        builder.AddCBV(3, D3D12_SHADER_VISIBILITY_ALL); 
-        builder.AddCBV(4, D3D12_SHADER_VISIBILITY_ALL); 
-        builder.AddCBV(5, D3D12_SHADER_VISIBILITY_ALL); 
-        builder.AddCBV(6, D3D12_SHADER_VISIBILITY_ALL); 
-        builder.AddCBV(7, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 3, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddStaticSampler(1, D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL, D3D12_COMPARISON_FUNC_LESS_EQUAL);
-        builder.AddStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "VoxelSpatialFilterCS")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
-        return builder.Build(device_, csFlags, name);
-    }
-
-    if (name == "VoxelTemporalResolveCS")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(8, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(
-            0,                                   
-            D3D12_FILTER_MIN_MAG_MIP_LINEAR,     
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP,    
-            D3D12_SHADER_VISIBILITY_ALL
-        );
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
-        return builder.Build(device_, csFlags, name);
-    }
-
-    if (name == "VoxelIntegrateCS")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
-        return builder.Build(device_, csFlags, name);
-    }
-    if (name == "VolumetricFogResolveCS")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(2, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
-        return builder.Build(device_, csFlags, name);
-    }
-    
-    if (name == "GrassFireReadbackCS")
-    {
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
-    }
-    if (name == "GrassFireCS")
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 2, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
-    }
-
-    if (name == "WorldInteractionCS") 
-    {
-        builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddCBV(1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 3, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        builder.AddStaticSampler(
-            0,
-            D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-            D3D12_SHADER_VISIBILITY_ALL
-        );
-
-        builder.AddStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_ALL);
-
-        D3D12_ROOT_SIGNATURE_FLAGS csFlags = D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS;
-        return builder.Build(device_, csFlags, name);
-    }
-
-    if (name == "BufferViewerCS")
-    {
-        builder.AddConstants(0, sizeof(BufferViewConstants) / sizeof(uint32_t), D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-        builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, D3D12_SHADER_VISIBILITY_ALL);
-
-        return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
-    }
-
-    DevError::Fatal(std::format("ルートシグネチャ \"{}\" は定義されていない\nRootSignatureManager::CreateRootSignature に定義を足す", name));
+    const D3D12_ROOT_SIGNATURE_FLAGS flags = definition->second(builder);
+    return builder.Build(device_, flags, name);
 }
 
 }

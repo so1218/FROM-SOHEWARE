@@ -14,6 +14,7 @@
 #include "TreeField.h"
 #include "FieldPoint.h"
 #include "ParameterStore.h"
+#include "FloatingStates.h"
 
 using namespace FS;
 
@@ -42,6 +43,11 @@ FloatingBehavior::~FloatingBehavior()
 void FloatingBehavior::Initialize(Enemy* owner)
 {
     engine_ = owner->GetEngine();
+    owner_ = owner;
+    stateMachine_ = std::make_unique<StateMachine<FloatingBehavior>>(this);
+    // 最初の目的地はコンストラクタで決めてあるので、選び直さない
+    ChangeState<FloatingStatePatrol>(false);
+
     // スラスターは本体とは別の箱で、弾のレイで当たったかを調べる
     for (Collider*& collider : thrusterColliders_)
     {
@@ -99,6 +105,8 @@ void FloatingBehavior::Initialize(Enemy* owner)
 void FloatingBehavior::Update(Enemy* owner)
 {
     const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    owner_ = owner;
+    deltaTime_ = deltaTime;
     elapsedTime_ += deltaTime;
     stateTimer_ += deltaTime;
     propellerAngle_ = std::fmod(propellerAngle_ + config_.propellerSpeed * deltaTime, Math::PI * 2.0f);
@@ -111,26 +119,19 @@ void FloatingBehavior::Update(Enemy* owner)
     }
 
     // 敵に無視される設定にしたら、追いかけるのをやめる
-    if (player_ && player_->IsIgnoredByEnemies() && (state_ == State::Chase || state_ == State::LockOn || state_ == State::Fire))
+    if (player_ && player_->IsIgnoredByEnemies() && (IsInState<FloatingStateChase>() || IsInState<FloatingStateLockOn>() || IsInState<FloatingStateFire>()))
     {
-        ChangeState(State::Patrol);
+        ChangeState<FloatingStatePatrol>();
     }
 
     // 狙っている間や撃っている間も数え、隠れ続ければ見失う
-    if (player_ && (state_ == State::Chase || state_ == State::LockOn || state_ == State::Fire))
+    if (player_ && (IsInState<FloatingStateChase>() || IsInState<FloatingStateLockOn>() || IsInState<FloatingStateFire>()))
     {
         const float distance = (player_->GetColliderCenter() - owner->GetTransform().translation_).Length();
         hiddenTimer_ = IsPlayerHiddenFrom(distance) ? hiddenTimer_ + deltaTime : 0.0f;
     }
 
-    switch (state_)
-    {
-    case State::Patrol: UpdatePatrol(owner, deltaTime); break;
-    case State::Chase:  UpdateChase(owner, deltaTime);  break;
-    case State::LockOn: UpdateLockOn(owner, deltaTime); break;
-    case State::Fire:   UpdateFire(owner, deltaTime);   break;
-    case State::Crash:  UpdateCrash(owner, deltaTime);  break;
-    }
+    stateMachine_->Update();
 
     // Crashの中でDie()されたときはここで終わる
     if (!owner->IsActive())
@@ -148,13 +149,13 @@ void FloatingBehavior::Update(Enemy* owner)
     }
 
     // ライトの色で状態を伝え、巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
-    const bool isAiming = state_ == State::LockOn || state_ == State::Fire;
+    const bool isAiming = IsInState<FloatingStateLockOn>() || IsInState<FloatingStateFire>();
     Vector4 targetSpotColor = config_.spotColor;
     if (isAiming)
     {
         targetSpotColor = config_.spotLockColor;
     }
-    else if (state_ == State::Chase)
+    else if (IsInState<FloatingStateChase>())
     {
         targetSpotColor = config_.spotAlertColor;
     }
@@ -190,55 +191,6 @@ void FloatingBehavior::Update(Enemy* owner)
         {
             rendererManager->SubmitLine(muzzle - axis * kMarkerSize, muzzle + axis * kMarkerSize, markerColor);
         }
-    }
-}
-
-void FloatingBehavior::UpdatePatrol(Enemy* owner, float deltaTime)
-{
-    // 目的地に着いたとみなす水平距離
-    constexpr float kArriveDistance = 4.0f;
-
-    const Vector3& position = owner->GetTransform().translation_;
-    if (!hasWanderTarget_)
-    {
-        ChooseWanderTarget(position);
-    }
-
-    // 地形の起伏に沿って地面から一定の高さを飛び、上空から入ってきたときはここへ降りてくる
-    const float cruiseHeight = GetGroundHeight(position.x, position.z) + config_.wanderHeight;
-
-    if (wanderPauseTimer_ > 0.0f)
-    {
-        // 止まって、ライトで周りを照らしながらゆっくり見回す
-        MoveToward(owner, { position.x, cruiseHeight, position.z }, config_.wanderSpeed, deltaTime);
-        scanAngle_ += scanDirection_ * config_.scanTurnSpeed * deltaTime;
-        FaceDirection(owner, { std::sin(scanAngle_), 0.0f, std::cos(scanAngle_) }, deltaTime);
-
-        wanderPauseTimer_ -= deltaTime;
-        if (wanderPauseTimer_ <= 0.0f)
-        {
-            ChooseWanderTarget(position);
-        }
-    }
-    else
-    {
-        MoveToward(owner, { wanderTarget_.x, cruiseHeight, wanderTarget_.z }, config_.wanderSpeed, deltaTime);
-        FaceDirection(owner, { velocity_.x, 0.0f, velocity_.z }, deltaTime);
-
-        const float offsetX = wanderTarget_.x - position.x;
-        const float offsetZ = wanderTarget_.z - position.z;
-        if (offsetX * offsetX + offsetZ * offsetZ < kArriveDistance * kArriveDistance)
-        {
-            wanderPauseTimer_ = GameRandom::Range(config_.wanderPauseMinTime, std::max(config_.wanderPauseMinTime, config_.wanderPauseMaxTime));
-            const Vector3 forward = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
-            scanAngle_ = std::atan2(forward.x, forward.z);
-            scanDirection_ = GameRandom::Range(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
-        }
-    }
-
-    if (CanDetectPlayer(position))
-    {
-        StartChase(owner);
     }
 }
 
@@ -285,105 +237,6 @@ float FloatingBehavior::GetGroundHeight(float x, float z) const
     return terrain_ ? terrain_->GetHeight(x, z) : 0.0f;
 }
 
-void FloatingBehavior::UpdateChase(Enemy* owner, float deltaTime)
-{
-    const Vector3& position = owner->GetTransform().translation_;
-    const Vector3 playerCenter = player_->GetColliderCenter();
-    const float distance = (playerCenter - position).Length();
-
-    if (distance > config_.loseRange || hiddenTimer_ >= config_.hiddenLoseTime)
-    {
-        ChangeState(State::Patrol);
-        return;
-    }
-
-    // ときどき周回の向きを変えて読まれにくくする
-    orbitChangeTimer_ -= deltaTime;
-    if (orbitChangeTimer_ <= 0.0f)
-    {
-        if (GameRandom::Range(0.0f, 1.0f) < 0.5f)
-        {
-            orbitDirection_ = -orbitDirection_;
-        }
-        orbitChangeTimer_ = GameRandom::Range(1.5f, 4.0f);
-    }
-    orbitAngle_ += config_.orbitSpeed * orbitDirection_ * deltaTime;
-
-    const Vector3 wobble = {
-        std::sin(elapsedTime_ * 1.3f) * config_.wobbleAmount,
-        std::sin(elapsedTime_ * 2.1f) * config_.wobbleAmount * 0.5f,
-        std::cos(elapsedTime_ * 1.7f) * config_.wobbleAmount
-    };
-    const Vector3 target = player_->GetTransform().translation_
-        + Vector3(std::cos(orbitAngle_) * config_.keepDistance, config_.keepHeight, std::sin(orbitAngle_) * config_.keepDistance)
-        + wobble;
-
-    MoveToward(owner, target, config_.moveSpeed, deltaTime);
-    FaceDirection(owner, playerCenter - position, deltaTime);
-
-    // 見えていない相手は狙わない
-    if (stateTimer_ >= config_.attackInterval && distance <= config_.maxFireDistance && !IsPlayerHiddenFrom(distance))
-    {
-        StartLockOn(owner);
-    }
-}
-
-void FloatingBehavior::UpdateLockOn(Enemy* owner, float deltaTime)
-{
-    // 狙っている間はほとんど止まる
-    MoveToward(owner, owner->GetTransform().translation_, config_.moveSpeed, deltaTime);
-
-    const float lockOnTime = std::max(config_.lockOnTime, 0.01f);
-    const float trackEndTime = std::max(lockOnTime - config_.lockFreezeTime, 0.0f);
-    const bool isLocked = stateTimer_ >= trackEndTime;
-    const Vector3 muzzle = GetMuzzlePosition(owner);
-
-    chargeTarget_.translation_ = muzzle;
-    if (chargeEmitter_)
-    {
-        const float chargeRatio = std::min(stateTimer_ / lockOnTime, 1.0f);
-        chargeEmitter_->SetPosition(muzzle);
-        chargeEmitter_->SetEmissionRateMultiplier(config_.chargeRateStart + (config_.chargeRateEnd - config_.chargeRateStart) * chargeRatio);
-    }
-
-    // 少し遅れて追いかけるので、横へ動き続ければ狙いをずらせる
-    if (!isLocked)
-    {
-        const Vector3 toPlayer = player_->GetColliderCenter() - muzzle;
-        if (toPlayer.LengthSq() > 0.0001f)
-        {
-            const float blend = 1.0f - std::exp(-config_.aimTrackSharpness * deltaTime);
-            aimDirection_ = (aimDirection_ + (toPlayer.Normalize() - aimDirection_) * blend).Normalize();
-        }
-    }
-    FaceDirection(owner, aimDirection_, deltaTime);
-
-    if (stateTimer_ >= lockOnTime)
-    {
-        ChangeState(State::Fire);
-    }
-}
-
-void FloatingBehavior::StartLockOn(Enemy* owner)
-{
-    // 今向いている先から追いかけ始める
-    const Vector3 muzzle = GetMuzzlePosition(owner);
-    const Vector3 toPlayer = player_->GetColliderCenter() - muzzle;
-    const Vector3 forward = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
-    aimDirection_ = (forward.LengthSq() > 0.0001f) ? forward.Normalize() : toPlayer.Normalize();
-
-    PlayIfLoaded3D("floatingLockOn", muzzle, config_.lockOnSoundVolume);
-    ChangeState(State::LockOn);
-
-    chargeTarget_.translation_ = muzzle;
-    if (chargeEmitter_)
-    {
-        chargeEmitter_->SetPosition(muzzle);
-        chargeEmitter_->SetEmissionRateMultiplier(config_.chargeRateStart);
-        chargeEmitter_->Play();
-    }
-}
-
 void FloatingBehavior::PlayIfLoaded3D(const std::string& name, const Vector3& position, float volume) const
 {
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
@@ -393,82 +246,13 @@ void FloatingBehavior::PlayIfLoaded3D(const std::string& name, const Vector3& po
     }
 }
 
-void FloatingBehavior::UpdateFire(Enemy* owner, float deltaTime)
-{
-    MoveToward(owner, owner->GetTransform().translation_, config_.moveSpeed, deltaTime);
-
-    if (stateTimer_ < config_.shotInterval)
-    {
-        return;
-    }
-    stateTimer_ -= config_.shotInterval;
-
-    FireShot(owner);
-    ++shotsFired_;
-
-    if (shotsFired_ >= config_.burstCount)
-    {
-        ChangeState(State::Chase);
-    }
-}
-
-void FloatingBehavior::UpdateCrash(Enemy* owner, float deltaTime)
-{
-    constexpr float kSpinSpeed = 8.0f;
-
-    velocity_.y -= config_.crashGravity * deltaTime;
-    WorldTransform& transform = owner->GetTransform();
-    transform.translation_ += velocity_ * deltaTime;
-    transform.SetRotation(Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, kSpinSpeed * deltaTime) * transform.rotation_);
-
-    // 地面まで落ちたらそこで爆発する
-    float groundHeight = 0.0f;
-    const bool hasGround = terrain_ && terrain_->GetHeightAt(transform.translation_.x, transform.translation_.z, groundHeight);
-    if (hasGround && transform.translation_.y <= groundHeight)
-    {
-        transform.translation_.y = groundHeight;
-        owner->Die();
-        return;
-    }
-
-    if (stateTimer_ >= config_.crashTime)
-    {
-        owner->Die();
-    }
-}
-
-void FloatingBehavior::ChangeState(State state)
-{
-    state_ = state;
-    stateTimer_ = 0.0f;
-    shotsFired_ = 0;
-
-    // ためるのは狙っている間だけ
-    if (state != State::LockOn && chargeEmitter_)
-    {
-        chargeEmitter_->Stop();
-    }
-
-    // 見失ったら、その場所から徘徊し直す
-    if (state == State::Patrol)
-    {
-        hasWanderTarget_ = false;
-        wanderPauseTimer_ = 0.0f;
-
-        if (player_)
-        {
-            lastPlayerShotCount_ = player_->GetShotCount();
-        }
-    }
-}
-
 void FloatingBehavior::StartChase(Enemy* owner)
 {
     // 今いる方向から回り始める
     const Vector3 fromPlayer = owner->GetTransform().translation_ - player_->GetTransform().translation_;
     orbitAngle_ = std::atan2(fromPlayer.z, fromPlayer.x);
     hiddenTimer_ = 0.0f;
-    ChangeState(State::Chase);
+    ChangeState<FloatingStateChase>();
 
     AudioPlayer::GetInstance().Play("floatingScream", config_.screamVolume);
 }
@@ -605,13 +389,13 @@ void FloatingBehavior::FireShot(Enemy* owner)
 
 int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hitCollider)
 {
-    if (state_ == State::Crash)
+    if (IsInState<FloatingStateCrash>())
     {
         return damage;
     }
 
     // 撃たれたら気づく
-    if (state_ == State::Patrol && player_ && player_->CanBeNoticed())
+    if (IsInState<FloatingStatePatrol>() && player_ && player_->CanBeNoticed())
     {
         StartChase(owner);
     }
@@ -675,14 +459,14 @@ bool FloatingBehavior::OnHealthDepleted(Enemy* owner)
 
 void FloatingBehavior::StartCrash()
 {
-    if (state_ == State::Crash)
+    if (IsInState<FloatingStateCrash>())
     {
         return;
     }
 
     // 落ちながら少し流れる
     velocity_.y = std::max(velocity_.y, 0.0f);
-    ChangeState(State::Crash);
+    ChangeState<FloatingStateCrash>();
 }
 
 Vector3 FloatingBehavior::GetMuzzlePosition(Enemy* owner) const
@@ -886,8 +670,7 @@ void FloatingBehavior::RepairThrusters()
 
 void FloatingBehavior::DebugGui(Enemy* owner)
 {
-    constexpr const char* kStateNames[] = { "巡回", "追跡", "ロックオン", "射撃", "墜落" };
-    ImGui::Text("状態: %s", kStateNames[static_cast<int>(state_)]);
+    ImGui::Text("状態: %s", stateMachine_->GetCurrentStateName());
     ImGui::Text("スラスター HP: %d / %d / %d / %d", thrusterHP_[0], thrusterHP_[1], thrusterHP_[2], thrusterHP_[3]);
     ImGui::Text("プレイヤーが見えていない時間: %.1f 秒", hiddenTimer_);
     if (ImGui::Button("スラスターを直す"))

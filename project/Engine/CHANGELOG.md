@@ -185,6 +185,8 @@
 - Scene ウィンドウにメニューバーを付け、Gizmo の移動・回転・拡大のボタンと、「表示」(デバッグ描画、スプライト、FPS と GPU の時間) と「デバッグカメラ」(オンとオフ、速さ) のメニューを置いた。全体のデバッグ情報の「表示」の段と「デバッグカメラの設定」「時間の詳細」は消した。デバッグカメラの注視点と距離と向きは画面に出さず、速さだけを出す。`ImGuiManager::GetGizmoOperation`・`SetGizmoOperation` を足した
 - エディターを出したときに、下のタブで「全体のデバッグ情報・設定」が選ばれた状態で始まるようにした。あとから出たウィンドウのタブ (フェード設定など) が選ばれていた
 - ログのウィンドウを最初から開き、下のタブに並べるようにした。タブの名前に警告とエラーの数を出す。描画の統計は、ウィンドウを開いている間だけ数えるようにした (`RenderStatistics::SetEnabled`)
+- 720行あった `RootSignatureManager::CreateRootSignature` を、ルートシグネチャ1つにつき1つの関数と、名前からその関数を引く表に分けた。ルートパラメーターの順番は変えていない。足すときは `Define〜` の関数を書き、`kRootSignatureDefinitions` に登録する。440行あった `ParticleEditor::ShowEditor` も、プリセットの選択、基本設定、エミッター設定、モジュールごとの関数に分けた
+- `StateMachine::IsCurrentOrNextState` を足した。状態のUpdateの外から切り替えを頼んだ直後でも、頼んだ状態にいるとみなして調べられる
 - シェーダーの変数と関数の名前を、名前の規則にそろえた。`PI` → `kPi`、`D_GGX`・`G_Smith`・`F_SchlickRoughness` → `DistributionGGX`・`GeometrySmith`・`FresnelSchlickRoughness`、`GetViewPos` → `GetViewPosition`、`samLinear` → `gLinearSampler`、`InstanceOffset::gBaseInstanceIndex` → `baseInstanceIndex` など。C++ と同じ並びで使う `ShaderConstants.hlsli` の構造体のメンバーの名前は変えていない。使われていなかった `SkinningObject3d.VS` の前のフレームの位置の計算、`FinalComposite.PS` の `LinearizeDepth` と使っていない入力、`Upsample.PS` の `gCurrentTexture`、`GridUtils` の使っていない変数を消した
 
 ### 対応が必要

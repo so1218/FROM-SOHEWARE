@@ -3,6 +3,7 @@
 #include "IEnemyBehavior.h"
 #include "PropertyBinder.h"
 #include "Model.h"
+#include "StateMachine.h"
 
 namespace FS { class Terrain; }
 
@@ -137,26 +138,28 @@ public:
     bool OnHealthDepleted(Enemy* owner) override;
 
 private:
-    enum class State
-    {
-        Patrol, // フィールドを徘徊する
-        Chase, // プレイヤーの周りを回りながら近づく
-        LockOn, // ライトを絞って狙う
-        Fire, // 連射
-        Crash, // 落ちて爆発する
-    };
+    // 状態ごとの処理はFloatingStates.cppにあり、ここの値と関数を使う
+    friend class FloatingStatePatrol;
+    friend class FloatingStateChase;
+    friend class FloatingStateLockOn;
+    friend class FloatingStateFire;
+    friend class FloatingStateCrash;
 
     static constexpr int kThrusterCount = 4;
 
-    // 状態ごとの更新
-    void UpdatePatrol(Enemy* owner, float deltaTime);
-    void UpdateChase(Enemy* owner, float deltaTime);
-    void UpdateLockOn(Enemy* owner, float deltaTime);
-    void UpdateFire(Enemy* owner, float deltaTime);
-    void UpdateCrash(Enemy* owner, float deltaTime);
-    void ChangeState(State state);
+    /// 状態を切り替え、状態の経過時間を0に戻す
+    template <class StateType, class... Arguments>
+    void ChangeState(Arguments&&... arguments)
+    {
+        stateTimer_ = 0.0f;
+        stateMachine_->ChangeState<StateType>(std::forward<Arguments>(arguments)...);
+    }
+    /// 切り替えを頼んだばかりの状態も、その状態にいるとみなす
+    template <class StateType>
+    bool IsInState() const { return stateMachine_ && stateMachine_->IsCurrentOrNextState<StateType>(); }
+
+    /// 見つけたときと撃たれたときに、今いる方向から回り始めて叫ぶ
     void StartChase(Enemy* owner);
-    void StartLockOn(Enemy* owner);
     void StartCrash();
 
     // 見つける、動く、向く
@@ -190,10 +193,12 @@ private:
     Player* player_ = nullptr;
 
     // 状態
-    State state_ = State::Patrol;
+    std::unique_ptr<StateMachine<FloatingBehavior>> stateMachine_;
+    /// 状態のUpdateから使うため、Updateで受け取ったものを持っておく
+    Enemy* owner_ = nullptr;
+    float deltaTime_ = 0.0f;
     float stateTimer_ = 0.0f;
     float elapsedTime_ = 0.0f;
-    int shotsFired_ = 0;
     int lastPlayerShotCount_ = 0;
     float hiddenTimer_ = 0.0f;
 
