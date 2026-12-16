@@ -34,7 +34,7 @@ private:
     bool isGpuProfilerOpen_ = false;
     bool isBufferViewerOpen_ = false;
     bool isRenderStatisticsOpen_ = false;
-    bool isLogOpen_ = false;
+    bool isLogOpen_ = true;
     bool isPerformanceOverlayVisible_ = true;
 
     /// 光源などエンジン全体の設定をEngineGlobal.jsonに保存する

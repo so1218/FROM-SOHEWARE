@@ -150,6 +150,8 @@ void DebugGuiManager::DrawToggleGrid(std::span<const ToggleItem> items)
 
 void DebugGuiManager::DrawRenderStatisticsWindow()
 {
+    // GPUの数の読み返しとパイプラインの統計は、ウィンドウを開いている間だけ取る
+    engine_->GetRenderStatistics()->SetEnabled(isRenderStatisticsOpen_ && ImGuiManager::IsGuiVisible());
     if (!isRenderStatisticsOpen_) return;
 
     if (!ImGui::Begin(EditorWindowName::kRenderStatistics, &isRenderStatisticsOpen_))

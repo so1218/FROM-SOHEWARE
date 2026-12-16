@@ -184,6 +184,7 @@
 - 変数の名前を、略さない名前にそろえた。`cmdList` を `commandList` に、`pos`・`dir`・`rot`・`mat` などの略称と、長い関数の中の 1 文字の変数を、何の値か分かる名前にした。snake_case の変数を camelCase にした。決まりは `Docs/concepts/naming.md` に書いた
 - Scene ウィンドウにメニューバーを付け、Gizmo の移動・回転・拡大のボタンと、「表示」(デバッグ描画、スプライト、FPS と GPU の時間) と「デバッグカメラ」(オンとオフ、速さ) のメニューを置いた。全体のデバッグ情報の「表示」の段と「デバッグカメラの設定」「時間の詳細」は消した。デバッグカメラの注視点と距離と向きは画面に出さず、速さだけを出す。`ImGuiManager::GetGizmoOperation`・`SetGizmoOperation` を足した
 - エディターを出したときに、下のタブで「全体のデバッグ情報・設定」が選ばれた状態で始まるようにした。あとから出たウィンドウのタブ (フェード設定など) が選ばれていた
+- ログのウィンドウを最初から開き、下のタブに並べるようにした。タブの名前に警告とエラーの数を出す。描画の統計は、ウィンドウを開いている間だけ数えるようにした (`RenderStatistics::SetEnabled`)
 - シェーダーの変数と関数の名前を、名前の規則にそろえた。`PI` → `kPi`、`D_GGX`・`G_Smith`・`F_SchlickRoughness` → `DistributionGGX`・`GeometrySmith`・`FresnelSchlickRoughness`、`GetViewPos` → `GetViewPosition`、`samLinear` → `gLinearSampler`、`InstanceOffset::gBaseInstanceIndex` → `baseInstanceIndex` など。C++ と同じ並びで使う `ShaderConstants.hlsli` の構造体のメンバーの名前は変えていない。使われていなかった `SkinningObject3d.VS` の前のフレームの位置の計算、`FinalComposite.PS` の `LinearizeDepth` と使っていない入力、`Upsample.PS` の `gCurrentTexture`、`GridUtils` の使っていない変数を消した
 
 ### 対応が必要

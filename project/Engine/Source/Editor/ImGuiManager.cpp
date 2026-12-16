@@ -271,6 +271,7 @@ void ImGuiManager::BeginFrame()
         ImGui::DockBuilderDockWindow(EditorWindowName::kParticleEditor, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kParameterStore, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kSceneSelect, dock_id_down);
+        ImGui::DockBuilderDockWindow(EditorWindowName::kLog, dock_id_down);
 
         ImGui::DockBuilderFinish(dockspace_id);
     }

@@ -68,16 +68,31 @@ void Logger::DrawGui(bool* isOpen)
 {
     if (!isOpen || !*isOpen) return;
 
-    if (!ImGui::Begin(EditorWindowName::kLog, isOpen))
-    {
-        ImGui::End();
-        return;
-    }
-
     std::array<int, 3> levelCounts{};
     for (const HistoryEntry& entry : history_)
     {
         ++levelCounts[static_cast<size_t>(entry.level)];
+    }
+
+    // ほかのタブを前に出していても気づけるよう、警告とエラーの数をタブの名前に出す
+    std::string title = "ログ";
+    if (levelCounts[1] > 0) title += std::format(" 警告{}", levelCounts[1]);
+    if (levelCounts[2] > 0) title += std::format(" エラー{}", levelCounts[2]);
+    title += "###Log";
+
+    // 初めて出すときは、全体のデバッグ情報と同じ場所にタブで並べる
+    if (const ImGuiWindow* globalDebugWindow = ImGui::FindWindowByName(EditorWindowName::kGlobalDebug))
+    {
+        if (globalDebugWindow->DockId != 0)
+        {
+            ImGui::SetNextWindowDockID(globalDebugWindow->DockId, ImGuiCond_FirstUseEver);
+        }
+    }
+
+    if (!ImGui::Begin(title.c_str(), isOpen))
+    {
+        ImGui::End();
+        return;
     }
 
     // 色を付けるのは種類の列だけにし、文は読みやすい地の色のままにする
