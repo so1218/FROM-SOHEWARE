@@ -77,7 +77,8 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
         return a.blendMode < b.blendMode;
         });
     ParticleInstanceData* dstBase = mappedInstanceData_[currentFrameIndex_];
-    for (size_t i = 0; i < requests_.size(); ++i) {
+    for (size_t i = 0; i < requests_.size(); ++i)
+    {
         dstBase[i] = requests_[i].data;
     }
 
@@ -92,7 +93,8 @@ void ParticleRenderer::Draw(const RenderEnvironment& env)
     ID3D12PipelineState* currentPSO = nullptr;
 
     size_t drawCallStart = 0;
-    while (drawCallStart < requests_.size()) {
+    while (drawCallStart < requests_.size())
+    {
         const auto& startReq = requests_[drawCallStart];
 
         // ブレンドモードが変わった時だけPSOをセット

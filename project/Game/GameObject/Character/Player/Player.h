@@ -121,7 +121,8 @@ public:
     void SnapToGround();
     bool IsGrounded() const;
 
-    void PlayAnimation(const std::string& name, bool isLoop = true, float speed = 1.0f, float blendTime = 0.2f) {
+    void PlayAnimation(const std::string& name, bool isLoop = true, float speed = 1.0f, float blendTime = 0.2f)
+    {
         animationModel_->Play(name, isLoop, speed, blendTime);
     }
 

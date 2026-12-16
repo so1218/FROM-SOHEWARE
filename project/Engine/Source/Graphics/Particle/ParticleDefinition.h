@@ -47,7 +47,8 @@ struct VelocityModule
             // directionを軸にした座標を作る
             Vector3 up = { 0.0f, 1.0f, 0.0f };
             // 軸がYとほぼ平行だと外積が0になるので、Xを使う
-            if (abs(centerDirection.y) > 0.999f) {
+            if (abs(centerDirection.y) > 0.999f)
+            {
                 up = { 1.0f, 0.0f, 0.0f };
             }
             Vector3 tangent = centerDirection.Cross(up).Normalize();

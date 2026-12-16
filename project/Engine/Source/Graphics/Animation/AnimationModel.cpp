@@ -360,7 +360,8 @@ void AnimationModel::SetNormalMapTexture(const std::string& textureName)
 
 void AnimationModel::SetColor(const Vector4& color)
 {
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->color = color;
     }
 }
@@ -374,7 +375,8 @@ void AnimationModel::SetBaseColor(uint32_t color) { baseColor_ = Math::Uint32ToC
 
 void AnimationModel::SetEmissiveIntensity(float intensity)
 {
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->emissiveIntensity = intensity;
     }
 }
@@ -382,21 +384,24 @@ void AnimationModel::SetEmissiveIntensity(float intensity)
 void AnimationModel::SetEnableOutline(bool enable)
 {
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->enableOutline = flag;
     }
 }
 
 void AnimationModel::SetOutlineWidth(float width)
 {
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->outlineWidth = width;
     }
 }
 
 void AnimationModel::SetOutlineColor(const Vector4& color)
 {
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->outlineColor = color;
     }
 }
@@ -409,7 +414,8 @@ void AnimationModel::SetOutlineColor(uint32_t color)
 void AnimationModel::SetEnableDissolve(bool enable)
 {
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->enableDissolve = flag;
     }
 }
@@ -463,7 +469,8 @@ void AnimationModel::CopyMaterialsFrom(const AnimationModel* sourceModel)
 
 void AnimationModel::SetMaterialColor(size_t index, const Vector4& color)
 {
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
+    if (IsValidMaterialIndex(index) && materials_[index].materialData)
+    {
         materials_[index].materialData->color = color;
     }
 }
@@ -517,7 +524,8 @@ MaterialInstance* AnimationModel::GetMaterial(size_t index)
 
 Vector4* AnimationModel::GetMaterialColorPointer(size_t index)
 {
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
+    if (IsValidMaterialIndex(index) && materials_[index].materialData)
+    {
         return &materials_[index].materialData->color;
     }
     return nullptr;

@@ -98,7 +98,8 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
 #ifndef ENABLE_DEV_TOOLS
     // 製品版はコンパイルせず、Cacheの.csoだけを読む
     auto csoBlob = LoadBlobFromFile(csoPath, dxcUtils_.Get());
-    if (!csoBlob) {
+    if (!csoBlob)
+    {
         DevError::Fatal(std::format("シェーダーのキャッシュが無いので、起動できない: {}\n先に Development で一度起動して、Cache にシェーダーを作っておく", csoPath.generic_string()));
     }
     return csoBlob;
@@ -161,13 +162,15 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
         return LoadBlobFromFile(csoPath, dxcUtils_.Get());
     }
 
-    if (SUCCEEDED(hr)) {
+    if (SUCCEEDED(hr))
+    {
         Microsoft::WRL::ComPtr<IDxcBlobUtf8> shaderError;
         shaderResult->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&shaderError), nullptr);
         if (shaderError && shaderError->GetStringLength() != 0)
         {
             const std::string shaderPath = StringUtils::ConvertString(filePath);
-            if (fs::exists(csoPath)) {
+            if (fs::exists(csoPath))
+            {
                 DevError::Report(std::format("シェーダーをコンパイルできなかったので、前回コンパイルできたキャッシュを使う: {}\n{}",
                     shaderPath, shaderError->GetStringPointer()));
                 MessageBeep(MB_ICONERROR);
@@ -192,7 +195,8 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(const std::wstring
 
 IDxcBlob* ShaderManager::GetShader(const std::wstring& relativePath, const wchar_t* profile)
 {
-    if (auto it = shaderCache_.find(relativePath); it != shaderCache_.end()) {
+    if (auto it = shaderCache_.find(relativePath); it != shaderCache_.end())
+    {
         return it->second.Get();
     }
 

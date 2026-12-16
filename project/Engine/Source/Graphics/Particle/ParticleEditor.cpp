@@ -137,7 +137,8 @@ void ParticleEditor::DrawParticleTexturePalette(const char* label, std::string& 
         {
             const auto& data = allTextures[i];
 
-            if (data.type != TextureType::Particle) {
+            if (data.type != TextureType::Particle)
+            {
                 continue;
             }
 
@@ -148,10 +149,12 @@ void ParticleEditor::DrawParticleTexturePalette(const char* label, std::string& 
 
             bool isSelected = (currentTextureName == data.name);
 
-            if (isSelected) {
+            if (isSelected)
+            {
                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 0.0f, 1.0f));
             }
-            else {
+            else
+            {
                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
             }
 

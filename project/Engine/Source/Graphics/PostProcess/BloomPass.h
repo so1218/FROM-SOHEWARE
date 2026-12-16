@@ -17,7 +17,8 @@ public:
     BloomSettings* GetSettings() { return &settings_; }
 
 private:
-    struct BloomMipLevel {
+    struct BloomMipLevel
+    {
         uint32_t width;
         uint32_t height;
 

@@ -185,7 +185,8 @@ void WeatherEffectManager::Update()
                 float angle = angleDistribution(GameRandom::GetEngine());
                 float radius = radiusDistribution(GameRandom::GetEngine());
 
-                if (radius < closestRadius) {
+                if (radius < closestRadius)
+                {
                     closestRadius = radius;
                 }
 

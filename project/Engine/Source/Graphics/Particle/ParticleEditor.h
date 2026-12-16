@@ -30,7 +30,8 @@ public:
     /// 同じプリセットの出ているエミッターに、エミッターの設定を入れ直す
     void ApplyEmitterConfigToLiveEmitters(const std::string& presetName);
 
-    void ResetSelection() {
+    void ResetSelection()
+    {
         selectedPresetIndex_ = 0;
         selectedTextureIndex_ = 0;
     }

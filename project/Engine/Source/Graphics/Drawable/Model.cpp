@@ -48,7 +48,8 @@ void Model::SetUVTransform(const UVTransform& uvTransform)
     for (auto& material : materials_)
     {
         material.uvTransformData = uvTransform;
-        if (material.materialData) {
+        if (material.materialData)
+        {
             material.materialData->uvTransform = uvTransform.MakeMatrix();
         }
     }
@@ -145,7 +146,8 @@ void Model::SetColor(const Vector4& color)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->color = color;
     }
 }
@@ -161,7 +163,8 @@ void Model::SetEmissiveIntensity(float intensity)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->emissiveIntensity = intensity;
     }
 }
@@ -171,7 +174,8 @@ void Model::SetEnableOutline(bool enable)
     MakeMaterialUnique();
 
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->enableOutline = flag;
     }
 }
@@ -180,7 +184,8 @@ void Model::SetOutlineWidth(float width)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->outlineWidth = width;
     }
 }
@@ -189,7 +194,8 @@ void Model::SetOutlineColor(const Vector4& color)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->outlineColor = color;
     }
 }
@@ -204,7 +210,8 @@ void Model::SetEnableDissolve(bool enable)
     MakeMaterialUnique();
 
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
+    for (auto& material : materials_)
+    {
         if (material.materialData) material.materialData->enableDissolve = flag;
     }
 }
@@ -214,7 +221,8 @@ void Model::SetMaterialColor(size_t index, const Vector4& color)
 {
     MakeMaterialUnique();
 
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
+    if (IsValidMaterialIndex(index) && materials_[index].materialData)
+    {
         materials_[index].materialData->color = color;
     }
 }

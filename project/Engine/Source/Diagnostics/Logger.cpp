@@ -15,7 +15,8 @@ void Logger::Initialize()
     // 落ちたときにダンプを書く
     SetUnhandledExceptionFilter(Logger::ExportDump);
 
-    try {
+    try
+    {
         std::filesystem::create_directory("logs");
     }
     catch (const std::filesystem::filesystem_error& e)

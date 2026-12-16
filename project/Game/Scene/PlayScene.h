@@ -64,7 +64,6 @@ private:
     /// 目的を見せてから本番を始め、暗転しないときはstartDelay秒待ってから無線を入れる
     void BeginObjective(bool shouldFade, float startDelay);
     /// チュートリアルを終えていれば目的を見せ、まだならそのまま遊ばせる
-    /// objectiveDelayはほかの画面の暗転が明けきるまでの時間
     void BeginPlayingOrObjective(float objectiveDelay);
     /// 倒れたらゲームオーバーにする
     void EnterGameOver();

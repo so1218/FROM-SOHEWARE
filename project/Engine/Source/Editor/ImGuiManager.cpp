@@ -253,7 +253,8 @@ void ImGuiManager::BeginFrame()
     bool hasIniFile = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
 
     // 保存したレイアウトが無いときだけ、最初の並びを作る
-    if (!isDockInitialized_ && !hasIniFile) {
+    if (!isDockInitialized_ && !hasIniFile)
+    {
         isDockInitialized_ = true;
 
         ImGui::DockBuilderRemoveNode(dockspace_id);

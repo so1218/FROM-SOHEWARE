@@ -544,7 +544,8 @@ namespace
             if (ImGui::DragFloat(label.c_str(), target, speed, min, max))
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
-                if (onChange) {
+                if (onChange)
+                {
                     onChange();
                 }
                 return true;

@@ -74,10 +74,12 @@ private:
     void DrawCore(const RenderEnvironment& env, const ModelSubmission& submission, ShadowMap* shadowMap,
         uint32_t instanceCount, uint32_t startInstanceLocation);
 
-    TransformationMatrix* GetPerObjectMappedPointer(size_t index) const {
+    TransformationMatrix* GetPerObjectMappedPointer(size_t index) const
+    {
         return reinterpret_cast<TransformationMatrix*>(perObjectMappedData_ + (index * kAlignedPerObjectSize));
     }
-    D3D12_GPU_VIRTUAL_ADDRESS GetPerObjectGPUAddress(size_t index) const {
+    D3D12_GPU_VIRTUAL_ADDRESS GetPerObjectGPUAddress(size_t index) const
+    {
         return perObjectBatchResource_->GetGPUVirtualAddress() + static_cast<uint64_t>(index * kAlignedPerObjectSize);
     }
 

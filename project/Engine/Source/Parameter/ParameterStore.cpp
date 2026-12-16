@@ -145,31 +145,38 @@ void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPat
 		{
 			std::string label = itemName;
 
-			if (value.type() == typeid(int32_t)) {
+			if (value.type() == typeid(int32_t))
+			{
 				int32_t* typedValue = std::any_cast<int32_t>(&value);
 				ImGui::DragInt(label.c_str(), typedValue, (float)dragSensitivity_);
 			}
-			else if (value.type() == typeid(float)) {
+			else if (value.type() == typeid(float))
+			{
 				float* typedValue = std::any_cast<float>(&value);
 				ImGui::DragFloat(label.c_str(), typedValue, dragSensitivity_);
 			}
-			else if (value.type() == typeid(bool)) {
+			else if (value.type() == typeid(bool))
+			{
 				bool* typedValue = std::any_cast<bool>(&value);
 				ImGui::Checkbox(label.c_str(), typedValue);
 			}
-			else if (value.type() == typeid(Vector2)) {
+			else if (value.type() == typeid(Vector2))
+			{
 				Vector2* typedValue = std::any_cast<Vector2>(&value);
 				ImGui::DragFloat2(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
 			}
-			else if (value.type() == typeid(Vector3)) {
+			else if (value.type() == typeid(Vector3))
+			{
 				Vector3* typedValue = std::any_cast<Vector3>(&value);
 				ImGui::DragFloat3(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
 			}
-			else if (value.type() == typeid(Vector4)) {
+			else if (value.type() == typeid(Vector4))
+			{
 				Vector4* typedValue = std::any_cast<Vector4>(&value);
 				ImGui::ColorEdit4(label.c_str(), reinterpret_cast<float*>(typedValue));
 			}
-			else if (value.type() == typeid(std::string)) {
+			else if (value.type() == typeid(std::string))
+			{
 				std::string* typedValue = std::any_cast<std::string>(&value);
 				InputString(label.c_str(), typedValue);
 			}
@@ -240,7 +247,8 @@ std::string ParameterStore::GetStringValue(const std::vector<std::string>& group
 
 	auto itItem = group->items.find(key);
 
-	if (itItem == group->items.end()) {
+	if (itItem == group->items.end())
+	{
 		return "";
 	}
 
@@ -394,7 +402,8 @@ ParameterStore::Group& ParameterStore::FindOrCreateGroup(const std::vector<std::
 
 void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 {
-	if (groupPath.empty()) {
+	if (groupPath.empty())
+	{
 		return;
 	}
 
@@ -404,7 +413,8 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 	std::filesystem::path filePath = filePathString;
 
 	Group* targetGroup = &topLevelGroups_[topLevelName];
-	for (size_t i = 1; i < groupPath.size(); ++i) {
+	for (size_t i = 1; i < groupPath.size(); ++i)
+	{
 		auto it = targetGroup->subGroups.find(groupPath[i]);
 		if (it == targetGroup->subGroups.end())
 		{
@@ -417,7 +427,8 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 	// ほかのグループの値を消さないよう、今のファイルを読んでから一部だけ書きかえる
 	json rootJson;
 	std::ifstream ifs(filePath);
-	if (ifs.is_open()) {
+	if (ifs.is_open())
+	{
 		rootJson = json::parse(ifs, nullptr, false);
 		ifs.close();
 
@@ -431,7 +442,8 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 	// 途中の階層が無ければ、[]が作る
 	json* currentJsonNode = &rootJson[topLevelName];
-	for (size_t i = 1; i < groupPath.size(); ++i) {
+	for (size_t i = 1; i < groupPath.size(); ++i)
+	{
 		currentJsonNode = &(*currentJsonNode)[groupPath[i]];
 	}
 
@@ -445,7 +457,8 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 	std::ofstream ofs(filePath);
 
-	if (ofs.fail()) {
+	if (ofs.fail())
+	{
 		DevError::Report(std::format("{} を開けなかったので、保存しなかった\n読み取り専用になっていないか、ほかのアプリで開いていないか確認する", filePathString));
 		return;
 	}
@@ -470,31 +483,39 @@ json ParameterStore::GroupToJson(const Group& group)
 
 	for (const auto& [key, value] : group.items)
 	{
-		if (value.type() == typeid(int32_t)) {
+		if (value.type() == typeid(int32_t))
+		{
 			j[key] = std::any_cast<int32_t>(value);
 		}
-		else if (value.type() == typeid(float)) {
+		else if (value.type() == typeid(float))
+		{
 			j[key] = std::any_cast<float>(value);
 		}
-		else if (value.type() == typeid(bool)) {
+		else if (value.type() == typeid(bool))
+		{
 			j[key] = std::any_cast<bool>(value);
 		}
-		else if (value.type() == typeid(Vector2)) {
+		else if (value.type() == typeid(Vector2))
+		{
 			Vector2 v = std::any_cast<Vector2>(value);
 			j[key] = { v.x, v.y };
 		}
-		else if (value.type() == typeid(Vector3)) {
+		else if (value.type() == typeid(Vector3))
+		{
 			Vector3 v = std::any_cast<Vector3>(value);
 			j[key] = { v.x, v.y, v.z };
 		}
-		else if (value.type() == typeid(Vector4)) {
+		else if (value.type() == typeid(Vector4))
+		{
 			Vector4 v = std::any_cast<Vector4>(value);
 			j[key] = { v.x, v.y, v.z, v.w };
 		}
-		else if (value.type() == typeid(std::string)) {
+		else if (value.type() == typeid(std::string))
+		{
 			j[key] = std::any_cast<std::string>(value);
 		}
-		else {
+		else
+		{
 			DevError::Report(std::format("\"{}\" は保存できない型なので、保存しなかった\nGroupToJson にその型を足す", key));
 		}
 	}
@@ -604,7 +625,8 @@ void ParameterStore::LoadGroupRecursive(const std::vector<std::string>& groupPat
 void ParameterStore::RemoveGroup(const std::string& groupName)
 {
 	auto it = topLevelGroups_.find(groupName);
-	if (it != topLevelGroups_.end()) {
+	if (it != topLevelGroups_.end())
+	{
 		topLevelGroups_.erase(it);
 	}
 }

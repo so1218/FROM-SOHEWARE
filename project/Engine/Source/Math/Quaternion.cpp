@@ -80,7 +80,8 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
     Quaternion q;
     float trace = m.m[0][0] + m.m[1][1] + m.m[2][2];
 
-    if (trace > 0.0f) {
+    if (trace > 0.0f)
+    {
         float s = std::sqrt(trace + 1.0f) * 2.0f;
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
@@ -90,7 +91,8 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         q.y = (m.m[2][0] - m.m[0][2]) * invS;
         q.z = (m.m[0][1] - m.m[1][0]) * invS;
     }
-    else if ((m.m[0][0] > m.m[1][1]) && (m.m[0][0] > m.m[2][2])) {
+    else if ((m.m[0][0] > m.m[1][1]) && (m.m[0][0] > m.m[2][2]))
+    {
         float s = std::sqrt(1.0f + m.m[0][0] - m.m[1][1] - m.m[2][2]) * 2.0f;
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
@@ -100,7 +102,8 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         q.y = (m.m[0][1] + m.m[1][0]) * invS;
         q.z = (m.m[0][2] + m.m[2][0]) * invS;
     }
-    else if (m.m[1][1] > m.m[2][2]) {
+    else if (m.m[1][1] > m.m[2][2])
+    {
         float s = std::sqrt(1.0f + m.m[1][1] - m.m[0][0] - m.m[2][2]) * 2.0f;
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;
@@ -110,7 +113,8 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         q.y = 0.25f * s;
         q.z = (m.m[1][2] + m.m[2][1]) * invS;
     }
-    else {
+    else
+    {
         float s = std::sqrt(1.0f + m.m[2][2] - m.m[0][0] - m.m[1][1]) * 2.0f;
         if (s < kEpsilon) s = 1.0f;
         float invS = 1.0f / s;

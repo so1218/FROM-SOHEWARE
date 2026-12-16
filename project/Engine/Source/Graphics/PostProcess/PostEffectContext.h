@@ -19,10 +19,12 @@ struct PostEffectContext
     uint32_t normalSrvIndex = 0;
 
     /// コピー元用のヒープの位置を返す
-    D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU(uint32_t index) const {
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU(uint32_t index) const
+    {
         return shaderDescriptorHeap->GetCopySourceHandleCPU(index);
     }
-    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(uint32_t index) const {
+    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(uint32_t index) const
+    {
         return shaderDescriptorHeap->GetGPUHandle(index);
     }
 };

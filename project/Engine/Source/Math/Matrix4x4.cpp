@@ -493,7 +493,8 @@ Matrix4x4 Matrix4x4::MakeFromDirection(const Vector3& direction, const Vector3& 
 
     // 真上や真下を向くと上との外積が0になるので、そのときは右を仮の上にする
     Vector3 tempUp = Vector3::Up();
-    if (fabsf(forward.y) > 0.99f) {
+    if (fabsf(forward.y) > 0.99f)
+    {
         tempUp = Vector3::Right();
     }
 

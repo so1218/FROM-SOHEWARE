@@ -6,12 +6,14 @@ namespace FS
 
 std::wstring StringUtils::ConvertString(const std::string& text)
 {
-    if (text.empty()) {
+    if (text.empty())
+    {
         return std::wstring();
     }
 
     auto sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&text[0]), static_cast<int>(text.size()), NULL, 0);
-    if (sizeNeeded == 0) {
+    if (sizeNeeded == 0)
+    {
         return std::wstring();
     }
     std::wstring result(sizeNeeded, 0);
@@ -21,12 +23,14 @@ std::wstring StringUtils::ConvertString(const std::string& text)
 
 std::string StringUtils::ConvertString(const std::wstring& text) 
 {
-    if (text.empty()) {
+    if (text.empty())
+    {
         return std::string();
     }
 
     auto sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), NULL, 0, NULL, NULL);
-    if (sizeNeeded == 0) {
+    if (sizeNeeded == 0)
+    {
         return std::string();
     }
     std::string result(sizeNeeded, 0);

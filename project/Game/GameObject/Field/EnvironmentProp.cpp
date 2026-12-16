@@ -164,8 +164,10 @@ void EnvironmentProp::UpdateParticleEmitter(
             }
         }
     }
-    else {
-        if (outEmitter) {
+    else
+    {
+        if (outEmitter)
+        {
             outEmitter->Destroy();
             outEmitter = nullptr;
         }

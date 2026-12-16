@@ -253,7 +253,8 @@ void Player::Update()
     // 草を押しのけるため、位置と速さを渡す
     Vector3 currentPosition = GetTransform().translation_;
     Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-    if (deltaTime > 0.0001f) {
+    if (deltaTime > 0.0001f)
+    {
         velocity = (currentPosition - previousPosition_) / deltaTime;
     }
     previousPosition_ = currentPosition;

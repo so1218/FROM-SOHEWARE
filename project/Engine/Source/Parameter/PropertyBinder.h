@@ -92,7 +92,8 @@ public:
 
 private:
     template<typename T, typename GetFunc>
-    void RegisterAndLoad(const std::string& key, const T& defaultValue, T* target, GetFunc&& getFunc) {
+    void RegisterAndLoad(const std::string& key, const T& defaultValue, T* target, GetFunc&& getFunc)
+    {
         RegisterItem(key, defaultValue, target);
         *target = getFunc(&ParameterStore::GetInstance(), groupPath_, key);
     }
@@ -104,7 +105,8 @@ private:
     std::string DescribeKey(const std::string& key) const;
 
     /// ImGuiの項目に渡すラベルで、Drawが項目名を左に描いているときはIDだけにする
-    std::string MakeLabel(const std::string& key, const std::string& nameOverride) const {
+    std::string MakeLabel(const std::string& key, const std::string& nameOverride) const
+    {
         if (isLabelDrawnSeparately_)
         {
             return "###" + key;

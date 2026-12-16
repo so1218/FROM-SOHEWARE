@@ -146,13 +146,17 @@ public:
         interactionData_.centerWorldPos = Vector2(centerPosition.x, centerPosition.y);
         interactionData_.cbAddress = cbAddress;
     }
-    void SubmitInteractionEntity(const InteractionEntity& entity) {
-        if (interactionEntities_.size() < 64) { // WorldInteractionPassの上限と合わせる
+    void SubmitInteractionEntity(const InteractionEntity& entity)
+    {
+        // WorldInteractionPassの上限と合わせる
+        if (interactionEntities_.size() < 64)
+        {
             interactionEntities_.push_back(entity);
         }
     }
     const std::vector<InteractionEntity>& GetInteractionEntities() const { return interactionEntities_; }
-    void SubmitWorldInteractionParams(const InteractionConstants& constants) {
+    void SubmitWorldInteractionParams(const InteractionConstants& constants)
+    {
         interactionConstants_ = constants;
     }
     const InteractionConstants& GetWorldInteractionConstants() const { return interactionConstants_; }

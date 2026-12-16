@@ -66,7 +66,8 @@ Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateUAVBufferResource
         IID_PPV_ARGS(&resource)
     );
 
-    if (FAILED(hr)) {
+    if (FAILED(hr))
+    {
         // 失敗してもnullのまま返す
     }
 

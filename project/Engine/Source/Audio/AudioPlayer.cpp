@@ -118,7 +118,8 @@ int AudioPlayer::CreateInstance(const std::string& name, bool isLoop, float volu
     buffer.LoopCount = isLoop ? XAUDIO2_LOOP_INFINITE : 0;
 
     hr = sourceVoice->SubmitSourceBuffer(&buffer);
-    if (FAILED(hr)) {
+    if (FAILED(hr))
+    {
         sourceVoice->DestroyVoice();
         return -1;
     }
@@ -240,7 +241,8 @@ int AudioPlayer::PlayBgm(const std::string& name, float volume, std::source_loca
 
     int newHandle = PlayLoop(name, volume, location);
 
-    if (newHandle >= 0) {
+    if (newHandle >= 0)
+    {
         uniqueHandles_[name] = newHandle;
     }
 
@@ -284,7 +286,8 @@ int AudioPlayer::Play3D(const std::string& name, const Vector3& position, const 
 void AudioPlayer::SetEmitterPosition(int handleID, const Vector3& position)
 {
     auto it = activeVoices_.find(handleID);
-    if (it != activeVoices_.end()) {
+    if (it != activeVoices_.end())
+    {
         it->second.position = position;
     }
 }
@@ -292,7 +295,8 @@ void AudioPlayer::SetEmitterPosition(int handleID, const Vector3& position)
 void AudioPlayer::SetVolume(int handleID, float volume)
 {
     auto it = activeVoices_.find(handleID);
-    if (it != activeVoices_.end() && it->second.voice) {
+    if (it != activeVoices_.end() && it->second.voice)
+    {
         it->second.voice->SetVolume(std::clamp(volume, 0.0f, 10.0f));
     }
 }

@@ -318,7 +318,8 @@ void LightManager::DrawDebugLights()
 
             DebugDraw::DrawLine(p1, p2, color);
             // 4本おきに始点から円まで線を引き、円錐に見せる
-            if (j % 4 == 0) {
+            if (j % 4 == 0)
+            {
                 DebugDraw::DrawLine(startPosition, p1, color);
             }
         }
@@ -338,18 +339,21 @@ void LightManager::DrawSelectedLightGizmo()
     Vector3 position = { 0, 0, 0 };
 
     // ギズモはライトを直接扱えないので、ライトの値から行列を作る
-    if (selectedLightType_ == SelectedLightType::Point) {
+    if (selectedLightType_ == SelectedLightType::Point)
+    {
         PointLight& light = pointLightData_[selectedLightIndex_];
         position = light.position;
         scale = { light.radius, light.radius, light.radius };
         lightMatrix = Matrix4x4::MakeAffine(scale, rotation, position);
     }
-    else if (selectedLightType_ == SelectedLightType::Spot) {
+    else if (selectedLightType_ == SelectedLightType::Spot)
+    {
         SpotLight& light = spotLightData_[selectedLightIndex_];
         position = light.position;
         lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
     }
-    else if (selectedLightType_ == SelectedLightType::Directional) {
+    else if (selectedLightType_ == SelectedLightType::Directional)
+    {
         DirectionalLight& light = directionalLightData_[selectedLightIndex_];
         Vector3 position = directionalLightPositions_[selectedLightIndex_];
         lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
@@ -360,13 +364,15 @@ void LightManager::DrawSelectedLightGizmo()
         Vector3 outPosition, outRotDeg, outScale;
         ImGuizmo::DecomposeMatrixToComponents(&lightMatrix.m[0][0], &outPosition.x, &outRotDeg.x, &outScale.x);
 
-        if (selectedLightType_ == SelectedLightType::Point) {
+        if (selectedLightType_ == SelectedLightType::Point)
+        {
             PointLight& light = pointLightData_[selectedLightIndex_];
             light.position = outPosition;
             // 拡大の3軸の平均を半径にする
             light.radius = std::max(0.1f, (outScale.x + outScale.y + outScale.z) / 3.0f);
         }
-        else if (selectedLightType_ == SelectedLightType::Spot) {
+        else if (selectedLightType_ == SelectedLightType::Spot)
+        {
             SpotLight& light = spotLightData_[selectedLightIndex_];
             light.position = outPosition;
 
@@ -374,7 +380,8 @@ void LightManager::DrawSelectedLightGizmo()
             Vector3 newDirection = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
             light.direction = newDirection.Normalize();
         }
-        else if (selectedLightType_ == SelectedLightType::Directional) {
+        else if (selectedLightType_ == SelectedLightType::Directional)
+        {
             DirectionalLight& light = directionalLightData_[selectedLightIndex_];
 
             directionalLightPositions_[selectedLightIndex_] = outPosition;

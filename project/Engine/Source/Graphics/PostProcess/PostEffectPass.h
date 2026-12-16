@@ -43,7 +43,8 @@ public:
     uint32_t GetSRVIndex() const { return srvIndex_; }
 
     /// コンピュートで書く前に呼ぶ
-    void PreCompute(ID3D12GraphicsCommandList* commandList) {
+    void PreCompute(ID3D12GraphicsCommandList* commandList)
+    {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             textureResource_.Get(),
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
@@ -52,7 +53,8 @@ public:
     }
 
     /// コンピュートで書いたあとに呼ぶ
-    void PostCompute(ID3D12GraphicsCommandList* commandList) {
+    void PostCompute(ID3D12GraphicsCommandList* commandList)
+    {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
             textureResource_.Get(),
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
