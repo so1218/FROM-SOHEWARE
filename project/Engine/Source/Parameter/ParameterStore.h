@@ -95,9 +95,9 @@ private:
 	ParameterStore& operator=(const ParameterStore&) = delete;
 
 	/// キーはJSONのファイル名
-	std::map<std::string, Group> datas_;
+	std::map<std::string, Group> topLevelGroups_;
 
-	const std::string kDirectoryPath_ = "Assets/Data/ParameterStore/";
+	static constexpr const char* kDirectoryPath = "Assets/Data/ParameterStore/";
 
 	// ドラッグの感度
 	int dragSensitivityInt_ = 1;
@@ -120,7 +120,7 @@ void ParameterStore::AddItem(const std::vector<std::string>& groupPath, const st
 {
 	if (groupPath.empty()) return;
 
-	Group* current = &datas_[groupPath[0]];
+	Group* current = &topLevelGroups_[groupPath[0]];
 
 	for (size_t i = 1; i < groupPath.size(); ++i) {
 		current = &current->subGroups[groupPath[i]];

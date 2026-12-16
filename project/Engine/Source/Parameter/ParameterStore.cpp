@@ -108,7 +108,7 @@ void ParameterStore::Update()
 	ImGui::Separator();
 
 	// トップレベルグループをツリーとして表示
-	for (auto& [groupName, group] : datas_)
+	for (auto& [groupName, group] : topLevelGroups_)
 	{
 
 		DrawGroupRecursive({ groupName }, group);
@@ -193,7 +193,7 @@ void ParameterStore::CreateGroup(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) return;
 
-	Group* current = &datas_[groupPath[0]];
+	Group* current = &topLevelGroups_[groupPath[0]];
 	for (size_t i = 1; i < groupPath.size(); ++i)
 	{
 		current = &current->subGroups[groupPath[i]];
@@ -258,8 +258,8 @@ const ParameterStore::Group* ParameterStore::FindGroup(const std::vector<std::st
 {
 	if (groupPath.empty()) return nullptr;
 
-	auto it = datas_.find(groupPath[0]);
-	if (it == datas_.end()) return nullptr;
+	auto it = topLevelGroups_.find(groupPath[0]);
+	if (it == topLevelGroups_.end()) return nullptr;
 
 	const Group* current = &it->second;
 	for (size_t i = 1; i < groupPath.size(); ++i)
@@ -306,7 +306,7 @@ std::unordered_map<std::string, std::any> ParameterStore::LoadSavedGroup(const s
 		return savedValues;
 	}
 
-	std::ifstream ifs(kDirectoryPath_ + groupPath[0] + ".json");
+	std::ifstream ifs(kDirectoryPath + groupPath[0] + ".json");
 	if (!ifs.is_open())
 	{
 		return savedValues;
@@ -384,7 +384,7 @@ std::optional<std::any> ParameterStore::JsonToAny(const json& value)
 ParameterStore::Group& ParameterStore::FindOrCreateGroup(const std::vector<std::string>& groupPath)
 {
 	assert(!groupPath.empty());
-	Group* current = &datas_[groupPath[0]];
+	Group* current = &topLevelGroups_[groupPath[0]];
 	for (size_t i = 1; i < groupPath.size(); ++i)
 	{
 		current = &current->subGroups[groupPath[i]];
@@ -400,10 +400,10 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 	// ファイル名は先頭のグループ名で決まり、{"Player", "Stage1"}ならPlayer.json
 	const std::string& topLevelName = groupPath[0];
-	std::string filePathString = kDirectoryPath_ + topLevelName + ".json";
+	std::string filePathString = kDirectoryPath + topLevelName + ".json";
 	std::filesystem::path filePath = filePathString;
 
-	Group* targetGroup = &datas_[topLevelName];
+	Group* targetGroup = &topLevelGroups_[topLevelName];
 	for (size_t i = 1; i < groupPath.size(); ++i) {
 		auto it = targetGroup->subGroups.find(groupPath[i]);
 		if (it == targetGroup->subGroups.end())
@@ -456,12 +456,12 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
 
 void ParameterStore::SaveAllFiles()
 {
-	for (const auto& [topLevelName, group] : datas_)
+	for (const auto& [topLevelName, group] : topLevelGroups_)
 	{
 		SaveFile({ topLevelName });
 	}
 
-	statusMessage_ = std::format("全{}ファイルをセーブ(最終)", datas_.size());
+	statusMessage_ = std::format("全{}ファイルをセーブ(最終)", topLevelGroups_.size());
 }
 
 json ParameterStore::GroupToJson(const Group& group)
@@ -509,7 +509,7 @@ json ParameterStore::GroupToJson(const Group& group)
 
 void ParameterStore::LoadFiles()
 {
-	std::filesystem::path directory = kDirectoryPath_;
+	std::filesystem::path directory = kDirectoryPath;
 	size_t loadedCount = 0;
 
 	if (!std::filesystem::exists(directory))
@@ -549,7 +549,7 @@ void ParameterStore::LoadFiles()
 
 void ParameterStore::LoadFile(const std::string& groupName)
 {
-	std::string filePath = kDirectoryPath_ + groupName + ".json";
+	std::string filePath = kDirectoryPath + groupName + ".json";
 	std::ifstream ifs(filePath);
 	if (ifs.fail())
 	{
@@ -603,9 +603,9 @@ void ParameterStore::LoadGroupRecursive(const std::vector<std::string>& groupPat
 
 void ParameterStore::RemoveGroup(const std::string& groupName)
 {
-	auto it = datas_.find(groupName);
-	if (it != datas_.end()) {
-		datas_.erase(it);
+	auto it = topLevelGroups_.find(groupName);
+	if (it != topLevelGroups_.end()) {
+		topLevelGroups_.erase(it);
 	}
 }
 
@@ -613,8 +613,8 @@ void ParameterStore::ClearGroup(const std::vector<std::string>& groupPath)
 {
 	if (groupPath.empty()) return;
 
-	auto itTop = datas_.find(groupPath[0]);
-	if (itTop == datas_.end()) return;
+	auto itTop = topLevelGroups_.find(groupPath[0]);
+	if (itTop == topLevelGroups_.end()) return;
 
 	Group* current = &itTop->second;
 

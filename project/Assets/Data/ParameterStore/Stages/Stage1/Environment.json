@@ -130,11 +130,6 @@
         "Rain_V_FogNoiseIntens": 1.0,
         "Rain_V_FogNoiseScale": 0.029999999329447746,
         "Rain_V_FogSunScattering": 13.0,
-        "Rain_V_FogWindDir": [
-            1.0,
-            1.0,
-            1.0
-        ],
         "Rain_V_FogWindSpeed": 0.15000000596046448,
         "Rain_V_FogWindSpeedMultiplier": 0.20000000298023224,
         "Rain_V_Metal": 0.0,
@@ -186,11 +181,6 @@
         "Sunny_V_FogNoiseIntens": 0.0,
         "Sunny_V_FogNoiseScale": 0.029999999329447746,
         "Sunny_V_FogSunScattering": 13.0,
-        "Sunny_V_FogWindDir": [
-            1.0,
-            1.0,
-            1.0
-        ],
         "Sunny_V_FogWindSpeed": 0.10000000149011612,
         "Sunny_V_FogWindSpeedMultiplier": 0.0,
         "Sunny_V_Metal": 0.11999999731779099,
@@ -307,11 +297,6 @@
         "Thunder_V_FogNoiseIntens": 1.0,
         "Thunder_V_FogNoiseScale": 0.029999999329447746,
         "Thunder_V_FogSunScattering": 50.0,
-        "Thunder_V_FogWindDir": [
-            1.0,
-            1.0,
-            1.0
-        ],
         "Thunder_V_FogWindSpeed": 0.15000000596046448,
         "Thunder_V_FogWindSpeedMultiplier": 0.15000000596046448,
         "Thunder_V_Metal": 0.0,
@@ -327,7 +312,6 @@
         "Thunder_WindTurbul": 0.20000000298023224,
         "TimeOfDay": 15.800000190734863,
         "TimeSpeedMultiplier": 0.0,
-        "WeatherTransitionSpeed": 0.15000000596046448,
         "WetDarkening": 0.550000011920929,
         "WetRoughness": 0.20000000298023224,
         "WettingTime": 20.0
