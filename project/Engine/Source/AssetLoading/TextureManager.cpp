@@ -9,8 +9,6 @@
 namespace FS
 {
 
-namespace fs = std::filesystem;
-
 void TextureManager::LoadAllTextures(Engine* engine)
 {
     [[maybe_unused]] const auto startTime = std::chrono::steady_clock::now();
@@ -18,7 +16,7 @@ void TextureManager::LoadAllTextures(Engine* engine)
     nameToIndex_.clear();
 
     // 読み込み中にDDSを作るとフォルダの走査が壊れるので、先に一覧にしてから読む
-    const std::vector<fs::path> allFiles = CollectAssetFiles("Textures", { ".png", ".jpg", ".dds", ".tga" });
+    const std::vector<std::filesystem::path> allFiles = CollectAssetFiles("Textures", { ".png", ".jpg", ".dds", ".tga" });
 
     for (const auto& filePath : allFiles)
     {
@@ -29,9 +27,9 @@ void TextureManager::LoadAllTextures(Engine* engine)
         // 元の画像と同じ名前の.ddsが並んでいるときは、元の画像のほうを読む
         if (lowerExtension == ".dds")
         {
-            if (fs::exists(filePath.parent_path() / (stem + ".png")) ||
-                fs::exists(filePath.parent_path() / (stem + ".jpg")) ||
-                fs::exists(filePath.parent_path() / (stem + ".tga")))
+            if (std::filesystem::exists(filePath.parent_path() / (stem + ".png")) ||
+                std::filesystem::exists(filePath.parent_path() / (stem + ".jpg")) ||
+                std::filesystem::exists(filePath.parent_path() / (stem + ".tga")))
             {
                 continue;
             }

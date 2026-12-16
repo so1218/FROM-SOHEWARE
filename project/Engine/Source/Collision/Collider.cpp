@@ -19,11 +19,11 @@ Vector3 CalculateEscapeVector(const Vector3& point, const Vector3& boxMin, const
         point.y - boxMin.y, boxMax.y - point.y,
         point.z - boxMin.z, boxMax.z - point.z,
     };
-    const size_t nearest = static_cast<size_t>(std::min_element(std::begin(distances), std::end(distances)) - std::begin(distances));
-    const float amount = (nearest % 2 == 0 ? -1.0f : 1.0f) * (distances[nearest] + radius);
+    const size_t nearestFaceIndex = static_cast<size_t>(std::min_element(std::begin(distances), std::end(distances)) - std::begin(distances));
+    const float amount = (nearestFaceIndex % 2 == 0 ? -1.0f : 1.0f) * (distances[nearestFaceIndex] + radius);
 
     Vector3 escape = { 0.0f, 0.0f, 0.0f };
-    switch (nearest / 2)
+    switch (nearestFaceIndex / 2)
     {
     case 0: escape.x = amount; break;
     case 1: escape.y = amount; break;
@@ -83,26 +83,26 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     // 箱と箱
     if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Box)
     {
-        FS::Vector3 diff = otherPosition - myPosition;
+        FS::Vector3 offset = otherPosition - myPosition;
 
-        float overlapX = (halfSize.x + other->GetHalfSize().x) - std::abs(diff.x);
-        float overlapY = (halfSize.y + other->GetHalfSize().y) - std::abs(diff.y);
-        float overlapZ = (halfSize.z + other->GetHalfSize().z) - std::abs(diff.z);
+        float overlapX = (halfSize.x + other->GetHalfSize().x) - std::abs(offset.x);
+        float overlapY = (halfSize.y + other->GetHalfSize().y) - std::abs(offset.y);
+        float overlapZ = (halfSize.z + other->GetHalfSize().z) - std::abs(offset.z);
 
         if (overlapX > 0.0f && overlapY > 0.0f && overlapZ > 0.0f)
         {
             // めり込みが一番浅い軸へ押し出すと、動く量が一番少ない
             if (overlapX <= overlapY && overlapX <= overlapZ)
             {
-                outPushVector.x = (diff.x > 0.0f) ? overlapX : -overlapX;
+                outPushVector.x = (offset.x > 0.0f) ? overlapX : -overlapX;
             }
-            else if (overlapY <= overlapX && overlapY <= overlapZ) 
+            else if (overlapY <= overlapX && overlapY <= overlapZ)
             {
-                outPushVector.y = (diff.y > 0.0f) ? overlapY : -overlapY;
+                outPushVector.y = (offset.y > 0.0f) ? overlapY : -overlapY;
             }
-            else 
+            else
             {
-                outPushVector.z = (diff.z > 0.0f) ? overlapZ : -overlapZ;
+                outPushVector.z = (offset.z > 0.0f) ? overlapZ : -overlapZ;
             }
             return true;
         }
@@ -120,8 +120,8 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         closest.y = std::clamp(myPosition.y, boxMin.y, boxMax.y);
         closest.z = std::clamp(myPosition.z, boxMin.z, boxMax.z);
 
-        FS::Vector3 diff = closest - myPosition;
-        float distanceSquared = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        FS::Vector3 offset = closest - myPosition;
+        float distanceSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
 
         if (distanceSquared < radius_ * radius_)
         {
@@ -129,7 +129,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
             {
                 float distance = std::sqrt(distanceSquared);
                 float overlap = radius_ - distance;
-                outPushVector = (diff / distance) * overlap; 
+                outPushVector = (offset / distance) * overlap;
             }
             else
             {
@@ -152,16 +152,16 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         closest.y = std::clamp(otherPosition.y, boxMin.y, boxMax.y);
         closest.z = std::clamp(otherPosition.z, boxMin.z, boxMax.z);
 
-        FS::Vector3 diff = otherPosition - closest;
-        float distanceSquared = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        FS::Vector3 offset = otherPosition - closest;
+        float distanceSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
 
         if (distanceSquared < other->GetRadius() * other->GetRadius())
         {
-            if (distanceSquared > 0.0001f) 
+            if (distanceSquared > 0.0001f)
             {
                 float distance = std::sqrt(distanceSquared);
                 float overlap = other->GetRadius() - distance;
-                outPushVector = (diff / distance) * overlap;
+                outPushVector = (offset / distance) * overlap;
             }
             else
             {
@@ -175,8 +175,8 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     // 球と球
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Sphere)
     {
-        FS::Vector3 diff = otherPosition - myPosition;
-        float distanceSquared = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        FS::Vector3 offset = otherPosition - myPosition;
+        float distanceSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
         float minDistance = radius_ + other->GetRadius();
 
         if (distanceSquared < minDistance * minDistance)
@@ -185,7 +185,7 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
             if (distance > 0.0001f)
             {
                 float overlap = minDistance - distance;
-                outPushVector = (diff / distance) * overlap;
+                outPushVector = (offset / distance) * overlap;
             }
             else
             {

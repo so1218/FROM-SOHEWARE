@@ -34,7 +34,7 @@ private:
     float distance_ = 0.0f;
     Vector3 cameraWorldPosition_ = { 0, 0, 0 };
 
-    // ラジアン
+    /// 縦と横の回転(ラジアン)
     float currentPitch_ = 0.0f;
     float currentYaw_ = 0.0f;
 

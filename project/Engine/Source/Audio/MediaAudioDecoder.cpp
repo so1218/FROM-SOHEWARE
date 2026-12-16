@@ -46,7 +46,7 @@ std::optional<AudioData> MediaAudioDecoder::DecodeAudioFile(const std::wstring& 
     }
 
     AudioData audioData{};
-    audioData.wfex = *waveFormat;
+    audioData.waveFormat = *waveFormat;
     CoTaskMemFree(waveFormat);
 
     while (true)

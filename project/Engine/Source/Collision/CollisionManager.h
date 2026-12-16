@@ -67,10 +67,10 @@ private:
     /// 前のフレームで重なっていた組
     std::set<CollisionPair> previousCollisionPairs_;
 
-    /// rayDirは正規化しておく
-    static bool RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal);
+    /// rayDirectionは正規化しておく
+    static bool RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& sphereCenter, float sphereRadius, float& outDistance, Vector3& outNormal);
     /// スラブ法で調べる
-    static bool RaycastBox(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal);
+    static bool RaycastBox(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& boxMin, const Vector3& boxMax, float& outDistance, Vector3& outNormal);
 };
 
 }

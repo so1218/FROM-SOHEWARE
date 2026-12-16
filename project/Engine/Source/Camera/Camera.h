@@ -22,9 +22,9 @@ public:
     /// 書き換えると行列が古いまま残るので、読むだけにする
     const WorldTransform& GetWorldTransform() const { return worldTransform_; }
 
-    void SetWorldTransform(const WorldTransform& wt)
+    void SetWorldTransform(const WorldTransform& worldTransform)
     {
-        worldTransform_ = wt;
+        worldTransform_ = worldTransform;
         UpdateViewProjectionMatrix();
     }
 

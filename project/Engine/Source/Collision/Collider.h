@@ -6,6 +6,7 @@ namespace FS
 
 class GameObject;
 
+/// コライダーの形
 enum class CollisionShapeType
 {
 	Sphere,

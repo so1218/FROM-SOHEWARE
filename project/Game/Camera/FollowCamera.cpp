@@ -83,7 +83,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
 {
     if (!target_ || !camera) return;
 
-    float dt = TimeManager::GetInstance().GetUnscaledDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
 
     const bool isAimView = isAiming_ && !isDeathFocus_;
     float activeTargetDistance = isDeathFocus_ ? deathDistance_ : (isAimView ? aimDistance_ : normalDistance_);
@@ -93,22 +93,22 @@ void FollowCamera::UpdateCamera(Camera* camera)
     const float transitionTime = isDeathFocus_ ? deathTransitionTime_ : aimTransitionSmoothTime_;
 
     const float targetDistance = std::clamp(activeTargetDistance, minDistance_, maxDistance_);
-    distance_ = SmoothDamp(distance_, targetDistance, distanceVelocity_, transitionTime, dt);
+    distance_ = SmoothDamp(distance_, targetDistance, distanceVelocity_, transitionTime, deltaTime);
 
-    currentShoulderOffset_.x = SmoothDamp(currentShoulderOffset_.x, activeTargetShoulder.x, shoulderOffsetVelocity_.x, transitionTime, dt);
-    currentShoulderOffset_.y = SmoothDamp(currentShoulderOffset_.y, activeTargetShoulder.y, shoulderOffsetVelocity_.y, transitionTime, dt);
-    currentShoulderOffset_.z = SmoothDamp(currentShoulderOffset_.z, activeTargetShoulder.z, shoulderOffsetVelocity_.z, transitionTime, dt);
+    currentShoulderOffset_.x = SmoothDamp(currentShoulderOffset_.x, activeTargetShoulder.x, shoulderOffsetVelocity_.x, transitionTime, deltaTime);
+    currentShoulderOffset_.y = SmoothDamp(currentShoulderOffset_.y, activeTargetShoulder.y, shoulderOffsetVelocity_.y, transitionTime, deltaTime);
+    currentShoulderOffset_.z = SmoothDamp(currentShoulderOffset_.z, activeTargetShoulder.z, shoulderOffsetVelocity_.z, transitionTime, deltaTime);
 
-    currentLookAtOffset_.x = SmoothDamp(currentLookAtOffset_.x, activeTargetLookAt.x, lookAtOffsetVelocity_.x, transitionTime, dt);
-    currentLookAtOffset_.y = SmoothDamp(currentLookAtOffset_.y, activeTargetLookAt.y, lookAtOffsetVelocity_.y, transitionTime, dt);
-    currentLookAtOffset_.z = SmoothDamp(currentLookAtOffset_.z, activeTargetLookAt.z, lookAtOffsetVelocity_.z, transitionTime, dt);
+    currentLookAtOffset_.x = SmoothDamp(currentLookAtOffset_.x, activeTargetLookAt.x, lookAtOffsetVelocity_.x, transitionTime, deltaTime);
+    currentLookAtOffset_.y = SmoothDamp(currentLookAtOffset_.y, activeTargetLookAt.y, lookAtOffsetVelocity_.y, transitionTime, deltaTime);
+    currentLookAtOffset_.z = SmoothDamp(currentLookAtOffset_.z, activeTargetLookAt.z, lookAtOffsetVelocity_.z, transitionTime, deltaTime);
 
-    currentFov_ = SmoothDamp(currentFov_, activeTargetFov, fovVelocity_, transitionTime, dt);
+    currentFov_ = SmoothDamp(currentFov_, activeTargetFov, fovVelocity_, transitionTime, deltaTime);
     camera->SetFov(currentFov_);
 
     // エイム中は狙う先がぼけないように被写界深度を消す
     const float targetDofStrength = isAimView ? 0.0f : 1.0f;
-    dofStrength_ = std::clamp(SmoothDamp(dofStrength_, targetDofStrength, dofStrengthVelocity_, transitionTime, dt), 0.0f, 1.0f);
+    dofStrength_ = std::clamp(SmoothDamp(dofStrength_, targetDofStrength, dofStrengthVelocity_, transitionTime, deltaTime), 0.0f, 1.0f);
     engine_->GetPostEffectManager()->GetCompositeSettings()->dofStrength = dofStrength_;
 
     const float currentDeadzone = isAiming_ ? aimDeadzone_ : normalDeadzone_;
@@ -124,18 +124,18 @@ void FollowCamera::UpdateCamera(Camera* camera)
     // エイムアシスト
     const bool isAssisting = isAimAssistEnabled_ && isAiming_ && isEnemyAtCenter_;
     const float assistTime = isAssisting ? aimAssistEnterTime_ : aimAssistExitTime_;
-    const float assistStep = assistTime > 0.0f ? dt / assistTime : 1.0f;
+    const float assistStep = assistTime > 0.0f ? deltaTime / assistTime : 1.0f;
     aimAssistRatio_ = isAssisting ? (std::min)(aimAssistRatio_ + assistStep, 1.0f) : (std::max)(aimAssistRatio_ - assistStep, 0.0f);
     const float assistMultiplier = 1.0f + (aimAssistSlowdown_ - 1.0f) * aimAssistRatio_;
     currentRotateSpeedYaw *= assistMultiplier;
     currentRotateSpeedPitch *= assistMultiplier;
 
     // 角度を追いかけると離したあとも遅れた分だけ回り続けるので、角度ではなく回す速さを滑らかにする
-    yawRate_ = ApproachRotationRate(yawRate_, rx * currentRotateSpeedYaw, currentRotateSpeedYaw, dt);
-    pitchRate_ = ApproachRotationRate(pitchRate_, -ry * currentRotateSpeedPitch, currentRotateSpeedPitch, dt);
+    yawRate_ = ApproachRotationRate(yawRate_, rx * currentRotateSpeedYaw, currentRotateSpeedYaw, deltaTime);
+    pitchRate_ = ApproachRotationRate(pitchRate_, -ry * currentRotateSpeedPitch, currentRotateSpeedPitch, deltaTime);
 
-    currentYaw_ = std::remainder(currentYaw_ + yawRate_ * dt, Math::PI * 2.0f);
-    currentPitch_ += pitchRate_ * dt;
+    currentYaw_ = std::remainder(currentYaw_ + yawRate_ * deltaTime, Math::PI * 2.0f);
+    currentPitch_ += pitchRate_ * deltaTime;
 
     // マウスは動かした量をそのまま角度にする
     if (canLook)
@@ -149,7 +149,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
     if (isDeathFocus_)
     {
-        currentPitch_ = SmoothDamp(currentPitch_, deathPitch_, deathPitchVelocity_, deathTransitionTime_, dt);
+        currentPitch_ = SmoothDamp(currentPitch_, deathPitch_, deathPitchVelocity_, deathTransitionTime_, deltaTime);
     }
 
     // 上下の端に当たったら、その向きの勢いは捨てる
@@ -160,7 +160,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
     }
 
     // 反動はフレームレートによらず同じ速さで戻し、重いフレームでも0を通り過ぎない
-    const float recoilBlend = 1.0f - std::exp(-recoilRecoverySpeed_ * dt);
+    const float recoilBlend = 1.0f - std::exp(-recoilRecoverySpeed_ * deltaTime);
     recoilPitch_ = Math::Lerp(recoilPitch_, 0.0f, recoilBlend);
     recoilYaw_ = Math::Lerp(recoilYaw_, 0.0f, recoilBlend);
 
@@ -168,7 +168,7 @@ void FollowCamera::UpdateCamera(Camera* camera)
     float finalPitch = currentPitch_ + recoilPitch_;
 
     Vector3 actualPlayerPosition = target_->translation_;
-    const float positionBlend = 1.0f - std::exp(-positionLerpSpeed_ * dt);
+    const float positionBlend = 1.0f - std::exp(-positionLerpSpeed_ * deltaTime);
     // フレームレートによらず同じ速さで追いつくよう、毎フレーム残りの距離の割合で寄せる
     smoothedTargetPosition_ = Math::Lerp(smoothedTargetPosition_, actualPlayerPosition, positionBlend);
 
@@ -186,14 +186,14 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
     // 岩や建物があれば、肩越しのずれと距離を縮めてプレイヤー側へ寄せる
     const float shoulderLength = rotatedShoulderOffset.Length();
-    UpdateCollisionPull(shoulderPull_, shoulderPullVelocity_, shoulderLength - CastPropDistance(centerPosition, rotatedShoulderOffset), dt);
+    UpdateCollisionPull(shoulderPull_, shoulderPullVelocity_, shoulderLength - CastPropDistance(centerPosition, rotatedShoulderOffset), deltaTime);
     const float shoulderScale = (shoulderLength > 0.0001f) ? std::max(0.0f, shoulderLength - shoulderPull_) / shoulderLength : 1.0f;
     const Vector3 desiredCameraTarget = centerPosition + rotatedShoulderOffset * shoulderScale;
 
     // 近すぎるとプレイヤーに埋まるので、最低限の距離は残す
     const float minCameraDistance = std::min(propCollisionMinDistance_, distance_);
     const float allowedDistance = std::max(CastPropDistance(desiredCameraTarget, sphereOffset), minCameraDistance);
-    UpdateCollisionPull(distancePull_, distancePullVelocity_, distance_ - allowedDistance, dt);
+    UpdateCollisionPull(distancePull_, distancePullVelocity_, distance_ - allowedDistance, deltaTime);
     const float cameraDistance = std::max(distance_ - distancePull_, minCameraDistance);
     const float distanceScale = (distance_ > 0.0001f) ? cameraDistance / distance_ : 1.0f;
     Vector3 finalCameraPosition = desiredCameraTarget + sphereOffset * distanceScale;
@@ -222,10 +222,10 @@ void FollowCamera::UpdateCamera(Camera* camera)
 
         if (maxTerrainHeight != -FLT_MAX)
         {
-            float minCamY = maxTerrainHeight + minGroundOffset_;
-            if (finalCameraPosition.y < minCamY)
+            float minCameraHeight = maxTerrainHeight + minGroundOffset_;
+            if (finalCameraPosition.y < minCameraHeight)
             {
-                finalCameraPosition.y = minCamY;
+                finalCameraPosition.y = minCameraHeight;
             }
         }
     }
@@ -362,7 +362,7 @@ void FollowCamera::AddRecoil(float pitchAmount, float yawAmount)
 float FollowCamera::SmoothDamp(float current, float target, float& currentVelocity,
     float smoothTime, float deltaTime, float maxSpeed)
 {
-    // エディタの一時停止中は0になる
+    // エディターで一時停止している間はdeltaTimeが0なので、動かさない
     if (deltaTime <= 0.0f)
     {
         return current;
@@ -370,8 +370,8 @@ float FollowCamera::SmoothDamp(float current, float target, float& currentVeloci
 
     smoothTime = std::max(0.0001f, smoothTime);
     float omega = 2.0f / smoothTime;
-    float x = omega * deltaTime;
-    float exp = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+    float scaledTime = omega * deltaTime;
+    float decay = 1.0f / (1.0f + scaledTime + 0.48f * scaledTime * scaledTime + 0.235f * scaledTime * scaledTime * scaledTime);
     float change = current - target;
     float originalTo = target;
 
@@ -379,9 +379,9 @@ float FollowCamera::SmoothDamp(float current, float target, float& currentVeloci
     change = std::clamp(change, -maxChange, maxChange);
     target = current - change;
 
-    float temp = (currentVelocity + omega * change) * deltaTime;
-    currentVelocity = (currentVelocity - omega * temp) * exp;
-    float output = target + (change + temp) * exp;
+    float velocityTerm = (currentVelocity + omega * change) * deltaTime;
+    currentVelocity = (currentVelocity - omega * velocityTerm) * decay;
+    float output = target + (change + velocityTerm) * decay;
 
     // 行き過ぎて目標を越えないようにする
     if ((originalTo - current > 0.0f) == (output > originalTo))

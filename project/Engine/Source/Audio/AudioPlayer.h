@@ -19,6 +19,7 @@ struct AudioInstance
     bool isWorldSound = true; // falseはUIの音で、世界の音の大きさとこもり具合の影響を受けない
 };
 
+/// Play3Dで鳴らす音の大きさと聞こえる範囲
 struct Sound3DSettings
 {
     float volume = 1.0f; // 1が元の大きさ
@@ -42,8 +43,7 @@ public:
     /// 同じ名前がもうあるときは何もしない
     void Load(const std::string& name, const std::wstring& filePath);
 
-    // 鳴らす関数の戻り値はStopなどに渡すハンドルで、鳴らせなかったときは-1
-    // volumeは1が元の大きさ
+    // 鳴らす関数はStopなどに渡すハンドルを返し、鳴らせなかったときは-1を返し、volumeは1が元の大きさ
 
     /// 1回だけ鳴らす
     int Play(const std::string& name, float volume = 1.0f, std::source_location location = std::source_location::current());
@@ -107,7 +107,7 @@ private:
     std::map<int, AudioInstance> activeVoices_;
 
     /// BGMの名前ごとの、鳴っているハンドル
-    std::unordered_map<std::string, int> uniqueHandles_;
+    std::unordered_map<std::string, int> bgmHandles_;
 
     int nextHandleID_ = 0;
 

@@ -14,22 +14,22 @@ void Camera::Initialize()
 
 void Camera::BindProperties(PropertyBinder& binder, const std::string& prefix)
 {
-    prefix_ = prefix; 
-    std::string p = prefix_.empty() ? "" : prefix_ + "/";
+    prefix_ = prefix;
+    std::string keyPrefix = prefix_.empty() ? "" : prefix_ + "/";
 
-    binder.Bind(p + "Position", &worldTransform_.translation_, worldTransform_.translation_, 0.1f, 0.0f, 0.0f,
+    binder.Bind(keyPrefix + "Position", &worldTransform_.translation_, worldTransform_.translation_, 0.1f, 0.0f, 0.0f,
         [this]() { UpdateViewProjectionMatrix(); });
 
-    binder.BindRotation(p + "RotationEuler", &worldTransform_.rotation_, 0.1f,
+    binder.BindRotation(keyPrefix + "RotationEuler", &worldTransform_.rotation_, 0.1f,
         [this]() { UpdateViewProjectionMatrix(); });
 
-    binder.Bind(p + "FOV", &fovY_, fovY_, 0.01f, 0.01f, 3.14f,
+    binder.Bind(keyPrefix + "FOV", &fovY_, fovY_, 0.01f, 0.01f, 3.14f,
         [this]() { UpdateViewProjectionMatrix(); });
 
-    binder.Bind(p + "NearClip", &nearClip_, nearClip_, 0.01f, 0.001f, 100.0f,
+    binder.Bind(keyPrefix + "NearClip", &nearClip_, nearClip_, 0.01f, 0.001f, 100.0f,
         [this]() { UpdateViewProjectionMatrix(); });
 
-    binder.Bind(p + "FarClip", &farClip_, farClip_, 1.0f, 1.0f, 10000.0f,
+    binder.Bind(keyPrefix + "FarClip", &farClip_, farClip_, 1.0f, 1.0f, 10000.0f,
         [this]() { UpdateViewProjectionMatrix(); });
 
     UpdateViewProjectionMatrix();
@@ -37,15 +37,15 @@ void Camera::BindProperties(PropertyBinder& binder, const std::string& prefix)
 
 void Camera::DebugGui(PropertyBinder& binder)
 {
-    std::string p = prefix_.empty() ? "" : prefix_ + "/";
+    std::string keyPrefix = prefix_.empty() ? "" : prefix_ + "/";
 
     if (ImGui::CollapsingHeader("メインカメラ設定"))
     {
-        binder.Draw(p + "Position", "座標 (World)");
-        binder.Draw(p + "RotationEuler", "回転 (World)");
-        binder.Draw(p + "FOV", "視野角 (FOV)");
-        binder.Draw(p + "NearClip", "ニアクリップ");
-        binder.Draw(p + "FarClip", "ファークリップ");
+        binder.Draw(keyPrefix + "Position", "座標 (World)");
+        binder.Draw(keyPrefix + "RotationEuler", "回転 (World)");
+        binder.Draw(keyPrefix + "FOV", "視野角 (FOV)");
+        binder.Draw(keyPrefix + "NearClip", "ニアクリップ");
+        binder.Draw(keyPrefix + "FarClip", "ファークリップ");
     }
 }
 

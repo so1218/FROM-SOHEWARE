@@ -124,7 +124,7 @@ void CollisionManager::CheckAllCollisions()
         }
     }
 
-    previousCollisionPairs_ = std::move(currentCollisionPairs); 
+    previousCollisionPairs_ = std::move(currentCollisionPairs);
 }
 
 void CollisionManager::RemoveCollider(Collider* collider)
@@ -139,8 +139,7 @@ void CollisionManager::RemoveCollider(Collider* collider)
         colliders_.pop_back();
     }
 
-    // 消えたコライダーは指せないので、前のフレームの組からも外す
-    // そのため、この組にはExitが来ない
+    // 消えたコライダーは指せないので前のフレームの組からも外し、そのためこの組にはExitが来ない
     for (auto itHistory = previousCollisionPairs_.begin(); itHistory != previousCollisionPairs_.end(); )
     {
         if (itHistory->first == collider || itHistory->second == collider)
@@ -203,78 +202,79 @@ void CollisionManager::DrawColliders() const
     }
 }
 
-bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& sphereCenter, float sphereRadius, float& outT, Vector3& outNormal)
+bool CollisionManager::RaycastSphere(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& sphereCenter, float sphereRadius, float& outDistance, Vector3& outNormal)
 {
-    // rayDirの長さが1なので、2次方程式のt² の係数が1になり、解の公式が短くなる
-    Vector3 oc = rayOrigin - sphereCenter;
-    float b = oc.Dot(rayDirection);
-    float c = oc.Dot(oc) - sphereRadius * sphereRadius;
-    float discriminant = b * b - c;
+    // rayDirectionの長さが1なので、2次方程式のt²の係数が1になり、解の公式が短くなる
+    Vector3 centerToOrigin = rayOrigin - sphereCenter;
+    float projectedOffset = centerToOrigin.Dot(rayDirection);
+    float constantTerm = centerToOrigin.Dot(centerToOrigin) - sphereRadius * sphereRadius;
+    float discriminant = projectedOffset * projectedOffset - constantTerm;
 
     if (discriminant < 0.0f) return false;
 
-    float sqrtD = std::sqrt(discriminant);
-    float t = -b - sqrtD;
+    float discriminantRoot = std::sqrt(discriminant);
+    float distance = -projectedOffset - discriminantRoot;
 
-    if (t < 0.0f)
+    if (distance < 0.0f)
     {
-        t = -b + sqrtD;
-        if (t < 0.0f) return false;
+        distance = -projectedOffset + discriminantRoot;
+        if (distance < 0.0f) return false;
     }
 
-    outT = t;
-    Vector3 hitPoint = rayOrigin + rayDirection * t;
+    outDistance = distance;
+    Vector3 hitPoint = rayOrigin + rayDirection * distance;
     outNormal = (hitPoint - sphereCenter).Normalize();
     return true;
 }
 
-bool CollisionManager::RaycastBox(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& boxMin, const Vector3& boxMax, float& outT, Vector3& outNormal)
+bool CollisionManager::RaycastBox(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& boxMin, const Vector3& boxMax, float& outDistance, Vector3& outNormal)
 {
-    float tMin = 0.0f;
-    float tMax = FLT_MAX;
+    float nearDistance = 0.0f;
+    float farDistance = FLT_MAX;
     Vector3 hitNormal = { 0.0f, 0.0f, 0.0f };
 
-    float origin[3] = { rayOrigin.x, rayOrigin.y, rayOrigin.z };
+    float originArray[3] = { rayOrigin.x, rayOrigin.y, rayOrigin.z };
     float rayDirectionArray[3] = { rayDirection.x, rayDirection.y, rayDirection.z };
-    float minB[3] = { boxMin.x, boxMin.y, boxMin.z };
-    float maxB[3] = { boxMax.x, boxMax.y, boxMax.z };
+    float boxMinArray[3] = { boxMin.x, boxMin.y, boxMin.z };
+    float boxMaxArray[3] = { boxMax.x, boxMax.y, boxMax.z };
 
     for (int i = 0; i < 3; ++i)
     {
         if (std::abs(rayDirectionArray[i]) < 0.00001f)
         {
-            if (origin[i] < minB[i] || origin[i] > maxB[i]) return false;
+            if (originArray[i] < boxMinArray[i] || originArray[i] > boxMaxArray[i]) return false;
         }
         else
         {
-            float invD = 1.0f / rayDirectionArray[i];
-            float t0 = (minB[i] - origin[i]) * invD;
-            float t1 = (maxB[i] - origin[i]) * invD;
+            float inverseDirection = 1.0f / rayDirectionArray[i];
+            float entryDistance = (boxMinArray[i] - originArray[i]) * inverseDirection;
+            float exitDistance = (boxMaxArray[i] - originArray[i]) * inverseDirection;
 
-            Vector3 n0 = { i == 0 ? -1.0f : 0.0f, i == 1 ? -1.0f : 0.0f, i == 2 ? -1.0f : 0.0f };
-            Vector3 n1 = { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f };
+            Vector3 entryNormal = { i == 0 ? -1.0f : 0.0f, i == 1 ? -1.0f : 0.0f, i == 2 ? -1.0f : 0.0f };
+            Vector3 exitNormal = { i == 0 ? 1.0f : 0.0f, i == 1 ? 1.0f : 0.0f, i == 2 ? 1.0f : 0.0f };
 
-            if (invD < 0.0f)
+            // 向きが負のときは、max側の面から入りmin側の面から出るので入れ替える
+            if (inverseDirection < 0.0f)
             {
-                std::swap(t0, t1);
-                std::swap(n0, n1);
+                std::swap(entryDistance, exitDistance);
+                std::swap(entryNormal, exitNormal);
             }
 
-            if (t0 > tMin)
+            if (entryDistance > nearDistance)
             {
-                tMin = t0;
-                hitNormal = n0;
+                nearDistance = entryDistance;
+                hitNormal = entryNormal;
             }
-            if (t1 < tMax)
+            if (exitDistance < farDistance)
             {
-                tMax = t1;
+                farDistance = exitDistance;
             }
 
-            if (tMax < tMin) return false;
+            if (farDistance < nearDistance) return false;
         }
     }
 
-    outT = tMin;
+    outDistance = nearDistance;
     outNormal = hitNormal;
     return true;
 }
@@ -287,7 +287,7 @@ bool CollisionManager::Raycast(
     uint32_t layerMask)
 {
     bool hasHit = false;
-    float closestT = maxDistance;
+    float closestDistance = maxDistance;
     Vector3 normalizedDirection = rayDirection.Normalize();
 
     for (Collider* collider : colliders_)
@@ -309,15 +309,15 @@ bool CollisionManager::Raycast(
         }
         else if (collider->GetType() == CollisionShapeType::Box)
         {
-            Vector3 size = collider->GetHalfSize();
-            Vector3 boxMin = colliderPosition - size;
-            Vector3 boxMax = colliderPosition + size;
+            Vector3 halfSize = collider->GetHalfSize();
+            Vector3 boxMin = colliderPosition - halfSize;
+            Vector3 boxMax = colliderPosition + halfSize;
             isHit = RaycastBox(rayOrigin, normalizedDirection, boxMin, boxMax, hitDistance, normal);
         }
 
-        if (isHit && hitDistance >= 0.0f && hitDistance < closestT)
+        if (isHit && hitDistance >= 0.0f && hitDistance < closestDistance)
         {
-            closestT = hitDistance;
+            closestDistance = hitDistance;
             hasHit = true;
 
             if (outHit)
@@ -346,7 +346,7 @@ bool CollisionManager::SphereCast(
     if (direction.LengthSq() <= 0.0f) return false;
 
     bool hasHit = false;
-    float closestT = maxDistance;
+    float closestDistance = maxDistance;
     const Vector3 normalizedDirection = direction.Normalize();
 
     for (Collider* collider : colliders_)
@@ -375,9 +375,9 @@ bool CollisionManager::SphereCast(
             isHit = RaycastBox(origin, normalizedDirection, center - halfSize, center + halfSize, hitDistance, normal);
         }
 
-        if (isHit && hitDistance >= 0.0f && hitDistance < closestT)
+        if (isHit && hitDistance >= 0.0f && hitDistance < closestDistance)
         {
-            closestT = hitDistance;
+            closestDistance = hitDistance;
             hasHit = true;
 
             if (outHit)

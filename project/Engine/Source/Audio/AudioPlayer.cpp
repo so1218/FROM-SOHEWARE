@@ -79,8 +79,8 @@ void AudioPlayer::SetWorldMuffle(float amount)
     const float sampleRate = static_cast<float>(AudioDevice::GetInstance().GetMasterSampleRate());
 
     XAUDIO2_FILTER_PARAMETERS filter = {};
-    // 1極のローパスの係数は、削り始める周波数から1 - exp(-2π × 周波数/サンプリング周波数)で求める
     filter.Type = LowPassOnePoleFilter;
+    // 1極のローパスの係数は、削り始める周波数から1 - exp(-2π × 周波数/サンプリング周波数)で求める
     filter.Frequency = (worldMuffle_ <= 0.0f)
         ? 1.0f
         : std::clamp(1.0f - std::exp(-2.0f * std::numbers::pi_v<float> * cutoff / sampleRate), 0.0f, 1.0f);
@@ -108,7 +108,7 @@ int AudioPlayer::CreateInstance(const std::string& name, bool isLoop, float volu
     XAUDIO2_SEND_DESCRIPTOR send = { 0, worldSubmix };
     XAUDIO2_VOICE_SENDS sendList = { 1, &send };
     const XAUDIO2_VOICE_SENDS* sends = (isWorldSound && worldSubmix) ? &sendList : nullptr;
-    HRESULT hr = AudioDevice::GetInstance().GetXAudio2()->CreateSourceVoice(&sourceVoice, &audioData.wfex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, nullptr, sends);
+    HRESULT hr = AudioDevice::GetInstance().GetXAudio2()->CreateSourceVoice(&sourceVoice, &audioData.waveFormat, 0, XAUDIO2_DEFAULT_FREQ_RATIO, nullptr, sends);
     if (FAILED(hr)) return -1;
 
     XAUDIO2_BUFFER buffer = { 0 };
@@ -132,7 +132,7 @@ int AudioPlayer::CreateInstance(const std::string& name, bool isLoop, float volu
     activeVoices_[handleID] = {
         sourceVoice,
         name,
-        audioData.wfex.nChannels,
+        audioData.waveFormat.nChannels,
         false,
         {0, 0, 0},
         100.0f,
@@ -160,7 +160,7 @@ int AudioPlayer::StartInstance(int handleID)
 void AudioPlayer::Stop(int handleID)
 {
     auto it = activeVoices_.find(handleID);
-    if (it == activeVoices_.end()) 
+    if (it == activeVoices_.end())
     {
         return;
     }
@@ -187,7 +187,7 @@ void AudioPlayer::StopAll()
         }
     }
     activeVoices_.clear();
-    uniqueHandles_.clear();
+    bgmHandles_.clear();
 }
 
 void AudioPlayer::StopWorldOneShotSounds()
@@ -225,9 +225,9 @@ bool AudioPlayer::IsPlaying(int handleID)
 
 int AudioPlayer::PlayBgm(const std::string& name, float volume, std::source_location location)
 {
-    if (uniqueHandles_.count(name))
+    if (bgmHandles_.count(name))
     {
-        int existingHandle = uniqueHandles_[name];
+        int existingHandle = bgmHandles_[name];
 
         if (IsPlaying(existingHandle))
         {
@@ -235,7 +235,7 @@ int AudioPlayer::PlayBgm(const std::string& name, float volume, std::source_loca
         }
         else
         {
-            uniqueHandles_.erase(name);
+            bgmHandles_.erase(name);
         }
     }
 
@@ -243,7 +243,7 @@ int AudioPlayer::PlayBgm(const std::string& name, float volume, std::source_loca
 
     if (newHandle >= 0)
     {
-        uniqueHandles_[name] = newHandle;
+        bgmHandles_[name] = newHandle;
     }
 
     return newHandle;
@@ -251,11 +251,11 @@ int AudioPlayer::PlayBgm(const std::string& name, float volume, std::source_loca
 
 void AudioPlayer::StopBgm(const std::string& name)
 {
-    if (uniqueHandles_.count(name))
+    if (bgmHandles_.count(name))
     {
-        int handle = uniqueHandles_[name];
+        int handle = bgmHandles_[name];
         Stop(handle);
-        uniqueHandles_.erase(name);
+        bgmHandles_.erase(name);
     }
 }
 
@@ -327,24 +327,24 @@ void AudioPlayer::Update()
 void AudioPlayer::Apply3D(AudioInstance& instance)
 {
     const X3DAUDIO_HANDLE& x3dInstance = AudioDevice::GetInstance().GetX3DInstance();
-    uint32_t dstChannels = AudioDevice::GetInstance().GetMasterChannels();
+    uint32_t outputChannels = AudioDevice::GetInstance().GetMasterChannels();
 
     // 入力と出力がどちらも7.1chの8チャンネルでも足りる大きさ
     constexpr uint32_t kMaxMatrixSize = 64;
-    if (instance.channels == 0 || instance.channels * dstChannels > kMaxMatrixSize)
+    if (instance.channels == 0 || instance.channels * outputChannels > kMaxMatrixSize)
     {
         return;
     }
 
-    float dx = instance.position.x - listener_.Position.x;
-    float dy = instance.position.y - listener_.Position.y;
-    float dz = instance.position.z - listener_.Position.z;
-    float distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+    float offsetX = instance.position.x - listener_.Position.x;
+    float offsetY = instance.position.y - listener_.Position.y;
+    float offsetZ = instance.position.z - listener_.Position.z;
+    float distance = std::sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
 
     if (!hasListener_ || distance >= instance.maxDistance)
     {
         float zeroMatrix[kMaxMatrixSize] = { 0 };
-        instance.voice->SetOutputMatrix(NULL, instance.channels, dstChannels, zeroMatrix);
+        instance.voice->SetOutputMatrix(NULL, instance.channels, outputChannels, zeroMatrix);
         return;
     }
 
@@ -362,14 +362,14 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     X3DAUDIO_DSP_SETTINGS dspSettings = {};
     float matrix[kMaxMatrixSize] = { 0 };
     dspSettings.SrcChannelCount = instance.channels;
-    dspSettings.DstChannelCount = dstChannels;
+    dspSettings.DstChannelCount = outputChannels;
     dspSettings.pMatrixCoefficients = matrix;
 
     X3DAudioCalculate(x3dInstance, &listener_, &emitter, X3DAUDIO_CALCULATE_MATRIX, &dspSettings);
 
     // 距離による減衰はX3DAudioに任せず、maxDistanceで0になるよう距離に比例して下げる
     float distanceFactor = std::clamp(1.0f - (distance / instance.maxDistance), 0.0f, 1.0f);
-    for (uint32_t i = 0; i < instance.channels * dstChannels; ++i)
+    for (uint32_t i = 0; i < instance.channels * outputChannels; ++i)
     {
         matrix[i] *= distanceFactor;
     }
