@@ -28,8 +28,7 @@ float3 GetTerrainWorldPosition(int2 texel, float height)
     return gTerrainSettings.origin + float3(texel.x * gTerrainSettings.cellSize, height, texel.y * gTerrainSettings.cellSize);
 }
 
-// 両隣の高さの差から求める
-// 両隣は2マス離れている
+// 両隣の高さの差から求め、両隣は2マス離れている
 float3 CalculateTerrainNormal(int2 texel)
 {
     float heightLeft = LoadTerrainHeight(texel + int2(-1, 0));
@@ -39,8 +38,7 @@ float3 CalculateTerrainNormal(int2 texel)
     return normalize(float3(heightLeft - heightRight, 2.0f * gTerrainSettings.cellSize, heightBack - heightFront));
 }
 
-// 地形のメッシュと同じ三角形の上で補間した、ワールドの高さ
-// C++のTerrain::GetHeightAtと同じ計算
+// 地形のメッシュと同じ三角形の上で補間したワールドの高さで、C++のTerrain::GetHeightAtと同じ計算
 float SampleTerrainHeight(float2 worldXZ)
 {
     float2 grid = (worldXZ - gTerrainSettings.origin.xz) / gTerrainSettings.cellSize;

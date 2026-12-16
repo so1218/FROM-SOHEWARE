@@ -6,7 +6,7 @@
 ConstantBuffer<LeafMaterialData> gMaterial : register(b2);
 ConstantBuffer<TreeInstanceOffset> gTreeInstanceOffset : register(b3);
 ConstantBuffer<ShadowData> gShadowData : register(b4);
-cbuffer cbCascadeIndex : register(b5)
+cbuffer CascadeIndexConstants : register(b5)
 {
     uint gCascadeIndex;
 };

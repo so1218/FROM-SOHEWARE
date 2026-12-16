@@ -17,8 +17,7 @@ SamplerState gLinearClampSampler : register(s0);
 static const float kMaxCurrentWeight = 0.4f;
 // この色の差で上限に達する
 static const float kColorDifferenceForMaxWeight = 2.0f;
-// 履歴を周りのばらつきの何倍まで許すか
-// 毎フレームのずらしによるゆれは残す
+// 履歴を周りのばらつきの何倍まで許すかで、毎フレームのずらしによるゆれは残す
 static const float kClipStandardDeviationScale = 2.2f;
 
 // 霧が押しのけられている所ほど1

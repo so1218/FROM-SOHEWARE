@@ -21,10 +21,10 @@ SamplerComparisonState gShadowSampler : register(s1);
 struct GrassPSInput
 {
     float4 position : SV_POSITION;
-    float heightRatio : TEXCOORD; // 0:根元~ 1:先端
+    float heightRatio : TEXCOORD; // 根元が0、先端が1
     float3 normal : NORMAL;
     float3 worldPosition : WORLD_POSITION;
-    float2 burn : BURN; // x:燃え進み, y:炎の強さ
+    float2 burn : BURN; // xは燃え進み、yは炎の強さ
 };
 
 // 陰になる側にも光を回り込ませる量

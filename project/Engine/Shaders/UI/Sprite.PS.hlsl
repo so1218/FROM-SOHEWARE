@@ -2,8 +2,8 @@
 
 StructuredBuffer<SpriteInstance> gInstances : register(t0);
 Texture2D<float4> gTextures[] : register(t0, space1);
-SamplerState gWrapSampler : register(s0);   
-SamplerState gClampSampler : register(s1);  
+SamplerState gWrapSampler : register(s0);
+SamplerState gClampSampler : register(s1);
 
 struct SpriteVSOutput
 {
@@ -41,7 +41,7 @@ float4 main(SpriteVSOutput input) : SV_TARGET0
 
     float4 outputColor = textureColor * instance.color;
 
-    // SDF文字
+    // 文字のテクスチャはアルファに縁からの距離が入っているので、0.5を境になめらかに切り、縁取りもここで付ける
     if (instance.drawMode == SPRITE_DRAW_MODE_SDF_TEXT)
     {
         float signedDistance = textureColor.a;

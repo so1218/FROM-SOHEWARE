@@ -38,23 +38,22 @@ SamplerState gClampSampler : register(s2);
 PixelShaderOutput main(PixelShaderInput input)
 {
     PixelShaderOutput output;
-    
+
     float3 toEyeWorld = normalize(gFrameData.cameraWorldPosition - input.worldPosition);
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
     float2 finalUV = transformedUV.xy;
     float3 normalizedInputNormal = normalize(input.normal);
-    
-    // Albedo & Alpha Test
+
     float3 worldNormal = normalizedInputNormal;
     float4 textureColor = gTexture.Sample(gSampler, finalUV);
-        
-    // 早期カリング
+
+    // アルファテストで切る所は、ほかの計算をする前に捨てる
     if (textureColor.a * gMaterial.color.a <= gMaterial.alphaTestThreshold)
         discard;
-    
+
     float3 baseColor = textureColor.rgb;
 
-    // Dissolveエフェクト
+    // ディゾルブで消えた所は捨て、消える縁を光らせる
     float3 dissolveEdgeEmission = 0.0f.xxx;
     if (gMaterial.enableDissolve != 0)
     {
@@ -72,39 +71,39 @@ PixelShaderOutput main(PixelShaderInput input)
         }
     }
 
-    // Debug Grid
+    // グリッドを描くマテリアルは、ライティングをせずにグリッドの色だけを出す
     if (gMaterial.isArtGrid)
     {
         if (ShouldDiscardArtGrid(input.texcoord))
             discard;
 
         output.color = float4(DrawArtGridColor(input.texcoord, gFrameData.iResolution), 1.0f);
-        
+
         output.normal = float4(0.0f, 1.0f, 0.0f, 1.0f);
         return output;
     }
-    
-    // Shadow & Normal
+
+    // 影は、法線マップを掛ける前の面の向きで調べる
     float shadowFactor = 1.0f;
     if (gDirectionalLights[0].enable && gMaterial.addShadow != 0)
     {
         float viewDepth = distance(gFrameData.cameraWorldPosition, input.worldPosition);
-        float3 lightDir = normalize(-gDirectionalLights[0].direction);
-        shadowFactor = CalculateShadowCSM(input.worldPosition, worldNormal, viewDepth, lightDir,
+        float3 lightDirection = normalize(-gDirectionalLights[0].direction);
+        shadowFactor = CalculateShadowCSM(input.worldPosition, worldNormal, viewDepth, lightDirection,
             gMaterial.shadowDensity, gShadowData.cascadeSplits,
             gMaterial.shadowNormalBias, gMaterial.shadowBias, gMaterial.shadowSoftness,
             gShadowData.cascadeLightViewProj,
             gShadowMapArray,
             gShadowSampler);
     }
-    
+
     float3 normal = worldNormal;
     if (gMaterial.enableNormalMap != 0)
     {
         float2 normalUV = finalUV * gMaterial.normalTiling;
         normal = CalculateNormalFromMap(worldNormal, input.tangent, normalUV, gMaterial.normalIntensity, gNormalTexture, gSampler);
     }
-    
+
     float currentRoughness = clamp(gMaterial.roughness, 0.05f, 1.0f);
     float currentMetalness = saturate(gMaterial.metalness);
 
@@ -112,8 +111,7 @@ PixelShaderOutput main(PixelShaderInput input)
     float wetness = (gMaterial.enableWetness != 0) ? gEnvironmentData.surfaceWetness : 0.0f;
     baseColor *= lerp(1.0f, gEnvironmentData.wetDarkening, wetness);
     currentRoughness = min(currentRoughness, lerp(currentRoughness, gEnvironmentData.wetRoughness, wetness));
-    
-    // SurfaceDataの構築
+
     SurfaceData surface;
     surface.albedo = baseColor * gMaterial.color.rgb;
     surface.pbrAlbedo = baseColor * pow(abs(gMaterial.color.rgb), 2.2f);
@@ -125,9 +123,9 @@ PixelShaderOutput main(PixelShaderInput input)
     surface.diffuseReflection = gMaterial.diffuseReflection;
     surface.lightMode = gMaterial.lightMode;
 
-    // Lighting & IBL
+    // ライトと環境光を足し、ライティングをしないマテリアルは色をそのまま出す
     float3 finalColor = 0.0f.xxx;
-    
+
     if (gMaterial.enableLighting != 0)
     {
         finalColor += ApplyDirectionalLights(surface, toEyeWorld, shadowFactor, gDirectionalLights, gToonRamp, gClampSampler);
@@ -136,13 +134,13 @@ PixelShaderOutput main(PixelShaderInput input)
 
         finalColor += ApplyAmbient(surface, toEyeWorld, shadowFactor, gMaterial.shadowEnvStrength,
             gMaterial.environmentMapIntensity, gEnvironmentTexture, gSampler);
-        
+
         if (gMaterial.enableRim != 0)
         {
             float3 toLight = float3(0.0f, 1.0f, 0.0f);
             if (gDirectionalLights[0].enable != 0)
                 toLight = normalize(-gDirectionalLights[0].direction);
-            
+
             finalColor += ApplyRimLight(
                 surface.normal, toEyeWorld, toLight,
                 gMaterial.rimPower, gMaterial.rimUseLightDir,
@@ -153,15 +151,15 @@ PixelShaderOutput main(PixelShaderInput input)
     {
         finalColor = surface.albedo;
     }
-    
+
     finalColor *= input.worldColor.rgb;
     finalColor *= gMaterial.emissiveIntensity;
     finalColor += dissolveEdgeEmission;
 
-    // G-Buffer Output
+    // 色と法線を出し、法線はSSAOなどで使う
     output.color.rgb = finalColor;
     output.color.a = textureColor.a * gMaterial.color.a;
     output.normal = float4(normal, 1.0f);
-    
+
     return output;
 }

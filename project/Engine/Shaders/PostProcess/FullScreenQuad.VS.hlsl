@@ -4,7 +4,7 @@ VSOutput main(uint vertexID : SV_VertexID)
 {
     VSOutput output;
 
-    // 全画面三角形の座標とUV座標を頂点IDに応じて設定
+    // 画面を覆う大きな三角形1枚で描き、四角形を2枚に分けたときの継ぎ目を作らない
     float2 positions[3] =
     {
         float2(-1.0f, -3.0f),

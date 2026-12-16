@@ -7,10 +7,10 @@ static const float kBaseFrequency = 2.0f;
 static const float kWarpStrength = 0.15f;
 
 // periodごとに繰り返すパーリン
-float PeriodicPerlinNoise(float3 p, float period)
+float PeriodicPerlinNoise(float3 position, float period)
 {
-    float3 cell = floor(p);
-    float3 local = p - cell;
+    float3 cell = floor(position);
+    float3 local = position - cell;
     float3 weight = local * local * local * (local * (local * 6.0f - 15.0f) + 10.0f);
 
     float corners[8];
@@ -29,10 +29,10 @@ float PeriodicPerlinNoise(float3 p, float period)
 }
 
 // periodごとに繰り返すウォーリー
-float PeriodicWorleyNoise(float3 p, float period)
+float PeriodicWorleyNoise(float3 position, float period)
 {
-    float3 cell = floor(p);
-    float3 local = p - cell;
+    float3 cell = floor(position);
+    float3 local = position - cell;
     float nearestDistance = 1.0f;
 
     for (int z = -1; z <= 1; ++z)

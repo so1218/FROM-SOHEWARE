@@ -22,39 +22,34 @@ ConstantBuffer<MaterialData> gMaterialData : register(b5);
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b6);
 StructuredBuffer<Well> gMatrixPalette : register(t0);
 
-// スキニング計算関数
 Skinned Skinning(SkinningVSInput input)
 {
     Skinned skinned;
-    
-    // 位置の変換
+
     skinned.position = mul(input.position, gMatrixPalette[input.index.x].skeletonSpaceMatrix) * input.weight.x;
     skinned.position += mul(input.position, gMatrixPalette[input.index.y].skeletonSpaceMatrix) * input.weight.y;
     skinned.position += mul(input.position, gMatrixPalette[input.index.z].skeletonSpaceMatrix) * input.weight.z;
     skinned.position += mul(input.position, gMatrixPalette[input.index.w].skeletonSpaceMatrix) * input.weight.w;
     skinned.position.w = 1.0f;
-    
-    // 法線の変換
+
     skinned.normal = mul(input.normal, (float3x3) gMatrixPalette[input.index.x].skeletonSpaceInverseTransposeMatrix) * input.weight.x;
     skinned.normal += mul(input.normal, (float3x3) gMatrixPalette[input.index.y].skeletonSpaceInverseTransposeMatrix) * input.weight.y;
     skinned.normal += mul(input.normal, (float3x3) gMatrixPalette[input.index.z].skeletonSpaceInverseTransposeMatrix) * input.weight.z;
     skinned.normal += mul(input.normal, (float3x3) gMatrixPalette[input.index.w].skeletonSpaceInverseTransposeMatrix) * input.weight.w;
     skinned.normal = normalize(skinned.normal);
-    
-    // 接線の計算
+
     skinned.tangent = mul(input.tangent, (float3x3) gMatrixPalette[input.index.x].skeletonSpaceInverseTransposeMatrix) * input.weight.x;
     skinned.tangent += mul(input.tangent, (float3x3) gMatrixPalette[input.index.y].skeletonSpaceInverseTransposeMatrix) * input.weight.y;
     skinned.tangent += mul(input.tangent, (float3x3) gMatrixPalette[input.index.z].skeletonSpaceInverseTransposeMatrix) * input.weight.z;
     skinned.tangent += mul(input.tangent, (float3x3) gMatrixPalette[input.index.w].skeletonSpaceInverseTransposeMatrix) * input.weight.w;
     skinned.tangent = normalize(skinned.tangent);
 
-    // スムース法線の計算
     skinned.smoothNormal = mul(input.smoothNormal, (float3x3) gMatrixPalette[input.index.x].skeletonSpaceInverseTransposeMatrix) * input.weight.x;
     skinned.smoothNormal += mul(input.smoothNormal, (float3x3) gMatrixPalette[input.index.y].skeletonSpaceInverseTransposeMatrix) * input.weight.y;
     skinned.smoothNormal += mul(input.smoothNormal, (float3x3) gMatrixPalette[input.index.z].skeletonSpaceInverseTransposeMatrix) * input.weight.z;
     skinned.smoothNormal += mul(input.smoothNormal, (float3x3) gMatrixPalette[input.index.w].skeletonSpaceInverseTransposeMatrix) * input.weight.w;
     skinned.smoothNormal = normalize(skinned.smoothNormal);
-    
+
     return skinned;
 }
 
@@ -62,30 +57,22 @@ OutlineVSOutput main(SkinningVSInput input)
 {
     OutlineVSOutput output;
 
-    // スキニング計算
     Skinned skinned = Skinning(input);
 
-    // ワールド→クリップ空間変換
-    float4 clipPos = mul(skinned.position, gTransformationMatrix.WVP);
-    
-    // 法線を正規化してクリップ空間へ変換
+    float4 clipPosition = mul(skinned.position, gTransformationMatrix.WVP);
+
+    // 角でも線が切れないよう、なめらかにした法線の向きへ押し出す
     float3 normal = normalize(skinned.smoothNormal);
     float4 clipNormal = mul(float4(normal, 0.0f), gTransformationMatrix.WVP);
 
-    // スクリーンスペースでの押し出し方向
-    float2 offsetDir = normalize(clipNormal.xy);
-
-    // ピクセル単位のNDCサイズ
+    float2 offsetDirection = normalize(clipNormal.xy);
     float2 ndcPixelSize = float2(2.0f, 2.0f) / gFrameData.screenResolution;
 
-    // 過剰な押し出しを防ぐ深度制限
-    float depthScale = min(clipPos.w, 20.0f);
+    // 遠いほど太くして画面上の太さをそろえ、遠すぎるときは太くしすぎない
+    float depthScale = min(clipPosition.w, 20.0f);
+    float2 offset = offsetDirection * ndcPixelSize * gMaterialData.outlineWidth * depthScale;
 
-    // アウトライン幅に応じたオフセット
-    float2 offset = offsetDir * ndcPixelSize * gMaterialData.outlineWidth * depthScale;
-
-    // 位置にオフセットを適用
-    output.position = clipPos;
+    output.position = clipPosition;
     output.position.xy += offset;
 
     return output;

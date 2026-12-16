@@ -7,35 +7,32 @@ SamplerState gSampler : register(s0);
 
 ConstantBuffer<PostEffectData> gData : register(b0);
 
-// ピクセル化
 float2 ApplyPixelation(float2 uv)
 {
     float2 pixelSizeUV = gData.pixelationSize / gData.screenResolution;
     return floor(uv / pixelSizeUV) * pixelSizeUV;
 }
 
-// ビネット
 float3 ApplyVignette(float3 color, float2 uv)
 {
     float2 center = uv - 0.5f;
-    
-    // 0除算ガード
+
+    // 0で割らないようにする
     float2 scale = max(gData.vignetteEllipseScale, float2(0.001f, 0.001f));
-    float dist = length(center / scale);
+    float ellipseDistance = length(center / scale);
 
     float fadeLength = max(gData.vignetteSoftness, kEpsilon);
-    float darkness = (dist - gData.vignetteRadius) / fadeLength;
+    float darkness = (ellipseDistance - gData.vignetteRadius) / fadeLength;
 
     darkness = smoothstep(0.0f, 1.0f, darkness);
     darkness *= gData.vignetteAmount;
 
-    // ディザリング
+    // 暗くなる段差が縞に見えないよう、少しだけノイズを足す
     float dither = (InterleavedGradientNoise(uv * gData.screenResolution.xy) - 0.5f) / 255.0f;
     darkness += dither * 2.0f;
-    
+
     float blendAmount = saturate(darkness);
 
-    // 元の色からvignetteColorへ補間
     return lerp(color, gData.vignetteColor.rgb, blendAmount);
 }
 
@@ -47,41 +44,36 @@ float3 ApplyOverlayVignette(float3 color, float2 uv)
     return lerp(color, gData.overlayVignetteColor, saturate(darkness));
 }
 
-// 色収差
 float4 SampleChromaticAberration(float2 uv)
 {
-    // UV上のオフセット量を計算
     float2 offset = gData.chromaOffset;
 
-    // offsetでずらす
-    float r = gTexture.Sample(gSampler, saturate(uv + offset)).r;
-    float g = gTexture.Sample(gSampler, uv).g;
-    float b = gTexture.Sample(gSampler, saturate(uv - offset)).b;
+    // 赤と青を逆の向きにずらす
+    float red = gTexture.Sample(gSampler, saturate(uv + offset)).r;
+    float green = gTexture.Sample(gSampler, uv).g;
+    float blue = gTexture.Sample(gSampler, saturate(uv - offset)).b;
 
-    return float4(r, g, b, 1.0f);
+    return float4(red, green, blue, 1.0f);
 }
 
-// ラディアルブラー
 float4 ApplyRadialBlur(float2 uv)
 {
-    const int SAMPLES = 12;
+    const int kRadialBlurSampleCount = 12;
     float4 color = float4(0, 0, 0, 0);
-    
-    // 中心からの方向ベクトル
-    float2 dir = uv - gData.radialBlurCenter;
-    
-    // 中心に向かって放射状にサンプリング位置をずらす
-    for (int i = 0; i < SAMPLES; i++)
+
+    float2 direction = uv - gData.radialBlurCenter;
+
+    // 中心へ向かって少しずつずらした所を読み、平均する
+    for (int i = 0; i < kRadialBlurSampleCount; i++)
     {
-        float t = float(i) / float(SAMPLES - 1);
-        
-        // 強度に応じてUVをオフセット
-        float2 sampleUV = uv - dir * (gData.radialBlurStrength * t);
-        
+        float t = float(i) / float(kRadialBlurSampleCount - 1);
+
+        float2 sampleUV = uv - direction * (gData.radialBlurStrength * t);
+
         color += gTexture.Sample(gSampler, sampleUV);
     }
-    
-    return color / float(SAMPLES);
+
+    return color / float(kRadialBlurSampleCount);
 }
 
 float4 main(VSOutput input) : SV_TARGET
@@ -89,13 +81,13 @@ float4 main(VSOutput input) : SV_TARGET
     float2 uv = input.uv;
     float4 finalColor = float4(0, 0, 0, 1);
 
-    // UVを更新
+    // ピクセル化はUVを変えるので、絵を読む前にする
     if (gData.flag & PIXELATION)
     {
         uv = ApplyPixelation(uv);
     }
 
-    // 変形されたUVを使ってテクスチャをサンプリング
+    // 色収差とラディアルブラーは、どちらか片方だけをかける
     if (gData.flag & CHROM_ABERRATION)
     {
         finalColor = SampleChromaticAberration(uv);
@@ -106,11 +98,10 @@ float4 main(VSOutput input) : SV_TARGET
     }
     else
     {
-        // 標準サンプリング
         finalColor = gTexture.Sample(gSampler, uv);
     }
-    
-    // 色補正・フィルタ処理
+
+    // 色を変える効果は、絵を読んだあとに重ねる
     if (gData.flag & VIGNETTE)
         finalColor.rgb = ApplyVignette(finalColor.rgb, uv);
 

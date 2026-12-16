@@ -1,4 +1,4 @@
-#include "Common/ShaderConstants.hlsli" 
+#include "Common/ShaderConstants.hlsli"
 
 struct SpriteVSOutput
 {

@@ -20,11 +20,10 @@ Texture2D<float4> gFireMap : register(t13);
 SamplerState gLinearWrapSampler : register(s2);
 SamplerState gLinearClampSampler : register(s3);
 
-// TriangleStripで8頂点= 3段
+// TriangleStripの8頂点で3段にする
 static const uint kVerticesPerBlade = 8;
 
-// 幅方向に法線を外へ傾ける量
-// 1枚の板でも丸みがあるように見せる
+// 幅方向に法線を外へ傾ける量で、1枚の板でも丸みがあるように見せる
 static const float kNormalRounding = 0.5f;
 
 // 真横を向いた草と、カメラを向いた草の混ぜ具合
@@ -49,10 +48,10 @@ float3 EvaluateCubicBezierTangent(float3 p0, float3 p1, float3 p2, float3 p3, fl
 struct GrassPSInput
 {
     float4 position : SV_POSITION;
-    float heightRatio : TEXCOORD; // 0:根元~ 1:先端
+    float heightRatio : TEXCOORD; // 根元が0、先端が1
     float3 normal : NORMAL;
     float3 worldPosition : WORLD_POSITION;
-    float2 burn : BURN; // x:燃え進み, y:炎の強さ
+    float2 burn : BURN; // xは燃え進み、yは炎の強さ
 };
 
 GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
@@ -96,8 +95,7 @@ GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     float3 randomRight = float3(cosRotation, 0.0f, -sinRotation);
     float3 randomForward = float3(sinRotation, 0.0f, cosRotation);
 
-    // 少しカメラの方を向かせて、真横から見た草が線にならないようにする
-    // 真上から見ると向きが決まらないのでそのまま
+    // 少しカメラの方を向かせて真横から見た草が線にならないようにし、真上から見ると向きが決まらないのでそのまま
     float2 toCameraXZ = gFrameData.cameraWorldPosition.xz - rootPosition.xz;
     float3 bladeRight = randomRight;
     if (dot(toCameraXZ, toCameraXZ) > kEpsilon)
@@ -110,8 +108,7 @@ GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     uint vertexIndex = vertexID % kVerticesPerBlade;
     float heightRatio = (vertexIndex / 2) / (float) (kVerticesPerBlade / 2 - 1);
 
-    // 遠くの草は段数を減らす
-    // 余った頂点は先端に重ねる
+    // 遠くの草は段数を減らし、余った頂点は先端に重ねる
     if (distanceToCamera > gGrassCullingData.lodDistance2)
     {
         if (vertexIndex >= 2)
@@ -151,7 +148,7 @@ GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
         float pushLength = length(pushDirectionXZ);
         pushDirectionXZ = (pushLength > 0.001f) ? pushDirectionXZ / pushLength : float2(0.0f, 0.0f);
 
-        // b:今押されている強さ, a:通ったあとに残る跡
+        // bは今押されている強さ、aは通ったあとに残る跡
         float interactionWeight = max(interaction.b, interaction.a * gMaterial.trailFlattenWeight);
 
         float3 pushDirection = normalize(float3(pushDirectionXZ.x, -gMaterial.flattenFactor, pushDirectionXZ.y));

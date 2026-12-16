@@ -12,9 +12,9 @@ static const uint kIndirectInstanceCountOffset = 4;
 static const uint kFrustumPlaneCount = 6;
 
 [numthreads(64, 1, 1)]
-void main(uint3 DTid : SV_DispatchThreadID)
+void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
-    uint instanceIndex = DTid.y * kThreadsPerRow + DTid.x;
+    uint instanceIndex = dispatchThreadId.y * kThreadsPerRow + dispatchThreadId.x;
     if (instanceIndex >= gTreeCullingData.totalInstanceCount)
     {
         return;
@@ -52,8 +52,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
         tree.lodFade = saturate(1.0f - (distanceToCamera - fadeStart) / fadeRange);
     }
 
-    // 見える木だけを出力に詰める
-    // アトミック加算はWave (同時に動くスレッドのまとまり)ごとに1回だけ行う
+    // 見える木だけを出力に詰め、アトミック加算は同時に動くスレッドのまとまりのWaveごとに1回だけにする
     uint visibleCountInWave = WaveActiveCountBits(isVisible);
     uint waveOffset = 0;
     if (WaveIsFirstLane() && visibleCountInWave > 0)

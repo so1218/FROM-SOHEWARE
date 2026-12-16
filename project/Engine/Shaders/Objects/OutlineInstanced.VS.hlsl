@@ -15,24 +15,23 @@ OutlineVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
 {
     OutlineVSOutput output;
 
-    // 自分のインスタンスデータを取得
-    uint index = gInstanceOffset.gBaseInstanceIndex + instanceID;
+    uint index = gInstanceOffset.baseInstanceIndex + instanceID;
     float4x4 worldMatrix = gInstanceData[index].World;
-    float4x4 wvp = mul(worldMatrix, gFrameData.viewProjectionMatrix); 
+    float4x4 worldViewProjection = mul(worldMatrix, gFrameData.viewProjectionMatrix);
 
-    // 頂点位置をクリップ空間へ
-    float4 clipPos = mul(input.position, wvp);
+    float4 clipPosition = mul(input.position, worldViewProjection);
 
-    // 法線の計算
+    // 角でも線が切れないよう、なめらかにした法線の向きへ押し出す
     float3 normal = normalize(input.smoothNormal);
-    float4 clipNormal = mul(float4(normal, 0.0f), wvp);
+    float4 clipNormal = mul(float4(normal, 0.0f), worldViewProjection);
 
-    float2 offsetDir = normalize(clipNormal.xy);
+    float2 offsetDirection = normalize(clipNormal.xy);
     float2 ndcPixelSize = float2(2.0f, 2.0f) / gFrameData.screenResolution;
-    float depthScale = min(clipPos.w, 20.0f);
-    float2 offset = offsetDir * ndcPixelSize * gMaterialData.outlineWidth * depthScale;
+    // 遠いほど太くして画面上の太さをそろえ、遠すぎるときは太くしすぎない
+    float depthScale = min(clipPosition.w, 20.0f);
+    float2 offset = offsetDirection * ndcPixelSize * gMaterialData.outlineWidth * depthScale;
 
-    output.position = clipPos;
+    output.position = clipPosition;
     output.position.xy += offset;
 
     return output;

@@ -26,10 +26,10 @@ struct FoliageVSOutput
     float3 normal : NORMAL;
 };
 
-float3 RotateVectorByQuat(float3 v, float4 q)
+float3 RotateVectorByQuaternion(float3 direction, float4 rotation)
 {
-    float3 t = 2.0f * cross(q.xyz, v);
-    return v + q.w * t + cross(q.xyz, t);
+    float3 t = 2.0f * cross(rotation.xyz, direction);
+    return direction + rotation.w * t + cross(rotation.xyz, t);
 }
 
 // 風で横にずらす量
@@ -38,8 +38,7 @@ float3 CalculateWindOffset(float3 rootPosition, float heightRatio)
     float windLength = length(gEnvironmentData.windDirection);
     float2 windDirection = (windLength > kEpsilon) ? gEnvironmentData.windDirection / windLength : float2(0.0f, 1.0f);
 
-    // 場所ごとに揺れのタイミングをずらす
-    // 風向きを掛けると、天候が変わって向きが回るあいだ位相が急に動く
+    // 場所ごとに揺れのタイミングをずらし、風向きを掛けると天候で向きが回るあいだ位相が急に動くので掛けない
     float phase = dot(rootPosition.xz, float2(0.15f, 0.11f));
     float time = gEnvironmentData.windTime;
 
@@ -57,14 +56,13 @@ FoliageVSOutput main(FoliageVSInput input)
     float3 rootPosition = instance.posAndScale.xyz;
     float scale = instance.posAndScale.w;
 
-    // 根元0〜 植物の高さ1
+    // 根元が0、植物の高さで1
     float heightRatio = saturate(input.position.y / max(gMaterial.plantHeight, kEpsilon));
 
-    float3 rotatedPosition = RotateVectorByQuat(input.position.xyz * scale, instance.rotationQuat);
+    float3 rotatedPosition = RotateVectorByQuaternion(input.position.xyz * scale, instance.rotationQuat);
     float3 offset = CalculateWindOffset(rootPosition, heightRatio);
 
-    // プレイヤーなどに押されて倒れる
-    // インタラクションの範囲の端では効果を弱める
+    // プレイヤーなどに押されて倒れ、インタラクションの範囲の端では弱める
     float2 interactionUV = (rootPosition.xz - gInteractionData.centerWorldPos) / gInteractionData.worldSize + 0.5f;
     float2 edgeFade = smoothstep(0.0f, 0.1f, interactionUV) * smoothstep(1.0f, 0.9f, interactionUV);
     float edgeWeight = edgeFade.x * edgeFade.y;
@@ -77,7 +75,7 @@ FoliageVSOutput main(FoliageVSInput input)
         float pushLength = length(pushDirection);
         pushDirection = (pushLength > kEpsilon) ? pushDirection / pushLength : float2(0.0f, 0.0f);
 
-        // b =今押されている強さ, a =通った跡
+        // bは今押されている強さ、aは通った跡
         float pushPower = smoothstep(0.0f, 1.0f, max(interaction.b, interaction.a * gMaterial.trailFlattenWeight)) * edgeWeight;
 
         // 倒れている間は風で揺れにくくする
@@ -85,7 +83,7 @@ FoliageVSOutput main(FoliageVSInput input)
         offset.xz += pushDirection * pushPower * gMaterial.interactStrength * heightRatio;
     }
 
-    // 横にずれた分だけ低くして、長さを保つ(伸びて見えないように)
+    // 横にずれた分だけ低くして、伸びて見えないよう長さを保つ
     float3 bentPosition = rotatedPosition + offset;
     float bentHeight = sqrt(max(0.0f, dot(rotatedPosition, rotatedPosition) - dot(bentPosition.xz, bentPosition.xz)));
     bentPosition.y = (rotatedPosition.y < 0.0f) ? -bentHeight : bentHeight;
@@ -96,6 +94,6 @@ FoliageVSOutput main(FoliageVSInput input)
     output.position = mul(float4(worldPosition, 1.0f), gFrameData.viewProjectionMatrix);
     output.worldPosition = worldPosition;
     output.texcoord = input.texcoord;
-    output.normal = normalize(RotateVectorByQuat(normalize(input.normal), instance.rotationQuat));
+    output.normal = normalize(RotateVectorByQuaternion(normalize(input.normal), instance.rotationQuat));
     return output;
 }

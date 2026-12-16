@@ -48,21 +48,19 @@ PixelShaderOutput main(TreeTrunkPSInput input)
 {
     PixelShaderOutput output;
 
-    // カメラからの距離計算
-    float3 cameraDiff = gFrameData.cameraWorldPosition - input.worldPosition;
-    float viewDepth = length(cameraDiff);
+    float3 toCamera = gFrameData.cameraWorldPosition - input.worldPosition;
+    float viewDepth = length(toCamera);
 
-    // カメラ近接フェード率の算出
+    // カメラのすぐ近くの幹は、視界をふさがないよう消す
     float proximityFade = saturate((viewDepth - gMaterial.nearFadeMinDist) / max(gMaterial.nearFadeMaxDist - gMaterial.nearFadeMinDist, kEpsilon));
 
-    // LODクロスフェードと近接フェードの合成
+    // 遠くで切り替わる分と近くで消える分の、薄いほうを使う
     float finalFade = min(input.lodFade, proximityFade);
 
-    // ディザリングによるLOD/近接クロスフェード
+    // 半透明にせず、ディザで点を抜いて消していく
     float dither = InterleavedGradientNoise(input.position.xy);
     clip(finalFade - dither);
 
-    // テクスチャサンプリングおよびベースカラーの構築
     float4 textureColor = gTexture.Sample(gSampler, input.texcoord);
     float3 baseColor = textureColor.rgb * gMaterial.color.rgb;
 
@@ -73,7 +71,6 @@ PixelShaderOutput main(TreeTrunkPSInput input)
     float baseRoughness = clamp(gMaterial.roughness, 0.05f, 1.0f);
     float roughness = min(baseRoughness, lerp(baseRoughness, gEnvironmentData.wetRoughness, wetness));
 
-    // 法線計算
     float3 worldNormal = normalize(input.normal);
     float3 worldTangent = normalize(input.tangent);
 
@@ -81,20 +78,18 @@ PixelShaderOutput main(TreeTrunkPSInput input)
 
     float3 toEyeWorld = normalize(gFrameData.cameraWorldPosition - input.worldPosition);
 
-    // CSMによる影判定
     float shadowFactor = 1.0f;
     if (gDirectionalLights[0].enable)
     {
         float viewDepth = distance(gFrameData.cameraWorldPosition, input.worldPosition);
-        float3 lightDir = normalize(-gDirectionalLights[0].direction);
+        float3 lightDirection = normalize(-gDirectionalLights[0].direction);
         shadowFactor = CalculateShadowCSM(
-            input.worldPosition, normal, viewDepth, lightDir,
+            input.worldPosition, normal, viewDepth, lightDirection,
             gMaterial.shadowDensity, gShadowData.cascadeSplits,
             gMaterial.shadowNormalBias, gMaterial.shadowBias, gMaterial.shadowSoftness,
             gShadowData.cascadeLightViewProj, gShadowMapArray, gShadowSampler);
     }
 
-    // 表面の情報
     SurfaceData surface;
     surface.albedo = baseColor;
     surface.pbrAlbedo = baseColor;
@@ -115,18 +110,18 @@ PixelShaderOutput main(TreeTrunkPSInput input)
     // 濡れているほど水の反射率に近づける
     float3 F0 = lerp(float3(0.04f, 0.04f, 0.04f), float3(0.02f, 0.02f, 0.02f), wetness);
 
-    float3 kS = F_SchlickRoughness(NdotV, F0, surface.roughness);
-    float3 kD = float3(1.0f, 1.0f, 1.0f) - kS;
+    float3 specularRatio = FresnelSchlickRoughness(NdotV, F0, surface.roughness);
+    float3 diffuseRatio = float3(1.0f, 1.0f, 1.0f) - specularRatio;
 
     // 空と地面の色による環境光
-    float3 reflectDir = reflect(-toEyeWorld, surface.normal);
-    float skyWeight = saturate(reflectDir.y * 0.5f + 0.5f);
+    float3 reflectDirection = reflect(-toEyeWorld, surface.normal);
+    float skyWeight = saturate(reflectDirection.y * 0.5f + 0.5f);
     float3 envSkyColor = lerp(gEnvironmentData.ambientGroundColor.rgb, gEnvironmentData.ambientSkyColor.rgb, skyWeight);
 
-    float3 ambientSpecular = envSkyColor * kS;
+    float3 ambientSpecular = envSkyColor * specularRatio;
 
     float skyLight = saturate(surface.normal.y * 0.5f + 0.5f);
-    float3 ambientDiffuse = kD * surface.pbrAlbedo * lerp(gEnvironmentData.ambientGroundColor.rgb, gEnvironmentData.ambientSkyColor.rgb, skyLight);
+    float3 ambientDiffuse = diffuseRatio * surface.pbrAlbedo * lerp(gEnvironmentData.ambientGroundColor.rgb, gEnvironmentData.ambientSkyColor.rgb, skyLight);
 
     float3 ambient = (ambientDiffuse + ambientSpecular) * gMaterial.environmentMapIntensity;
     finalColor += ambient * input.ao;

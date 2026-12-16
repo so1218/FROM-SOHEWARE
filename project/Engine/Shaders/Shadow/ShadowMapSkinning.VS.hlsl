@@ -5,7 +5,7 @@
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b6);
 ConstantBuffer<ShadowData> gShadowData : register(b8);
 ConstantBuffer<CascadeConstant> gCascadeConstant : register(b9);
-// スキニング行列
+// 骨ごとのスキニングの行列
 StructuredBuffer<Well> gMatrixPalette : register(t0);
 
 struct SkinningVertexShaderInput
@@ -17,35 +17,32 @@ struct SkinningVertexShaderInput
     int4 index : INDEX0;
 };
 
-// 位置のみをスキニング
-float4 SkinningPosition(float4 pos, float4 weight, int4 index)
+// 影には法線が要らないので、位置だけをスキニングする
+float4 SkinningPosition(float4 position, float4 weight, int4 index)
 {
-    float4 skinnedPos =
-        mul(pos, gMatrixPalette[index.x].skeletonSpaceMatrix) * weight.x +
-        mul(pos, gMatrixPalette[index.y].skeletonSpaceMatrix) * weight.y +
-        mul(pos, gMatrixPalette[index.z].skeletonSpaceMatrix) * weight.z +
-        mul(pos, gMatrixPalette[index.w].skeletonSpaceMatrix) * weight.w;
+    float4 skinnedPosition =
+        mul(position, gMatrixPalette[index.x].skeletonSpaceMatrix) * weight.x +
+        mul(position, gMatrixPalette[index.y].skeletonSpaceMatrix) * weight.y +
+        mul(position, gMatrixPalette[index.z].skeletonSpaceMatrix) * weight.z +
+        mul(position, gMatrixPalette[index.w].skeletonSpaceMatrix) * weight.w;
 
-    skinnedPos.w = 1.0f;
-    return skinnedPos;
+    skinnedPosition.w = 1.0f;
+    return skinnedPosition;
 }
 
 ShadowVSOutput main(SkinningVertexShaderInput input)
 {
     ShadowVSOutput output;
 
-    // スキニング
-    float4 skinnedPos = SkinningPosition(input.position, input.weight, input.index);
+    float4 skinnedPosition = SkinningPosition(input.position, input.weight, input.index);
 
-    // ワールド変換
-    float4 worldPos = mul(skinnedPos, gTransformationMatrix.World);
+    float4 worldPosition = mul(skinnedPosition, gTransformationMatrix.World);
 
-    // ライト空間へ変換
-    output.position = mul(worldPos, gShadowData.cascadeLightViewProj[gCascadeConstant.cascadeIndex]);
-    
-    // UVをパス
+    // 今描いているカスケードの、ライトから見た位置にする
+    output.position = mul(worldPosition, gShadowData.cascadeLightViewProj[gCascadeConstant.cascadeIndex]);
+
     output.texcoord = input.texcoord;
-    output.worldY = worldPos.y;
+    output.worldY = worldPosition.y;
 
     return output;
 }

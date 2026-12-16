@@ -45,16 +45,16 @@ float3 CalculateRippleNormal(float3 worldPosition)
     [unroll]
     for (int i = 0; i < 3; i++)
     {
-        float2 p = rippleUV + float2(i * 0.33f, i * 0.71f);
-        float2 cell = floor(p);
-        float2 f = frac(p);
+        float2 layerUV = rippleUV + float2(i * 0.33f, i * 0.71f);
+        float2 cell = floor(layerUV);
+        float2 cellUV = frac(layerUV);
 
         // セルごとに発生タイミングをずらす
         float random = frac(sin(dot(cell + float(i), float2(12.9898f, 78.233f))) * 43758.5453f);
         float localTime = frac(time * gMaterial.rippleFrequency + random);
 
         float spread = localTime * gMaterial.rippleSize + 0.0001f;
-        float2 animatedUV = (f - 0.5f) / spread + 0.5f;
+        float2 animatedUV = (cellUV - 0.5f) / spread + 0.5f;
 
         float3 ripple = 0.0f.xxx;
         if (all(animatedUV >= 0.0f) && all(animatedUV <= 1.0f))
@@ -63,7 +63,7 @@ float3 CalculateRippleNormal(float3 worldPosition)
         }
 
         float fade = smoothstep(1.0f, 0.0f, localTime);
-        float edgeMask = smoothstep(0.5f, 0.4f, length(f - 0.5f));
+        float edgeMask = smoothstep(0.5f, 0.4f, length(cellUV - 0.5f));
         combinedRipple += ripple * fade * edgeMask;
     }
 
@@ -95,8 +95,8 @@ PixelShaderOutput main(PixelShaderInput input)
     if (gDirectionalLights[0].enable && gMaterial.addShadow != 0)
     {
         float viewDepth = distance(gFrameData.cameraWorldPosition, input.worldPosition);
-        float3 lightDir = normalize(-gDirectionalLights[0].direction);
-        shadowFactor = CalculateShadowCSM(input.worldPosition, worldNormal, viewDepth, lightDir,
+        float3 lightDirection = normalize(-gDirectionalLights[0].direction);
+        shadowFactor = CalculateShadowCSM(input.worldPosition, worldNormal, viewDepth, lightDirection,
             gMaterial.shadowDensity, gShadowData.cascadeSplits,
             gMaterial.shadowNormalBias, gMaterial.shadowBias, gMaterial.shadowSoftness,
             gShadowData.cascadeLightViewProj,

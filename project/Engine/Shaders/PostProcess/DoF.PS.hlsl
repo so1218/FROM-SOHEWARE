@@ -14,9 +14,7 @@ ConstantBuffer<FrameData> gFrameData : register(b1);
 static const float kGoldenAngle = 2.39996323f;
 static const int kSampleCount = 64;
 
-// ぼけの大きさ
-// -1~1で、負が手前、正が奥
-// focusRangeの中はぼけない
+// ぼけの大きさを-1~1で返し、負が手前、正が奥で、focusRangeの中はぼけない
 float CalculateSignedCoC(float viewDepth)
 {
     float distanceFromFocus = viewDepth - gDoFSettings.focusDistance;
@@ -24,8 +22,7 @@ float CalculateSignedCoC(float viewDepth)
     return clamp(sign(distanceFromFocus) * outOfFocusDistance / max(gDoFSettings.transitionRange, kEpsilon), -1.0f, 1.0f);
 }
 
-// rgbはぼかした色、aは元の絵と混ぜる割合
-// ピントが合っているところはaが0
+// rgbにぼかした色、aに元の絵と混ぜる割合を返し、ピントが合っている所はaが0
 float4 main(VSOutput input) : SV_TARGET
 {
     uint depthWidth, depthHeight;
@@ -40,7 +37,7 @@ float4 main(VSOutput input) : SV_TARGET
     // 半解像度で描いているので、半径は半解像度のピクセルで数える
     float2 pixelToUV = 2.0f / gFrameData.screenResolution.xy;
     float bokehRadius = cocSize * gDoFSettings.bokehRadius;
-    float randomAngle = InterleavedGradientNoise(input.position.xy) * 2.0f * PI;
+    float randomAngle = InterleavedGradientNoise(input.position.xy) * 2.0f * kPi;
 
     float3 colorSum = float3(0.0f, 0.0f, 0.0f);
     float totalWeight = 0.0f;
