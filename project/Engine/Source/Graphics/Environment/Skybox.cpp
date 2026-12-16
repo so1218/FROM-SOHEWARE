@@ -10,7 +10,6 @@ namespace FS
 Skybox::Skybox(Engine* engine)
 	: engine_(engine)
 {
-    // トランスフォームを初期化
     transform_.scale_ = { 1.0f, 1.0f, 1.0f };
     transform_.translation_ = { 0.0f, 0.0f, 0.0f };
     cubeTextureHandle_ = TextureManager::GetInstance().Get("black_cube");

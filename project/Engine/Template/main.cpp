@@ -5,7 +5,7 @@
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
 #ifdef _DEBUG
-    // 終了時に解放し忘れた D3D12 のリソースを出力に表示する
+    // gameより先に作り、gameが消えたあとに消し忘れを調べる
     FS::D3DResourceLeakChecker leakCheck;
 #endif
     Game game;

@@ -9,7 +9,7 @@ Ground::Ground(Engine* engine, const std::string& groupName) : GameObject()
 {
     engine_ = engine;
 
-    // 保存したハイトマップがあれば、Initialize で読み直される
+    // 保存したハイトマップがあれば、Initializeで読み直される
     terrain_ = std::make_unique<FS::Terrain>(engine_);
     terrain_->LoadFromHeightmap("noise_39", 1.0f);
 
@@ -57,7 +57,7 @@ void Ground::BindTerrain()
     auto onShapeChanged = [terrain]() { terrain->MarkShapeChanged(); };
 
     binder_->Bind("Terrain_Position", &terrain->GetPosition(), { 0.0f, 0.0f, 0.0f }, 1.0f, onShapeChanged);
-    binder_->BindTexture("Terrain_Heightmap", terrain->GetHeightmapNamePtr(), terrain->GetHeightmapHandlePtr(), "white1x1", TextureType::Noise,
+    binder_->BindTexture("Terrain_Heightmap", terrain->GetHeightmapNamePointer(), terrain->GetHeightmapHandlePointer(), "white1x1", TextureType::Noise,
         [terrain]()
         {
             terrain->LoadFromHeightmap(terrain->GetHeightmapName(), terrain->GetParams().cellSize);

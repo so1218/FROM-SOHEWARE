@@ -11,13 +11,11 @@ public:
     Vector3() : x(0), y(0), z(0) {}
     Vector3(float x, float y, float z) : x(x), y(y), z(z) {}
 
-    // 複合代入演算子の宣言
     Vector3& operator+=(const Vector3& other);
     Vector3& operator-=(const Vector3& other);
     Vector3& operator*=(float scalar);
     Vector3& operator/=(float scalar);
 
-    // 二項演算子の宣言
     Vector3 operator+(const Vector3& other) const;
     Vector3 operator-(const Vector3& other) const;
     Vector3 operator*(float scalar) const;
@@ -26,25 +24,26 @@ public:
 
     Vector3 operator-() const;
 
-    // 比較演算子の宣言
+    /// 誤差を許さずに比べる
     bool operator==(const Vector3& other) const;
     bool operator!=(const Vector3& other) const;
 
     float Length() const;
     float LengthSq() const;
+    /// 長さが0なら0ベクトルを返す
     Vector3 Normalize() const;
     float Dot(const Vector3& other) const;
     Vector3 Cross(const Vector3& other) const;
 
     static float DistanceSquared(const Vector3& v1, const Vector3& v2);
     static Vector3 Slerp(const Vector3& start, const Vector3& end, float t);
-    static Vector3 Lerp(const Vector3& current, const Vector3& target, float maxDelta);
+    /// currentからtargetへ、最大maxDeltaだけ近づける
+    static Vector3 MoveTowards(const Vector3& current, const Vector3& target, float maxDelta);
     static Vector3 CatmullRomInterpolation(const std::vector<Vector3>& controlPoints, float t);
-    /// 成分ごとに掛ける (x * x, y * y, z * z)
-    /// 大きさのスケールを位置や大きさに掛けるときに使う
+    /// a.x * b.xのように、成分ごとに掛ける
     static Vector3 Scale(const Vector3& a, const Vector3& b);
 
-    /// 方向ベクトルを返す静的関数
+    // Yが上、Zが前の左手系の向き
     static Vector3 Up() { return Vector3(0.0f, 1.0f, 0.0f); }
     static Vector3 Down() { return Vector3(0.0f, -1.0f, 0.0f); }
     static Vector3 Right() { return Vector3(1.0f, 0.0f, 0.0f); }

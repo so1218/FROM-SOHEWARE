@@ -19,7 +19,7 @@ VertexShaderOutput main(TerrainVSInput input, uint instanceID : SV_InstanceID)
     output.worldPosition = worldPosition;
     output.texcoord = (worldPosition.xz - gTerrainSettings.texcoordOrigin) * gTerrainSettings.texcoordScale;
     output.normal = normal;
-    // 斜面に沿った X 方向
+    // 斜面に沿ったX方向
     output.tangent = normalize(cross(normal, float3(0.0f, 0.0f, 1.0f)));
     output.worldColor = float4(1.0f, 1.0f, 1.0f, 1.0f);
     return output;

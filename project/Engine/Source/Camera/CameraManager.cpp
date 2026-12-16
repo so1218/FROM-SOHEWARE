@@ -24,8 +24,8 @@ void CameraManager::Update()
     // コントローラーが毎フレーム位置を決め直すので、揺れは足すだけで戻さなくていい
     if (shake_.IsActive())
     {
-        Vector3 currentPos = mainCamera_->GetTranslation();
-        mainCamera_->SetTranslation(currentPos + shake_.GetOffset());
+        Vector3 currentPosition = mainCamera_->GetTranslation();
+        mainCamera_->SetTranslation(currentPosition + shake_.GetOffset());
     }
 }
 

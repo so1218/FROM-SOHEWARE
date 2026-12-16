@@ -25,7 +25,6 @@ ParticleSystem::ParticleSystem(Engine* engine)
 {
     engine_ = engine;
 
-    // エディタと設定マネージャを生成
     editor_ = std::make_unique<ParticleEditor>(this, engine_);
     configManager_ = std::make_unique<ParticleConfigManager>(this);
 }
@@ -34,10 +33,8 @@ ParticleSystem::~ParticleSystem() = default;
 
 void ParticleSystem::Initialize()
 {
-    // 全パーティクル設定をロード
     configManager_->LoadAllParticleDefinitions();
 
-    // ロードした全プリセットのテクスチャハンドルを一括更新
     for (auto& [name, definition] : definitions_)
     {
         definition.particleConfig.RefreshResources();
@@ -52,24 +49,22 @@ void ParticleSystem::SpawnParticle(
 {
     if (particles_.size() >= engine_->GetRendererManager()->GetMaxParticleCount()) return;
 
-    // パーティクル設定を取得
     const auto& config = GetConfig(presetName);
 
-    // 不可視チェック
+    // 見えない粒は出さず、粒の上限を使わない
     uint32_t startA = (config.colorOverLifetime.startColor) & 0xFF;
     uint32_t endA = (config.colorOverLifetime.endColor) & 0xFF;
-    bool invisibleAlpha = (startA < 5 && endA < 5);
+    bool isAlphaInvisible = (startA < 5 && endA < 5);
 
-    bool startZero = (config.sizeOverLifetime.startScale.x <= 0.0f || config.sizeOverLifetime.startScale.y <= 0.0f);
-    bool endZero = (config.sizeOverLifetime.endScale.x <= 0.0f || config.sizeOverLifetime.endScale.y <= 0.0f);
-    bool invisibleScale = (startZero && endZero);
+    bool isStartScaleZero = (config.sizeOverLifetime.startScale.x <= 0.0f || config.sizeOverLifetime.startScale.y <= 0.0f);
+    bool isEndScaleZero = (config.sizeOverLifetime.endScale.x <= 0.0f || config.sizeOverLifetime.endScale.y <= 0.0f);
+    bool isScaleInvisible = (isStartScaleZero && isEndScaleZero);
 
-    if (!config.trail.enabled && (invisibleAlpha || invisibleScale)) return;
+    if (!config.trail.enabled && (isAlphaInvisible || isScaleInvisible)) return;
 
     ParticleState particle;
     particle.config = &config; 
 
-    // Shape オフセット計算
     Vector3 localOffset = config.shape.GetInitialPositionOffset();
     Matrix4x4 transformMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, { 0.0f, 0.0f, 0.0f });
     Vector3 worldOffset = transformMatrix.TransformVector(localOffset);
@@ -77,46 +72,43 @@ void ParticleSystem::SpawnParticle(
     particle.transform.translation_ = transform.translation_ + worldOffset;
     particle.initialPosition = particle.transform.translation_;
 
-    // Velocity
     if (config.velocity.enabled)
     {
-        Vector3 localVel = config.velocity.GetInitialVelocity();
-        particle.velocity = transform.rotation_.RotateVector(localVel);
+        Vector3 localVelocity = config.velocity.GetInitialVelocity();
+        particle.velocity = transform.rotation_.RotateVector(localVelocity);
     }
 
-    // Color & Size
     particle.color = config.colorOverLifetime.enabled ? config.colorOverLifetime.Evaluate(0.0f) : config.baseColor;
     particle.transform.scale_ = config.sizeOverLifetime.enabled ? config.sizeOverLifetime.Evaluate(0.0f) : Vector3{ 1.0f, 1.0f, 1.0f };
 
-    // Rotation
     if (config.rotation.enabled)
     {
-        const auto& rotConfig = config.rotation;
-        Vector3 startRot = {
-            Math::RandomFloat(rotConfig.minStartRotation.x, rotConfig.maxStartRotation.x),
-            Math::RandomFloat(rotConfig.minStartRotation.y, rotConfig.maxStartRotation.y),
-            Math::RandomFloat(rotConfig.minStartRotation.z, rotConfig.maxStartRotation.z)
+        const auto& rotationConfig = config.rotation;
+        Vector3 startRotation = {
+            Math::RandomFloat(rotationConfig.minStartRotation.x, rotationConfig.maxStartRotation.x),
+            Math::RandomFloat(rotationConfig.minStartRotation.y, rotationConfig.maxStartRotation.y),
+            Math::RandomFloat(rotationConfig.minStartRotation.z, rotationConfig.maxStartRotation.z)
         };
 
         particle.rotation = {
-            Math::ToRadians(startRot.x),
-            Math::ToRadians(startRot.y),
-            Math::ToRadians(startRot.z)
+            Math::ToRadians(startRotation.x),
+            Math::ToRadians(startRotation.y),
+            Math::ToRadians(startRotation.z)
         };
 
-        if (rotConfig.isBillboard)
+        if (rotationConfig.isBillboard)
         {
-            float velZ = Math::RandomFloat(rotConfig.minAngularVelocity2D, rotConfig.maxAngularVelocity2D);
-            particle.currentAngularVelocity = { 0.0f, 0.0f, velZ };
+            float angularVelocityZ = Math::RandomFloat(rotationConfig.minAngularVelocity2D, rotationConfig.maxAngularVelocity2D);
+            particle.currentAngularVelocity = { 0.0f, 0.0f, angularVelocityZ };
         }
         else
         {
             // 最初のフレームから初期角度の向きで描く
             particle.transform.rotation_ = Quaternion::FromEuler(particle.rotation);
             particle.currentAngularVelocity = {
-                Math::RandomFloat(rotConfig.minAngularVelocity3D.x, rotConfig.maxAngularVelocity3D.x),
-                Math::RandomFloat(rotConfig.minAngularVelocity3D.y, rotConfig.maxAngularVelocity3D.y),
-                Math::RandomFloat(rotConfig.minAngularVelocity3D.z, rotConfig.maxAngularVelocity3D.z)
+                Math::RandomFloat(rotationConfig.minAngularVelocity3D.x, rotationConfig.maxAngularVelocity3D.x),
+                Math::RandomFloat(rotationConfig.minAngularVelocity3D.y, rotationConfig.maxAngularVelocity3D.y),
+                Math::RandomFloat(rotationConfig.minAngularVelocity3D.z, rotationConfig.maxAngularVelocity3D.z)
             };
         }
     }
@@ -131,7 +123,6 @@ void ParticleSystem::SpawnParticle(
 
 std::unique_ptr<ParticleEmitter> ParticleSystem::CreateEmitter(const std::string& presetName, std::source_location location)
 {
-    // 定義が存在しなければデフォルトを作成して保存
     if (definitions_.find(presetName) == definitions_.end())
     {
         // 名前を打ち間違えても新しいプリセットができるだけで動いてしまうので、気付けるように知らせる
@@ -144,15 +135,14 @@ std::unique_ptr<ParticleEmitter> ParticleSystem::CreateEmitter(const std::string
     const auto& emitterConfig = definition.emitterConfig;
 
     auto emitter = std::make_unique<ParticleEmitter>();
-    emitter->presetName_ = presetName; // プリセット名を保持
-    emitter->Initialize(emitterConfig); // 設定で初期化
+    emitter->presetName_ = presetName;
+    emitter->Initialize(emitterConfig);
 
     return emitter;
 }
 
 void ParticleSystem::Update()
 {
-    // エミッター更新
     auto it = emitters_.begin();
     while (it != emitters_.end())
     {
@@ -169,20 +159,17 @@ void ParticleSystem::Update()
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     float totalTime = TimeManager::GetInstance().GetTotalTime();
 
-    // 風・ノイズパラメータの事前計算
     auto envManager = &EnvironmentManager::GetInstance();
-    Vector2 globalWindDir = envManager->GetWindDirection();
+    Vector2 globalWindDirection = envManager->GetWindDirection();
     float globalWindSpeed = envManager->GetWindSpeed();
-    Vector3 baseWindVelocity = { globalWindDir.x * globalWindSpeed, 0.0f, globalWindDir.y * globalWindSpeed };
+    Vector3 baseWindVelocity = { globalWindDirection.x * globalWindSpeed, 0.0f, globalWindDirection.y * globalWindSpeed };
 
     gNoiseGen.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 
-    // パーティクル更新 ＆ GPU送信
     for (size_t i = 0; i < particles_.size(); )
     {
         ParticleState& particleState = particles_[i];
 
-        // 安全ガード：設定ポインタが無効なら削除
         if (!particleState.config)
         {
             particles_[i] = std::move(particles_.back());
@@ -198,39 +185,38 @@ void ParticleSystem::Update()
         bool isTrailEmpty = particleState.trailHistory.empty();
         bool shouldDelete = config.trail.enabled ? (isExpired && isTrailEmpty) : isExpired;
 
-        // Swap & Pop-back による O(1) 削除
+        // 最後の粒と入れかえて消すので、順番は変わる
         if (shouldDelete)
         {
             particles_[i] = std::move(particles_.back());
             particles_.pop_back();
-            continue; // i をインクリメントせず次のループへ
+            continue;
         }
 
         if (!isExpired)
         {
-            float t = particleState.lifetime > 0.0f ? (particleState.age / particleState.lifetime) : 1.0f;
+            float lifeRatio = particleState.lifetime > 0.0f ? (particleState.age / particleState.lifetime) : 1.0f;
 
-            // Noise Module
             if (config.noise.enabled)
             {
                 const auto& noiseConfig = config.noise;
                 gNoiseGen.SetFrequency(noiseConfig.frequency);
 
                 float scroll = totalTime * noiseConfig.scrollSpeed;
-                Vector3 samplePos = particleState.transform.translation_;
-                samplePos.y -= scroll;
+                Vector3 samplePosition = particleState.transform.translation_;
+                samplePosition.y -= scroll;
 
                 Vector3 noiseForce = { 0.0f, 0.0f, 0.0f };
 
                 if (noiseConfig.type == NoiseModule::NoiseType::Curl)
                 {
-                    const float e = 0.01f;
-                    float n1 = gNoiseGen.GetNoise(samplePos.x, samplePos.y + e, samplePos.z);
-                    float n2 = gNoiseGen.GetNoise(samplePos.x, samplePos.y - e, samplePos.z);
-                    float n3 = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z + e);
-                    float n4 = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z - e);
-                    float n5 = gNoiseGen.GetNoise(samplePos.x + e, samplePos.y, samplePos.z);
-                    float n6 = gNoiseGen.GetNoise(samplePos.x - e, samplePos.y, samplePos.z);
+                    const float sampleOffset = 0.01f;
+                    float n1 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y + sampleOffset, samplePosition.z);
+                    float n2 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y - sampleOffset, samplePosition.z);
+                    float n3 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z + sampleOffset);
+                    float n4 = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z - sampleOffset);
+                    float n5 = gNoiseGen.GetNoise(samplePosition.x + sampleOffset, samplePosition.y, samplePosition.z);
+                    float n6 = gNoiseGen.GetNoise(samplePosition.x - sampleOffset, samplePosition.y, samplePosition.z);
 
                     noiseForce.x = (n1 - n2) - (n3 - n4);
                     noiseForce.y = (n3 - n4) - (n5 - n6);
@@ -240,21 +226,20 @@ void ParticleSystem::Update()
                 {
                     if (noiseConfig.separateAxes)
                     {
-                        noiseForce.x = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z);
-                        noiseForce.y = gNoiseGen.GetNoise(samplePos.x + 100.0f, samplePos.y + 100.0f, samplePos.z + 100.0f);
-                        noiseForce.z = gNoiseGen.GetNoise(samplePos.x + 200.0f, samplePos.y + 200.0f, samplePos.z + 200.0f);
+                        noiseForce.x = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z);
+                        noiseForce.y = gNoiseGen.GetNoise(samplePosition.x + 100.0f, samplePosition.y + 100.0f, samplePosition.z + 100.0f);
+                        noiseForce.z = gNoiseGen.GetNoise(samplePosition.x + 200.0f, samplePosition.y + 200.0f, samplePosition.z + 200.0f);
                     }
                     else
                     {
-                        float val = gNoiseGen.GetNoise(samplePos.x, samplePos.y, samplePos.z);
-                        noiseForce = { val, val, val };
+                        float noiseValue = gNoiseGen.GetNoise(samplePosition.x, samplePosition.y, samplePosition.z);
+                        noiseForce = { noiseValue, noiseValue, noiseValue };
                     }
                 }
 
                 particleState.velocity += noiseForce * noiseConfig.strength * deltaTime;
             }
 
-            // Physics Module
             if (config.physics.enabled)
             {
                 particleState.velocity += config.physics.gravity * deltaTime;
@@ -267,21 +252,18 @@ void ParticleSystem::Update()
                 particleState.velocity *= (1.0f - config.physics.drag * deltaTime);
             }
 
-            // Attraction Module
             if (config.attraction.enabled)
             {
-                Vector3 targetPos = particleState.attractionTarget ?
+                Vector3 targetPosition = particleState.attractionTarget ?
                     (particleState.attractionTarget->translation_ + config.attraction.offset) :
                     config.attraction.target;
 
-                Vector3 directionToTarget = targetPos - particleState.transform.translation_;
+                Vector3 directionToTarget = targetPosition - particleState.transform.translation_;
                 particleState.velocity += directionToTarget.Normalize() * config.attraction.strength * deltaTime;
             }
 
-            // 位置更新
             particleState.transform.translation_ += particleState.velocity * deltaTime;
 
-            // Rotation Module
             if (config.rotation.enabled)
             {
                 Vector3 angularVelocity = particleState.currentAngularVelocity;
@@ -301,39 +283,36 @@ void ParticleSystem::Update()
                     };
                     particleState.rotation += velocityRadians * deltaTime;
 
-                    // クォータニオン変換
                     particleState.transform.rotation_ = Quaternion::FromEuler(particleState.rotation);
                 }
             }
 
-            // Color & Size Module
             if (config.colorOverLifetime.enabled)
-                particleState.color = config.colorOverLifetime.Evaluate(t);
+                particleState.color = config.colorOverLifetime.Evaluate(lifeRatio);
 
             if (config.sizeOverLifetime.enabled)
-                particleState.transform.scale_ = config.sizeOverLifetime.Evaluate(t);
+                particleState.transform.scale_ = config.sizeOverLifetime.Evaluate(lifeRatio);
         }
 
-        // Trail Module
         if (config.trail.enabled)
         {
-            Vector3 currentPos = particleState.transform.translation_;
+            Vector3 currentPosition = particleState.transform.translation_;
 
             if (!isExpired)
             {
                 bool shouldAdd = particleState.trailHistory.empty();
                 if (!shouldAdd)
                 {
-                    Vector3 lastPos = particleState.trailHistory.back().position;
-                    float distSq = (currentPos - lastPos).LengthSq();
-                    if (distSq >= config.trail.minVertexDistance * config.trail.minVertexDistance)
+                    Vector3 lastPosition = particleState.trailHistory.back().position;
+                    float distanceSquared = (currentPosition - lastPosition).LengthSq();
+                    if (distanceSquared >= config.trail.minVertexDistance * config.trail.minVertexDistance)
                         shouldAdd = true;
                 }
 
                 if (shouldAdd)
                 {
                     TrailPoint newPoint;
-                    newPoint.position = currentPos;
+                    newPoint.position = currentPosition;
                     newPoint.rotation = particleState.transform.rotation_;
                     newPoint.time = particleState.age;
                     particleState.trailHistory.push_back(newPoint);
@@ -350,13 +329,12 @@ void ParticleSystem::Update()
             }
         }
 
-        // GPUサブミット
         if (!isExpired && !ShouldSkipDraw(particleState))
         {
             engine_->GetRendererManager()->SubmitParticleInstance(
                 particleState.transform,
                 Math::ColorVectorToUint32(particleState.color),
-                config.textureSheet.textureHandle,
+                config.texture.textureHandle,
                 particleState.rotation.z,
                 config.blendMode,
                 config.rotation.isBillboard,
@@ -371,9 +349,9 @@ void ParticleSystem::Update()
 ParticleEmitter* ParticleSystem::SpawnEmitter(const std::string& presetName, std::source_location location)
 {
     std::unique_ptr<ParticleEmitter> emitter = CreateEmitter(presetName, location);
-    ParticleEmitter* emitterPtr = emitter.get();
+    ParticleEmitter* rawEmitter = emitter.get();
     AddEmitter(std::move(emitter));
-    return emitterPtr;
+    return rawEmitter;
 }
 
 void ParticleSystem::AddEmitter(std::unique_ptr<ParticleEmitter> emitter)
@@ -383,25 +361,21 @@ void ParticleSystem::AddEmitter(std::unique_ptr<ParticleEmitter> emitter)
 
 void ParticleSystem::Draw()
 {
-    // トレイル描画
     for (const auto& particle : particles_)
     {
-        // ポインタチェック
-        if (!particle.config || !particle.config->trail.enabled) continue; // トレイル無効ならスキップ
-        if (particle.trailHistory.size() < 2) continue;                    // 頂点が足りなければスキップ
+        if (!particle.config || !particle.config->trail.enabled) continue;
+        if (particle.trailHistory.size() < 2) continue;
 
-        // 描画用ポイントリストを作成
         std::vector<TrailPoint> drawPoints;
         drawPoints.reserve(particle.trailHistory.size() + 1);
 
         for (const auto& tp : particle.trailHistory)
             drawPoints.push_back(tp);
 
-        // 生存中なら現在位置も追加
+        // 跡の点は少し動いてから足すので、今の位置もつないで先端を粒に合わせる
         if (particle.age < particle.lifetime)
             drawPoints.push_back({ particle.transform.translation_, particle.transform.rotation_, particle.age });
 
-        // Rendererに登録
         engine_->GetRendererManager()->SubmitTrail(drawPoints, particle.config->trail, particle.trailSeed);
     }
 
@@ -429,10 +403,8 @@ void ParticleSystem::ReleaseAttractionTarget(const WorldTransform* target)
 
 void ParticleSystem::Clear()
 {
-    // すべてのアクティブなパーティクルを削除
     particles_.clear();
 
-    // すべてのエミッターを削除
     emitters_.clear();
 
     // エディターのプレビューも一緒に消えたので、覚えているポインターを捨てる
@@ -452,20 +424,17 @@ std::vector<std::string> ParticleSystem::GetPresetNames() const
 
 bool ParticleSystem::ShouldSkipDraw(const ParticleState& particle) const
 {
-    // ポインタチェック
     if (!particle.config) return true;
 
     const auto& config = *particle.config;
 
-    // アルファ値のチェック
     uint32_t startA = (config.colorOverLifetime.startColor) & 0xFF;
     uint32_t endA = (config.colorOverLifetime.endColor) & 0xFF;
     if (startA < 5 && endA < 5) return true;
 
-    // スケールのチェック
-    bool startZero = (config.sizeOverLifetime.startScale.x == 0.0f || config.sizeOverLifetime.startScale.y == 0.0f);
-    bool endZero = (config.sizeOverLifetime.endScale.x == 0.0f || config.sizeOverLifetime.endScale.y == 0.0f);
-    if (startZero && endZero) return true;
+    bool isStartScaleZero = (config.sizeOverLifetime.startScale.x == 0.0f || config.sizeOverLifetime.startScale.y == 0.0f);
+    bool isEndScaleZero = (config.sizeOverLifetime.endScale.x == 0.0f || config.sizeOverLifetime.endScale.y == 0.0f);
+    if (isStartScaleZero && isEndScaleZero) return true;
 
     return false;
 }

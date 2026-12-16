@@ -5,6 +5,7 @@
 #include "Text.h"
 #include "RepeatInput.h"
 
+/// タイトルの文字とステージの選択と、始める案内を出す
 class TitleMenu : public FS::GameObject
 {
 public:
@@ -78,7 +79,7 @@ private:
     FS::RepeatInput leftRepeat_;
     FS::RepeatInput rightRepeat_;
 
-    // パラメータ
+    // 調整する値
     float fadeInTime_ = 2.0f;       
     float textFadeInDelay_ = 1.0f;  
     float textFadeTime_ = 1.0f;

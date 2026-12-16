@@ -8,7 +8,7 @@ namespace FS
 class Engine;
 class PropertyBinder;
 
-/// 落雷を管理
+/// 稲妻の形を作り、光らせて消す
 class LightningSystem
 {
 public:

@@ -7,16 +7,15 @@
 #include "ParticleConfigManager.h" 
 #include "ParticleSystem.h"
 #include "Engine.h" 
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 
 namespace FS
 {
 
 namespace
 {
-// PropertyBinder::Draw と同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
-// 戻り値は入力欄に渡すラベル
-// 項目名は出さずに、今までと同じ文字列を ID にする
+// PropertyBinder::Drawと同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
+// 戻り値は入力欄に渡すラベルで、項目名は出さずに今までと同じ文字列をIDにする
 std::string LeftLabel(const char* label)
 {
     std::string displayName = label;
@@ -61,7 +60,6 @@ void ParticleEditor::ShowEditor()
 
     if (ImGui::Begin(EditorWindowName::kParticleEditor))
     {
-        // プリセット名リスト生成
         std::vector<const char*> presetNames;
         std::vector<std::string> presetNameStrings;
         for (const auto& [name, def] : particleSystem_->definitions_)
@@ -73,23 +71,20 @@ void ParticleEditor::ShowEditor()
             presetNames.push_back(name.c_str());
         }
 
-        // プリセットがない場合
         if (presetNames.empty())
         {
             ImGui::Text("利用可能なプリセットがない");
         }
         else
         {
-            // 選択インデックス調整
-            if (selectedPresetIdx_ >= presetNames.size())
+            if (selectedPresetIndex_ >= presetNames.size())
             {
-                selectedPresetIdx_ = 0;
+                selectedPresetIndex_ = 0;
             }
 
-            // プリセット選択
-            ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIdx_, presetNames.data(), (int)presetNames.size());
+            ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIndex_, presetNames.data(), (int)presetNames.size());
 
-            const std::string& selectedPresetName = presetNameStrings[selectedPresetIdx_];
+            const std::string& selectedPresetName = presetNameStrings[selectedPresetIndex_];
 
             // 何度も押すので、スクロールしなくても見えるプリセットのすぐ下に置く
             if (ImGui::Button("セーブ"))
@@ -111,35 +106,29 @@ void ParticleEditor::ShowEditor()
             auto& config = definition.particleConfig;
             auto& emitterConfig = definition.emitterConfig;
 
-            // パレット表示用の共通関数
-            auto ShowTexturePalette = [&](const char* label, std::string& currentTexName, TextureType filterType)
+            auto ShowTexturePalette = [&](const char* label, std::string& currentTextureName, TextureType filterType)
                 {
                     if (ImGui::TreeNode(label))
                     {
-                        // 全テクスチャリストを取得
                         const auto& allTextures = TextureManager::GetInstance().GetAllTextures();
 
                         float windowVisibleX2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
                         ImGuiStyle& style = ImGui::GetStyle();
 
-                        // フィルタリングして表示
                         for (size_t i = 0; i < allTextures.size(); i++)
                         {
                             const auto& data = allTextures[i];
 
-                            // 指定されたタイプ以外はスキップ
                             if (data.type != filterType) {
                                 continue;
                             }
 
-                            // GPUハンドル取得
-                            auto gpuHandle = engine_->GetSRVManager()->GetSRVHandleGPU(data.handle);
-                            ImTextureID imTexID = (ImTextureID)gpuHandle.ptr;
+                            auto gpuHandle = engine_->GetShaderDescriptorHeap()->GetGPUHandle(data.handle);
+                            ImTextureID textureId = (ImTextureID)gpuHandle.ptr;
 
                             ImGui::PushID((int)i);
 
-                            // 選択状態判定 
-                            bool isSelected = (currentTexName == data.name);
+                            bool isSelected = (currentTextureName == data.name);
 
                             if (isSelected) {
                                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 0.0f, 1.0f));
@@ -148,30 +137,26 @@ void ParticleEditor::ShowEditor()
                                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
                             }
 
-                            // 画像ボタン
-                            if (ImGui::ImageButton("TexBtn", imTexID, ImVec2(32, 32),
+                            if (ImGui::ImageButton("TexBtn", textureId, ImVec2(32, 32),
                                 ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1)))
                             {
-                                currentTexName = data.name;
+                                currentTextureName = data.name;
 
-                                // 変更された瞬間にハンドルを更新
                                 config.RefreshResources();
                             }
 
                             ImGui::PopStyleColor();
 
-                            // ツールチップ
                             if (ImGui::IsItemHovered())
                             {
                                 ImGui::BeginTooltip();
                                 ImGui::Text("%s", data.name.c_str());
-                                ImGui::Image(imTexID, ImVec2(128, 128));
+                                ImGui::Image(textureId, ImVec2(128, 128));
                                 ImGui::EndTooltip();
                             }
 
                             ImGui::PopID();
 
-                            // 横並び計算
                             float lastButtonX2 = ImGui::GetItemRectMax().x;
                             float nextButtonX2 = lastButtonX2 + style.ItemSpacing.x + 32.0f;
 
@@ -186,11 +171,10 @@ void ParticleEditor::ShowEditor()
 
             if (ImGui::CollapsingHeader("基本設定"))
             {
-                bool intensityChanged = ImGui::DragFloat(LeftLabel("発光強度").c_str(), &config.intensity, 0.1f, 0.0f);
+                ImGui::DragFloat(LeftLabel("発光強度").c_str(), &config.intensity, 0.1f, 0.0f);
 
                 ImGui::Separator();
 
-                // コンボボックス表示用の配列
                 const char* blendModeItems[] =
                 {
                     "None",
@@ -207,76 +191,70 @@ void ParticleEditor::ShowEditor()
 
             }
 
-            // エミッター設定
             if (ImGui::CollapsingHeader("エミッター設定"))
             {
-                bool valueChanged = false;
+                bool hasValueChanged = false;
 
-                // エミッター基本設定
-                valueChanged |= ImGui::DragFloat3(LeftLabel("位置").c_str(), &emitterConfig.position.x, 0.1f);
+                hasValueChanged |= ImGui::DragFloat3(LeftLabel("位置").c_str(), &emitterConfig.position.x, 0.1f);
                 ImGui::Separator();
-                valueChanged |= ImGui::DragFloat3(LeftLabel("追従オフセット").c_str(), &emitterConfig.followOffset.x, 0.1f);
+                hasValueChanged |= ImGui::DragFloat3(LeftLabel("追従オフセット").c_str(), &emitterConfig.followOffset.x, 0.1f);
 
                 ImGui::Separator();
-                bool intervalEdited = ImGui::DragFloat(LeftLabel("発生間隔 (秒)").c_str(), &emitterConfig.spawnInterval, 0.01f);
-                valueChanged |= intervalEdited;
+                bool isIntervalEdited = ImGui::DragFloat(LeftLabel("発生間隔 (秒)").c_str(), &emitterConfig.spawnInterval, 0.01f);
+                hasValueChanged |= isIntervalEdited;
                 if (ImGui::IsItemDeactivatedAfterEdit())
                 {
                     if (emitterConfig.spawnInterval <= 0.01f)
                     {
                         emitterConfig.spawnInterval = 0.01f;
                     }
-                    valueChanged = true;
+                    hasValueChanged = true;
                 }
 
-                if (ImGui::IsItemActive() && intervalEdited)
+                if (ImGui::IsItemActive() && isIntervalEdited)
                 {
                     if (emitterConfig.spawnInterval <= 0.0f)
                     {
-                        valueChanged = false;
+                        hasValueChanged = false;
                     }
                 }
-                valueChanged |= ImGui::DragFloat(LeftLabel("生存時間").c_str(), &emitterConfig.lifetime, 0.01f, 0.0f, 10.0f);
+                hasValueChanged |= ImGui::DragFloat(LeftLabel("生存時間").c_str(), &emitterConfig.lifetime, 0.01f, 0.0f, 10.0f);
                 ImGui::Separator();
-                valueChanged |= ImGui::DragInt(LeftLabel("発生数").c_str(), &emitterConfig.amount, 1, 0);
+                hasValueChanged |= ImGui::DragInt(LeftLabel("発生数").c_str(), &emitterConfig.amount, 1, 0);
                 ImGui::Separator();
-                valueChanged |= ImGui::DragFloat(LeftLabel("再生時間").c_str(), &emitterConfig.duration, 0.001f);
+                hasValueChanged |= ImGui::DragFloat(LeftLabel("再生時間").c_str(), &emitterConfig.duration, 0.001f);
 
                 ImGui::Separator();
-                valueChanged |= ImGui::Checkbox(LeftLabel("ループ").c_str(), &emitterConfig.looping);
+                hasValueChanged |= ImGui::Checkbox(LeftLabel("ループ").c_str(), &emitterConfig.looping);
                 ImGui::Separator();
-                valueChanged |= ImGui::Checkbox(LeftLabel("生成時に再生").c_str(), &emitterConfig.playOnAwake);
+                hasValueChanged |= ImGui::Checkbox(LeftLabel("生成時に再生").c_str(), &emitterConfig.playOnAwake);
 
-                // 設定変更をライブ反映
-                if (valueChanged)
+                if (hasValueChanged)
                 {
                     ApplyEmitterConfigToLiveEmitters(selectedPresetName);
                 }
             }
 
-            // パーティクル設定
             if (ImGui::CollapsingHeader("パーティクル設定"))
             {
-                // 速度モジュール
                 if (ImGui::TreeNode("初速モジュール"))
                 {
-                    auto& vel = config.velocity;
+                    auto& velocity = config.velocity;
 
-                    ImGui::Checkbox(LeftLabel("有効##Velocity").c_str(), &vel.enabled);
-                    ImGui::DragFloat(LeftLabel("速度").c_str(), &vel.speed, 0.01f, 0.0f, 1000.0f);
-                    ImGui::Checkbox(LeftLabel("ランダム方向").c_str(), &vel.randomDirection);
+                    ImGui::Checkbox(LeftLabel("有効##Velocity").c_str(), &velocity.enabled);
+                    ImGui::DragFloat(LeftLabel("速度").c_str(), &velocity.speed, 0.01f, 0.0f, 1000.0f);
+                    ImGui::Checkbox(LeftLabel("ランダム方向").c_str(), &velocity.randomDirection);
 
-                    if (vel.randomDirection)
-                        ImGui::SliderFloat(LeftLabel("拡散角度").c_str(), &vel.angleRange, 0.0f, 360.0f, "%.0f 度");
+                    if (velocity.randomDirection)
+                        ImGui::SliderFloat(LeftLabel("拡散角度").c_str(), &velocity.angleRange, 0.0f, 360.0f, "%.0f 度");
 
-                    ImGui::DragFloat3(LeftLabel("方向").c_str(), &vel.direction.x, 0.01f);
+                    ImGui::DragFloat3(LeftLabel("方向").c_str(), &velocity.direction.x, 0.01f);
 
                     ImGui::TreePop();
                 }
 
                 ImGui::Separator();
 
-                // 物理モジュール
                 if (ImGui::TreeNode("物理モジュール"))
                 {
                     auto& phys = config.physics;
@@ -296,31 +274,30 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // 回転モジュール
                 if (ImGui::TreeNode("回転モジュール"))
                 {
-                    auto& rot = config.rotation;
+                    auto& rotation = config.rotation;
 
-                    ImGui::Checkbox(LeftLabel("有効##Rotation").c_str(), &rot.enabled);
+                    ImGui::Checkbox(LeftLabel("有効##Rotation").c_str(), &rotation.enabled);
                     ImGui::Separator();
-                    ImGui::Checkbox(LeftLabel("ビルボード").c_str(), &rot.isBillboard);
+                    ImGui::Checkbox(LeftLabel("ビルボード").c_str(), &rotation.isBillboard);
                     ImGui::Separator();
 
                     ImGui::Text("初期角度");
-                    ImGui::DragFloat3(LeftLabel("最小##StartRotMin").c_str(), &rot.minStartRotation.x, 1.0f);
-                    ImGui::DragFloat3(LeftLabel("最大##StartRotMax").c_str(), &rot.maxStartRotation.x, 1.0f);
+                    ImGui::DragFloat3(LeftLabel("最小##StartRotMin").c_str(), &rotation.minStartRotation.x, 1.0f);
+                    ImGui::DragFloat3(LeftLabel("最大##StartRotMax").c_str(), &rotation.maxStartRotation.x, 1.0f);
 
                     ImGui::Separator();
                     ImGui::Text("回転速度");
-                    if (rot.isBillboard)
+                    if (rotation.isBillboard)
                     {
-                        ImGui::DragFloat(LeftLabel("最小速度 (2D)").c_str(), &rot.minAngularVelocity2D, 1.0f);
-                        ImGui::DragFloat(LeftLabel("最大速度 (2D)").c_str(), &rot.maxAngularVelocity2D, 1.0f);
+                        ImGui::DragFloat(LeftLabel("最小速度 (2D)").c_str(), &rotation.minAngularVelocity2D, 1.0f);
+                        ImGui::DragFloat(LeftLabel("最大速度 (2D)").c_str(), &rotation.maxAngularVelocity2D, 1.0f);
                     }
                     else
                     {
-                        ImGui::DragFloat3(LeftLabel("最小速度 (3D)").c_str(), &rot.minAngularVelocity3D.x, 1.0f);
-                        ImGui::DragFloat3(LeftLabel("最大速度 (3D)").c_str(), &rot.maxAngularVelocity3D.x, 1.0f);
+                        ImGui::DragFloat3(LeftLabel("最小速度 (3D)").c_str(), &rotation.minAngularVelocity3D.x, 1.0f);
+                        ImGui::DragFloat3(LeftLabel("最大速度 (3D)").c_str(), &rotation.maxAngularVelocity3D.x, 1.0f);
                     }
 
                     ImGui::TreePop();
@@ -328,7 +305,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // 形状モジュール
                 if (ImGui::TreeNode("エミッター形状モジュール"))
                 {
                     auto& shape = config.shape;
@@ -359,43 +335,23 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // テクスチャシート
-                ShowTexturePalette("テクスチャモジュール", config.textureSheet.textureName, TextureType::Particle);
+                ShowTexturePalette("テクスチャモジュール", config.texture.textureName, TextureType::Particle);
 
                 ImGui::Separator();
 
-                // 色変化モジュール
                 if (ImGui::TreeNode("生存期間中の色"))
                 {
                     auto& color = config.colorOverLifetime;
 
                     ImGui::Checkbox(LeftLabel("有効##Color").c_str(), &color.enabled);
 
-                    const char* modes[] = { "単一", "ランダム2種" };
-                    int mode = (int)color.mode;
-                    if (ImGui::Combo(LeftLabel("モード").c_str(), &mode, modes, IM_ARRAYSIZE(modes)))
-                        color.mode = (ColorOverLifetimeModule::Mode)mode;
+                    Vector4 startColorVector = Math::Uint32ToColorVector(color.startColor);
+                    if (ImGui::ColorEdit4(LeftLabel("開始色").c_str(), &startColorVector.x))
+                        color.startColor = Math::ColorVectorToUint32(startColorVector);
 
-                    // グラデーション1
-                    Vector4 start1 = Math::Uint32ToColorVector(color.startColor);
-                    if (ImGui::ColorEdit4(LeftLabel("開始色 1").c_str(), &start1.x))
-                        color.startColor = Math::ColorVectorToUint32(start1);
-
-                    Vector4 end1 = Math::Uint32ToColorVector(color.endColor);
-                    if (ImGui::ColorEdit4(LeftLabel("終了色 1").c_str(), &end1.x))
-                        color.endColor = Math::ColorVectorToUint32(end1);
-
-                    // グラデーション2
-                    if (color.mode == ColorOverLifetimeModule::Mode::RandomBetweenTwo)
-                    {
-                        Vector4 start2 = Math::Uint32ToColorVector(color.startColor2);
-                        if (ImGui::ColorEdit4(LeftLabel("開始色 2").c_str(), &start2.x))
-                            color.startColor2 = Math::ColorVectorToUint32(start2);
-
-                        Vector4 end2 = Math::Uint32ToColorVector(color.endColor2);
-                        if (ImGui::ColorEdit4(LeftLabel("終了色 2").c_str(), &end2.x))
-                            color.endColor2 = Math::ColorVectorToUint32(end2);
-                    }
+                    Vector4 endColorVector = Math::Uint32ToColorVector(color.endColor);
+                    if (ImGui::ColorEdit4(LeftLabel("終了色").c_str(), &endColorVector.x))
+                        color.endColor = Math::ColorVectorToUint32(endColorVector);
 
                     ImGui::Separator();
 
@@ -404,7 +360,6 @@ void ParticleEditor::ShowEditor()
 
                 ImGui::Separator();
 
-                // サイズ変化モジュール
                 if (ImGui::TreeNode("生存期間中のサイズ"))
                 {
                     auto& size = config.sizeOverLifetime;
@@ -459,7 +414,6 @@ void ParticleEditor::ShowEditor()
 
                         ImGui::Separator();
 
-                        // メインテクスチャ選択
                         ShowTexturePalette("トレイルテクスチャ選択", trail.textureName, TextureType::Particle);
 
                         ImGui::Separator();
@@ -541,13 +495,10 @@ void ParticleEditor::ShowEditor()
 
 void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetName)
 {
-    // 指定プリセットのエミッター設定を取得
     const auto& emitterConfig = particleSystem_->definitions_.at(presetName).emitterConfig;
 
-    // すべてのライブエミッターをチェック
     for (auto& emitter : particleSystem_->emitters_)
     {
-        // プリセット名が一致するエミッターに設定を適用
         if (emitter->presetName_ == presetName)
         {
             // プレビューは置いた場所のまま見たいので、位置だけは変えない
@@ -561,10 +512,10 @@ void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetN
             emitter->duration_ = emitterConfig.duration;
             emitter->followOffset_ = emitterConfig.followOffset;
 
-            // ループ設定を更新し、停止中だったエミッターを再生
+            // ループにしたら、止まっていたものも再生し直す
             bool wasStopped = !emitter->isPlaying_;
-            emitter->looping_ = emitterConfig.looping;
-            if (wasStopped && emitter->looping_)
+            emitter->isLooping_ = emitterConfig.looping;
+            if (wasStopped && emitter->isLooping_)
                 emitter->Play();
         }
     }
@@ -660,8 +611,7 @@ void ParticleEditor::UpdatePreview()
 
 Vector3 ParticleEditor::CalculatePreviewPosition() const
 {
-    // 画面を描いているカメラの前
-    // ビュー行列の逆がカメラの位置と向き
+    // ビュー行列の逆がカメラの位置と向きなので、そこから前に出した位置
     const Matrix4x4 cameraMatrix = Matrix4x4::Inverse(engine_->GetViewMatrix());
     const Vector3 cameraPosition = { cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2] };
     const Vector3 forward = Vector3(cameraMatrix.m[2][0], cameraMatrix.m[2][1], cameraMatrix.m[2][2]).Normalize();

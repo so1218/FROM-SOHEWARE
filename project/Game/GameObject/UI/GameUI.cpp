@@ -11,7 +11,7 @@ GameUI::GameUI(Engine* engine) : engine_(engine)
 {
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "GameUI");
 
-    // 文字の配置と見た目は、Initialize で登録して保存している値を使う
+    // 文字の配置と見た目は、Initializeで登録して保存している値を使う
     timeText_ = std::make_unique<Text>(engine_, "Title");
     messageText_ = std::make_unique<Text>(engine_, "Maru");
 
@@ -65,7 +65,7 @@ void GameUI::Initialize()
     binder_->BindString("MissionStartSound", missionStartSoundName_, [this](const std::string& name) { missionStartSoundName_ = name; });
     binder_->Bind("MissionStartSoundVolume", &missionStartSoundVolume_, 0.8f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("TimeBarScreenAnchor", &timeBarScreenAnchor_, { 0.03f, 0.17f }, 0.01f, 0.0f, 1.0f);
-    binder_->Bind("TimeBarPos", &timeBarPos_, { 0.0f, 62.0f }, 1.0f);
+    binder_->Bind("TimeBarPos", &timeBarPosition_, { 0.0f, 62.0f }, 1.0f);
     binder_->Bind("TimeBarSize", &timeBarSize_, { 320.0f, 6.0f }, 1.0f, 0.0f, 1280.0f);
     binder_->BindColor("TimeBarBackColor", &timeBarBackColor_, { 1.0f, 1.0f, 1.0f, 0.2f });
     binder_->BindColor("TimeBarStormColor", &timeBarStormColor_, { 0.6f, 0.1f, 0.08f, 0.6f });
@@ -92,14 +92,14 @@ void GameUI::Update()
         ? std::min(objectiveVisibility_ + fadeStep, 1.0f)
         : std::max(objectiveVisibility_ - fadeStep, 0.0f);
 
-    // ゲームの中の時刻 (0 ~ 24 時間)
+    // ゲームの中の時刻で、0~24時
     const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
     const int totalMinutes = static_cast<int>(timeOfDay * 60.0f) % (24 * 60);
     const int hours = totalMinutes / 60;
     const int step = std::max(minuteStep_, 1);
     const int minutes = (totalMinutes % 60) / step * step;
 
-    // 書式を ImGui で編集している途中は 崩れることがあるので、そのときは書式をそのまま出す
+    // 書式をImGuiで編集している途中は崩れることがあるので、そのときは書式をそのまま出す
     try
     {
         timeText_->SetText(std::vformat(timeFormat_, std::make_format_args(hours, minutes)));
@@ -127,13 +127,13 @@ void GameUI::Draw()
     if (flashRatio > 0.0f)
     {
         const float flash = flashRatio * flashRatio;
-        const float baseFontSize = *timeText_->GetFontSizePtr();
-        const Vector4 baseColor = *timeText_->GetColorPtr();
-        *timeText_->GetFontSizePtr() = baseFontSize * (1.0f + (clockFlashScale_ - 1.0f) * flash);
-        *timeText_->GetColorPtr() = baseColor + (clockFlashColor_ - baseColor) * flash;
+        const float baseFontSize = *timeText_->GetFontSizePointer();
+        const Vector4 baseColor = *timeText_->GetColorPointer();
+        *timeText_->GetFontSizePointer() = baseFontSize * (1.0f + (clockFlashScale_ - 1.0f) * flash);
+        *timeText_->GetColorPointer() = baseColor + (clockFlashColor_ - baseColor) * flash;
         timeText_->Draw();
-        *timeText_->GetFontSizePtr() = baseFontSize;
-        *timeText_->GetColorPtr() = baseColor;
+        *timeText_->GetFontSizePointer() = baseFontSize;
+        *timeText_->GetColorPointer() = baseColor;
     }
     else
     {
@@ -159,8 +159,8 @@ void GameUI::DrawObjective()
     // 描くときだけ位置と色を変え、描いたら保存している値に戻す
     for (Text* text : { objectiveTitleText_.get(), objectiveSubText_.get() })
     {
-        const Vector2 basePosition = *text->GetPositionPtr();
-        const Vector4 baseColor = *text->GetColorPtr();
+        const Vector2 basePosition = *text->GetPositionPointer();
+        const Vector4 baseColor = *text->GetColorPointer();
         text->SetPosition({ basePosition.x + slideX, basePosition.y });
         text->SetColor(baseColor + (objectiveIntroColor_ - baseColor) * flash);
         text->SetOpacity(objectiveVisibility_);
@@ -184,7 +184,7 @@ void GameUI::DrawObjective()
             Vector4 drawColor = color;
             drawColor.w *= objectiveVisibility_;
             sprite.SetScreenAnchor(timeBarScreenAnchor_);
-            sprite.SetPosition({ timeBarPos_.x + slideX + timeBarSize_.x * startRatio, timeBarPos_.y });
+            sprite.SetPosition({ timeBarPosition_.x + slideX + timeBarSize_.x * startRatio, timeBarPosition_.y });
             sprite.SetSize({ timeBarSize_.x * (endRatio - startRatio), timeBarSize_.y });
             sprite.SetColor(drawColor);
             sprite.Draw();

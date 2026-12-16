@@ -59,8 +59,7 @@ Tutorial::Tutorial(Engine* engine, Player* player)
     messageText_ = std::make_unique<Text>(engine_, "Maru");
     UITextStyle::ApplyMaruShadow(*messageText_);
 
-    // 右下に置く
-    // 右端から左へ、文字・画像の順に並べる
+    // 右下に、右端から左へ文字と画像の順に並べる
     skipText_ = std::make_unique<Text>(engine_, "Maru");
     UITextStyle::ApplyMaruShadow(*skipText_);
     skipText_->SetScreenAnchor({ 1.0f, 1.0f });
@@ -76,7 +75,7 @@ Tutorial::Tutorial(Engine* engine, Player* player)
         sprite->SetLayerOrder(21);
     }
 
-    // 説明の表は Step と同じ順・同じ数で並べる
+    // 説明の表はStepと同じ順と数で並べる
     static_assert(std::size(kDefaultStepContents) == static_cast<size_t>(Step::Finished));
     for (const auto& defaultContent : kDefaultStepContents)
     {
@@ -165,7 +164,7 @@ void Tutorial::Begin()
 
 void Tutorial::CreatePanelTexture()
 {
-    // 横 1 列の白い画像を作り、左右の端だけ透明にしていく
+    // 横1列の白い画像を作り、左右の端だけ透明にしていく
     constexpr int kTextureWidth = 256;
     DirectX::ScratchImage gradientImage;
     if (FAILED(gradientImage.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, kTextureWidth, 1, 1, 1)))

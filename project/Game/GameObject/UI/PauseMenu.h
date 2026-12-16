@@ -5,6 +5,7 @@
 #include "Text.h"
 #include "RepeatInput.h"
 
+/// ポーズ中の項目を出して選ばせ、終了は確認してから返す
 class PauseMenu : public FS::GameObject
 {
 public:
@@ -39,7 +40,7 @@ private:
     void UpdateQuitConfirm(int verticalMove);
     /// 押しっぱなしでも一定間隔で進むように、上下の入力を項目の移動量に変える
     int ReadVerticalMove(float deltaTime);
-    // 項目を縦に並べて描く
+    /// 項目を縦に並べて描く
     void DrawItems(const std::vector<std::string>& labels, int cursorIndex, int highlightIndex);
     std::string GetLabel(Item item) const;
 
@@ -65,7 +66,7 @@ private:
     bool isConfirmingQuit_ = false;
     int quitConfirmIndex_ = 0;   
 
-    // パラメータ
+    // 調整する値
     float fadeTime_ = 0.15f;
     FS::Vector4 overlayColor_ = { 0.0f, 0.0f, 0.0f, 0.65f };
     float headerFontSize_ = 40.0f;

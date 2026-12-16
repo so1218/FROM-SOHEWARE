@@ -4,7 +4,6 @@
 namespace FS
 {
 
-// コンストラクタ(初期化なし)
 Matrix3x3::Matrix3x3()
 {
     for (int i = 0; i < 3; ++i)
@@ -16,7 +15,6 @@ Matrix3x3::Matrix3x3()
     }
 }
 
-// コンストラクタ(値を指定して初期化)
 Matrix3x3::Matrix3x3(float values[3][3])
 {
     for (int i = 0; i < 3; ++i)
@@ -28,7 +26,6 @@ Matrix3x3::Matrix3x3(float values[3][3])
     }
 }
 
-// 行列の加算
 Matrix3x3 Matrix3x3::operator+(const Matrix3x3& other) const
 {
     Matrix3x3 result;
@@ -42,7 +39,6 @@ Matrix3x3 Matrix3x3::operator+(const Matrix3x3& other) const
     return result;
 }
 
-// 行列の乗算
 Matrix3x3 Matrix3x3::operator*(const Matrix3x3& other) const
 {
     Matrix3x3 result;
@@ -50,7 +46,7 @@ Matrix3x3 Matrix3x3::operator*(const Matrix3x3& other) const
     {
         for (int j = 0; j < 3; ++j)
         {
-            result.m[i][j] = 0; // 結果の要素を0に初期化
+            result.m[i][j] = 0;
             for (int k = 0; k < 3; ++k)
             {
                 result.m[i][j] += m[i][k] * other.m[k][j];
@@ -60,7 +56,6 @@ Matrix3x3 Matrix3x3::operator*(const Matrix3x3& other) const
     return result;
 }
 
-// 行列の転置
 Matrix3x3 Matrix3x3::Transpose() const
 {
     Matrix3x3 result;
@@ -68,7 +63,7 @@ Matrix3x3 Matrix3x3::Transpose() const
     {
         for (int j = 0; j < 3; ++j)
         {
-            result.m[j][i] = m[i][j]; // 行と列を入れ替える
+            result.m[j][i] = m[i][j];
         }
     }
     return result;

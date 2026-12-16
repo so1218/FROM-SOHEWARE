@@ -7,8 +7,7 @@ namespace FS
 class RepeatInput
 {
 public:
-    /// amount は押している量 (0 ~ 1)
-    /// 押した瞬間と、押し続けている間の一定間隔ごとに true を返す
+    /// 押した瞬間と押し続けている間の一定間隔ごとにtrueを返し、amountは押している量(0~1)
     bool Update(float amount, float deltaTime)
     {
         if (!isDown_)

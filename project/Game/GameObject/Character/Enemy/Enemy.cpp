@@ -20,16 +20,15 @@ void Enemy::Initialize()
 {
     SetTag(ObjectTag::Enemy);
 
-    // Behavior の初期化
     if (behavior_) behavior_->Initialize(this);
 
-    // Behavior から敵固有の初期HPと被弾パーティクルを取得
+    // HPと被弾の粒は、敵の種類ごとに決まっている
     if (behavior_)
     {
         hp_ = behavior_->GetBodyConfig().maxHP;
         std::string particleName = behavior_->GetDamageParticleName();
 
-        damageParticlePtr_ = engine_->GetParticleSystem()->SpawnEmitter(particleName);
+        damageParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter(particleName);
     }
 
 }
@@ -57,28 +56,23 @@ void Enemy::TakeDamage(int damage, const Vector3& hitPoint, const Vector3& hitNo
     }
     hp_ -= damage;
 
-    // 被弾パーティクルの再生
-    if (damageParticlePtr_)
+    if (damageParticleEmitter_)
     {
-        // 着弾座標をセット
-        damageParticlePtr_->SetPosition(hitPoint);
+        damageParticleEmitter_->SetPosition(hitPoint);
 
-        // 着弾面の法線ベクトルから回転を作成してセット
-        Quaternion rot = Quaternion::LookRotation(hitNormal, { 0.0f, 1.0f, 0.0f });
-        damageParticlePtr_->SetRotation(rot);
+        // 当たった面の法線の方へ粒を飛ばす
+        Quaternion rotation = Quaternion::LookRotation(hitNormal, { 0.0f, 1.0f, 0.0f });
+        damageParticleEmitter_->SetRotation(rotation);
 
-        // 再生
-        damageParticlePtr_->Play();
+        damageParticleEmitter_->Play();
     }
 
-    // 敵固有の被弾リアクション
     if (behavior_)
     {
         behavior_->OnTakeDamage(this, damage, hitPoint, hitNormal);
     }
 
-    // 死亡判定
-    // 墜落などの演出がある敵は、演出のあとで自分から Die() する
+    // 墜落などの演出がある敵は、演出のあとで自分からDie()する
     if (hp_ <= 0 && !(behavior_ && behavior_->OnHealthDepleted(this)))
     {
         Die();
@@ -101,10 +95,10 @@ void Enemy::Die()
     isDefeated_ = true;
     if (behavior_) behavior_->OnDeath(this);
     // 敵はこのあと消えるので、被弾のパーティクルは出し終わったら消えるようにする
-    if (damageParticlePtr_)
+    if (damageParticleEmitter_)
     {
-        damageParticlePtr_->DestroyWhenFinished();
-        damageParticlePtr_ = nullptr;
+        damageParticleEmitter_->DestroyWhenFinished();
+        damageParticleEmitter_ = nullptr;
     }
     SetActive(false);
 }
@@ -112,10 +106,10 @@ void Enemy::Die()
 void Enemy::Despawn()
 {
     if (behavior_) behavior_->OnDespawn(this);
-    if (damageParticlePtr_)
+    if (damageParticleEmitter_)
     {
-        damageParticlePtr_->Destroy();
-        damageParticlePtr_ = nullptr;
+        damageParticleEmitter_->Destroy();
+        damageParticleEmitter_ = nullptr;
     }
     SetActive(false);
 }

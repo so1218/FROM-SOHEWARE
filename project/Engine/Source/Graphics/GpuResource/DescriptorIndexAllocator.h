@@ -3,19 +3,20 @@
 namespace FS
 {
 
-class SRVAllocator
+/// ヒープの番号を空きの列から配り、返されたら列に戻す
+class DescriptorIndexAllocator
 {
 public:
-    explicit SRVAllocator(uint32_t maxDescriptors)
+    explicit DescriptorIndexAllocator(uint32_t maxDescriptors)
     {
-        // index 0 はImGui用に予約
+        // 0はImGuiが使うので配らない
         for (uint32_t i = 1; i < maxDescriptors; ++i)
         {
             freeIndices_.push(i);
         }
     }
 
-    /// 空きが無いときは nullopt
+    /// 空きが無いときはnullopt
     std::optional<uint32_t> Allocate()
     {
         if (freeIndices_.empty())
@@ -28,9 +29,10 @@ public:
         return index;
     }
 
+    /// 配っていない番号は無視する
     void Free(uint32_t index) 
     {
-        if (index == 0) return; // ImGui予約スロット
+        if (index == 0) return;
         if (usedIndices_.erase(index) > 0)
         {
             freeIndices_.push(index);

@@ -10,7 +10,6 @@
 namespace FS
 {
 
-/// モデルの種類
 /// スキニングするモデルは骨の行列を使うので、まとめて描くときに分ける
 enum class RenderType
 {
@@ -18,7 +17,7 @@ enum class RenderType
     Skinning,
 };
 
-/// 描画グループ（描画順の優先度や用途で分類）
+/// 描く順番と、まとめて描く単位
 enum class RenderGroup
 {
     Background = 0,   
@@ -32,12 +31,12 @@ enum class RenderGroup
     UI                
 };
 
-/// 描画要求情報（レンダリング用の1オブジェクト単位データ）
+/// 積まれたメッシュ1つ分
 struct ModelSubmission
 {
     const ModelData* modelData;     
     uint32_t meshIndex;             
-    MaterialHandle materialHandle;  
+    MaterialInstance material;  
     uint32_t textureHandle;         
     uint32_t envMapSrvHandle;       
     uint32_t toonRampHandle;        
@@ -70,8 +69,9 @@ struct ModelSubmission
     Vector4 instancingColor;         
     Matrix4x4 wvpMatrix;             
     Matrix4x4 worldInverseTranspose;
-    Matrix4x4 prevWorldMatrix;    
+    Matrix4x4 previousWorldMatrix;    
 
+    /// ビット0がカメラ、ビット1から先が影のカスケードに映っているか
     uint8_t viewMask;        
 };
 
@@ -93,37 +93,37 @@ struct RenderSettings
 namespace RenderingPreset
 {
 
-/// 通常 (不透明・裏面カリング・Z書き込み)
+/// ふつうの不透明
 static const RenderSettings Standard =
 {
     BlendMode::kBlendModeNone, CullMode::Back, DepthMode::Write, RenderGroup::Opaque
 };
 
-/// 草 (不透明・両面)
+/// 草のように両面を描く不透明
 static const RenderSettings StandardNoCull =
 {
     BlendMode::kBlendModeNone, CullMode::None, DepthMode::Write, RenderGroup::Opaque
 };
 
-/// ガラス (半透明・裏面カリング)
+/// ガラスのような半透明
 static const RenderSettings Transparent =
 {
     BlendMode::kBlendModeNormal, CullMode::Back, DepthMode::ReadOnly, RenderGroup::Transparent
 };
 
-/// 爆発 (加算・両面・Z書き込みなし)
+/// 爆発のような加算で、両面を描き深度を書かない
 static const RenderSettings AddNoCull =
 {
     BlendMode::kBlendModeAdd, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent
 };
 
-/// UI (カリングなし・深度無視)
-static const RenderSettings UI =
+/// 深度を見ずに、常に手前に描く半透明
+static const RenderSettings TransparentNoDepth =
 {
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::None, RenderGroup::Transparent
 };
 
-/// グリッド用 
+/// グリッド
 static const RenderSettings Grid =
 {
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent

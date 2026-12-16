@@ -4,7 +4,7 @@
 namespace FS
 {
 
-/// 読めなかったときは DevError を出して nullopt
+/// ファイルの最初のアニメーションだけを読み、読めなかったときはDevErrorを出してstd::nulloptを返す
 std::optional<Animation> LoadAnimationFile(const std::string& filePath);
 
 }

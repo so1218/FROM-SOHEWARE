@@ -54,7 +54,7 @@ PixelShaderOutput main(PixelShaderInput input)
     
     float3 baseColor = textureColor.rgb;
 
-    // Dissolve エフェクト
+    // Dissolveエフェクト
     float3 dissolveEdgeEmission = 0.0f.xxx;
     if (gMaterial.enableDissolve != 0)
     {
@@ -113,7 +113,7 @@ PixelShaderOutput main(PixelShaderInput input)
     baseColor *= lerp(1.0f, gEnvironmentData.wetDarkening, wetness);
     currentRoughness = min(currentRoughness, lerp(currentRoughness, gEnvironmentData.wetRoughness, wetness));
     
-    // SurfaceData の構築
+    // SurfaceDataの構築
     SurfaceData surface;
     surface.albedo = baseColor * gMaterial.color.rgb;
     surface.pbrAlbedo = baseColor * pow(abs(gMaterial.color.rgb), 2.2f);

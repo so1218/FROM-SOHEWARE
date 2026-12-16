@@ -23,29 +23,26 @@ Vector3 Project(
     float viewportX, float viewportY, float viewportWidth, float viewportHeight,
     const Matrix4x4 viewProjection)
 {
-    // ワールド座標をクリップ座標に変換
-    Vector4 clipPos = viewProjection * Vector4(worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
+    Vector4 clipPosition = viewProjection * Vector4(worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 
-    // クリップ座標を正規化デバイス座標(NDC)に変換(w除算)
-    Vector3 ndcPos;
-    if (clipPos.w != 0.0f)
+    Vector3 ndcPosition;
+    if (clipPosition.w != 0.0f)
     {
-        ndcPos.x = clipPos.x / clipPos.w;
-        ndcPos.y = clipPos.y / clipPos.w;
-        ndcPos.z = clipPos.z / clipPos.w;
+        ndcPosition.x = clipPosition.x / clipPosition.w;
+        ndcPosition.y = clipPosition.y / clipPosition.w;
+        ndcPosition.z = clipPosition.z / clipPosition.w;
     }
     else 
     {
         return Vector3(-FLT_MAX, -FLT_MAX, 0.0f);
     }
 
-    // 正規化デバイス座標(NDC)をビューポート座標(スクリーン座標)に変換
-    Vector3 screenPos;
-    screenPos.x = (ndcPos.x + 1.0f) * 0.5f * viewportWidth + viewportX;
-    screenPos.y = (1.0f - ndcPos.y) * 0.5f * viewportHeight + viewportY; // Y軸反転
-    screenPos.z = ndcPos.z;
+    Vector3 screenPosition;
+    screenPosition.x = (ndcPosition.x + 1.0f) * 0.5f * viewportWidth + viewportX;
+    screenPosition.y = (1.0f - ndcPosition.y) * 0.5f * viewportHeight + viewportY; // 画面は下が正なのでYを反転する
+    screenPosition.z = ndcPosition.z;
 
-    return screenPos;
+    return screenPosition;
 }
 
 Vector4 Uint32ToColorVector(uint32_t color)
@@ -93,28 +90,24 @@ float ToRadians(float degrees)
     return degrees * (float(Math::PI) / 180.0f);
 }
 
-Vector2 WorldToScreen(const Vector3& worldPos, const Matrix4x4& viewProjection, float screenWidth, float screenHeight)
+Vector2 WorldToScreen(const Vector3& worldPosition, const Matrix4x4& viewProjection, float screenWidth, float screenHeight)
 {
-    // クリップ座標へ変換
-    Vector4 clipPos = viewProjection * Vector4(worldPos.x, worldPos.y, worldPos.z, 1.0f);
+    Vector4 clipPosition = viewProjection * Vector4(worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 
-    // カメラ背面にある場合は無効値を返す
-    if (clipPos.w <= 0.0f)
+    if (clipPosition.w <= 0.0f)
     {
         return { -10000.0f, -10000.0f };
     }
 
-    // NDC (正規化デバイス座標) へ変換
-    Vector3 ndcPos = 
+    Vector3 ndcPosition = 
     {
-        clipPos.x / clipPos.w,
-        clipPos.y / clipPos.w,
-        clipPos.z / clipPos.w
+        clipPosition.x / clipPosition.w,
+        clipPosition.y / clipPosition.w,
+        clipPosition.z / clipPosition.w
     };
 
-    // スクリーン座標へ変換
-    float screenX = (ndcPos.x + 1.0f) * 0.5f * screenWidth;
-    float screenY = (1.0f - ndcPos.y) * 0.5f * screenHeight;
+    float screenX = (ndcPosition.x + 1.0f) * 0.5f * screenWidth;
+    float screenY = (1.0f - ndcPosition.y) * 0.5f * screenHeight;
 
     return { screenX, screenY };
 }

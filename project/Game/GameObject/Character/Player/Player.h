@@ -23,16 +23,17 @@ class PlayerConcealment;
 class PlayerBurn;
 class GrassField;
 
+/// 操作で歩き、走り、跳び、這い、避け、撃つプレイヤーで、HPとスタミナと燃え方と隠れ方を持つ
 class Player : public FS::GameObject
 {
 public:
-    /// 調整用パラメータ構造体
+    /// 調整して保存する値
     struct Config
     {
         float runSpeed = 0.2f;
         float rotationSpeed = 10.0f;
 
-        /// アニメーション速度・ブレンド時間
+        // アニメーションの速さと切り替えの時間
         float idleAnimSpeed = 1.0f;
         float runAnimSpeed = 1.0f;
         float jumpAnimSpeed = 1.0f;
@@ -40,22 +41,22 @@ public:
         float runToIdleBlendTime = 0.20f;
         float jumpBlendTime = 0.10f;
 
-        /// ジャンプ・物理用パラメータ
+        // ジャンプと重力
         float jumpInitialVelocity = 10.0f;
         float gravity = 29.8f;
         float airControlRate = 0.8f;
 
-        float aimMoveSpeed = 0.08f;       
+        float aimMoveSpeed = 0.08f;
         float aimIdleAnimSpeed = 0.5f;
         float aimWalkAnimSpeed = 0.8f;
-        float aimBlendTime = 0.1f;        
+        float aimBlendTime = 0.1f;
 
-        // 武器威力・弾道調整
-        float maxDamageMultiplier = 1.5f;    
-        float maxBulletSpread = 0.04f;       
+        // 絞ったときの威力の倍率と、絞っていないときの弾のばらつき
+        float maxDamageMultiplier = 1.5f;
+        float maxBulletSpread = 0.04f;
 
         // ダッシュ
-        float sprintSpeedRate = 1.5f;         
+        float sprintSpeedRate = 1.5f;
         float sprintAnimSpeed = 1.3f;
         float sprintStaminaPerSecond = 20.0f;
         /// 走り始めてから走りの速さになるまでの秒数
@@ -68,14 +69,14 @@ public:
         float dodgeAnimSpeed = 1.0f;
 
         // 殴られたとき
-        float hitKnockbackDistance = 3.0f;  
-        float hitKnockbackTime = 0.25f;     
-        float hitStunTime = 0.4f;           
-        float hitInvulnerableTime = 0.8f;   
+        float hitKnockbackDistance = 3.0f;
+        float hitKnockbackTime = 0.25f;
+        float hitStunTime = 0.4f;
+        float hitInvulnerableTime = 0.8f;
         float damagedSoundVolume = 0.6f;
-        float hitCameraShake = 0.04f;       
-        float hitStopTime = 0.05f;          
-        float hitStopTimeScale = 0.05f;     
+        float hitCameraShake = 0.04f;
+        float hitStopTime = 0.05f;
+        float hitStopTimeScale = 0.05f;
 
         float jumpStaminaCost = 15.0f;
 
@@ -104,25 +105,24 @@ public:
     void TakeBurnDamage(int damage);
 
     void ResetToSpawn();
-    /// HP が無くなって倒れている
+    /// HPが無くなって倒れている
     bool IsDead() const;
-    int GetShotCount() const { return shotCount_; } 
+    int GetShotCount() const { return shotCount_; }
 
     // 所持金
     void AddMoney(int amount);
     int GetMoney() const { return money_; }
-    void UpdateAimRotation(); 
+    void UpdateAimRotation();
 
-    /// Stateから呼び出すヘルパー関数
-    void UpdateRotation(const FS::Vector3& moveDir);
-    void ApplyHorizontalMovement(const FS::Vector3& moveDir, float speed);
+    // Stateから呼ぶ移動と接地
+    void UpdateRotation(const FS::Vector3& moveDirection);
+    void ApplyHorizontalMovement(const FS::Vector3& moveDirection, float speed);
     void ApplyGravity();
     void SnapToGround();
     bool IsGrounded() const;
 
-    /// 共通アクセサ
-    void PlayAnimation(const std::string& name, bool loop = true, float speed = 1.0f, float blendTime = 0.2f) {
-        animationModel_->Play(name, loop, speed, blendTime);
+    void PlayAnimation(const std::string& name, bool isLoop = true, float speed = 1.0f, float blendTime = 0.2f) {
+        animationModel_->Play(name, isLoop, speed, blendTime);
     }
 
     // カメラから見た移動の入力
@@ -142,21 +142,21 @@ public:
     FollowCamera* GetFollowCamera() const { return followCamera_; }
     StateMachine<Player>* GetStateMachine() { return stateMachine_.get(); }
 
-    /// FollowCamera はプレイヤーを追いかけるので、プレイヤーを作ったあとで渡す
+    /// FollowCameraはプレイヤーを追いかけるので、プレイヤーを作ったあとで渡す
     void SetFollowCamera(FollowCamera* followCamera) { followCamera_ = followCamera; }
-    /// オブジェクト上の接地フラグ設定
-    void SetGroundedOnObject(bool grounded) { isGroundedOnObject_ = grounded; }
+    /// プロップの上に乗っていることを、プロップから知らせる
+    void SetGroundedOnObject(bool isGrounded) { isGroundedOnObject_ = isGrounded; }
 
-    /// 移動中に毎フレーム呼び出す足音更新関数
+    /// 走りのアニメーションで足がついた瞬間に足音を鳴らす
     void UpdateFootstepEvents();
-    /// 移動停止時に足音タイマー等をリセットする関数
+    /// 今のアニメーションの位置から数え直し、動き出した瞬間に足音が鳴らないようにする
     void ResetFootstepState();
 
-    // ダッシュ・回避
+    // ダッシュと回避
     PlayerStamina* GetStamina() const { return stamina_.get(); }
     FS::Vector3 GetColliderCenter() { return GetTransform().translation_ + GetCurrentColliderOffset(); }
     FS::Vector3 GetColliderHalfSize() const { return GetCurrentColliderSize() * 0.5f; }
-    // 這っている間は低くなる
+    /// 這っている間は低くなる
     FS::Vector3 GetCurrentColliderSize() const;
     FS::Vector3 GetCurrentColliderOffset() const;
     bool IsSprintInputActive() const { return isSprintInputActive_; }
@@ -175,22 +175,22 @@ public:
     bool IsCrawling() const;
     /// 這っていれば立ち上がらせる
     void StandUp();
-    // 敵から見つかりにくい
+    /// 這って草に入っているか、置いた霧の中にいる
     bool IsHidden() const;
     void SetGrassField(const GrassField* grassField);
     PlayerWeapon* GetWeapon() const { return weapon_.get(); }
 
-    /// false の間は入力を受け付けず、HUD も出さない
+    /// falseの間は入力を受け付けず、HUDも出さない
     void SetControllable(bool isControllable) { isControllable_ = isControllable; }
-    /// true の間は、周りの音を隠れているときと同じにする
+    /// trueの間は、周りの音を隠れているときと同じにする
     void SetWorldSoundMuffled(bool isMuffled);
-    /// true の間は、周りの音をだんだん消す
+    /// trueの間は、周りの音をだんだん消す
     void SetWorldSoundSilenced(bool isSilenced);
-    /// false の間は、攻撃や炎でダメージを受けない (チュートリアルなど)
+    /// falseの間は、攻撃や炎でダメージを受けない
     void SetDamageEnabled(bool isEnabled) { isDamageEnabled_ = isEnabled; }
     bool IsControllable() const { return isControllable_; }
 
-    /// true の間は敵に気づかれず、狙われていても見失われる
+    /// trueの間は敵に気づかれず、狙われていても見失われる
     void SetIgnoredByEnemies(bool isIgnored) { isIgnoredByEnemies_ = isIgnored; }
     bool IsIgnoredByEnemies() const { return isIgnoredByEnemies_; }
     /// 敵が気づける状態か
@@ -216,26 +216,26 @@ private:
     int money_ = 0;
     std::unique_ptr<PlayerReticle> reticle_;
 
-    FS::Collider* collider_ = nullptr; 
+    FS::Collider* collider_ = nullptr;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     FS::Vector3 moveDirection_{ 0.0f, 0.0f, 0.0f };
     FS::Vector3 lastMoveDirection_ = { 0.0f, 0.0f, 1.0f };
-    float velocityY_ = 0.0f; // Y軸の速度
+    float velocityY_ = 0.0f;
 
     std::unique_ptr<StateMachine<Player>> stateMachine_;
 
-    // コライダー調整用の変数
+    // 当たり判定の箱
     FS::Vector3 colliderOffset_ = { 0.0f, 1.0f, 0.0f };
     FS::Vector3 colliderSize_ = { 1.0f, 2.0f, 1.0f };
 
-    /// ワールドインタラクション調整用パラメータ
-    FS::Vector3 prevPosition_{ 0.0f, 0.0f, 0.0f };
+    // まわりの草を押しのける範囲と強さ
+    FS::Vector3 previousPosition_{ 0.0f, 0.0f, 0.0f };
     float interactionRadius_ = 1.5f;
     float interactionForce_ = 1.0f;
-    float maxVerticalDist_ = 2.0f;
+    float maxVerticalDistance_ = 2.0f;
 
-    bool isGroundedOnObject_ = false; 
+    bool isGroundedOnObject_ = false;
 
     /// 姿勢や銃の位置に使う骨の名前
     std::string spine1JointName_;
@@ -243,9 +243,8 @@ private:
     std::string neckJointName_;
     std::string rightHandJointName_;
 
-    float prevAnimNormalizedTime_ = 0.0f;
+    float previousAnimationNormalizedTime_ = 0.0f;
 
-    /// ダッシュ・回避
     void UpdateSprintInput();
 
     std::unique_ptr<PlayerStamina> stamina_;
@@ -253,14 +252,13 @@ private:
     std::unique_ptr<PlayerConcealment> concealment_;
     std::unique_ptr<PlayerBurn> burn_;
     void PlaceAtSpawn();
-    /// 倒れる
     void StartDeath();
-    /// 当たった瞬間に一瞬だけ時間を遅くして、衝撃を強調
+    /// 当たった瞬間に一瞬だけ時間を遅くして、衝撃を強く見せる
     void StartHitStop();
     void UpdateHitStop();
     void EndHitStop();
-    FS::Vector3 spawnPosition_ = { 0.0f, 0.0f, 0.0f };  
-    float spawnRotationY_ = 0.0f;                        
+    FS::Vector3 spawnPosition_ = { 0.0f, 0.0f, 0.0f };
+    float spawnRotationY_ = 0.0f;
     bool isSprintInputActive_ = false;
     bool isControllerSprintLatched_ = false;
     bool isSprintRepressRequired_ = false;

@@ -8,6 +8,7 @@ namespace FS
 class Engine;
 class PropertyBinder;
 
+/// 時刻と天候に合わせて、空の色と雲を描く
 class Skydome
 {
 public:

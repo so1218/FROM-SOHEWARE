@@ -8,6 +8,7 @@
 namespace FS
 {
 
+/// 決まった間隔で粒を出し、ついていく相手がいれば位置を合わせる
 class ParticleEmitter
 {
 public:
@@ -15,7 +16,7 @@ public:
 
     void Update(ParticleSystem& particleSystem);
 
-    /// Emitterの位置設定
+    /// targetの位置と向きについていき、targetを消す前にnullptrを渡す
     void SetTargetToFollow(WorldTransform* target);
 
     void SetFollowOffset(const Vector3& offset) { followOffset_ = offset; }
@@ -23,19 +24,19 @@ public:
     void SetAttractionTarget(const WorldTransform* target) { attractionTarget_ = target; }
     void SetPosition(const Vector3& position) { position_ = position; }
     void SetRotation(const Quaternion& rotation) { rotation_ = rotation; }
+    /// プリセットの寿命のかわりに使う、出す粒の寿命(秒)
+    void SetLifetime(float lifetime) { lifetime_ = lifetime; }
 
-    void Play(); // エミッターの再生を開始/リスタート
-    void Stop(); // エミッターの再生を停止
+    void Play(); // 最初から出し直す
+    void Stop();
 
     void Destroy();
-    /// 今の再生が終わったら自動で消す
-    /// 再生していないとき・ループするとき・長さが決まっていないときはすぐ消す
-    /// 出た粒は ParticleSystem が持っているので、エミッターが消えても寿命まで残る
-    /// 呼んだあとはポインターを使わないこと
+    /// 今の再生が終わったら消し、再生していないときや終わりがないときはすぐ消す
+    /// 出た粒は寿命まで残り、呼んだあとはポインターを使わない
     void DestroyWhenFinished();
 
-    void SetFollowAxes(bool x, bool y, bool z);
-    /// 発生量の倍率を設定
+    void SetFollowAxes(bool isFollowingX, bool isFollowingY, bool isFollowingZ);
+    /// JSONの間隔を倍率で割り、ほぼ0以下なら出さない
     void SetEmissionRateMultiplier(float multiplier);
 
     /// モデルの位置と向きについていく
@@ -55,6 +56,11 @@ public:
         }
     }
 
+private:
+    // ParticleSystemが作って消し、エディターが設定を入れ直す
+    friend class ParticleSystem;
+    friend class ParticleEditor;
+
     Vector3 position_;
     Quaternion rotation_ = { 0.0f, 0.0f, 0.0f, 1.0f };
     float spawnInterval_;
@@ -62,16 +68,15 @@ public:
     float timeSinceLastSpawn_;
     int amount_;
     float duration_;
-    bool looping_;
-    bool isPlaying_ = false;  // 現在再生中か
-    float elapsedTime_ = 0.0f;// 再生開始からの経過時間
+    bool isLooping_;
+    bool isPlaying_ = false;
+    float elapsedTime_ = 0.0f;
     WorldTransform* targetToFollow_ = {};
     Vector3 followOffset_ = { 0.0f, 0.0f, 0.0f };
     Vector3 offsetScale_ = { 1.0f, 1.0f, 1.0f };
     const WorldTransform* attractionTarget_ = nullptr;
 
-    std::string name_ = "Emitter";
-    std::string& presetName_ = name_;
+    std::string presetName_;
 
     EmitterConfig emitterConfig_;
     ParticleConfig particleConfig_;
@@ -79,9 +84,9 @@ public:
     bool isDead_ = false;
     bool isDestroyedWhenFinished_ = false;
 
-    bool followX_ = true;
-    bool followY_ = true;
-    bool followZ_ = true;
+    bool isFollowingX_ = true;
+    bool isFollowingY_ = true;
+    bool isFollowingZ_ = true;
 };
 
 }

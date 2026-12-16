@@ -21,42 +21,42 @@ struct ZombieConfig
 
     // 出現
     bool isSpawnEnabled = true;
-    int maxAliveCount = 10;         
-    float spawnInterval = 5.0f;     
-    float spawnMinDistance = 15.0f; 
-    float spawnMaxDistance = 35.0f; 
-    float despawnDistance = 90.0f;  
-    float emergeTime = 2.5f;        
+    int maxAliveCount = 10;
+    float spawnInterval = 5.0f;
+    float spawnMinDistance = 15.0f;
+    float spawnMaxDistance = 35.0f;
+    float despawnDistance = 90.0f;
+    float emergeTime = 2.5f;
 
     // 発見
-    float sightRange = 40.0f;       
-    float closeNoticeRange = 4.0f;  
-    float hearingRange = 60.0f;     
-    float loseTime = 1.0f;          
-    float searchTime = 6.0f;        
+    float sightRange = 40.0f;
+    float closeNoticeRange = 4.0f;
+    float hearingRange = 60.0f;
+    float loseTime = 1.0f;
+    float searchTime = 6.0f;
 
     // 移動
     float chaseSpeed = 2.2f;
     float wanderSpeed = 0.8f;
     float wanderRadius = 8.0f;
-    float separationRadius = 1.2f;  
+    float separationRadius = 1.2f;
 
     // 草と霧を押しのける
     float interactionRadius = 1.5f;
     float interactionForce = 1.0f;
-    float interactionMaxVerticalDist = 2.0f;
+    float interactionMaxVerticalDistance = 2.0f;
 
     // 攻撃
-    float attackRange = 6.0f;           
+    float attackRange = 6.0f;
     int attackDamage = 10;
-    float jumpTakeoffTime = 0.15f;      
+    float jumpTakeoffTime = 0.15f;
     float jumpHoldTime = 1.0f;
     /// 着地点をプレイヤーの動きに合わせてどれだけ先読みするか
     float jumpLeadRate = 1.0f;
-    float jumpLandTime = 0.43f;         
+    float jumpLandTime = 0.43f;
     float jumpMaxDistance = 7.0f;
     float jumpHeight = 0.8f;
-    float jumpLandingGap = 0.8f;        
+    float jumpLandingGap = 0.8f;
     float impactRadius = 2.5f;
     float impactCameraShake = 0.03f;
     float impactShakeDistance = 10.0f;
@@ -74,10 +74,10 @@ struct ZombieConfig
 
     // 頭の当たり判定
     float headRadius = 1.2f;
-    FS::Vector3 headOffset = { 0.0f, 0.6f, 0.0f };   
+    FS::Vector3 headOffset = { 0.0f, 0.6f, 0.0f };
     float headDamageRate = 2.0f;
     float flinchAnimSpeed = 0.5f;
-    float flinchEndTime = 0.6f;    
+    float flinchEndTime = 0.6f;
     float headshotSoundVolume = 0.8f;
 
     /// 燃えている草の上での継続ダメージ
@@ -85,7 +85,7 @@ struct ZombieConfig
     /// 燃えている間に、回路が焼ける音を鳴らす間隔と大きさ
     float burnSparkInterval = 0.8f;
     float burnSparkVolume = 0.35f;
-    float burnSparkHearingDistance = 30.0f; 
+    float burnSparkHearingDistance = 30.0f;
 
     /// 転送されて現れるときのディゾルブ
     FS::Vector3 dissolveEdgeColor = { 0.2f, 0.8f, 1.0f };
@@ -106,10 +106,11 @@ struct ZombieConfig
     float deathIgniteRadius = 4.0f;
 };
 
+/// 足元から組み上がって現れ、プレイヤーを追いかけて飛びかかるゾンビ
 class ZombieBehavior : public IEnemyBehavior
 {
 public:
-    /// アニメーションと見た目のモデルの名前
+    // アニメーションと見た目のモデルの名前
     static constexpr const char* kMeshName = "zombieMesh";
     static constexpr const char* kIdleAnimation = "zombieIdle";
     static constexpr const char* kWalkAnimation = "zombieWalk";
@@ -119,7 +120,7 @@ public:
     // 現れるときの音と光の粒
     static constexpr const char* kEmergeSound = "zombieTeleport";
     static constexpr const char* kEmergeEndSound = "zombieTeleportEnd";
-    /// 飛びかかりの着地点の予告と、着地の衝撃
+    // 飛びかかりの着地点の予告と、着地の衝撃
     static constexpr const char* kJumpWarningParticle = "zombieJumpWarning";
     static constexpr const char* kJumpImpactParticle = "zombieJumpImpact";
     static constexpr const char* kJumpExplosionParticle = "zombieImpactExplosion";
@@ -127,7 +128,7 @@ public:
     static constexpr const char* kJumpImpactSound = "zombieImpact";
     static constexpr const char* kEmergeParticle = "zombieTeleport";
 
-    /// materialSource は全員で共有するマテリアルを持つモデル
+    /// materialSourceは全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);
 
     void Initialize(Enemy* owner) override;
@@ -150,13 +151,13 @@ public:
 private:
     enum class State
     {
-        Emerge, 
-        Chase,  
-        Attack, 
-        Search, 
-        Wander, 
-        Dying,  
-        Flinch,     
+        Emerge, // 足元から組み上がって現れる
+        Chase, // 追いかける
+        Attack, // 跳んで飛びかかる
+        Search, // 最後に見た所で探す
+        Wander, // うろつく
+        Dying, // 倒れて消える
+        Flinch, // 撃たれてひるむ
     };
 
     void UpdateEmerge(Enemy* owner, float deltaTime);
@@ -170,7 +171,7 @@ private:
     void UpdateHeadCollider(Enemy* owner);
     void ChangeState(State state);
 
-    /// 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えて true
+    /// 見えているか、銃声が聞こえたら、プレイヤーの位置を覚えてtrue
     bool TryNoticePlayer(const FS::Vector3& position);
     /// 地面に沿って歩き、進む向きを向く
     bool MoveToward(Enemy* owner, const FS::Vector3& target, float speed, float deltaTime);
@@ -205,27 +206,26 @@ private:
     std::unique_ptr<FS::AnimationModel> animationModel_;
     FS::Collider* headCollider_ = nullptr;
     std::string headJointName_;
-    /// ModifyDamage で頭に当たったかを覚え、OnTakeDamage で使う
+    /// ModifyDamageで頭に当たったかを覚え、OnTakeDamageで使う
     bool wasHeadHit_ = false;
-    FS::ParticleEmitter* auraEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* teleportEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* explosionEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* deathSparkEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* headshotZapEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpWarningEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpImpactEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpExplosionEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* jumpSparkEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* auraEmitter_ = nullptr;
+    FS::ParticleEmitter* teleportEmitter_ = nullptr;
+    FS::ParticleEmitter* explosionEmitter_ = nullptr;
+    FS::ParticleEmitter* deathSparkEmitter_ = nullptr;
+    FS::ParticleEmitter* headshotZapEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpWarningEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpImpactEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpExplosionEmitter_ = nullptr;
+    FS::ParticleEmitter* jumpSparkEmitter_ = nullptr;
     /// 着地の衝撃の球を、デバッグ表示で少しの間だけ見せる
     float impactDebugTimer_ = 0.0f;
-    FS::ParticleEmitter* burnEmbersEmitterPtr_ = nullptr;
+    FS::ParticleEmitter* burnEmbersEmitter_ = nullptr;
     bool isBurnEffectPlaying_ = false;
     BurnStatus burn_;
     float burnSparkTimer_ = 0.0f;
     /// 次に吠えるまでの時間
     float roarTimer_ = 0.0f;
-    /// 足元から頭のてっぺんまでの高さ
-    /// 下から組み上がるディゾルブの範囲
+    /// 足元から頭のてっぺんまでの高さで、下から組み上がるディゾルブの範囲に使う
     float bodyHeight_ = 0.0f;
 
     State state_ = State::Emerge;
@@ -236,7 +236,7 @@ private:
     bool hasLanded_ = false;
     /// 跳ぶ前に踏ん張っている時間
     float jumpHoldTimer_ = 0.0f;
-    /// 踏ん張っている間に測るプレイヤーの速さ
+    // 踏ん張っている間にプレイヤーの速さを測る
     FS::Vector3 trackedPlayerPosition_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 playerVelocity_ = { 0.0f, 0.0f, 0.0f };
     FS::Vector3 jumpStartPosition_ = { 0.0f, 0.0f, 0.0f };

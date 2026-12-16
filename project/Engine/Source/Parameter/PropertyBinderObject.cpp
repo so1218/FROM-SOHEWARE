@@ -6,7 +6,7 @@
 #include "Sprite.h"
 #include "Text.h"
 #include "FontManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "Engine.h"
 
 namespace FS
@@ -14,7 +14,7 @@ namespace FS
 
 void PropertyBinder::BindModel(const std::string& groupName, Model* model)
 {
-    // 自分専用にする
+    // 同じモデルを使うほかの物と、マテリアルを分ける
     model->MakeMaterialUnique();
 
     modelBindMap_[groupName] = { model };
@@ -26,12 +26,12 @@ void PropertyBinder::BindModel(const std::string& groupName, Model* model)
     BindRotation(prefix + "Rot", &transform->rotation_, 0.01f);
     Bind(prefix + "Scale", &transform->scale_, { 1.0f, 1.0f, 1.0f }, 0.1f);
 
-    size_t matCount = model->GetMaterialCount();
-    for (size_t i = 0; i < matCount; ++i)
+    size_t materialCount = model->GetMaterialCount();
+    for (size_t i = 0; i < materialCount; ++i)
     {
-        // マテリアルが1つなら Mat0 を省略、複数なら Mat0_, Mat1_ と付与
-        std::string matPrefix = (matCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-        BindMaterialProperties(matPrefix, model->GetMaterialHandle(i));
+        // マテリアルが1つのときは、キーにMat番号を付けない
+        std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
+        BindMaterialProperties(materialPrefix, model->GetMaterial(i));
     }
 }
 
@@ -46,10 +46,10 @@ void PropertyBinder::BindAnimationModel(const std::string& groupName, AnimationM
     BindRotation(prefix + "Rot", &transform->rotation_, 0.01f);
     Bind(prefix + "Scale", &transform->scale_, { 1.0f, 1.0f, 1.0f }, 0.1f);
 
-    size_t matCount = model->GetMaterialCount();
-    for (size_t i = 0; i < matCount; ++i) {
-        std::string matPrefix = (matCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-        BindMaterialProperties(matPrefix, model->GetMaterialHandle(i));
+    size_t materialCount = model->GetMaterialCount();
+    for (size_t i = 0; i < materialCount; ++i) {
+        std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
+        BindMaterialProperties(materialPrefix, model->GetMaterial(i));
     }
 }
 
@@ -61,7 +61,7 @@ void PropertyBinder::BindModelName(
 {
     auto* parameterStore = &ParameterStore::GetInstance();
 
-    // ロード処理または初期値の設定
+    // 保存した名前が無ければ、初期値を入れておく
     std::string loadedName = parameterStore->GetStringValue(groupPath_, key);
     if (loadedName.empty()) {
         *currentModelName = defaultName;
@@ -83,7 +83,6 @@ void PropertyBinder::BindModelName(
         std::vector<std::string> modelNames = ModelManager::GetInstance().GetLoadedModelNames();
         if (modelNames.empty()) return false;
 
-        // 現在のモデル名が何番目にあるか検索
         int currentIndex = 0;
         for (int i = 0; i < modelNames.size(); ++i) {
             if (modelNames[i] == *currentModelName) {
@@ -92,7 +91,6 @@ void PropertyBinder::BindModelName(
             }
         }
 
-        // C文字列ポインタの配列を構築
         std::vector<const char*> items(modelNames.size());
         for (size_t i = 0; i < modelNames.size(); ++i) {
             items[i] = modelNames[i].c_str();
@@ -120,7 +118,6 @@ bool PropertyBinder::DrawModel(const std::string& groupName, const std::string& 
     std::string prefix = groupName + "_";
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
 
-    // マップに存在すればモデルを取得
     Model* targetModel = modelBindMap_.count(groupName) ? modelBindMap_[groupName].model : nullptr;
     bool isChanged = false;
 
@@ -180,11 +177,11 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
     Bind(prefix + "Pos", &sprite->GetPosition(), { 0.0f, 0.0f }, 1.0f);
     Bind(prefix + "Size", &sprite->GetSize(), { 100.0f, 100.0f }, 1.0f);
     Bind(prefix + "Rot", &sprite->GetRotation(), 0.0f, 0.01f);
-    Bind(prefix + "Anchor", sprite->GetAnchorPointPtr(), { 0.0f, 0.0f }, 0.01f);
-    Bind(prefix + "ScreenAnchor", sprite->GetScreenAnchorPtr(), sprite->GetScreenAnchor(), 0.01f, 0.0f, 1.0f);
+    Bind(prefix + "Anchor", sprite->GetAnchorPointPointer(), { 0.0f, 0.0f }, 0.01f);
+    Bind(prefix + "ScreenAnchor", sprite->GetScreenAnchorPointer(), sprite->GetScreenAnchor(), 0.01f, 0.0f, 1.0f);
 
     // 見た目
-    BindColor(prefix + "Color", sprite->GetColorPtr(), 0xFFFFFFFF);
+    BindColor(prefix + "Color", sprite->GetColorPointer(), 0xFFFFFFFF);
     BindTexture(
         prefix + "Tex",
         sprite->GetTextureName(),
@@ -193,14 +190,14 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
         TextureType::UI
     );
 
-    Bind(prefix + "Visible", sprite->GetIsVisiblePtr(), true);
-    Bind(prefix + "Layer", sprite->GetLayerOrderPtr(), 0, 1.0f);
+    Bind(prefix + "Visible", sprite->GetVisiblePointer(), true);
+    Bind(prefix + "Layer", sprite->GetLayerOrderPointer(), 0, 1.0f);
 
     // UV 
     Bind(prefix + "UVTrans", &uvTransform.translation, { 0.0f, 0.0f, 0.0f }, 0.01f);
     Bind(prefix + "UVRot", &uvTransform.rotation, { 0.0f, 0.0f, 0.0f }, 0.01f);
     Bind(prefix + "UVScale", &uvTransform.scale, { 1.0f, 1.0f, 1.0f }, 0.01f);
-    Bind(prefix + "UVRect", sprite->GetUVRectPtr(), { 0.0f, 0.0f, 1.0f, 1.0f }, 0.001f, 0.0f, 1.0f);
+    Bind(prefix + "UVRect", sprite->GetUVRectPointer(), { 0.0f, 0.0f, 1.0f, 1.0f }, 0.001f, 0.0f, 1.0f);
 
     // ディゾルブ
     BindBool(prefix + "DisEnable", &material->enableDissolve, false);
@@ -217,13 +214,13 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
     BindColor(prefix + "EdgeColor", &material->edgeColor, { 1.0f, 0.5f, 0.0f });
 }
 
-void PropertyBinder::BindTextElement(const std::string& groupName, Text* text, bool bindContent)
+void PropertyBinder::BindTextElement(const std::string& groupName, Text* text, bool shouldBindContent)
 {
     std::string prefix = groupName + "_";
-    textBindMap_[groupName] = { text, bindContent };
+    textBindMap_[groupName] = { text, shouldBindContent };
 
     // 文字列とフォント
-    if (bindContent)
+    if (shouldBindContent)
     {
         BindString(prefix + "Content", text->GetText(),
             [text](const std::string& newText) { text->SetText(newText); }, true);
@@ -232,27 +229,27 @@ void PropertyBinder::BindTextElement(const std::string& groupName, Text* text, b
         [text](const std::string& newFontName) { text->SetFont(newFontName); });
 
     // 配置
-    Bind(prefix + "Pos", text->GetPositionPtr(), *text->GetPositionPtr(), 1.0f);
-    Bind(prefix + "ScreenAnchor", text->GetScreenAnchorPtr(), *text->GetScreenAnchorPtr(), 0.01f, 0.0f, 1.0f);
-    Bind(prefix + "Pivot", text->GetPivotPtr(), *text->GetPivotPtr(), 0.01f, 0.0f, 1.0f);
-    BindCombo(prefix + "Align", text->GetAlignPtr(), *text->GetAlignPtr(), "左 (上) 揃え\0中央揃え\0右 (下) 揃え\0");
-    BindCombo(prefix + "Direction", text->GetDirectionPtr(), *text->GetDirectionPtr(), "横書き\0縦書き\0");
-    Bind(prefix + "WrapLength", text->GetWrapLengthPtr(), *text->GetWrapLengthPtr(), 1.0f, 0.0f, 4000.0f);
+    Bind(prefix + "Pos", text->GetPositionPointer(), *text->GetPositionPointer(), 1.0f);
+    Bind(prefix + "ScreenAnchor", text->GetScreenAnchorPointer(), *text->GetScreenAnchorPointer(), 0.01f, 0.0f, 1.0f);
+    Bind(prefix + "Pivot", text->GetPivotPointer(), *text->GetPivotPointer(), 0.01f, 0.0f, 1.0f);
+    BindCombo(prefix + "Align", text->GetAlignPointer(), *text->GetAlignPointer(), "左 (上) 揃え\0中央揃え\0右 (下) 揃え\0");
+    BindCombo(prefix + "Direction", text->GetDirectionPointer(), *text->GetDirectionPointer(), "横書き\0縦書き\0");
+    Bind(prefix + "WrapLength", text->GetWrapLengthPointer(), *text->GetWrapLengthPointer(), 1.0f, 0.0f, 4000.0f);
 
     // 見た目
-    Bind(prefix + "FontSize", text->GetFontSizePtr(), *text->GetFontSizePtr(), 0.5f, 1.0f, 512.0f);
-    Bind(prefix + "LineSpacing", text->GetLineSpacingPtr(), *text->GetLineSpacingPtr(), 0.01f, 0.1f, 5.0f);
-    Bind(prefix + "CharSpacing", text->GetCharacterSpacingPtr(), *text->GetCharacterSpacingPtr(), 0.1f, -100.0f, 200.0f);
-    BindColor(prefix + "Color", text->GetColorPtr(), *text->GetColorPtr());
-    Bind(prefix + "OutlineWidth", text->GetOutlineWidthPtr(), *text->GetOutlineWidthPtr(), 0.1f, 0.0f, 16.0f);
-    BindColor(prefix + "OutlineColor", text->GetOutlineColorPtr(), *text->GetOutlineColorPtr());
-    Bind(prefix + "ShadowOffset", text->GetShadowOffsetPtr(), *text->GetShadowOffsetPtr(), 0.1f, -100.0f, 100.0f);
-    BindColor(prefix + "ShadowColor", text->GetShadowColorPtr(), *text->GetShadowColorPtr());
-    Bind(prefix + "ShadowSoftness", text->GetShadowSoftnessPtr(), *text->GetShadowSoftnessPtr(), 0.1f, 0.0f, 16.0f);
-    Bind(prefix + "ShadowSpread", text->GetShadowSpreadPtr(), *text->GetShadowSpreadPtr(), 0.1f, 0.0f, 16.0f);
+    Bind(prefix + "FontSize", text->GetFontSizePointer(), *text->GetFontSizePointer(), 0.5f, 1.0f, 512.0f);
+    Bind(prefix + "LineSpacing", text->GetLineSpacingPointer(), *text->GetLineSpacingPointer(), 0.01f, 0.1f, 5.0f);
+    Bind(prefix + "CharSpacing", text->GetCharacterSpacingPointer(), *text->GetCharacterSpacingPointer(), 0.1f, -100.0f, 200.0f);
+    BindColor(prefix + "Color", text->GetColorPointer(), *text->GetColorPointer());
+    Bind(prefix + "OutlineWidth", text->GetOutlineWidthPointer(), *text->GetOutlineWidthPointer(), 0.1f, 0.0f, 16.0f);
+    BindColor(prefix + "OutlineColor", text->GetOutlineColorPointer(), *text->GetOutlineColorPointer());
+    Bind(prefix + "ShadowOffset", text->GetShadowOffsetPointer(), *text->GetShadowOffsetPointer(), 0.1f, -100.0f, 100.0f);
+    BindColor(prefix + "ShadowColor", text->GetShadowColorPointer(), *text->GetShadowColorPointer());
+    Bind(prefix + "ShadowSoftness", text->GetShadowSoftnessPointer(), *text->GetShadowSoftnessPointer(), 0.1f, 0.0f, 16.0f);
+    Bind(prefix + "ShadowSpread", text->GetShadowSpreadPointer(), *text->GetShadowSpreadPointer(), 0.1f, 0.0f, 16.0f);
 
-    Bind(prefix + "Visible", text->GetIsVisiblePtr(), *text->GetIsVisiblePtr());
-    Bind(prefix + "Layer", text->GetLayerOrderPtr(), *text->GetLayerOrderPtr(), 1.0f);
+    Bind(prefix + "Visible", text->GetVisiblePointer(), *text->GetVisiblePointer());
+    Bind(prefix + "Layer", text->GetLayerOrderPointer(), *text->GetLayerOrderPointer(), 1.0f);
 }
 
 void PropertyBinder::DrawTextElement(const std::string& groupName, const std::string& customLabel)
@@ -278,7 +275,7 @@ void PropertyBinder::DrawTextElement(const std::string& groupName, const std::st
 
         ImGui::Spacing();
         ImGui::SeparatorText("文字");
-        if (foundText != textBindMap_.end() && foundText->second.bindContent)
+        if (foundText != textBindMap_.end() && foundText->second.shouldBindContent)
         {
             Draw(prefix + "Content", "文字列");
         }
@@ -288,7 +285,7 @@ void PropertyBinder::DrawTextElement(const std::string& groupName, const std::st
         ImGui::SeparatorText("配置");
         if (text != nullptr)
         {
-            DrawAnchorPreset(prefix + "ScreenAnchor", text->GetScreenAnchorPtr(), prefix + "Pivot", text->GetPivotPtr());
+            DrawAnchorPreset(prefix + "ScreenAnchor", text->GetScreenAnchorPointer(), prefix + "Pivot", text->GetPivotPointer());
         }
         Draw(prefix + "ScreenAnchor", "画面基準 (0,0=左上 1,1=右下)");
         Draw(prefix + "Pos", "位置 (画面基準からのずれ)");
@@ -350,7 +347,7 @@ void PropertyBinder::DrawSprite(const std::string& groupName, const std::string&
         if (auto foundSprite = spriteBindMap_.find(groupName); foundSprite != spriteBindMap_.end())
         {
             Sprite* sprite = foundSprite->second;
-            DrawAnchorPreset(prefix + "ScreenAnchor", sprite->GetScreenAnchorPtr(), prefix + "Anchor", sprite->GetAnchorPointPtr());
+            DrawAnchorPreset(prefix + "ScreenAnchor", sprite->GetScreenAnchorPointer(), prefix + "Anchor", sprite->GetAnchorPointPointer());
         }
         Draw(prefix + "Pos", "位置");
         Draw(prefix + "Size", "サイズ");
@@ -417,63 +414,60 @@ void PropertyBinder::BindTexture(
 {
     auto* parameterStore = &ParameterStore::GetInstance();
 
-    // デフォルト値の決定と登録
-    std::string valToSave = initialValue.empty() ? defaultName : initialValue;
-    parameterStore->AddItem(groupPath_, key, valToSave);
+    // initialValueが空なら、defaultNameを初期値にする
+    std::string valueToSave = initialValue.empty() ? defaultName : initialValue;
+    parameterStore->AddItem(groupPath_, key, valueToSave);
 
-    // 保存されている値を取得し、コールバックを実行
     std::string savedValue = parameterStore->GetStringValue(groupPath_, key);
     if (onValueChanged) 
     {
-        // 保存されていた名前のテクスチャがなければ、どの JSON のどの項目かを出す
+        // 保存されていた名前のテクスチャがなければ、どのJSONのどの項目かを出す
         DevError::ScopedContext context(DescribeKey(key));
         onValueChanged(savedValue);
     }
-    RegisterRevert(key, std::any(valToSave), [this, key, onValueChanged]()
+    RegisterRevert(key, std::any(valueToSave), [this, key, onValueChanged]()
         {
             if (onValueChanged) onValueChanged(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
         });
 
 #ifdef ENABLE_IMGUI
-    // 項目名と画像を縦に並べて自分で描くので、Draw に項目名を左へ描かせない
+    // 項目名と画像を縦に並べて自分で描くので、Drawに項目名を左へ描かせない
     selfLabeledKeys_.insert(key);
 
-    // 描画処理の登録
     items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride) 
         {
-        auto& texManager = TextureManager::GetInstance();
-        auto* srvManager = this->engine_->GetSRVManager();
+        auto& textureManager = TextureManager::GetInstance();
+        auto* shaderDescriptorHeap = this->engine_->GetShaderDescriptorHeap();
         auto* parameterStore = &ParameterStore::GetInstance();
 
         std::string currentName = parameterStore->GetStringValue(groupPath_, key);
-        uint32_t currentHandle = texManager.Get(currentName);
-        auto currentGpuHandle = srvManager->GetSRVHandleGPU(currentHandle);
-        const auto* currentMeta = texManager.GetMetaData(currentName);
+        uint32_t currentHandle = textureManager.Get(currentName);
+        auto currentGpuHandle = shaderDescriptorHeap->GetGPUHandle(currentHandle);
+        const auto* currentMeta = textureManager.GetMetaData(currentName);
 
         bool isCubeMap = (currentMeta && currentMeta->type == TextureType::CubeMap);
-        bool valueChanged = false;
+        bool hasValueChanged = false;
         std::string newName = currentName;
 
-        // ラベル表示
         std::string displayLabel = nameOverride.empty() ? key : nameOverride;
         ImGui::Text("%s", displayLabel.c_str());
 
         // プレビューボタン
-        bool openPopup = false;
+        bool shouldOpenPopup = false;
         ImVec2 previewSize(64.0f, 64.0f);
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.3f, 0.3f, 0.3f, 1.0f));
 
         if (isCubeMap)
         {
-            if (ImGui::Button("CUBE\nMAP", previewSize)) openPopup = true;
+            if (ImGui::Button("CUBE\nMAP", previewSize)) shouldOpenPopup = true;
         }
         else if (currentGpuHandle.ptr != 0)
         {
-            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize)) openPopup = true;
+            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize)) shouldOpenPopup = true;
         }
         else 
         {
-            if (ImGui::Button("Null", previewSize)) openPopup = true;
+            if (ImGui::Button("Null", previewSize)) shouldOpenPopup = true;
         }
         ImGui::PopStyleColor();
 
@@ -491,19 +485,19 @@ void PropertyBinder::BindTexture(
 
         ImGui::SameLine();
 
-        // テキストボックス入力
+        // 名前を直接入力する欄
         char buffer[256];
         strncpy_s(buffer, currentName.c_str(), _TRUNCATE);
 
         if (ImGui::InputText(("##TexName_" + key).c_str(), buffer, sizeof(buffer)))
         {
             newName = buffer;
-            valueChanged = true;
+            hasValueChanged = true;
         }
 
-        // 選択パレット
+        // 一覧から選ぶポップアップ
         std::string popupId = "Popup_" + key;
-        if (openPopup) 
+        if (shouldOpenPopup) 
         {
             ImGui::OpenPopup(popupId.c_str());
         }
@@ -511,7 +505,7 @@ void PropertyBinder::BindTexture(
         ImGui::SetNextWindowSizeConstraints(ImVec2(300, 200), ImVec2(800, 600));
         if (ImGui::BeginPopup(popupId.c_str())) 
         {
-            const auto& allTextures = texManager.GetAllTextures();
+            const auto& allTextures = textureManager.GetAllTextures();
             ImVec2 btnSize(48.0f, 48.0f);
             float windowVisibleX2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
             int displayedCount = 0;
@@ -519,34 +513,33 @@ void PropertyBinder::BindTexture(
             for (size_t i = 0; i < allTextures.size(); i++) 
             {
                 const auto& data = allTextures[i];
-                if (data.type != filterType) continue; // フィルタに合わないものはスキップ
+                if (data.type != filterType) continue;
 
-                auto hGPU = srvManager->GetSRVHandleGPU(data.handle);
+                auto hGPU = shaderDescriptorHeap->GetGPUHandle(data.handle);
                 bool isSelected = (currentName == data.name);
                 bool isItemCube = (data.type == TextureType::CubeMap);
 
                 ImGui::PushID(static_cast<int>(i));
                 ImGui::PushStyleColor(ImGuiCol_Button, isSelected ? ImVec4(1.0f, 1.0f, 0.0f, 1.0f) : ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
 
-                bool clicked = false;
+                bool isClicked = false;
                 if (isItemCube) 
                 {
-                    if (ImGui::Button("CUBE", btnSize)) clicked = true;
+                    if (ImGui::Button("CUBE", btnSize)) isClicked = true;
                 }
                 else 
                 {
-                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize)) clicked = true;
+                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize)) isClicked = true;
                 }
                 ImGui::PopStyleColor();
 
-                if (clicked) 
+                if (isClicked) 
                 {
                     newName = data.name;
-                    valueChanged = true;
+                    hasValueChanged = true;
                     ImGui::CloseCurrentPopup();
                 }
 
-                // ポップアップ内ツールチップ
                 if (ImGui::IsItemHovered()) 
                 {
                     ImGui::BeginTooltip();
@@ -559,7 +552,7 @@ void PropertyBinder::BindTexture(
                 }
                 ImGui::PopID();
 
-                // 折り返し処理
+                // 入りきらなくなったら次の行へ折り返す
                 float nextBtnX2 = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + btnSize.x;
                 if (nextBtnX2 < windowVisibleX2) 
                 {
@@ -572,8 +565,7 @@ void PropertyBinder::BindTexture(
             ImGui::EndPopup();
         }
 
-        // 値の更新と通知
-        if (valueChanged)
+        if (hasValueChanged)
         {
             parameterStore->SetValue(groupPath_, key, newName);
             if (onValueChanged) {
@@ -588,19 +580,19 @@ void PropertyBinder::BindTexture(
 
 void PropertyBinder::BindTexture(
     const std::string& key,
-    std::string* currentNamePtr,
-    uint32_t* currentHandlePtr,
+    std::string* currentTextureName,
+    uint32_t* currentTextureHandle,
     const std::string& defaultName,
     TextureType filterType,
     std::function<void()> callback)
 {
-    if (!currentNamePtr || !currentHandlePtr) return;
+    if (!currentTextureName || !currentTextureHandle) return;
 
-    BindTexture(key, *currentNamePtr,
-        [currentNamePtr, currentHandlePtr, callback](const std::string& newName) 
+    BindTexture(key, *currentTextureName,
+        [currentTextureName, currentTextureHandle, callback](const std::string& newName) 
         {
-            *currentNamePtr = newName;
-            *currentHandlePtr = TextureManager::GetInstance().Get(newName);
+            *currentTextureName = newName;
+            *currentTextureHandle = TextureManager::GetInstance().Get(newName);
 
             if (callback) {
                 callback();
@@ -611,12 +603,11 @@ void PropertyBinder::BindTexture(
     );
 }
 
-// マテリアルのプロパティを登録する関数
-void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialHandle* handle)
+void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialInstance* handle)
 {
     if (!handle || !handle->materialData) return;
 
-    MaterialData* matData = handle->materialData;
+    MaterialData* materialData = handle->materialData;
 
     BindTexture(prefix + "AlbedoMap", &handle->textureName, &handle->textureHandle, "white1x1", TextureType::Albedo);
     BindTexture(prefix + "EnvMapTex", &handle->envMapName, &handle->envMapHandle, "pureSky", TextureType::CubeMap);
@@ -633,45 +624,45 @@ void PropertyBinder::BindMaterialProperties(const std::string& prefix, MaterialH
     Bind(prefix + "UVRot", &handle->uvTransformData.rotation, { 0.0f, 0.0f, 0.0f }, 0.01f, onUVChange);
     Bind(prefix + "UVScale", &handle->uvTransformData.scale, { 1.0f, 1.0f, 1.0f }, 0.01f, onUVChange);
 
-    BindColor(prefix + "Color", &matData->color, { 1.0f, 1.0f, 1.0f, 1.0f });
-    BindBool(prefix + "Lighting", &matData->enableLighting, true);
-    BindCombo(prefix + "LightMode", &matData->lightMode, 1, "ハーフランバート\0スペキュラ\0トゥーン\0PBR\0");
-    Bind(prefix + "DiffuseRef", &matData->diffuseReflection, 4.0f, 0.01f, 0.0f, 1.0f);
-    Bind(prefix + "Shininess", &matData->shininess, 50.0f, 0.1f, 1.0f, 256.0f);
-    Bind(prefix + "EnvMapInt", &matData->environmentMapIntensity, 0.0f, 0.01f, 0.0f, 10.0f);
+    BindColor(prefix + "Color", &materialData->color, { 1.0f, 1.0f, 1.0f, 1.0f });
+    BindBool(prefix + "Lighting", &materialData->enableLighting, true);
+    BindCombo(prefix + "LightMode", &materialData->lightMode, 1, "ハーフランバート\0スペキュラ\0トゥーン\0PBR\0");
+    Bind(prefix + "DiffuseRef", &materialData->diffuseReflection, 4.0f, 0.01f, 0.0f, 1.0f);
+    Bind(prefix + "Shininess", &materialData->shininess, 50.0f, 0.1f, 1.0f, 256.0f);
+    Bind(prefix + "EnvMapInt", &materialData->environmentMapIntensity, 0.0f, 0.01f, 0.0f, 10.0f);
 
-    Bind(prefix + "Roughness", &matData->roughness, 0.5f, 0.01f, 0.0f, 1.0f);
-    Bind(prefix + "Metalness", &matData->metalness, 0.0f, 0.01f, 0.0f, 1.0f);
-    BindColor(prefix + "SpecColor", &matData->specularColor, { 1.0f, 1.0f, 1.0f, 1.0f });
-    Bind(prefix + "Emissive", &matData->emissiveIntensity, 1.0f, 0.1f, 0.0f, 100.0f);
-    Bind(prefix + "AlphaThres", &matData->alphaTestThreshold, 0.01f, 0.01f, 0.0f, 1.0f);
-    BindBool(prefix + "Wet", &matData->enableWetness, false);
+    Bind(prefix + "Roughness", &materialData->roughness, 0.5f, 0.01f, 0.0f, 1.0f);
+    Bind(prefix + "Metalness", &materialData->metalness, 0.0f, 0.01f, 0.0f, 1.0f);
+    BindColor(prefix + "SpecColor", &materialData->specularColor, { 1.0f, 1.0f, 1.0f, 1.0f });
+    Bind(prefix + "Emissive", &materialData->emissiveIntensity, 1.0f, 0.1f, 0.0f, 100.0f);
+    Bind(prefix + "AlphaThres", &materialData->alphaTestThreshold, 0.01f, 0.01f, 0.0f, 1.0f);
+    BindBool(prefix + "Wet", &materialData->enableWetness, false);
 
-    BindBool(prefix + "AddShadow", &matData->addShadow, true);
-    Bind(prefix + "ShadowBias", &matData->shadowBias, 0.0005f, 0.0001f, 0.0f, 0.1f);
-    Bind(prefix + "ShadowDens", &matData->shadowDensity, 0.8f, 0.01f, 0.0f, 0.99f);
-    Bind(prefix + "ShadowEnv", &matData->shadowEnvStrength, 0.0f, 0.01f, 0.0f, 1.0f);
-    Bind(prefix + "ShadowSoft", &matData->shadowSoftness, 0.0f, 0.01f, 0.0f, 5.0f);
+    BindBool(prefix + "AddShadow", &materialData->addShadow, true);
+    Bind(prefix + "ShadowBias", &materialData->shadowBias, 0.0005f, 0.0001f, 0.0f, 0.1f);
+    Bind(prefix + "ShadowDens", &materialData->shadowDensity, 0.8f, 0.01f, 0.0f, 0.99f);
+    Bind(prefix + "ShadowEnv", &materialData->shadowEnvStrength, 0.0f, 0.01f, 0.0f, 1.0f);
+    Bind(prefix + "ShadowSoft", &materialData->shadowSoftness, 0.0f, 0.01f, 0.0f, 5.0f);
 
-    BindBool(prefix + "RimEnable", &matData->enableRim, false);
-    BindBool(prefix + "RimUseDir", &matData->rimUseLightDir, false);
-    Bind(prefix + "RimPower", &matData->rimPower, 3.0f, 0.1f, 0.0f, 20.0f);
-    Bind(prefix + "RimInten", &matData->rimIntensity, 1.0f, 0.1f, 0.0f, 10.0f);
-    BindColor(prefix + "RimColor", &matData->rimColor, { 1.0f, 1.0f, 1.0f });
+    BindBool(prefix + "RimEnable", &materialData->enableRim, false);
+    BindBool(prefix + "RimUseDir", &materialData->rimUseLightDir, false);
+    Bind(prefix + "RimPower", &materialData->rimPower, 3.0f, 0.1f, 0.0f, 20.0f);
+    Bind(prefix + "RimInten", &materialData->rimIntensity, 1.0f, 0.1f, 0.0f, 10.0f);
+    BindColor(prefix + "RimColor", &materialData->rimColor, { 1.0f, 1.0f, 1.0f });
 
-    BindBool(prefix + "DisEnable", &matData->enableDissolve, false);
-    Bind(prefix + "DisThres", &matData->dissolveThreshold, 0.5f, 0.01f, 0.0f, 1.0f);
-    Bind(prefix + "EdgeWidth", &matData->edgeWidth, 0.05f, 0.001f, 0.0f, 0.5f);
-    Bind(prefix + "EdgeInten", &matData->edgeIntensity, 2.0f, 0.1f, 0.0f, 10.0f);
-    BindColor(prefix + "EdgeColor", &matData->edgeColor, { 1.0f, 0.5f, 0.0f });
+    BindBool(prefix + "DisEnable", &materialData->enableDissolve, false);
+    Bind(prefix + "DisThres", &materialData->dissolveThreshold, 0.5f, 0.01f, 0.0f, 1.0f);
+    Bind(prefix + "EdgeWidth", &materialData->edgeWidth, 0.05f, 0.001f, 0.0f, 0.5f);
+    Bind(prefix + "EdgeInten", &materialData->edgeIntensity, 2.0f, 0.1f, 0.0f, 10.0f);
+    BindColor(prefix + "EdgeColor", &materialData->edgeColor, { 1.0f, 0.5f, 0.0f });
 
-    BindBool(prefix + "NormEnable", &matData->enableNormalMap, false);
-    Bind(prefix + "NormTile", &matData->normalTiling, 1.0f, 0.1f, 0.1f, 50.0f);
-    Bind(prefix + "NormInten", &matData->normalIntensity, 1.0f, 0.01f, 0.0f, 10.0f);
+    BindBool(prefix + "NormEnable", &materialData->enableNormalMap, false);
+    Bind(prefix + "NormTile", &materialData->normalTiling, 1.0f, 0.1f, 0.1f, 50.0f);
+    Bind(prefix + "NormInten", &materialData->normalIntensity, 1.0f, 0.01f, 0.0f, 10.0f);
 
-    BindBool(prefix + "OutlineEnable", &matData->enableOutline, false);
-    Bind(prefix + "OutlineWidth", &matData->outlineWidth, 1.0f, 0.1f, 0.0f, 50.0f);
-    BindColor(prefix + "OutlineColor", &matData->outlineColor, { 0.0f, 0.0f, 0.0f, 1.0f });
+    BindBool(prefix + "OutlineEnable", &materialData->enableOutline, false);
+    Bind(prefix + "OutlineWidth", &materialData->outlineWidth, 1.0f, 0.1f, 0.0f, 50.0f);
+    BindColor(prefix + "OutlineColor", &materialData->outlineColor, { 0.0f, 0.0f, 0.0f, 1.0f });
 }
 
 template <typename ModelType>
@@ -680,26 +671,26 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 #ifdef ENABLE_IMGUI
     if (!targetModel) return false;
 
-    bool isChanged = false; // 変更検知用フラグ
-    size_t matCount = targetModel->GetMaterialCount();
+    bool isChanged = false;
+    size_t materialCount = targetModel->GetMaterialCount();
 
-    // 一括操作
-    if (matCount > 1 && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "一括操作 (全マテリアル適用)"))
+    // すべてのマテリアルにまとめて掛ける操作
+    if (materialCount > 1 && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "一括操作 (全マテリアル適用)"))
     {
         static Vector4 batchColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         ImGui::ColorEdit4("カラー##BatchColor", &batchColor.x, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview);
         ImGui::SameLine();
         if (ImGui::Button("適用##ApplyBatchColor", ImVec2(60, 0))) {
             targetModel->SetColor(batchColor);
-            isChanged = true; // ボタン押下で変更あり
+            isChanged = true;
         }
 
         ImGui::Separator();
 
-        static bool batchOutlineEnable = false;
+        static bool isBatchOutlineEnabled = false;
         static float batchOutlineWidth = 1.0f;
-        if (ImGui::Checkbox("アウトライン##BatchOutline", &batchOutlineEnable)) {
-            targetModel->SetEnableOutline(batchOutlineEnable);
+        if (ImGui::Checkbox("アウトライン##BatchOutline", &isBatchOutlineEnabled)) {
+            targetModel->SetEnableOutline(isBatchOutlineEnabled);
             isChanged = true;
         }
         ImGui::SameLine(130.0f);
@@ -715,50 +706,50 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
     ImGui::Spacing();
     ImGui::SeparatorText("マテリアル");
 
-    if (matCount > 0)
+    if (materialCount > 0)
     {
         if (ImGui::BeginTabBar("MaterialTabs", ImGuiTabBarFlags_FittingPolicyScroll))
         {
-            for (size_t i = 0; i < matCount; ++i)
+            for (size_t i = 0; i < materialCount; ++i)
             {
-                std::string matPrefix = (matCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-                std::string matTabName = (matCount == 1) ? "マテリアル" : "マテリアル " + std::to_string(i);
+                std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
+                std::string materialTabName = (materialCount == 1) ? "マテリアル" : "マテリアル " + std::to_string(i);
 
-                if (ImGui::BeginTabItem(matTabName.c_str()))
+                if (ImGui::BeginTabItem(materialTabName.c_str()))
                 {
                     ImGui::Spacing();
 
                     ImGui::TextColored(ImVec4(0.8f, 0.8f, 1.0f, 1.0f), "基本 & 質感");
-                    isChanged |= Draw(matPrefix + "Color", "カラー");
-                    isChanged |= Draw(matPrefix + "Lighting", "ライティング有効");
-                    isChanged |= Draw(matPrefix + "LightMode", "照明モード");
+                    isChanged |= Draw(materialPrefix + "Color", "カラー");
+                    isChanged |= Draw(materialPrefix + "Lighting", "ライティング有効");
+                    isChanged |= Draw(materialPrefix + "LightMode", "照明モード");
 
-                    int currentMode = parameterStore->GetIntValue(groupPath, matPrefix + "LightMode");
+                    int currentMode = parameterStore->GetIntValue(groupPath, materialPrefix + "LightMode");
                     ImGui::Indent(10.0f);
                     if (currentMode == 3)
                     {
-                        isChanged |= Draw(matPrefix + "Roughness", "粗さ");
-                        isChanged |= Draw(matPrefix + "Metalness", "金属度");
+                        isChanged |= Draw(materialPrefix + "Roughness", "粗さ");
+                        isChanged |= Draw(materialPrefix + "Metalness", "金属度");
                     }
                     else
                     {
-                        isChanged |= Draw(matPrefix + "Shininess", "光沢度");
-                        isChanged |= Draw(matPrefix + "SpecColor", "スペキュラ色");
-                        isChanged |= Draw(matPrefix + "DiffuseRef", "拡散反射率");
+                        isChanged |= Draw(materialPrefix + "Shininess", "光沢度");
+                        isChanged |= Draw(materialPrefix + "SpecColor", "スペキュラ色");
+                        isChanged |= Draw(materialPrefix + "DiffuseRef", "拡散反射率");
                     }
                     ImGui::Unindent(10.0f);
 
                     ImGui::Spacing();
-                    isChanged |= Draw(matPrefix + "EnvMapInt", "環境マップ強度");
-                    isChanged |= Draw(matPrefix + "Emissive", "自己発光強度");
-                    isChanged |= Draw(matPrefix + "AlphaThres", "透過カット閾値(アルファテスト)");
-                    isChanged |= Draw(matPrefix + "Wet", "雨で濡れる");
+                    isChanged |= Draw(materialPrefix + "EnvMapInt", "環境マップ強度");
+                    isChanged |= Draw(materialPrefix + "Emissive", "自己発光強度");
+                    isChanged |= Draw(materialPrefix + "AlphaThres", "透過カット閾値(アルファテスト)");
+                    isChanged |= Draw(materialPrefix + "Wet", "雨で濡れる");
 
                     ImGui::Spacing();
                     ImGui::TextColored(ImVec4(0.8f, 0.8f, 1.0f, 1.0f), "テクスチャマップ");
-                    isChanged |= Draw(matPrefix + "AlbedoMap", "メインテクスチャ");
-                    isChanged |= Draw(matPrefix + "EnvMapTex", "環境マップ");
-                    isChanged |= Draw(matPrefix + "ToonRampTex", "トゥーンランプ");
+                    isChanged |= Draw(materialPrefix + "AlbedoMap", "メインテクスチャ");
+                    isChanged |= Draw(materialPrefix + "EnvMapTex", "環境マップ");
+                    isChanged |= Draw(materialPrefix + "ToonRampTex", "トゥーンランプ");
 
                     ImGui::Spacing();
                     ImGui::Separator();
@@ -768,13 +759,13 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
                     if (ImGui::TreeNodeEx("ShadowSettings", optFlags, "影設定"))
                     {
-                        isChanged |= Draw(matPrefix + "AddShadow", "影を受ける");
-                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "AddShadow") > 0)
+                        isChanged |= Draw(materialPrefix + "AddShadow", "影を受ける");
+                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "AddShadow") > 0)
                         {
-                            isChanged |= Draw(matPrefix + "ShadowDens", "影の濃さ");
-                            isChanged |= Draw(matPrefix + "ShadowEnv", "環境光の影の強さ");
-                            isChanged |= Draw(matPrefix + "ShadowBias", "バイアス");
-                            isChanged |= Draw(matPrefix + "ShadowSoft", "柔らかさ");
+                            isChanged |= Draw(materialPrefix + "ShadowDens", "影の濃さ");
+                            isChanged |= Draw(materialPrefix + "ShadowEnv", "環境光の影の強さ");
+                            isChanged |= Draw(materialPrefix + "ShadowBias", "バイアス");
+                            isChanged |= Draw(materialPrefix + "ShadowSoft", "柔らかさ");
                         }
                         ImGui::TreePop();
                     }
@@ -783,12 +774,12 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
                     if (ImGui::TreeNodeEx("NormalMapSettings", optFlags, "法線マップ"))
                     {
-                        isChanged |= Draw(matPrefix + "NormEnable", "有効化");
-                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "NormEnable") > 0)
+                        isChanged |= Draw(materialPrefix + "NormEnable", "有効化");
+                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "NormEnable") > 0)
                         {
-                            isChanged |= Draw(matPrefix + "NormalMapTex", "テクスチャ");
-                            isChanged |= Draw(matPrefix + "NormInten", "凹凸の強さ");
-                            isChanged |= Draw(matPrefix + "NormTile", "タイリング");
+                            isChanged |= Draw(materialPrefix + "NormalMapTex", "テクスチャ");
+                            isChanged |= Draw(materialPrefix + "NormInten", "凹凸の強さ");
+                            isChanged |= Draw(materialPrefix + "NormTile", "タイリング");
                         }
                         ImGui::TreePop();
                     }
@@ -797,13 +788,13 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
                     if (ImGui::TreeNodeEx("RimLightSettings", optFlags, "リムライト"))
                     {
-                        isChanged |= Draw(matPrefix + "RimEnable", "有効化");
-                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "RimEnable") > 0)
+                        isChanged |= Draw(materialPrefix + "RimEnable", "有効化");
+                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "RimEnable") > 0)
                         {
-                            isChanged |= Draw(matPrefix + "RimColor", "発光色");
-                            isChanged |= Draw(matPrefix + "RimInten", "強度");
-                            isChanged |= Draw(matPrefix + "RimPower", "鋭さ");
-                            isChanged |= Draw(matPrefix + "RimUseDir", "ライト方向依存");
+                            isChanged |= Draw(materialPrefix + "RimColor", "発光色");
+                            isChanged |= Draw(materialPrefix + "RimInten", "強度");
+                            isChanged |= Draw(materialPrefix + "RimPower", "鋭さ");
+                            isChanged |= Draw(materialPrefix + "RimUseDir", "ライト方向依存");
                         }
                         ImGui::TreePop();
                     }
@@ -812,21 +803,21 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
                     if (ImGui::TreeNodeEx("EffectSettings", optFlags, "アウトライン / ディゾルブ"))
                     {
-                        isChanged |= Draw(matPrefix + "OutlineEnable", "アウトライン有効");
-                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "OutlineEnable") > 0)
+                        isChanged |= Draw(materialPrefix + "OutlineEnable", "アウトライン有効");
+                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "OutlineEnable") > 0)
                         {
-                            isChanged |= Draw(matPrefix + "OutlineWidth", "線の太さ");
-                            isChanged |= Draw(matPrefix + "OutlineColor", "線の色");
+                            isChanged |= Draw(materialPrefix + "OutlineWidth", "線の太さ");
+                            isChanged |= Draw(materialPrefix + "OutlineColor", "線の色");
                         }
                         ImGui::Separator();
-                        isChanged |= Draw(matPrefix + "DisEnable", "ディゾルブ有効");
-                        if (parameterStore->GetIntValue(groupPath_, matPrefix + "DisEnable") > 0)
+                        isChanged |= Draw(materialPrefix + "DisEnable", "ディゾルブ有効");
+                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "DisEnable") > 0)
                         {
-                            isChanged |= Draw(matPrefix + "DissolveTex", "ノイズマップ");
-                            isChanged |= Draw(matPrefix + "DisThres", "進行度");
-                            isChanged |= Draw(matPrefix + "EdgeWidth", "エッジ幅");
-                            isChanged |= Draw(matPrefix + "EdgeInten", "エッジ強度");
-                            isChanged |= Draw(matPrefix + "EdgeColor", "エッジ色");
+                            isChanged |= Draw(materialPrefix + "DissolveTex", "ノイズマップ");
+                            isChanged |= Draw(materialPrefix + "DisThres", "進行度");
+                            isChanged |= Draw(materialPrefix + "EdgeWidth", "エッジ幅");
+                            isChanged |= Draw(materialPrefix + "EdgeInten", "エッジ強度");
+                            isChanged |= Draw(materialPrefix + "EdgeColor", "エッジ色");
                         }
                         ImGui::TreePop();
                     }
@@ -835,9 +826,9 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
                     if (ImGui::TreeNodeEx("UVSettings", optFlags, "UV トランスフォーム"))
                     {
-                        Draw(matPrefix + "UVTrans", "UV 位置");
-                        Draw(matPrefix + "UVRot", "UV 回転");
-                        Draw(matPrefix + "UVScale", "UV スケール");
+                        Draw(materialPrefix + "UVTrans", "UV 位置");
+                        Draw(materialPrefix + "UVRot", "UV 回転");
+                        Draw(materialPrefix + "UVScale", "UV スケール");
                         
                         ImGui::TreePop();
                     }
@@ -873,7 +864,7 @@ void PropertyBinder::BindString(
 
     if (onChange)
     {
-        // 保存されていた名前でモデルなどを探すときに、どの JSON のどの項目かを出せるようにする
+        // 保存されていた名前でモデルなどを探すときに、どのJSONのどの項目かを出せるようにする
         DevError::ScopedContext context(DescribeKey(key));
         onChange(parameterStore->GetStringValue(groupPath_, key));
     }

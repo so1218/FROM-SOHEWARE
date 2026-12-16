@@ -9,7 +9,7 @@ using namespace FS;
 MainScene::MainScene(Engine* engine)
     : BaseScene(engine, SceneName::Main)
 {
-    // 空と太陽の光。置かないとモデルが暗く映る
+    // 空と太陽の光で、置かないとモデルが暗く映る
     objectManager_.Create<Environment>(engine_);
     objectManager_.Create<Grid>(engine_);
 }

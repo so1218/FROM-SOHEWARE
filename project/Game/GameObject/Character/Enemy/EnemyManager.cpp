@@ -193,7 +193,7 @@ bool EnemyManager::SpawnArrivingFloating(Player* player)
 
 void EnemyManager::SpawnFloating(const Vector3& position, const Vector3& firstWanderTarget)
 {
-    // 生きている機体と重ならない番号を使い回し、ImGui の番号が重ならないようにする
+    // 生きている機体と重ならない番号を使い回し、ImGuiの番号が重ならないようにする
     int slot = 0;
     while (std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
         { return enemy->IsActive() && enemy->GetType() == EnemyType::Floating && enemy->GetId() == slot; }))
@@ -238,7 +238,7 @@ void EnemyManager::UpdateFloatingSpawning()
 
 void EnemyManager::Update()
 {
-    // 死亡した敵のクリーンアップ
+    // 倒された敵はその場にコインを落としてから、消えた敵と一緒に片付ける
     for (const auto& enemy : enemies_)
     {
         if (enemy && !enemy->IsActive() && enemy->IsDefeated() && coinManager_)
@@ -345,7 +345,7 @@ bool EnemyManager::FindZombieSpawnPosition(const Vector3& playerPosition, Vector
 
 void EnemyManager::SpawnZombie(const Vector3& position, const Vector3& playerPosition)
 {
-    // 生きているゾンビと重ならない番号を使い回し、ImGui の番号が重ならないようにする
+    // 生きているゾンビと重ならない番号を使い回し、ImGuiの番号が重ならないようにする
     int slot = 0;
     while (std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
         { return enemy->IsActive() && enemy->GetType() == EnemyType::Zombie && enemy->GetId() == kZombieIdOffset + slot; }))

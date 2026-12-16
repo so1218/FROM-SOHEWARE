@@ -1,6 +1,7 @@
 #pragma once
 #include "Player.h"
 
+/// 倒れたまま、地面まで落ちる
 class PlayerStateDeath : public State<Player>
 {
 public:

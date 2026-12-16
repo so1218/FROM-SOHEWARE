@@ -5,6 +5,7 @@
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) 
 {
 #ifdef _DEBUG
+    // gameより先に作り、gameが消えたあとに消し忘れを調べる
     FS::D3DResourceLeakChecker leakCheck;
 #endif
     Game game;

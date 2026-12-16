@@ -33,16 +33,16 @@
 #include "StageCatalog.h"
 #include "GameRecords.h"
 #include "GameInput.h"
+#include "DebugCamera.h"
 
 using namespace FS;
 
 PlayScene::PlayScene(Engine* engine)
     : BaseScene(engine, SceneName::Play, StageCatalog::GetSelectedStage().GetGroupName("PlayScene"))
 {
-    // フィールド・時間と天気・空・ライトとポストエフェクトは、選んでいるステージの設定を使う
+    // フィールドと時間と天気と空、ライトとポストエフェクトは、選んでいるステージの設定を使う
     const StageDefinition& stage = StageCatalog::GetSelectedStage();
 
-    // ゲームオブジェクトの生成・登録
     objectManager_.Create<Environment>(engine_, stage.GetGroupName("Environment"), stage.GetGroupName("Skydome"));
     auto ground = objectManager_.Create<Ground>(engine_, stage.GetGroupName("Ground"));
     Terrain* terrain = ground->GetTerrain();
@@ -190,7 +190,7 @@ void PlayScene::OnUpdate()
         break;
 
     case Phase::Intro:
-        // 真っ暗な間に、敵・お金・燃えた草ごと最初の状態に戻す
+        // 真っ暗な間に、敵とお金と燃えた草ごと最初の状態に戻す
         if (objectiveBanner_->TakeResetRequest())
         {
             RestartFromSpawn();
@@ -245,9 +245,9 @@ void PlayScene::ResetGameClock()
     environment->SetWeatherImmediately(WeatherState::Sunny);
 }
 
-void PlayScene::BeginObjective(bool withFade, float startDelay)
+void PlayScene::BeginObjective(bool shouldFade, float startDelay)
 {
-    objectiveBanner_->Begin(withFade, static_cast<int>(endHour_), GetTotalPlayTime(), startDelay);
+    objectiveBanner_->Begin(shouldFade, static_cast<int>(endHour_), GetTotalPlayTime(), startDelay);
     gameUI_->SetObjective(static_cast<int>(startHour_), static_cast<int>(stormHour_), static_cast<int>(endHour_));
     ChangePhase(Phase::Intro);
 }
@@ -266,7 +266,7 @@ void PlayScene::BeginPlayingOrObjective(float objectiveDelay)
 
 void PlayScene::UpdateGameClock()
 {
-    // ポーズ中は時間の速さが 0 なので、時計も止まる
+    // ポーズ中は時間の速さが0なので、時計も止まる
     playTimer_ += TimeManager::GetInstance().GetDeltaTime();
 
     EnvironmentManager* environment = &EnvironmentManager::GetInstance();
@@ -401,8 +401,12 @@ void PlayScene::UpdateCursorLock()
     const bool isInGame = (IsPlayablePhase(phase_) || phase_ == Phase::Intro) && !isPaused_;
     const bool isGuiVisible = ImGuiManager::IsGuiVisible();
 
+    // デバッグカメラで見ている間はGizmoや選択にマウスを使うので、ゲームには渡さない
+    const DebugCamera* debugCamera = engine_->GetDebugCamera();
+    const bool isDebugCameraEnabled = debugCamera && debugCamera->IsEnabled();
+
     // エディターを出している間は、シーンのウィンドウを左クリックするとマウスで遊べる
-    if (!isInGame || isGuiVisible != wasGuiVisible_)
+    if (!isInGame || isGuiVisible != wasGuiVisible_ || isDebugCameraEnabled)
     {
         isEditorMouseCaptured_ = false;
     }
@@ -449,12 +453,12 @@ void PlayScene::ApplyPhaseSettings()
     player_->SetControllable(isPlaying && !isPaused_);
     // ポーズ中と倒れたあとは、周りの音を隠れているときと同じに小さくこもらせる
     player_->SetWorldSoundMuffled(isPaused_ || phase_ == Phase::GameOver);
-    // リザルトでは周りの音を消して、クリアの音・隊長の無線・ヘリの音だけを聞かせる
+    // リザルトでは周りの音を消して、クリアの音と隊長の無線とヘリの音だけを聞かせる
     player_->SetWorldSoundSilenced(phase_ == Phase::Result);
     player_->SetDamageEnabled(phase_ != Phase::Tutorial);
     // 本番の間だけ、左上に目的と制限時間を出す
     gameUI_->SetObjectiveVisible(phase_ == Phase::Playing);
-    // 戦闘の BGM は本番の間だけ
+    // 戦闘のBGMは本番の間だけ
     UpdateCombatBgm();
     // 目的の無線を聞いている間は、了解を押すまでカメラも回せない
     followCamera_->SetLookInputEnabled(phase_ != Phase::Intro);
@@ -599,7 +603,7 @@ void PlayScene::OnFinalize()
     AudioPlayer::GetInstance().SetWorldVolume(1.0f);
     AudioPlayer::GetInstance().SetWorldMuffle(0.0f);
 
-    // 戦闘の BGM とヘリの音を次のシーンに残さない
+    // 戦闘のBGMとヘリの音を次のシーンに残さない
     StopCombatBgm();
     StopHelicopterSound();
 

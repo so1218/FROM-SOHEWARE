@@ -11,6 +11,7 @@ enum class EnemyType
     Zombie,
 };
 
+/// 敵1体の本体で、HPと当たり判定を持ち、種類ごとの動きはBehaviorに任せる
 class Enemy : public FS::GameObject
 {
 public:
@@ -23,7 +24,7 @@ public:
 
     void OnCollisionEnter(FS::Collider* mine, FS::Collider* other) override;
 
-    /// 被弾処理
+    /// 弾が当たったときで、当たった所に粒を出し、HPが無くなれば倒れる
     void TakeDamage(int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal, const FS::Collider* hitCollider = nullptr);
     /// 燃えているときなどの継続ダメージ
     void TakeDamageOverTime(int damage);
@@ -31,18 +32,17 @@ public:
     void DisableCollider() { collider_->SetEnable(false); }
     void Die();
     void Despawn();
-    // 倒されて消えたか
+    /// 倒されて消えたか
     bool IsDefeated() const { return isDefeated_; }
     bool IsBurning() const { return behavior_ && behavior_->IsBurning(); }
 
-    // アクセサ
     FS::Engine* GetEngine() const { return engine_; }
     FS::WorldTransform& GetTransform() { return model_->GetTransform(); }
     FS::Model* GetModel() const { return model_.get(); }
     EnemyType GetType() const { return type_; }
     int GetId() const { return id_; }
 
-    /// Transform更新を本体に反映させるヘルパー
+    /// モデルの位置と向きを、GameObjectの位置と向きに写す
     void SyncTransform() { SetTransform(model_->GetTransform()); }
 
 private:
@@ -51,10 +51,10 @@ private:
     EnemyType type_;
 
     std::unique_ptr<FS::Model> model_;
-    FS::Collider* collider_ = nullptr; 
-    FS::ParticleEmitter* damageParticlePtr_ = nullptr;
+    FS::Collider* collider_ = nullptr;
+    FS::ParticleEmitter* damageParticleEmitter_ = nullptr;
 
-    /// 振る舞いを保持するポインタ
+    /// 種類ごとの動き
     std::unique_ptr<IEnemyBehavior> behavior_;
 
     int hp_ = 100;

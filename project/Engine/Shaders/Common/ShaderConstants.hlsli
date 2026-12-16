@@ -42,11 +42,11 @@
 #define MAX_FOG_EFFECTORS 4
 #define MAX_FOG_VOLUMES 32
 
-// SpriteInstance の drawMode
+// SpriteInstanceのdrawMode
 #define SPRITE_DRAW_MODE_NORMAL   0
 #define SPRITE_DRAW_MODE_SDF_TEXT 1
 
-// 1 つの物体の行列
+// 1つの物体の行列
 struct TransformationMatrix
 {
     float4x4 WVP;
@@ -98,7 +98,7 @@ struct FrameData
     
 };
 
-// ライティングに渡す、1 点の表面の情報
+// ライティングに渡す、1点の表面の情報
 struct SurfaceData
 {
     float3 albedo; 
@@ -169,7 +169,7 @@ struct MaterialData
     float wetnessPadding;
 };
 
-// スプライトや文字 1 枚分 
+// スプライトや文字1枚分 
 struct SpriteInstance
 {
     float2 position; 
@@ -225,10 +225,10 @@ struct GlobalEnvironmentData
     float2 windOffset;
     
     float windTime;
-    // モデルや木の幹の濡れ具合 (0 ~ 1)
+    // モデルや木の幹の濡れ具合(0~1)
     // 地面より早く濡れきる
     float surfaceWetness;
-    // 濡れきったときの粗さと、色の暗さ (掛ける値)
+    // 濡れきったときの粗さと、色の暗さ(掛ける値)
     float wetRoughness;
     float wetDarkening;
 };
@@ -276,7 +276,7 @@ struct TrailMaterialData
     float instanceSeed;
 };
 
-// 平行光源 1 つ分
+// 平行光源1つ分
 struct DirectionalLight
 {
     float4 color;
@@ -290,7 +290,7 @@ struct DirectionalLight
     float2 padding;
 };
 
-// 点光源 1 つ分
+// 点光源1つ分
 struct PointLight
 {
     float4 color;
@@ -304,7 +304,7 @@ struct PointLight
     float volumetricScatteringIntensity;
 };
 
-// スポットライト 1 つ分
+// スポットライト1つ分
 struct SpotLight
 {
     float4 color;
@@ -321,7 +321,7 @@ struct SpotLight
     float volumetricScatteringIntensity;
 };
 
-// パーティクル 1 つ分
+// パーティクル1つ分
 struct ParticleInstanceData
 {
     float3 position;
@@ -333,7 +333,7 @@ struct ParticleInstanceData
 
     float4 color;
 
-    float4 rotation;    // ビルボードでないときの向き (クォータニオン)
+    float4 rotation; // ビルボードでないときの向き(クォータニオン)
 };
 
 // 画面演出
@@ -427,7 +427,7 @@ struct BilateralBlurSettings
     float normalTolerance;
 };
 
-// 草や霧を押しのけるもの 1 つ分 
+// 草や霧を押しのけるもの1つ分 
 struct InteractionEntity
 {
     float3 position; 
@@ -456,7 +456,7 @@ struct InteractionConstants
     float2 padding;
 };
 
-// 草 1 本分 
+// 草1本分 
 struct GrassInstanceData
 {
     float4 posAndHeight; 
@@ -523,7 +523,7 @@ struct GrassGenerationData
 
 #define MAX_GRASS_FIRE_IGNITIONS 16
 
-// 草に火がつく場所 1 つ分
+// 草に火がつく場所1つ分
 struct GrassFireIgnition
 {
     float2 position; 
@@ -561,7 +561,7 @@ struct GrassFireConstants
     GrassFireIgnition ignitions[MAX_GRASS_FIRE_IGNITIONS];
 };
 
-// 木 1 本分
+// 木1本分
 struct TreeInstanceData
 {
     float4x4 worldMatrix;
@@ -632,7 +632,7 @@ struct TrunkMaterialData
     float nearFadeMaxDist;
 };
 
-// 植物 1 つ分
+// 植物1つ分
 struct FoliageInstanceData
 {
     float4 posAndScale; 
@@ -683,7 +683,7 @@ struct FoliageCullingData
     float modelCenterYOffset; 
 };
 
-// インスタンシングで描くモデル 1 つ分
+// インスタンシングで描くモデル1つ分
 struct Object3DInstanceData
 {
     float4x4 World;
@@ -743,7 +743,7 @@ struct FogBilateralSettings
     float depthSigma;
 };
 
-// 形と範囲を決めた霧 1 つ分
+// 形と範囲を決めた霧1つ分
 struct FogVolume
 {
     float4x4 worldToLocal;
@@ -784,12 +784,12 @@ struct FogInteractionData
     float rimBoost;             
     float trailResponseWeight;  
     // 渦の乱れ
-    // 回転角に足すノイズの強さ (ラジアン)
+    // 回転角に足すノイズの強さ(ラジアン)
     float swirlTurbulence;
 
-    // 削る境目をノイズで崩す量 (跡の強さ 0 ~ 1 に足す)
+    // 削る境目をノイズで崩す量(跡の強さ0~1に足す)
     float carveBreakup;
-    // 乱れの模様の細かさ (1/m)
+    // 乱れの模様の細かさ(1/m)
     float turbulenceScale;
     // 乱れの模様が変わる速さ
     float turbulenceSpeed;
@@ -863,7 +863,7 @@ struct TerrainMaterialData
     float padding;
 };
 
-// 地形のチャンク 1 つ分
+// 地形のチャンク1つ分
 struct TerrainChunkData
 {
     uint startX;

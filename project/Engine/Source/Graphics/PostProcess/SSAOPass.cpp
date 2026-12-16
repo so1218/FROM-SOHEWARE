@@ -2,7 +2,7 @@
 #include "SSAOPass.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "PIXColors.h"
@@ -15,8 +15,7 @@ void SSAOPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOMa
     InitializeBase(engine, width, height, DXGI_FORMAT_R8_UNORM);
     psoManager_ = psoManager;
 
-    // 定数バッファ生成
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<SSAOSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<SSAOSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );
@@ -30,30 +29,28 @@ void SSAOPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOMa
     cbData_->fadeEnd = 100.0f;
 }
 
-void SSAOPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void SSAOPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "SSAO Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "SSAO Pass");
 
     D3D12_GPU_DESCRIPTOR_HANDLE normalSRV = context.GetGPUHandle(context.normalSrvIndex);
     D3D12_GPU_DESCRIPTOR_HANDLE depthSRV = context.GetGPUHandle(context.sceneDepthSrvIndex);
 
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    // SSAO用のルートシグネチャとPSOをセット
-    cmdList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("SSAO"));
-    cmdList->SetPipelineState(psoManager_->GetPSO("SSAO"));
+    commandList->SetGraphicsRootSignature(engine_->GetRootSignatureManager()->GetRootSignature("SSAO"));
+    commandList->SetPipelineState(psoManager_->GetPSO("SSAO"));
 
-    cmdList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(1, engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootDescriptorTable(2, normalSRV);
-    cmdList->SetGraphicsRootDescriptorTable(3, depthSRV);
+    commandList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, engine_->GetFrameConstants()->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(2, normalSRV);
+    commandList->SetGraphicsRootDescriptorTable(3, depthSRV);
 
-    // 全画面ポリゴン描画
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

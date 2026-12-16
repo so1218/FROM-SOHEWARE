@@ -7,6 +7,8 @@ namespace FS
 class Engine;
 struct ProjectConfig;
 
+/// エンジンとシーンを持ち、メインループを回す
+/// ゲーム側はこれを継承し、コンストラクタでシーンを登録する
 class Application
 {
 public:

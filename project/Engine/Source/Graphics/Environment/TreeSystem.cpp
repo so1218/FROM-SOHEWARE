@@ -27,7 +27,7 @@ void TreeSystem::Clear()
 void TreeSystem::AddInstance(
     const WorldTransform& transform,
     const ModelData& modelData,
-    const TreeMaterialHandle& treeMaterial)
+    const TreeMaterial& treeMaterial)
 {
     TreeInstance inst{};
     inst.transform = transform;
@@ -55,31 +55,31 @@ void TreeSystem::Update()
     }
 }
 
-TreeMaterialHandle TreeSystem::CreateTreeMaterial(
+TreeMaterial TreeSystem::CreateTreeMaterial(
     const LeafMaterialData& leafData,
     const TrunkMaterialData& trunkData,
-    uint32_t leafTex, uint32_t trunkTex,
+    uint32_t leafTexture, uint32_t trunkTexture,
     uint32_t trunkNormal)
 {
-    TreeMaterialHandle handle{};
+    TreeMaterial handle{};
     auto* device = engine_->GetGraphicsDevice()->GetDevice();
 
-    handle.leafMaterialBuffer = BufferManager::CreateMappedConstantBuffer(
+    handle.leafMaterialBuffer = GpuBufferFactory::CreateMappedConstantBuffer(
         device, &handle.mappedLeafData
     );
     if (handle.mappedLeafData) {
         *handle.mappedLeafData = leafData;
     }
 
-    handle.trunkMaterialBuffer = BufferManager::CreateMappedConstantBuffer(
+    handle.trunkMaterialBuffer = GpuBufferFactory::CreateMappedConstantBuffer(
         device, &handle.mappedTrunkData
     );
     if (handle.mappedTrunkData) {
         *handle.mappedTrunkData = trunkData;
     }
 
-    handle.leafTextureHandle = leafTex;
-    handle.trunkTextureHandle = trunkTex;
+    handle.leafTextureHandle = leafTexture;
+    handle.trunkTextureHandle = trunkTexture;
     handle.trunkNormalMapHandle = trunkNormal;
 
     materialBuffers_.push_back(handle.leafMaterialBuffer);
@@ -88,7 +88,7 @@ TreeMaterialHandle TreeSystem::CreateTreeMaterial(
     return handle;
 }
 
-void TreeSystem::UpdateLeafMaterial(TreeMaterialHandle& handle, const LeafMaterialData& data)
+void TreeSystem::UpdateLeafMaterial(TreeMaterial& handle, const LeafMaterialData& data)
 {
     if (handle.mappedLeafData)
     {
@@ -96,7 +96,7 @@ void TreeSystem::UpdateLeafMaterial(TreeMaterialHandle& handle, const LeafMateri
     }
 }
 
-void TreeSystem::UpdateTrunkMaterial(TreeMaterialHandle& handle, const TrunkMaterialData& data)
+void TreeSystem::UpdateTrunkMaterial(TreeMaterial& handle, const TrunkMaterialData& data)
 {
     if (handle.mappedTrunkData)
     {
@@ -106,7 +106,6 @@ void TreeSystem::UpdateTrunkMaterial(TreeMaterialHandle& handle, const TrunkMate
 
 void TreeSystem::SetCullingParameters(float maxDrawDistance, float treeHeight, float treeRadius)
 {
-    // TreeRenderer にパラメータを渡す
     if (engine_ && engine_->GetRendererManager()->GetTreeRenderer())
     {
         engine_->GetRendererManager()->GetTreeRenderer()->SetCullingParameters(maxDrawDistance, treeHeight, treeRadius);

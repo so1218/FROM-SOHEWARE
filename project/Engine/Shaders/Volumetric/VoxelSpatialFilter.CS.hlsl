@@ -17,7 +17,7 @@ static const float kEdgeSensitivityFar = 0.02f;
 static const float kFadeStartRatio = 0.1f;
 static const float kFadeEndRatio = 0.7f;
 
-// 隣の 6 つのうち、明るさが近いものほど強く混ぜる
+// 隣の6つのうち、明るさが近いものほど強く混ぜる
 [numthreads(8, 8, 4)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {

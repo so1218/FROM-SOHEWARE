@@ -57,10 +57,10 @@ void ZombieBehavior::Initialize(Enemy* owner)
     animationModel_ = std::make_unique<AnimationModel>(owner->GetEngine(), kMeshName, firstAnimation);
 
     // 体の形に沿って出し、動きについてくる
-    auraEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieAura");
-    if (auraEmitterPtr_)
+    auraEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieAura");
+    if (auraEmitter_)
     {
-        auraEmitterPtr_->SetTargetAnimationModel(animationModel_.get());
+        auraEmitter_->SetTargetAnimationModel(animationModel_.get());
     }
 
     // 頭は弾のレイだけが当たる球にする
@@ -68,7 +68,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     headCollider_->SetCollisionLayer(CollisionLayer::EnemyWeakPoint);
     headCollider_->SetRaycastOnly(true);
     headCollider_->SetRotateCenterOffset(false);
-    headCollider_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });  
+    headCollider_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
 
     for (const char* jointName : { "mixamorig1:Head", "mixamorig:Head" })
     {
@@ -91,22 +91,21 @@ void ZombieBehavior::Initialize(Enemy* owner)
     // 現れた最初のフレームに大きな速さが出ないよう、前の位置をそろえておく
     previousPosition_ = transform.translation_;
 
-    // 現れている間、組み上がる境目に光の輪を出す
-    // 高さは UpdateEmerge で合わせる
-    teleportEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kEmergeParticle);
-    if (teleportEmitterPtr_)
+    // 現れている間、組み上がる境目に光の輪を出し、高さはUpdateEmergeで合わせる
+    teleportEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kEmergeParticle);
+    if (teleportEmitter_)
     {
-        teleportEmitterPtr_->SetPosition({ spawnPosition_.x, groundHeight, spawnPosition_.z });
-        teleportEmitterPtr_->Play();
+        teleportEmitter_->SetPosition({ spawnPosition_.x, groundHeight, spawnPosition_.z });
+        teleportEmitter_->Play();
     }
 
-    explosionEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("floatingEnemyExplosion");
-    deathSparkEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("enemyDeathSpark");
-    headshotZapEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieHeadshotZap");
-    jumpWarningEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpWarningParticle);
-    jumpImpactEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpImpactParticle);
-    jumpExplosionEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpExplosionParticle);
-    jumpSparkEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpSparkParticle);
+    explosionEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("floatingEnemyExplosion");
+    deathSparkEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("enemyDeathSpark");
+    headshotZapEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieHeadshotZap");
+    jumpWarningEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpWarningParticle);
+    jumpImpactEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpImpactParticle);
+    jumpExplosionEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpExplosionParticle);
+    jumpSparkEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpSparkParticle);
 
     PlayAnimation(kIdleAnimation, true, 1.0f);
     ChangeState(State::Emerge);
@@ -123,7 +122,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
 
 float ZombieBehavior::MeasureHeadHeight()
 {
-    // Mixamo のモデルは、書き出し方で骨の名前の頭が変わる
+    // Mixamoのモデルは、書き出し方で骨の名前の頭が変わる
     constexpr const char* kHeadJointNames[] = { "mixamorig1:HeadTop_End", "mixamorig:HeadTop_End", "mixamorig1:Head", "mixamorig:Head" };
     const auto& jointMap = animationModel_->GetSkeleton().jointMap;
 
@@ -167,7 +166,7 @@ void ZombieBehavior::Update(Enemy* owner)
     case State::Flinch: UpdateFlinch(owner, deltaTime); break;
     }
 
-    // Dying の中で Die() されたときはここで終わる
+    // Dyingの中でDie()されたときはここで終わる
     if (!owner->IsActive())
     {
         return;
@@ -189,8 +188,7 @@ void ZombieBehavior::Update(Enemy* owner)
     visual.rotation_ = body.rotation_;
     visual.scale_ = config_.body.scale;
 
-    // テクスチャを変えたときも反映されるよう、毎フレーム写す
-    // ディゾルブは 1 体ずつ違うので共有せずに写す
+    // テクスチャを変えたときも反映されるよう毎フレーム写し、ディゾルブは1体ずつ違うので共有しない
     animationModel_->CopyMaterialsFrom(materialSource_);
     ApplyDissolve(owner);
     animationModel_->Update();
@@ -217,24 +215,23 @@ void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
     entity.position = position;
     entity.radius = config_.interactionRadius;
     entity.velocity = velocity;
-    entity.maxVerticalDist = config_.interactionMaxVerticalDist;
+    entity.maxVerticalDist = config_.interactionMaxVerticalDistance;
     entity.forceMultiplier = config_.interactionForce;
     owner->GetEngine()->GetRendererManager()->SubmitInteractionEntity(entity);
 }
 
 void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
 {
-    // 足元から組み上がる間は、その場で立って待つ
-    // 見た目は ApplyDissolve で変える
+    // 足元から組み上がる間はその場で立って待ち、見た目はApplyDissolveで変える
     Vector3& position = owner->GetTransform().translation_;
     position.y = GetGroundHeight(position.x, position.z);
     PlayAnimation(kIdleAnimation, true, 1.0f);
 
     // 光の粒は、組み上がっている境目の高さから出す
-    if (teleportEmitterPtr_)
+    if (teleportEmitter_)
     {
         const float edgeRate = std::clamp(1.0f - GetEmergeThreshold(), 0.0f, 1.0f);
-        teleportEmitterPtr_->SetPosition({ position.x, position.y + bodyHeight_ * edgeRate, position.z });
+        teleportEmitter_->SetPosition({ position.x, position.y + bodyHeight_ * edgeRate, position.z });
     }
 
     if (stateTimer_ < config_.emergeTime)
@@ -251,13 +248,13 @@ void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
     }
 
     // 現れきったら光の粒を止め、オーラを出す
-    if (teleportEmitterPtr_)
+    if (teleportEmitter_)
     {
-        teleportEmitterPtr_->Stop();
+        teleportEmitter_->Stop();
     }
-    if (auraEmitterPtr_)
+    if (auraEmitter_)
     {
-        auraEmitterPtr_->Play();
+        auraEmitter_->Play();
     }
 
     // 現れたら、見えていれば追いかけ、隠れていればうろつく
@@ -345,12 +342,12 @@ void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
         jumpLandingPosition_.y = GetGroundHeight(jumpLandingPosition_.x, jumpLandingPosition_.z);
 
         // 着地点の地面に予告の輪を出し、着地点についていかせる
-        if (jumpWarningEmitterPtr_)
+        if (jumpWarningEmitter_)
         {
-            jumpWarningEmitterPtr_->SetPosition({ jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z });
+            jumpWarningEmitter_->SetPosition({ jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z });
             if (jumpHoldTimer_ <= 0.0f)
             {
-                jumpWarningEmitterPtr_->Play();
+                jumpWarningEmitter_->Play();
             }
         }
 
@@ -399,13 +396,13 @@ void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
 
 void ZombieBehavior::LandJumpAttack(Enemy* owner)
 {
-    if (jumpWarningEmitterPtr_)
+    if (jumpWarningEmitter_)
     {
-        jumpWarningEmitterPtr_->Stop();
+        jumpWarningEmitter_->Stop();
     }
     // 地面を走る輪と、倒されたときと同じ形の爆発と火花を着地点で出す
     const Vector3 effectPosition = { jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z };
-    for (FS::ParticleEmitter* emitter : { jumpImpactEmitterPtr_, jumpExplosionEmitterPtr_, jumpSparkEmitterPtr_ })
+    for (FS::ParticleEmitter* emitter : { jumpImpactEmitter_, jumpExplosionEmitter_, jumpSparkEmitter_ })
     {
         if (emitter)
         {
@@ -532,7 +529,7 @@ void ZombieBehavior::ApplyDissolve(Enemy* owner)
     const float groundHeight = owner->GetTransform().translation_.y;
     for (size_t i = 0; i < animationModel_->GetMaterialCount(); ++i)
     {
-        MaterialHandle* material = animationModel_->GetMaterialHandle(i);
+        MaterialInstance* material = animationModel_->GetMaterial(i);
         if (!material || !material->materialData)
         {
             continue;
@@ -594,9 +591,9 @@ void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
 void ZombieBehavior::ChangeState(State state)
 {
     // 飛びかかりの途中でやめたら、予告の輪を消す
-    if (state_ == State::Attack && jumpWarningEmitterPtr_)
+    if (state_ == State::Attack && jumpWarningEmitter_)
     {
-        jumpWarningEmitterPtr_->Stop();
+        jumpWarningEmitter_->Stop();
     }
 
     state_ = state;
@@ -619,12 +616,12 @@ bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
 
     // 銃声は隠れていても聞こえる
     const int playerShotCount = player_->GetShotCount();
-    const bool heardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
+    const bool hasHeardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
     lastPlayerShotCount_ = playerShotCount;
 
     // 霧や草に隠れていると、すぐそばまで来ないと気づかない
     const float noticeRange = player_->IsHidden() ? config_.closeNoticeRange : config_.sightRange;
-    if (distance <= noticeRange || heardShot)
+    if (distance <= noticeRange || hasHeardShot)
     {
         lastKnownPlayerPosition_ = playerPosition;
         return true;
@@ -658,7 +655,7 @@ void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float
         return;
     }
 
-    // モデルは +Z が正面
+    // モデルは+Zが正面
     WorldTransform& transform = owner->GetTransform();
     const float targetYaw = std::atan2(direction.x, direction.z);
     const Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetYaw, 0.0f });
@@ -690,7 +687,7 @@ void ZombieBehavior::PlayAnimation(const char* name, bool isLoop, float speed)
 
 void ZombieBehavior::RestartAnimation(const char* name, bool isLoop, float speed)
 {
-    // Play は同じアニメーションだと時間を戻さないので、ここで戻す
+    // Playは同じアニメーションだと時間を戻さないので、ここで戻す
     PlayAnimation(name, isLoop, speed);
     animationModel_->ResetAnimation();
 }
@@ -720,21 +717,21 @@ void ZombieBehavior::OnDeath(Enemy* owner)
 
     // 倒れきって消える瞬間に爆発させ、急に消えるのを隠す
     AudioPlayer::GetInstance().Play("floatingEnemyExplosion", 0.4f);
-    if (explosionEmitterPtr_)
+    if (explosionEmitter_)
     {
-        explosionEmitterPtr_->SetPosition(owner->GetTransform().translation_);
-        explosionEmitterPtr_->Play();
+        explosionEmitter_->SetPosition(owner->GetTransform().translation_);
+        explosionEmitter_->Play();
     }
 
     // 爆発と一緒に火花を降らせる
-    if (deathSparkEmitterPtr_)
+    if (deathSparkEmitter_)
     {
-        deathSparkEmitterPtr_->SetPosition(owner->GetTransform().translation_);
-        deathSparkEmitterPtr_->Play();
+        deathSparkEmitter_->SetPosition(owner->GetTransform().translation_);
+        deathSparkEmitter_->Play();
     }
 
     // 敵はこのあと消えるので、出し終わったら消えるようにして手放す
-    for (FS::ParticleEmitter** emitter : { &explosionEmitterPtr_, &deathSparkEmitterPtr_, &headshotZapEmitterPtr_, &jumpImpactEmitterPtr_, &jumpExplosionEmitterPtr_, &jumpSparkEmitterPtr_ })
+    for (FS::ParticleEmitter** emitter : { &explosionEmitter_, &deathSparkEmitter_, &headshotZapEmitter_, &jumpImpactEmitter_, &jumpExplosionEmitter_, &jumpSparkEmitter_ })
     {
         if (*emitter)
         {
@@ -756,25 +753,25 @@ void ZombieBehavior::OnDespawn(Enemy* owner)
 {
     ReleaseEffects();
 
-    if (explosionEmitterPtr_)
+    if (explosionEmitter_)
     {
-        explosionEmitterPtr_->Destroy();
-        explosionEmitterPtr_ = nullptr;
+        explosionEmitter_->Destroy();
+        explosionEmitter_ = nullptr;
     }
 
-    if (deathSparkEmitterPtr_)
+    if (deathSparkEmitter_)
     {
-        deathSparkEmitterPtr_->Destroy();
-        deathSparkEmitterPtr_ = nullptr;
+        deathSparkEmitter_->Destroy();
+        deathSparkEmitter_ = nullptr;
     }
 
-    if (headshotZapEmitterPtr_)
+    if (headshotZapEmitter_)
     {
-        headshotZapEmitterPtr_->Destroy();
-        headshotZapEmitterPtr_ = nullptr;
+        headshotZapEmitter_->Destroy();
+        headshotZapEmitter_ = nullptr;
     }
 
-    for (FS::ParticleEmitter** emitter : { &jumpImpactEmitterPtr_, &jumpExplosionEmitterPtr_, &jumpSparkEmitterPtr_ })
+    for (FS::ParticleEmitter** emitter : { &jumpImpactEmitter_, &jumpExplosionEmitter_, &jumpSparkEmitter_ })
     {
         if (*emitter)
         {
@@ -829,13 +826,13 @@ void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
 void ZombieBehavior::UpdateBurnEffects(Enemy* owner)
 {
     const bool shouldPlay = burn_.IsBurning();
-    if (shouldPlay && !burnEmbersEmitterPtr_)
+    if (shouldPlay && !burnEmbersEmitter_)
     {
         // 見た目はプレイヤーが燃えているときと同じ
-        burnEmbersEmitterPtr_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("playerBurnEmbers");
-        if (burnEmbersEmitterPtr_)
+        burnEmbersEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("playerBurnEmbers");
+        if (burnEmbersEmitter_)
         {
-            burnEmbersEmitterPtr_->SetTargetAnimationModel(animationModel_.get());
+            burnEmbersEmitter_->SetTargetAnimationModel(animationModel_.get());
         }
     }
     if (shouldPlay == isBurnEffectPlaying_)
@@ -843,15 +840,15 @@ void ZombieBehavior::UpdateBurnEffects(Enemy* owner)
         return;
     }
 
-    if (burnEmbersEmitterPtr_)
+    if (burnEmbersEmitter_)
     {
         if (shouldPlay)
         {
-            burnEmbersEmitterPtr_->Play();
+            burnEmbersEmitter_->Play();
         }
         else
         {
-            burnEmbersEmitterPtr_->Stop();
+            burnEmbersEmitter_->Stop();
         }
     }
     isBurnEffectPlaying_ = shouldPlay;
@@ -860,7 +857,7 @@ void ZombieBehavior::UpdateBurnEffects(Enemy* owner)
 void ZombieBehavior::ReleaseEffects()
 {
     isBurnEffectPlaying_ = false;
-    for (FS::ParticleEmitter** emitter : { &auraEmitterPtr_, &teleportEmitterPtr_, &burnEmbersEmitterPtr_, &jumpWarningEmitterPtr_ })
+    for (FS::ParticleEmitter** emitter : { &auraEmitter_, &teleportEmitter_, &burnEmbersEmitter_, &jumpWarningEmitter_ })
     {
         if (*emitter)
         {
@@ -882,7 +879,7 @@ bool ZombieBehavior::OnHealthDepleted(Enemy* owner)
     owner->DisableCollider();
     burn_.Extinguish();
     isBurnEffectPlaying_ = false;
-    for (FS::ParticleEmitter** emitter : { &auraEmitterPtr_, &burnEmbersEmitterPtr_ })
+    for (FS::ParticleEmitter** emitter : { &auraEmitter_, &burnEmbersEmitter_ })
     {
         if (*emitter)
         {
@@ -942,10 +939,10 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
 
     // 頭の真ん中で、電撃を一瞬だけ走らせる
     const Vector3 headPosition = headCollider_ ? headCollider_->GetWorldPosition() : hitPoint;
-    if (headshotZapEmitterPtr_)
+    if (headshotZapEmitter_)
     {
-        headshotZapEmitterPtr_->SetPosition(headPosition);
-        headshotZapEmitterPtr_->Play();
+        headshotZapEmitter_->SetPosition(headPosition);
+        headshotZapEmitter_->Play();
     }
 
     // 現れている途中と、飛びかかって空中にいる間はひるませない
@@ -1003,7 +1000,7 @@ void ZombieConfig::Bind(PropertyBinder& binder)
 
     binder.Bind("InteractionRadius", &interactionRadius, 1.5f, 0.1f, 0.0f, 10.0f);
     binder.Bind("InteractionForce", &interactionForce, 1.0f, 0.1f, 0.0f, 10.0f);
-    binder.Bind("InteractionMaxVerticalDist", &interactionMaxVerticalDist, 2.0f, 0.1f, 0.0f, 10.0f);
+    binder.Bind("InteractionMaxVerticalDist", &interactionMaxVerticalDistance, 2.0f, 0.1f, 0.0f, 10.0f);
 
     binder.Bind("AttackRange", &attackRange, 6.0f, 0.05f, 0.1f, 30.0f);
     binder.Bind("AttackDamage", &attackDamage, 10, 1.0f, 0, 1000);

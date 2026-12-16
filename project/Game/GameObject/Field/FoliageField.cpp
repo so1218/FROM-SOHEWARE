@@ -31,7 +31,7 @@ void FoliageField::Initialize()
     float maxRadius = 0.0f;
     float maxYOffset = 0.0f;
 
-    // 初回構築時のみ AddFoliageType と InitializeRenderer を呼ぶ
+    // 植物の種類とレンダラーは、最初の1回だけ作る
     for (const auto& layer : layers_)
     {
         const FS::ModelData* modelData = FS::ModelManager::GetInstance().Get(layer.modelName);
@@ -39,15 +39,15 @@ void FoliageField::Initialize()
         {
             const auto& meshPart = modelData->meshes[0];
 
-            // メッシュのAABBからカリングサイズを計算
-            FS::Vector3 minPos = meshPart.localAABB.min;
-            FS::Vector3 maxPos = meshPart.localAABB.max;
+            // カリングの半径は、メッシュのAABBから求める
+            FS::Vector3 minPosition = meshPart.localAABB.min;
+            FS::Vector3 maxPosition = meshPart.localAABB.max;
 
-            float currentYOffset = (minPos.y + maxPos.y) * 0.5f;
-            FS::Vector3 size = { maxPos.x - minPos.x, maxPos.y - minPos.y, maxPos.z - minPos.z };
+            float currentYOffset = (minPosition.y + maxPosition.y) * 0.5f;
+            FS::Vector3 size = { maxPosition.x - minPosition.x, maxPosition.y - minPosition.y, maxPosition.z - minPosition.z };
             float currentRadius = std::sqrt(size.x * size.x + size.y * size.y + size.z * size.z) * 0.5f;
 
-            // 複数のレイヤーがある場合は一番大きいモデルを基準
+            // 層がいくつかあるときは、一番大きいモデルに合わせる
             if (currentRadius > maxRadius)
             {
                 maxRadius = currentRadius;
@@ -61,7 +61,6 @@ void FoliageField::Initialize()
         }
     }
 
-    // 計算したカリング用サイズを設定 (小さすぎる場合は最低1.0f)
     cullingData_.modelRadius = std::max(maxRadius, 1.0f);
     cullingData_.modelCenterYOffset = maxYOffset;
 
@@ -75,7 +74,6 @@ void FoliageField::AddFoliageLayer(const std::string& layerName, const std::stri
     layer.name = layerName;
     layer.modelName = modelName;
 
-    // 初期値設定
     layer.genData.maxInstanceCount = 50000;
     layer.genData.gridSpacing = 0.5f;
     layer.genData.minScale = 0.8f;
@@ -137,7 +135,6 @@ void FoliageField::GenerateFoliage()
         uint32_t gridZ = static_cast<uint32_t>(std::ceil(areaSize.y / layer.genData.gridSpacing));
         uint32_t neededFoliageCount = gridX * gridZ;
 
-        // 設定した上限と必要数のうち、小さい方を採用
         layer.genData.maxInstanceCount = std::min(
             static_cast<uint32_t>(layer.uiMaxInstances),
             neededFoliageCount
@@ -158,12 +155,12 @@ void FoliageField::Update()
 
     // 色や風などはエディターですぐ確かめられるように、毎フレーム送る
     for (size_t i = 0; i < layers_.size(); ++i) {
-        auto* matPtr = foliageSystem_->GetMaterialData(i);
-        if (matPtr) *matPtr = layers_[i].material;
+        auto* materialData = foliageSystem_->GetMaterialData(i);
+        if (materialData) *materialData = layers_[i].material;
     }
 
-    auto* cullPtr = foliageSystem_->GetCullingData();
-    if (cullPtr) *cullPtr = cullingData_;
+    auto* cullingData = foliageSystem_->GetCullingData();
+    if (cullingData) *cullingData = cullingData_;
 
     foliageSystem_->UpdateConfigs(layers_);
     foliageSystem_->Update();

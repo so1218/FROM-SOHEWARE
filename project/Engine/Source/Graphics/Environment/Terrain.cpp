@@ -3,10 +3,10 @@
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Frustum.h"
 #include "TerrainRenderer.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "CommandManager.h"
 #include "TextureLoader.h"
 
@@ -31,16 +31,16 @@ std::vector<uint32_t> CalculateChunkStarts(uint32_t totalCells, uint32_t chunkCe
 
 Terrain::~Terrain()
 {
-    if (hasOwnedHeightMapSrv_ && engine_ && engine_->GetSRVManager())
+    if (hasOwnedHeightMapSrv_ && engine_ && engine_->GetShaderDescriptorHeap())
     {
-        engine_->GetSRVManager()->FreeSRV(ownedHeightMapSrvIndex_);
+        engine_->GetShaderDescriptorHeap()->Free(ownedHeightMapSrvIndex_);
     }
 }
 
 Terrain::Terrain(Engine* engine)
     : engine_(engine)
 {
-    material_.resource = BufferManager::CreateMappedConstantBuffer(engine_->GetGraphicsDevice()->GetDevice(), &material_.data);
+    material_.resource = GpuBufferFactory::CreateMappedConstantBuffer(engine_->GetGraphicsDevice()->GetDevice(), &material_.data);
     material_.resource->SetName(L"TerrainMaterial");
 
     TerrainMaterialData& data = *material_.data;
@@ -126,7 +126,7 @@ void Terrain::SetHiddenArea(const Vector2& min, const Vector2& max)
 
 void Terrain::GetTexcoordTransform(Vector2& outOrigin, Vector2& outScale) const
 {
-    // ハイトマップの 1 ピクセルの真ん中を、そのピクセルの UV にする
+    // ハイトマップの1ピクセルの真ん中を、そのピクセルのUVにする
     const Vector3 origin = GetOrigin();
     outOrigin = { origin.x - params_.cellSize * 0.5f, origin.z - params_.cellSize * 0.5f };
     outScale = {
@@ -158,7 +158,7 @@ bool Terrain::LoadFromHeightmap(const std::string& heightmapTextureName, float c
     const TextureHandleData* metaData = TextureManager::GetInstance().GetMetaData(heightmapTextureName);
     if (!metaData) return false;
 
-    // GPU に送ったものとは別に、高さを調べるために CPU 側でも画像を読む
+    // GPUに送ったものとは別に、高さを調べるためにCPU側でも画像を読む
     DirectX::ScratchImage image = TextureLoader::LoadTexture(metaData->fullPath);
     const DirectX::TexMetadata& imageMetaData = image.GetMetadata();
     const DirectX::Image* pixels = image.GetImage(0, 0, 0);
@@ -169,7 +169,7 @@ bool Terrain::LoadFromHeightmap(const std::string& heightmapTextureName, float c
     const uint32_t width = static_cast<uint32_t>(imageMetaData.width);
     const uint32_t height = static_cast<uint32_t>(imageMetaData.height);
 
-    // 16bit なら段差が出にくいのでそのまま使い、それ以外は先頭のチャンネルを高さにする
+    // 16bitなら段差が出にくいのでそのまま使い、それ以外は先頭のチャンネルを高さにする
     const bool is16Bit = imageMetaData.format == DXGI_FORMAT_R16_UNORM;
     const size_t bytesPerPixel = DirectX::BitsPerPixel(imageMetaData.format) / 8;
 
@@ -187,7 +187,7 @@ bool Terrain::LoadFromHeightmap(const std::string& heightmapTextureName, float c
 
     RebuildFromHeights(width, height, cellSize);
 
-    // 最初の Draw より前に草や植物が生成されても、地形の設定が入っているようにする
+    // 最初のDrawより前に草や植物が生成されても、地形の設定が入っているようにする
     engine_->GetRendererManager()->SubmitTerrain(CreateDrawData(), {});
     return true;
 }
@@ -218,8 +218,8 @@ void Terrain::RebuildFromHeights(uint32_t width, uint32_t height, float cellSize
 void Terrain::UploadOwnedHeightMap()
 {
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
-    ID3D12GraphicsCommandList* cmdList = engine_->GetCommandManager()->GetCommandList();
-    SRVManager* srvManager = engine_->GetSRVManager();
+    ID3D12GraphicsCommandList* commandList = engine_->GetCommandManager()->GetCommandList();
+    ShaderDescriptorHeap* shaderDescriptorHeap = engine_->GetShaderDescriptorHeap();
 
     constexpr D3D12_RESOURCE_STATES kReadState = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
 
@@ -229,7 +229,7 @@ void Terrain::UploadOwnedHeightMap()
     if (canReuse)
     {
         const auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(ownedHeightMap_.Get(), kReadState, D3D12_RESOURCE_STATE_COPY_DEST);
-        cmdList->ResourceBarrier(1, &barrier);
+        commandList->ResourceBarrier(1, &barrier);
     }
     else
     {
@@ -242,7 +242,7 @@ void Terrain::UploadOwnedHeightMap()
 
         if (!hasOwnedHeightMapSrv_)
         {
-            ownedHeightMapSrvIndex_ = srvManager->Allocate();
+            ownedHeightMapSrvIndex_ = shaderDescriptorHeap->Allocate();
             hasOwnedHeightMapSrv_ = true;
         }
 
@@ -252,8 +252,8 @@ void Terrain::UploadOwnedHeightMap()
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc.Texture2D.MipLevels = 1;
         // シェーダーが読むのは表側のヒープ
-        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetSRVHandleCPU_Visible(ownedHeightMapSrvIndex_));
-        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, srvManager->GetSRVHandleCPU_ForCopying(ownedHeightMapSrvIndex_));
+        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, shaderDescriptorHeap->GetCPUHandle(ownedHeightMapSrvIndex_));
+        device->CreateShaderResourceView(ownedHeightMap_.Get(), &srvDesc, shaderDescriptorHeap->GetCopySourceHandleCPU(ownedHeightMapSrvIndex_));
     }
 
     const uint64_t intermediateSize = GetRequiredIntermediateSize(ownedHeightMap_.Get(), 0, 1);
@@ -266,11 +266,11 @@ void Terrain::UploadOwnedHeightMap()
     subresource.pData = heightRatios_.data();
     subresource.RowPitch = static_cast<LONG_PTR>(heightMapWidth_ * sizeof(float));
     subresource.SlicePitch = subresource.RowPitch * heightMapHeight_;
-    UpdateSubresources(cmdList, ownedHeightMap_.Get(), upload.intermediate.Get(), 0, 0, 1, &subresource);
+    UpdateSubresources(commandList, ownedHeightMap_.Get(), upload.intermediate.Get(), 0, 0, 1, &subresource);
     engine_->GetTextureLoader()->AddNewUpload(upload);
 
     const auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(ownedHeightMap_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, kReadState);
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
     heightMapHandle_ = ownedHeightMapSrvIndex_;
 }
@@ -322,7 +322,7 @@ void Terrain::CreateMesh()
         }
     }
 
-    // GetHeightAt と同じく、(x + 1, z) と (x, z + 1) を結ぶ対角線で三角形に分ける
+    // GetHeightAtと同じく、(x + 1, z)と(x, z + 1)を結ぶ対角線で三角形に分ける
     std::vector<uint32_t> indices;
     indices.reserve(chunkCellsX_ * chunkCellsZ_ * 6);
     for (uint32_t z = 0; z < chunkCellsZ_; ++z)
@@ -340,7 +340,7 @@ void Terrain::CreateMesh()
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
 
     TerrainVertexData* mappedVertices = nullptr;
-    vertexBuffer_ = BufferManager::CreateMappedBuffer(device, vertices.size(), &mappedVertices);
+    vertexBuffer_ = GpuBufferFactory::CreateMappedBuffer(device, vertices.size(), &mappedVertices);
     std::memcpy(mappedVertices, vertices.data(), sizeof(TerrainVertexData) * vertices.size());
     vertexBuffer_->Unmap(0, nullptr);
 
@@ -349,7 +349,7 @@ void Terrain::CreateMesh()
     vertexBufferView_.StrideInBytes = sizeof(TerrainVertexData);
 
     uint32_t* mappedIndices = nullptr;
-    indexBuffer_ = BufferManager::CreateMappedBuffer(device, indices.size(), &mappedIndices);
+    indexBuffer_ = GpuBufferFactory::CreateMappedBuffer(device, indices.size(), &mappedIndices);
     std::memcpy(mappedIndices, indices.data(), sizeof(uint32_t) * indices.size());
     indexBuffer_->Unmap(0, nullptr);
 

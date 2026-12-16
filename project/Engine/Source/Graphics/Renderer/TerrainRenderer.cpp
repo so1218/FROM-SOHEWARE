@@ -1,12 +1,12 @@
 #include "pch.h"
 #include "TerrainRenderer.h"
 #include "ShadowMap.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
 #include "CommandManager.h"
 #include "GraphicsDevice.h"
 #include "PIXColors.h"
@@ -22,10 +22,10 @@ void TerrainRenderer::Initialize(const RenderEnvironment& env)
 
 void TerrainRenderer::InitializeBatch(const RenderEnvironment& env, Batch& batch)
 {
-    batch.settingsBuffer = BufferManager::CreateMappedConstantBuffer(env.device->GetDevice(), &batch.mappedSettings);
+    batch.settingsBuffer = GpuBufferFactory::CreateMappedConstantBuffer(env.device->GetDevice(), &batch.mappedSettings);
     *batch.mappedSettings = {};
 
-    batch.chunkBuffer = BufferManager::CreateMappedBuffer(env.device->GetDevice(), kMaxChunkCount, &batch.mappedChunks);
+    batch.chunkBuffer = GpuBufferFactory::CreateMappedBuffer(env.device->GetDevice(), kMaxChunkCount, &batch.mappedChunks);
 }
 
 void TerrainRenderer::BeginFrame()
@@ -51,7 +51,7 @@ void TerrainRenderer::SubmitBatch(Batch& batch, const TerrainDrawData& drawData,
     batch.drawData = drawData;
     batch.isSubmitted = true;
 
-    // GPU が描き終わるのを毎フレーム待っているので、ここで直接書き換え
+    // GPUが描き終わるのを毎フレーム待っているので、ここで直接書き換え
     *batch.mappedSettings = drawData.settings;
 
     batch.chunkCount = static_cast<uint32_t>(std::min<size_t>(visibleChunks.size(), kMaxChunkCount));
@@ -73,45 +73,45 @@ void TerrainRenderer::DrawBatch(const RenderEnvironment& env, ShadowMap* shadowM
 {
     if (!batch.isSubmitted || batch.chunkCount == 0 || !batch.drawData.material) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "%s (Chunks: %u)", eventName, batch.chunkCount);
+    auto* commandList = env.commandManager->GetCommandList();
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "%s (Chunks: %u)", eventName, batch.chunkCount);
 
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Terrain"));
-    cmdList->SetPipelineState(env.psoManager->GetPSO("Terrain"));
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
+    commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Terrain"));
+    commandList->SetPipelineState(env.psoManager->GetPSO("Terrain"));
 
     const TerrainMaterial& material = *batch.drawData.material;
     auto SetTexture = [&](uint32_t rootIndex, uint32_t srvIndex)
         {
-            cmdList->SetGraphicsRootDescriptorTable(rootIndex, env.srvManager->GetSRVHandleGPU(srvIndex));
+            commandList->SetGraphicsRootDescriptorTable(rootIndex, env.shaderDescriptorHeap->GetGPUHandle(srvIndex));
         };
 
-    cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(4, material.resource->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(5, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(6, batch.settingsBuffer->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootShaderResourceView(7, batch.chunkBuffer->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(4, material.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(5, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(6, batch.settingsBuffer->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootShaderResourceView(7, batch.chunkBuffer->GetGPUVirtualAddress());
 
     SetTexture(8, material.albedoMapHandle);
     SetTexture(9, material.environmentMapHandle);
     if (shadowMap)
     {
-        cmdList->SetGraphicsRootDescriptorTable(10, shadowMap->GetSRVHandle());
+        commandList->SetGraphicsRootDescriptorTable(10, shadowMap->GetSRVHandle());
     }
     SetTexture(11, material.normalMapHandle);
     SetTexture(12, material.rippleMapHandle);
     SetTexture(13, batch.drawData.heightMapHandle);
     SetTexture(14, fireMapSrvIndex);
-    cmdList->SetGraphicsRootConstantBufferView(15, fireCBAddress);
+    commandList->SetGraphicsRootConstantBufferView(15, fireCBAddress);
 
-    cmdList->IASetVertexBuffers(0, 1, &batch.drawData.vertexBufferView);
-    cmdList->IASetIndexBuffer(&batch.drawData.indexBufferView);
-    cmdList->DrawIndexedInstanced(batch.drawData.indexCount, batch.chunkCount, 0, 0, 0);
+    commandList->IASetVertexBuffers(0, 1, &batch.drawData.vertexBufferView);
+    commandList->IASetIndexBuffer(&batch.drawData.indexBufferView);
+    commandList->DrawIndexedInstanced(batch.drawData.indexCount, batch.chunkCount, 0, 0, 0);
 }
 
 void TerrainRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex)
@@ -119,25 +119,25 @@ void TerrainRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeI
     // 遠景はほとんど影の範囲の外にあるので、影は落とさない
     if (!main_.isSubmitted || main_.chunkCount == 0) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
-    PIXScopedEvent(cmdList, FS::PIXColors::Shadow, "Terrain Shadow Pass (Cascade %u)", cascadeIndex);
+    auto* commandList = env.commandManager->GetCommandList();
+    PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Terrain Shadow Pass (Cascade %u)", cascadeIndex);
 
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTerrain"));
-    cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTerrain"));
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
+    commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapTerrain"));
+    commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapTerrain"));
 
-    cmdList->SetGraphicsRootConstantBufferView(0, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRoot32BitConstant(1, cascadeIndex, 0);
-    cmdList->SetGraphicsRootShaderResourceView(2, main_.chunkBuffer->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(3, main_.settingsBuffer->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(main_.drawData.heightMapHandle));
+    commandList->SetGraphicsRootConstantBufferView(0, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRoot32BitConstant(1, cascadeIndex, 0);
+    commandList->SetGraphicsRootShaderResourceView(2, main_.chunkBuffer->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(3, main_.settingsBuffer->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(4, env.shaderDescriptorHeap->GetGPUHandle(main_.drawData.heightMapHandle));
 
     // 視錐台で選んだチャンクを影にも使う
-    cmdList->IASetVertexBuffers(0, 1, &main_.drawData.vertexBufferView);
-    cmdList->IASetIndexBuffer(&main_.drawData.indexBufferView);
-    cmdList->DrawIndexedInstanced(main_.drawData.indexCount, main_.chunkCount, 0, 0, 0);
+    commandList->IASetVertexBuffers(0, 1, &main_.drawData.vertexBufferView);
+    commandList->IASetIndexBuffer(&main_.drawData.indexBufferView);
+    commandList->DrawIndexedInstanced(main_.drawData.indexCount, main_.chunkCount, 0, 0, 0);
 }
 
 }

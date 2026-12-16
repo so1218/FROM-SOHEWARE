@@ -3,6 +3,7 @@
 namespace FS
 {
 
+/// GPUを選び、D3D12のデバイスを作る
 class GraphicsDevice
 {
 public:
@@ -18,7 +19,6 @@ private:
     /// デバッグレイヤーのメッセージで止める重さと、出さないメッセージを決める
     void ConfigureInfoQueue();
 
-    // DXリソース
     Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory_ = nullptr;
     Microsoft::WRL::ComPtr<IDXGIAdapter4> useAdapter_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12Device> device_ = nullptr;

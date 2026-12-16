@@ -1,6 +1,7 @@
 #pragma once
 #include "Player.h"
 
+/// 殴ってきた方を向いたまま後ろへ押され、少しの間動けない
 class PlayerStateHurt : public State<Player>
 {
 public:

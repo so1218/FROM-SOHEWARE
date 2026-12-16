@@ -21,13 +21,12 @@ ID3D12RootSignature* RootSignatureManager::GetRootSignature(const std::string& n
         return it->second.Get();
     }
 
-    // なければ生成
     LOG_INFO("ルートシグネチャを作る: {}", name);
-    Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSig = CreateRootSignature(name);
-    assert(rootSig != nullptr);
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = CreateRootSignature(name);
+    assert(rootSignature != nullptr);
 
-    rootSignatureCache_[name] = rootSig;
-    return rootSig.Get();
+    rootSignatureCache_[name] = rootSignature;
+    return rootSignature.Get();
 }
 
 Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSignature(const std::string& name)
@@ -366,7 +365,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL);   
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 12, 1, D3D12_SHADER_VISIBILITY_VERTEX); 
 
-        // 草の燃え具合の地図 (t13) と、その範囲と燃え方 (b9)
+        // 草の燃え具合の地図(t13)と、その範囲と燃え方(b9)
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 13, 1, D3D12_SHADER_VISIBILITY_VERTEX);
         builder.AddCBV(9, D3D12_SHADER_VISIBILITY_ALL);
 
@@ -405,7 +404,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
     {
         RootSignatureBuilder builder;
 
-        // 地形の設定とハイトマップは、地形のシェーダーと同じ b10 と t9
+        // 地形の設定とハイトマップは、地形のシェーダーと同じb10とt9
         builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL);
         builder.AddCBV(10, D3D12_SHADER_VISIBILITY_ALL);
         builder.AddDescriptorTableRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 9, 1, D3D12_SHADER_VISIBILITY_ALL);
@@ -536,7 +535,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
     {
         RootSignatureBuilder builder;
 
-        // 地形の設定とハイトマップは、地形のシェーダーと同じ b10 と t9
+        // 地形の設定とハイトマップは、地形のシェーダーと同じb10とt9
         builder.AddCBV(0, D3D12_SHADER_VISIBILITY_ALL, 0);
         builder.AddCBV(10, D3D12_SHADER_VISIBILITY_ALL, 0);
 
@@ -748,7 +747,6 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureManager::CreateRootSign
         return builder.Build(device_, D3D12_ROOT_SIGNATURE_FLAG_NONE, name);
     }
 
-    // どれにも該当しない
     DevError::Fatal(std::format("ルートシグネチャ \"{}\" は定義されていない\nRootSignatureManager::CreateRootSignature に定義を足す", name));
 }
 

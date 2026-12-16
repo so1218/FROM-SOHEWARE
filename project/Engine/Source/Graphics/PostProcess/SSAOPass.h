@@ -1,17 +1,17 @@
 #pragma once
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "PSOManager.h"
 
 namespace FS
 {
 
-class SSAOPass : public IPostEffect 
+/// 深度と法線から、物のかげで暗くなる所を求める
+class SSAOPass : public PostEffectPass 
 {
 public:
     void Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager);
 
-    /// IPostEffectの純粋仮想関数
-    void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+    void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) override;
 
     SSAOSettings* GetSettings() { return cbData_; }

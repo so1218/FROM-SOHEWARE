@@ -8,6 +8,7 @@ class Engine;
 class ParticleSystem;
 class ParticleEmitter;
 
+/// パーティクルのプリセットを編集し、保存とプレビューをする
 class ParticleEditor
 {
 public:
@@ -15,11 +16,12 @@ public:
 
     void ShowEditor();
 
+    /// 同じプリセットの出ているエミッターに、エミッターの設定を入れ直す
     void ApplyEmitterConfigToLiveEmitters(const std::string& presetName);
 
     void ResetSelection() {
-        selectedPresetIdx_ = 0;
-        selectedTextureIdx_ = 0;
+        selectedPresetIndex_ = 0;
+        selectedTextureIndex_ = 0;
     }
     /// シーンを作り直したなどで、全エミッターが消えたときに呼ぶ
     void OnEmittersCleared() { previewEmitter_ = nullptr; }
@@ -28,10 +30,10 @@ private:
     Engine* engine_;
     ParticleSystem* particleSystem_;
 
-    int selectedPresetIdx_ = 0;
-    int selectedTextureIdx_ = 0;
+    int selectedPresetIndex_ = 0;
+    int selectedTextureIndex_ = 0;
 
-    /// 保存メッセージの表示残り時間
+    /// 保存したと出しておく残りの秒数
     float saveMessageTimer_ = 0.0f;
 
     /// 選んでいるプリセットを、シーンに登録しなくてもカメラの前に出して確かめる

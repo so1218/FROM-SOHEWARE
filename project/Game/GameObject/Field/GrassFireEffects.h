@@ -5,6 +5,7 @@
 #include "ParticleEmitter.h"
 #include "Terrain.h"
 
+/// 草の燃え具合の地図から、炎と煙と火の粉と光と音を出す
 class GrassFireEffects : public FS::GameObject
 {
 public:
@@ -25,7 +26,7 @@ private:
     };
 
     void FindFirePeaks(const std::vector<float>& readback, uint32_t resolution);
-    /// 一番強く燃えている所の周りの火をまとめて、その中心に 1 つだけ光を置く
+    /// 一番強く燃えている所の周りの火をまとめて、その中心に1つだけ光を置く
     void SubmitFireLight(const std::vector<float>& readback, uint32_t resolution);
     void UpdateEmbers();
     void UpdateFlamesAndSmoke(const std::vector<float>& readback, uint32_t resolution, float deltaTime);
@@ -81,8 +82,8 @@ private:
     float lightRadius_ = 14.0f;
     float lightHeight_ = 1.5f;
     float lightVolumetricIntensity_ = 2.0f;
-    float lightGatherRadius_ = 40.0f;      // 一番強い所からこの距離までの火をまとめる
-    float lightSpreadRadiusRate_ = 1.5f;   // 火が広がっているほど、光の届く距離を伸ばす
+    float lightGatherRadius_ = 40.0f; // 一番強い所からこの距離までの火をまとめる
+    float lightSpreadRadiusRate_ = 1.5f; // 火が広がっているほど、光の届く距離を伸ばす
 
     /// 火の粉
     int maxEmberEmitterCount_ = 6;

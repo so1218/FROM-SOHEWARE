@@ -4,16 +4,15 @@
 namespace FS
 {
 
-// ディスクリプタヒープを作成
 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DescriptorHeapManager::CreateDescriptorHeap(
-    ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, uint32_t numDescriptors, bool shaderVisible)
+    ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, uint32_t numDescriptors, bool isShaderVisible)
 {
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap;
 
     D3D12_DESCRIPTOR_HEAP_DESC desc = {};
     desc.Type = heapType;
     desc.NumDescriptors = numDescriptors;
-    desc.Flags = shaderVisible
+    desc.Flags = isShaderVisible
         ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
         : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
 
@@ -32,25 +31,21 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DescriptorHeapManager::CreateDescri
     return descriptorHeap;
 }
 
-// CPUディスクリプタハンドルを取得
 D3D12_CPU_DESCRIPTOR_HANDLE DescriptorHeapManager::GetCPUDescriptorHandle(
-    ID3D12DescriptorHeap* descriptorHeap, // 対象ヒープ
-    uint32_t descriptorSize,              // ディスクリプタ1個分のサイズ
-    uint32_t index)                       // インデックス
+    ID3D12DescriptorHeap* descriptorHeap,
+    uint32_t descriptorSize,
+    uint32_t index)
 {
-    // ヒープ先頭からインデックス分オフセット
     D3D12_CPU_DESCRIPTOR_HANDLE handle = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
     handle.ptr += descriptorSize * index;
     return handle;
 }
 
-// GPUディスクリプタハンドルを取得
 D3D12_GPU_DESCRIPTOR_HANDLE DescriptorHeapManager::GetGPUDescriptorHandle(
-    ID3D12DescriptorHeap* descriptorHeap, // 対象ヒープ
-    uint32_t descriptorSize,              // ディスクリプタ1個分のサイズ
-    uint32_t index)                       // インデックス
+    ID3D12DescriptorHeap* descriptorHeap,
+    uint32_t descriptorSize,
+    uint32_t index)
 {
-    // ヒープ先頭からインデックス分オフセット
     D3D12_GPU_DESCRIPTOR_HANDLE handle = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
     handle.ptr += descriptorSize * index;
     return handle;

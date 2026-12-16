@@ -7,6 +7,7 @@ namespace FS
 class Engine;
 class Camera; 
 
+/// キューブマップで空を描く
 class Skybox
 {
 public:

@@ -5,9 +5,9 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
-#include "BufferManager.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "Logger.h"
 #include "PIXColors.h"
@@ -19,16 +19,15 @@ void SpriteRenderer::Initialize(const RenderEnvironment& env, int clientWidth, i
 {
     ID3D12Device* device = env.device->GetDevice();
 
-    // インスタンス用のバッファ (フレームごとに 1 つ)
+    // インスタンス用のバッファ(フレームごとに1つ)
     for (uint32_t frameIndex = 0; frameIndex < kFrameBufferCount; ++frameIndex)
     {
         instanceBuffers_[frameIndex] =
-            BufferManager::CreateBufferResource(device, sizeof(SpriteInstance) * kMaxInstanceCount);
+            GpuBufferFactory::CreateBufferResource(device, sizeof(SpriteInstance) * kMaxInstanceCount);
         instanceBuffers_[frameIndex]->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstanceBuffers_[frameIndex]));
     }
 
-    // 正射影行列
-    frameConstantBuffer_ = BufferManager::CreateBufferResource(device, sizeof(SpriteFrameConstants));
+    frameConstantBuffer_ = GpuBufferFactory::CreateBufferResource(device, sizeof(SpriteFrameConstants));
     frameConstantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedFrameConstants_));
     mappedFrameConstants_->projection = Matrix4x4::MakeOrthographic(
         0.0f, 0.0f, static_cast<float>(clientWidth), static_cast<float>(clientHeight), 0.0f, 100.0f);
@@ -63,14 +62,12 @@ void SpriteRenderer::Draw(const RenderEnvironment& env)
         return;
     }
 
-    // 重なり順で並べる
     std::stable_sort(submittedSprites_.begin(), submittedSprites_.end(),
         [](const SubmittedSprite& a, const SubmittedSprite& b)
         {
             return a.layerOrder < b.layerOrder;
         });
 
-    // 並べた順にバッファへコピー
     SpriteInstance* instanceDestination = mappedInstanceBuffers_[currentFrameIndex_];
     for (size_t i = 0; i < submittedSprites_.size(); ++i)
     {
@@ -89,7 +86,7 @@ void SpriteRenderer::Draw(const RenderEnvironment& env)
     commandList->SetGraphicsRootShaderResourceView(
         1, instanceBuffers_[currentFrameIndex_]->GetGPUVirtualAddress());
     commandList->SetGraphicsRootDescriptorTable(
-        2, env.srvManager->GetSRVHandleGPU(0));  
+        2, env.shaderDescriptorHeap->GetGPUHandle(0));  
 
     commandList->DrawInstanced(6, lastDrawCount_, 0, 0);
 

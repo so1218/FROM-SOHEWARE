@@ -6,13 +6,14 @@
 namespace FS
 {
 
+/// 雷の線を、カメラに向けた板で描く
 class LightningRenderer
 {
 public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    /// brightness は消えていく分と明滅を掛けたもの
+    /// brightnessは消えていく分と明滅を掛けたもの
     void Submit(const std::vector<LightningPath>& paths, float brightness);
     void Draw(const RenderEnvironment& env, const Vector3& cameraPosition);
 

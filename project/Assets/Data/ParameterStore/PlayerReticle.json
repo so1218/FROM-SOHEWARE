@@ -8,7 +8,6 @@
         "Hint_DimOpacity": 0.30000001192092896,
         "Hint_FadeTime": 0.6000000238418579,
         "Hint_FontSize": 22.0,
-        "Hint_Gap": 16.0,
         "Hint_HoldTime": 2.5,
         "Hint_IconGap": 6.0,
         "Hint_IconSize": 30.0,
@@ -17,7 +16,6 @@
         "Hint_NameGap": 8.0,
         "Hint_NormalName": "通常弾",
         "Hint_OffsetY": 70.0,
-        "Hint_SwitchLabel": "弾の切り替え",
         "IncendiaryColor": [
             1.0,
             0.34117648005485535,

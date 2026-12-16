@@ -1,7 +1,7 @@
 #pragma once
 #include "Player.h"
 
-/// 回避
+/// 動いている方へ転がって避け、出だしが一番速い
 class PlayerStateDodge : public State<Player>
 {
 public:

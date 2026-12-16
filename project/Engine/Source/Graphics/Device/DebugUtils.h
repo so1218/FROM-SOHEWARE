@@ -3,12 +3,11 @@
 namespace FS
 {
 
-/// プログラム終了時にDXGIのリソースリークをチェックするクラス
+/// 壊れるときに、消し忘れたD3D12とDXGIのオブジェクトをVSの出力に出す
 struct D3DResourceLeakChecker
 {
     ~D3DResourceLeakChecker();
 
-    // コピーやムーブを禁止
     D3DResourceLeakChecker();
     D3DResourceLeakChecker(const D3DResourceLeakChecker&) = delete;
     D3DResourceLeakChecker& operator=(const D3DResourceLeakChecker&) = delete;

@@ -7,32 +7,33 @@ namespace FS
 class WorldTransform;
 class Quaternion;
 
+/// 行ベクトルに右から掛ける形で、平行移動は4行目に入る
 class Matrix4x4
 {
 public:
     float m[4][4];
 
+    /// 単位行列ではなく、すべて0にする
     Matrix4x4();
     Matrix4x4(float values[4][4]);
 
-    // 演算子オーバーロード
     Matrix4x4 operator+(const Matrix4x4& other) const;
     Matrix4x4 operator*(const Matrix4x4& other) const;
 
     Matrix4x4 Transpose() const;
     Vector4 Transform(const Vector4& vec) const;
-    /// 位置を変える
+    /// 平行移動も掛けて、wで割る
     Vector3 TransformPoint(const Vector3& point) const;
-    /// 方向を変える
+    /// 平行移動は掛けない
     Vector3 TransformVector(const Vector3& v) const;
   
-    // 静的メンバ関数
     static Matrix4x4 MakeIdentity();
     static Matrix4x4 MakeTranslate(const Vector3& translate);
     static Matrix4x4 MakeScale(const Vector3& scale);
     static Matrix4x4 MakeRotateX(float radian);
     static Matrix4x4 MakeRotateY(float radian);
     static Matrix4x4 MakeRotateZ(float radian);
+    /// X、Y、Zの順に回す
     static Matrix4x4 MakeRotateXYZ(const Vector3& rotate);
     static Matrix4x4 MakeAffine(const Vector3& scale, const Vector3& rotate, const Vector3& translate);
     static Matrix4x4 MakeAffine(const Vector3& scale, const Quaternion& rotation, const Vector3& translation);
@@ -53,8 +54,9 @@ public:
         Vector3& outTranslation,
         Quaternion& outRotation
     );
-    static Matrix4x4 RemoveScale(const Matrix4x4& mat);
+    static Matrix4x4 RemoveScale(const Matrix4x4& matrix);
     static Matrix4x4 MakeFromAxes(const Vector3& right, const Vector3& up, const Vector3& forward, const Vector3& translation);
+    /// directionをZ軸にした行列を作る
     static Matrix4x4 MakeFromDirection(const Vector3& direction, const Vector3& translation);
 };
 

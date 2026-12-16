@@ -23,7 +23,7 @@ uint32_t HashUint(uint32_t value)
     return (word >> 22u) ^ word;
 }
 
-// マスの座標と番号から、いつも同じ 0 ~ 1 の値を作る
+// マスの座標と番号から、いつも同じ0~1の値を作る
 float CalculateCellRandom(int cellX, int cellZ, uint32_t index, uint32_t salt)
 {
     uint32_t hash = HashUint(static_cast<uint32_t>(cellX) ^ HashUint(salt));
@@ -184,7 +184,7 @@ void FireflyField::RebuildCellOffsets()
     builtCellSize_ = cellSize_;
     cellOffsets_.clear();
 
-    // マスの中心がどこにあっても範囲を覆えるよう、1 マス分広く集める
+    // マスの中心がどこにあっても範囲を覆えるよう、1マス分広く集める
     const int range = static_cast<int>(std::ceil(activeRadius_ / cellSize_)) + 1;
     for (int offsetZ = -range; offsetZ <= range; ++offsetZ)
     {
@@ -252,7 +252,7 @@ void FireflyField::SubmitFireflies(const Vector3& playerPosition, float activity
             }
         }
 
-        // 数は小数になるので、余りの分は乱数で 1 匹増やすかを決める
+        // 数は小数になるので、余りの分は乱数で1匹増やすかを決める
         const float expectedCount = (baseDensity_ + clusterDensity_ * clusterWeight) * cellArea;
         const float extraRandom = CalculateCellRandom(cellX, cellZ, 0, kSaltCount);
         const int count = std::min(static_cast<int>(expectedCount) + ((extraRandom < expectedCount - std::floor(expectedCount)) ? 1 : 0), 32);
@@ -296,7 +296,7 @@ void FireflyField::SubmitFireflies(const Vector3& playerPosition, float activity
                 continue;
             }
 
-            // ほとんどの時間は暗く、周期のはじめに glowDuration_ 秒だけ光る
+            // ほとんどの時間は暗く、周期のはじめにglowDuration_秒だけ光る
             const float period = blinkPeriodMin_ + (blinkPeriodMax_ - blinkPeriodMin_) * CalculateCellRandom(cellX, cellZ, fireflyIndex, kSaltBlinkPeriod);
             const float ownPhase = CalculateCellRandom(cellX, cellZ, fireflyIndex, kSaltBlinkPhase);
             const float blinkPhase = ownPhase + (clusterPhase - ownPhase) * clusterSync_ * clusterWeight;

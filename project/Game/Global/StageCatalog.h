@@ -3,7 +3,7 @@
 #include <vector>
 #include "Vector4.h"
 
-/// ステージ
+/// ステージ1つ分で、設定はStages/settingsNameのグループに保存する
 struct StageDefinition
 {
     std::string settingsName; 
@@ -27,14 +27,14 @@ const std::vector<StageDefinition>& GetStages();
 int GetSelectedIndex();
 const StageDefinition& GetSelectedStage();
 
-// ステージの並びと同じ順
+/// indexはGetStagesと同じ順
 StageAppearance& GetAppearance(int index);
 const StageAppearance& GetSelectedAppearance();
 
 /// 端を越えたら反対の端へ回る
 void Select(int index);
 
-/// タイトルでステージを切り替えてシーンを作り直した直後か
+/// ステージを切り替えた直後ならtrueを返し、一度読むとfalseに戻る
 bool TakeJustSwitched();
 
 }

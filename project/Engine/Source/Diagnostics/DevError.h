@@ -9,7 +9,7 @@ void Report(const std::string& message, std::source_location location = std::sou
 /// 続けられない間違いをメッセージボックスで知らせ、ゲームを終了する
 [[noreturn]] void Fatal(const std::string& message, std::source_location location = std::source_location::current());
 
-/// Report で出したエラーの一覧を ImGui に出す
+/// Reportで出したエラーの一覧をImGuiに出す
 void DrawGui();
 
 /// 生きている間は、エラーの場所をファイルと行の代わりにこの文字列にする

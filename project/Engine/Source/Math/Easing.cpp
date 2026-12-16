@@ -4,7 +4,6 @@
 namespace FS
 {
 
-// イージングの関数群
 float Easing::EaseLinear(const float& t) {
     return t;
 }
@@ -96,46 +95,46 @@ float Easing::EaseInOutCirc(const float& t) {
     }
 }
 float Easing::EaseInBack(const float& t) {
-    const float s = 1.70158f;
-    return t * t * ((s + 1) * t - s);
+    const float overshoot = 1.70158f;
+    return t * t * ((overshoot + 1) * t - overshoot);
 }
 float Easing::EaseOutBack(const float& t) {
-    const float s1 = 6.00158f;
-    const float s2 = s1 + 1;
-    return 1 + s2 * powf(t - 1, 3) + s1 * powf(t - 1, 2);
+    const float overshoot = 6.00158f;
+    const float scaledOvershoot = overshoot + 1;
+    return 1 + scaledOvershoot * powf(t - 1, 3) + overshoot * powf(t - 1, 2);
 }
 float Easing::EaseInOutBack(const float& t) {
-    const float s1 = 6.00158f;
-    const float s2 = s1 + 1;
+    const float overshoot = 6.00158f;
+    const float scaledOvershoot = overshoot + 1;
     if (t < 0.5f) {
-        return 0.5f * (t * t * ((s2 + 1) * t - s2));
+        return 0.5f * (t * t * ((scaledOvershoot + 1) * t - scaledOvershoot));
     }
     else {
-        return 0.5f * (t * t * ((s2 + 1) * t - s2) + 2);
+        return 0.5f * (t * t * ((scaledOvershoot + 1) * t - scaledOvershoot) + 2);
     }
 }
 float Easing::EaseInElastic(const float& t) {
-    const float p = 0.3f;
-    const float s = p / 4.0f;
+    const float period = 0.3f;
+    const float phaseShift = period / 4.0f;
     if (t == 0.0f || t == 1.0f) return t;
-    return -powf(2, 10 * (t - 1)) * sinf((t - 1 - s) * (2 * (float)M_PI) / p);
+    return -powf(2, 10 * (t - 1)) * sinf((t - 1 - phaseShift) * (2 * (float)M_PI) / period);
 }
 float Easing::EaseOutElastic(const float& t) {
-    const float p = 0.3f;
-    const float s = p / 4.0f;
+    const float period = 0.3f;
+    const float phaseShift = period / 4.0f;
     if (t == 0.0f || t == 1.0f) return t;
-    return powf(2, -10 * t) * sinf((t - s) * (2 * (float)M_PI) / p) + 1;
+    return powf(2, -10 * t) * sinf((t - phaseShift) * (2 * (float)M_PI) / period) + 1;
 }
 float Easing::EaseInOutElastic(const float& t) {
-    const float p = 0.45f;
-    const float s = p / 4.0f;
+    const float period = 0.45f;
+    const float phaseShift = period / 4.0f;
     if (t == 0.0f || t == 1.0f) return t;
-    float tt = t * 2;
-    if (tt < 1) {
-        return -0.5f * powf(2, 10 * (tt - 1)) * sinf((tt - 1 - s) * (2 * (float)M_PI) / p);
+    float doubledTime = t * 2;
+    if (doubledTime < 1) {
+        return -0.5f * powf(2, 10 * (doubledTime - 1)) * sinf((doubledTime - 1 - phaseShift) * (2 * (float)M_PI) / period);
     }
-    tt -= 1;
-    return powf(2, -10 * tt) * sinf((tt - s) * (2 * (float)M_PI) / p) * 0.5f + 1;
+    doubledTime -= 1;
+    return powf(2, -10 * doubledTime) * sinf((doubledTime - phaseShift) * (2 * (float)M_PI) / period) * 0.5f + 1;
 }
 float Easing::EaseInBounce(const float& t) {
     return 1.0f - EaseOutBounce(1.0f - t);

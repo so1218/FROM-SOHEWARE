@@ -19,7 +19,7 @@ void ModelManager::LoadAllModels(Engine* engine)
 
     for (const std::filesystem::path& path : CollectAssetFiles("Models", { ".gltf", ".obj" }))
     {
-        // メッシュがない glTF は AnimationManager が読む
+        // メッシュがないglTFはAnimationManagerが読む
         if (!ContainsMesh(path)) continue;
 
         Load(GetAssetName(path), path.generic_string());
@@ -40,30 +40,30 @@ void ModelManager::Load(const std::string& name, const std::string& path)
     ModelLoader loader;
     ModelData data = loader.LoadModel(path.c_str());
 
-    // 読めなかったときは ModelLoader が知らせているので、登録しない
+    // 読めなかったときはModelLoaderが知らせているので、登録しない
     if (data.meshes.empty())
     {
         return;
     }
 
-    // Model が最初に使うマテリアルを、メッシュごとに作っておく
-    auto& texManager = TextureManager::GetInstance();
+    // Modelが最初に使うマテリアルを、メッシュごとに作っておく
+    auto& textureManager = TextureManager::GetInstance();
     for (size_t i = 0; i < data.meshes.size(); ++i)
     {
-        MaterialHandle defMat = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
+        MaterialInstance defaultMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
-        defMat.textureHandle = texManager.Get("white1x1");
-        defMat.envMapHandle = texManager.Get("pureSky");
-        defMat.toonRampHandle = texManager.Get("toonRamp_01");
-        defMat.dissolveMapHandle = texManager.Get("white1x1");
-        defMat.normalMapHandle = texManager.Get("white1x1");
+        defaultMaterial.textureHandle = textureManager.Get("white1x1");
+        defaultMaterial.envMapHandle = textureManager.Get("pureSky");
+        defaultMaterial.toonRampHandle = textureManager.Get("toonRamp_01");
+        defaultMaterial.dissolveMapHandle = textureManager.Get("white1x1");
+        defaultMaterial.normalMapHandle = textureManager.Get("white1x1");
 
-        if (defMat.materialData)
+        if (defaultMaterial.materialData)
         {
-            defMat.materialData->uvTransform = defMat.uvTransformData.MakeMatrix();
+            defaultMaterial.materialData->uvTransform = defaultMaterial.uvTransformData.MakeMatrix();
         }
 
-        data.defaultMaterials.push_back(defMat);
+        data.defaultMaterials.push_back(defaultMaterial);
     }
 
     models_[name] = std::make_unique<ModelData>(std::move(data));

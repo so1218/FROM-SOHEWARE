@@ -20,16 +20,14 @@ void Fade::Initialize()
 {
     spriteSize_ = { Engine::GetUIWidth(), Engine::GetUIHeight() };
 
-    // 通常スプライト
-    sprite_->SetPosition(spritePos_);
+    sprite_->SetPosition(spritePosition_);
     sprite_->SetSize(spriteSize_);
     sprite_->SetColor(0x000000FF);
     sprite_->SetLayerOrder(9999);
 
-    sprite_->SetIsVisible(false);
+    sprite_->SetVisible(false);
     sprite_->SetDissolveTexture("noise_39");
 
-    // グローバル変数登録
     binder_ = std::make_unique<PropertyBinder>(engine_, "Fade");
 
     binder_->Bind("duration_", &duration_, 1.0f);
@@ -42,15 +40,13 @@ void Fade::Initialize()
 
 void Fade::Update()
 {
-    // フェードなしの状態なら非表示にして終了
     if (status_ == Status::None)
     {
-        sprite_->SetIsVisible(false);
+        sprite_->SetVisible(false);
         return;
     }
 
-    // フェード中なら表示ON
-    sprite_->SetIsVisible(true);
+    sprite_->SetVisible(true);
 
     // ポーズやスローで時間の速さが変わっても、フェードは同じ速さで進める
     counter_ += TimeManager::GetInstance().GetUnscaledDeltaTime();
@@ -59,33 +55,26 @@ void Fade::Update()
         counter_ = duration_;
     }
 
-    // 進行度
-    float t = (duration_ > 0.0f) ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
+    float progress = (duration_ > 0.0f) ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
 
-    // 透明度フェード
     float alpha = 1.0f;
 
     if (useAlphaFade_)
     {
         if (status_ == Status::FadeIn)
         {
-            // フェードイン
-            alpha = 1.0f - t;
+            alpha = 1.0f - progress;
         }
         else
         {
-            // フェードアウト
-            alpha = t;
+            alpha = progress;
         }
     }
 
-    // 計算したアルファ値を色に反映
     sprite_->SetColor(Vector4{ 0.0f, 0.0f, 0.0f, alpha });
 
-    // ディゾルブの計算
     if (useDissolve_)
     {
-        // Dissolveを有効化
         sprite_->SetEnableDissolve(true);
 
         auto* material = sprite_->GetMaterial();
@@ -95,22 +84,18 @@ void Fade::Update()
             material->edgeIntensity = edgeIntensity_;
             material->edgeColor = edgeColor_;
 
-            // Thresholdの計算
             if (status_ == Status::FadeIn)
             {
-                // フェードイン
-                material->dissolveThreshold = t;
+                material->dissolveThreshold = progress;
             }
             else
             {
-                // フェードアウト
-                material->dissolveThreshold = 1.0f - t;
+                material->dissolveThreshold = 1.0f - progress;
             }
         }
     }
     else
     {
-        // ディゾルブを使わない場合は機能をOFF
         sprite_->SetEnableDissolve(false);
     }
 }
@@ -154,18 +139,17 @@ void Fade::Start(Status status)
     status_ = status;
     counter_ = 0.0f;
 
-    sprite_->SetIsVisible(true);
+    sprite_->SetVisible(true);
 }
 
 void Fade::Stop()
 {
     status_ = Status::None;
-    sprite_->SetIsVisible(false);
+    sprite_->SetVisible(false);
 }
 
 bool Fade::IsFinished() const
 {
-    // フェード状態による分岐
     switch (status_)
     {
     case Status::FadeIn:

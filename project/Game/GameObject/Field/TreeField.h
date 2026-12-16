@@ -13,11 +13,12 @@ struct TreeCollider
 
 struct TreeRaycastHit
 {
-    FS::Vector3 point;   // 着弾座標
-    FS::Vector3 normal;  // 着弾面の法線
-    float distance;      // レイの始点からの距離
+    FS::Vector3 point; // 当たった位置
+    FS::Vector3 normal; // 当たった面の法線
+    float distance; // レイの始点からの距離
 };
 
+/// 木を並べて描き、プレイヤーを押し戻して、弾の当たりを調べる
 class TreeField : public FS::GameObject
 {
 public:
@@ -28,12 +29,12 @@ public:
     void Draw() override {}
     void DebugGui() override;
 
-    bool ResolveCollision(FS::Vector3& playerPos, float playerRadius) const;
-    bool Raycast(const FS::Vector3& rayStart, const FS::Vector3& rayDir, float maxDistance, TreeRaycastHit* outHit) const;
+    bool ResolveCollision(FS::Vector3& playerPosition, float playerRadius) const;
+    bool Raycast(const FS::Vector3& rayStart, const FS::Vector3& rayDirection, float maxDistance, TreeRaycastHit* outHit) const;
 
 private:
     void GenerateTrees();
-    /// 葉と幹のマテリアル、カリングの値を GPU 側へ送る
+    /// 葉と幹のマテリアル、カリングの値をGPU側へ送る
     void ApplyMaterials();
     void ApplyTextures();
 
@@ -45,12 +46,11 @@ private:
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     std::vector<TreeCollider> colliders_;
-    FS::TreeMaterialHandle treeMaterialHandle_;   // 全インスタンスで共有
+    FS::TreeMaterial treeMaterial_; // 全部の木で共有
 
-    /// 配置 (変えると木を作り直す)
+    // 配置で、変えると木を作り直す
     int treeCount_ = 500;
-    /// 配置の乱数の種
-    /// 同じ種なら毎回同じ配置になり、ステージごとに変えられる
+    /// 配置の乱数の種で、同じ種なら毎回同じ配置になり、ステージごとに変えられる
     int placementSeed_ = 1337;
     float areaWidth_ = 400.0f;
     float areaDepth_ = 400.0f;
@@ -59,10 +59,10 @@ private:
     float maxScale_ = 1.4f;
     float trunkColliderRadius_ = 0.5f;  
 
-    /// false なら葉を描かない 
+    /// falseなら葉を描かない 
     bool isLeafVisible_ = true;
 
-    /// GPU に送る値をそのまま持ち、ImGui からも直接変える
+    /// GPUに送る値をそのまま持ち、ImGuiからも直接変える
     LeafMaterialData leafMaterial_{};
     TrunkMaterialData trunkMaterial_{};
 

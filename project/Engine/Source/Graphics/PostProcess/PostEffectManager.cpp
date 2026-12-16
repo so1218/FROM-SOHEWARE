@@ -6,7 +6,7 @@
 #include "RTVManager.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "PropertyBinder.h"
 #include "DebugDraw.h"
 #include "Frustum.h"
@@ -21,50 +21,42 @@ PostEffectManager::~PostEffectManager()
 
 void PostEffectManager::Initialize(
     Engine* engine,
-    RootSignatureManager* rootSigManager,
+    RootSignatureManager* rootSignatureManager,
     PSOManager* psoManager,
-    SRVManager* srvManager,
+    ShaderDescriptorHeap* shaderDescriptorHeap,
     uint32_t sceneDepthSrvIndex)
 {
     engine_ = engine;
-    srvManager_ = srvManager;
-    rootSignatureManager_ = rootSigManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
+    rootSignatureManager_ = rootSignatureManager;
 
-    // シーンカラー / 深度SRV
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
     sceneDepthIndex_ = sceneDepthSrvIndex;
 
 	uint32_t width = Engine::GetClientWidth(); 
     uint32_t height = Engine::GetClientHeight();
 
-    // 輝度抽出
     brightPass_ = std::make_unique<BrightExtractPass>();
     brightPass_->Initialize(engine, width, height, psoManager);
 
-    // Bloom
     bloomPass_ = std::make_unique<BloomPass>();
     bloomPass_->Initialize(engine, width, height, psoManager);
 
-    // DOF の初期化
     uint32_t halfW = std::max(1u, width / 2);
     uint32_t halfH = std::max(1u, height / 2);
 
     dofPass_ = std::make_unique<DoFPass>();
     dofPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // 最終合成
     compositePass_ = std::make_unique<FinalCompositePass>();
-    compositePass_->Initialize(engine, width, height, psoManager, srvManager);
+    compositePass_->Initialize(engine, width, height, psoManager, shaderDescriptorHeap);
 
-    // SSAO初期化
     ssaoPass_ = std::make_unique<SSAOPass>();
     ssaoPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // SSAO のノイズ除去
     ssaoBlurPass_ = std::make_unique<BilateralBlurPass>();
     ssaoBlurPass_->Initialize(engine, halfW, halfH, psoManager);
 
-    // VolumetricFog初期化
     uint32_t volFogW = std::max(1u, width / 2);
     uint32_t volFogH = std::max(1u, height / 2);
     volumetricFogPass_ = std::make_unique<VolumetricFogPass>();
@@ -73,14 +65,12 @@ void PostEffectManager::Initialize(
     volumetricFogBilateralPass_ = std::make_unique<VolumetricFogBilateralPass>();
     volumetricFogBilateralPass_->Initialize(engine, volFogW, volFogH, psoManager);
 
-    // ポストエフェクト定数バッファ
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<PostEffectData>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<PostEffectData>(
         device,
         &cbData_
     );
 
-    // 最終出力用オフスクリーンRT（Create後にSRVIndexが更新される）
     auto [finalResource, finalRtvHandle, finalSrvIndex, uavIndex] =
         engine_->GetOffscreenRTVManager()->CreateOffscreenRenderTarget(
             width, height, Vector4(0, 0, 0, 1), DXGI_FORMAT_R16G16B16A16_FLOAT
@@ -90,7 +80,7 @@ void PostEffectManager::Initialize(
     finalPassRTVHandle_ = finalRtvHandle;
     finalPassSRVIndex_ = finalSrvIndex;
 
-    // GPU に渡す値を一度作っておく
+    // GPUに渡す値を一度作っておく
     screenResolution_ = Vector2(float(width), float(height));
     ComposeScreenEffects();
 }
@@ -112,7 +102,7 @@ ScreenEffectHandle PostEffectManager::PlayScreenEffect(const ScreenEffectRequest
 {
     ActiveScreenEffect effect;
     effect.handle = nextScreenEffectHandle_++;
-    // 一周して 0 にならないようにする
+    // 一周して0にならないようにする
     if (nextScreenEffectHandle_ == 0)
     {
         nextScreenEffectHandle_ = 1;
@@ -349,7 +339,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
 
         for (const auto& volume : volumetricFogPass_->GetFogVolumesData())
         {
-            // 球は scale.x が半径
+            // 球はscale.xが半径
             float radius = (volume.type == 0) ? volume.scale.x : volume.scale.Length();
             radius += kSelfShadowReach;
 
@@ -369,108 +359,96 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
     }
 }
 
-void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* cmdList)
+void PostEffectManager::ExecutePostEffects(ID3D12GraphicsCommandList* commandList)
 {
     // ゲームの更新でこのフレームに渡された演出も入れるため、描く直前に値を作る
     ComposeScreenEffects();
 
-    // Contextセットアップとリソースバリア
     auto* offscreenRTV = engine_->GetOffscreenRTVManager();
-    context_.srvManager = srvManager_;
-    context_.rootSigManager = rootSignatureManager_;
+    context_.shaderDescriptorHeap = shaderDescriptorHeap_;
+    context_.rootSignatureManager = rootSignatureManager_;
     context_.sceneColorSrvIndex = sceneTextureIndex_;
     context_.sceneDepthSrvIndex = sceneDepthIndex_;
     context_.normalSrvIndex = offscreenRTV->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Normal));
 
-    // 共通ヒープの設定
-    ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
+    commandList->SetDescriptorHeaps(1, heaps);
 
-    // エフェクト実行
     const FinalCompositeSettings* compositeSettings = compositePass_->GetSettings();
     GpuProfiler* profiler = engine_->GetGpuProfiler();
 
-    // SSAO とノイズ除去
     if (compositeSettings->enableSSAO != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "SSAO");
-        ssaoPass_->Execute(cmdList, context_);
-        ssaoBlurPass_->Execute(cmdList, context_, ssaoPass_->GetSRVHandleGPU());
+        GpuProfileScope profileScope(profiler, commandList, "SSAO");
+        ssaoPass_->Execute(commandList, context_);
+        ssaoBlurPass_->Execute(commandList, context_, ssaoPass_->GetGPUHandle());
     }
 
-    // Bloom
     {
-        GpuProfileScope profileScope(profiler, cmdList, "ブルーム");
-        brightPass_->Execute(cmdList, context_);
-        bloomPass_->Execute(cmdList, context_, brightPass_->GetSRVHandleGPU());
+        GpuProfileScope profileScope(profiler, commandList, "ブルーム");
+        brightPass_->Execute(commandList, context_);
+        bloomPass_->Execute(commandList, context_, brightPass_->GetGPUHandle());
     }
 
-    // Depth of Field
     if (compositeSettings->enableDoF != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "被写界深度");
-        dofPass_->Execute(cmdList, context_);
+        GpuProfileScope profileScope(profiler, commandList, "被写界深度");
+        dofPass_->Execute(commandList, context_);
     }
 
-    // Volumetric Fog
     if (compositeSettings->enableVolumetricFog != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "ボリュームフォグ");
+        GpuProfileScope profileScope(profiler, commandList, "ボリュームフォグ");
 
-        // 生のフォグを生成
-        volumetricFogPass_->Execute(cmdList, context_);
+        volumetricFogPass_->Execute(commandList, context_);
 
-        // フィルターパスに生フォグの情報を渡して実行
         volumetricFogBilateralPass_->SetRawFogSrvIndex(volumetricFogPass_->GetSRVIndex());
-        volumetricFogBilateralPass_->Execute(cmdList, context_);
+        volumetricFogBilateralPass_->Execute(commandList, context_);
     }
 
-    // 最終合成
     {
-        GpuProfileScope profileScope(profiler, cmdList, "合成");
-        cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
+        GpuProfileScope profileScope(profiler, commandList, "合成");
+        commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostProcess"));
 
-        auto GetCPUHandle = [&](uint32_t index) {
-            return srvManager_->GetSRVHandleCPU_ForCopying(index);
+        auto GetCopySourceHandleCPU = [&](uint32_t index) {
+            return shaderDescriptorHeap_->GetCopySourceHandleCPU(index);
             };
 
         compositePass_->SetupInputViews(
             engine_->GetGraphicsDevice()->GetDevice(),
-            GetCPUHandle(sceneTextureIndex_),
-            GetCPUHandle(bloomPass_->GetSRVIndex()),
-            GetCPUHandle(dofPass_->GetSRVIndex()),
-            GetCPUHandle(sceneDepthIndex_),
-            GetCPUHandle(volumetricFogBilateralPass_->GetSRVIndex()),
-            GetCPUHandle(ssaoBlurPass_->GetSRVIndex())
+            GetCopySourceHandleCPU(sceneTextureIndex_),
+            GetCopySourceHandleCPU(bloomPass_->GetSRVIndex()),
+            GetCopySourceHandleCPU(dofPass_->GetSRVIndex()),
+            GetCopySourceHandleCPU(sceneDepthIndex_),
+            GetCopySourceHandleCPU(volumetricFogBilateralPass_->GetSRVIndex()),
+            GetCopySourceHandleCPU(ssaoBlurPass_->GetSRVIndex())
         );
 
-        compositePass_->Execute(cmdList, context_);
-        cmdList->SetDescriptorHeaps(1, heaps);
+        compositePass_->Execute(commandList, context_);
+        commandList->SetDescriptorHeaps(1, heaps);
     }
 }
 
-void PostEffectManager::BeginFinalComposite(ID3D12GraphicsCommandList* cmdList)
+void PostEffectManager::BeginFinalComposite(ID3D12GraphicsCommandList* commandList)
 {
-    // SRV → RenderTarget (書き込み用)
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         finalPassResource_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
         D3D12_RESOURCE_STATE_RENDER_TARGET
     );
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 
-    cmdList->OMSetRenderTargets(1, &finalPassRTVHandle_, FALSE, nullptr);
+    commandList->OMSetRenderTargets(1, &finalPassRTVHandle_, FALSE, nullptr);
 }
 
-void PostEffectManager::EndFinalComposite(ID3D12GraphicsCommandList* cmdList)
+void PostEffectManager::EndFinalComposite(ID3D12GraphicsCommandList* commandList)
 {
-    // RenderTarget → SRV (バックバッファ等の描画リソースとして使う用)
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         finalPassResource_.Get(),
         D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
     );
-    cmdList->ResourceBarrier(1, &barrier);
+    commandList->ResourceBarrier(1, &barrier);
 }
 
 void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string& prefix)
@@ -483,7 +461,6 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     // 前のシーンで重ねていた演出は持ち越さない
     ClearScreenEffects();
 
-    // パス設定ポインタの取得
     BrightExtractSettings* brightSettings = GetBrightSettings();
     BloomSettings* bloomSettings = GetBloomSettings();
     FinalCompositeSettings* compositeSettings = GetCompositeSettings();
@@ -493,7 +470,7 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     VolumetricFogSettings* volFogSettings = GetVolumetricFogSettings();
     FogBilateralSettings* fogBilateralSettings = GetFogBilateralSettings();
 
-    // 画面演出は ScreenEffectSettings に保存し、GPU に渡す値は ComposeScreenEffects で毎フレーム作る
+    // 画面演出はScreenEffectSettingsに保存し、GPUに渡す値はComposeScreenEffectsで毎フレーム作る
     ScreenEffectSettings& screen = screenEffectSettings_;
     binder.Bind(p + "Vignette/Enable", &screen.isVignetteEnabled, false);
     binder.Bind(p + "Vignette/Amount", &screen.vignetteAmount, 0.0f, 0.1f, 0.0f, 10.0f);
@@ -615,8 +592,7 @@ void PostEffectManager::BindProperties(PropertyBinder& binder, const std::string
     }
 }
 
-// 配置式フォグの項目
-// ボリュームを足したり消したりしたら、要素の場所が変わるので登録し直す
+// 置いた霧の項目で、霧を足したり消したりしたら要素の場所が変わるので登録し直す
 void PostEffectManager::BindFogVolumes(PropertyBinder& binder)
 {
     if (!volumetricFogPass_) return;
@@ -835,7 +811,7 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                     std::string vp = p + "FogVolumes/" + std::to_string(i) + "/";
                     ImGui::PushID(static_cast<int>(i));
 
-                    bool nodeOpen = ImGui::TreeNodeEx(("Volume " + std::to_string(i)).c_str(), ImGuiTreeNodeFlags_AllowItemOverlap);
+                    bool isNodeOpen = ImGui::TreeNodeEx(("Volume " + std::to_string(i)).c_str(), ImGuiTreeNodeFlags_AllowItemOverlap);
 
                     ImGui::SameLine(ImGui::GetContentRegionAvail().x - 45.0f);
                     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.70f, 0.15f, 0.15f, 1.00f));
@@ -848,13 +824,13 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                         ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                         isErased = true;
                         ImGui::PopStyleColor(2);
-                        if (nodeOpen) ImGui::TreePop();
+                        if (isNodeOpen) ImGui::TreePop();
                         ImGui::PopID();
                         break;
                     }
                     ImGui::PopStyleColor(2);
 
-                    if (nodeOpen)
+                    if (isNodeOpen)
                     {
                         binder.Draw(vp + "IsVisible", "デバッグ描画");
                         binder.Draw(vp + "Type", "タイプ (0:Sphere, 1:Box)");
@@ -902,22 +878,20 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
             drawColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         }
 
-        // 球体ボリューム
         if (vol.type == 0)
         {
             float radius = (std::max)(vol.scale.x, 0.1f);
             DebugDraw::DrawSphere(vol.position, radius, drawColor);
         }
-        // ボックスボリューム
         else if (vol.type == 1)
         {
-            Matrix4x4 rotMat = Matrix4x4::MakeRotateXYZ({
+            Matrix4x4 rotationMatrix = Matrix4x4::MakeRotateXYZ({
                 Math::ToRadians(vol.rotation.x),
                 Math::ToRadians(vol.rotation.y),
                 Math::ToRadians(vol.rotation.z)
                 });
             Vector3 fullSize = { vol.scale.x * 2.0f, vol.scale.y * 2.0f, vol.scale.z * 2.0f };
-            DebugDraw::DrawOBB(vol.position, fullSize, rotMat, drawColor);
+            DebugDraw::DrawOBB(vol.position, fullSize, rotationMatrix, drawColor);
         }
     }
 }

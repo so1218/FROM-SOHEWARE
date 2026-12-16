@@ -32,7 +32,7 @@ void PlayerReticle::Initialize()
 {
     sprite_->SetTexture("white1x1");
     sprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    sprite_->SetIsVisible(true);
+    sprite_->SetVisible(true);
 
     binder_->Bind("LineThickness", &config_.lineThickness, 2.0f, 0.5f, 1.0f, 10.0f);
     binder_->Bind("LineLength", &config_.lineLength, 12.0f, 1.0f, 2.0f, 50.0f);
@@ -91,7 +91,7 @@ void PlayerReticle::Update(bool isMoving, bool isAiming)
     hintTimer_ += deltaTime;
     blinkTimer_ += deltaTime;
 
-    // エイム中のアルファ値フェードイン
+    // フレームレートによらず同じ速さで濃くする
     reticleAlpha_ = Math::Lerp(reticleAlpha_, 1.0f, 1.0f - std::exp(-15.0f * deltaTime));
 
     if (!isMoving)
@@ -158,7 +158,6 @@ void PlayerReticle::Draw(bool isIncendiary)
     float thickness = config_.lineThickness;
     float length = config_.lineLength;
 
-    // 4本線の描画
     // 上
     sprite_->SetPosition({ centerX, centerY - currentGap - length * 0.5f });
     sprite_->SetSize({ thickness, length });
@@ -179,7 +178,7 @@ void PlayerReticle::Draw(bool isIncendiary)
     sprite_->SetSize({ length, thickness });
     sprite_->Draw();
 
-    // 中心ドット
+    // 絞りきったら真ん中に点を出す
     if (isFullyFocused && config_.centerDotSize > 0.0f)
     {
         float dotSize = config_.centerDotSize;
@@ -207,7 +206,7 @@ void PlayerReticle::DrawAmmoPips(bool isIncendiary, float centerX, float centerY
         return;
     }
 
-    // リロード中は弾が 1 発ずつ戻っていくように見せる
+    // リロード中は弾が1発ずつ戻っていくように見せる
     int filledCount = ammo_;
     if (isReloading_)
     {
@@ -238,7 +237,7 @@ void PlayerReticle::DrawAmmoPips(bool isIncendiary, float centerX, float centerY
         Vector4 color = isFilled ? filledColor : emptyPipColor_;
         color.w *= reticleAlpha_;
 
-        // 画面は下向きが +y なので、角度が小さいほど上になる
+        // 画面は下向きが+yなので、角度が小さいほど上になる
         const float angle = Math::ToRadians(startAngle + step * static_cast<float>(pipIndex));
         sprite_->SetPosition({ centerX + std::cos(angle) * pipRadius_, centerY + std::sin(angle) * pipRadius_ });
         sprite_->SetColor(color);
@@ -270,30 +269,30 @@ void PlayerReticle::DrawAmmoHint(bool isIncendiary, float centerX, float centerY
     }
     switchIcon_->SetTexture(GameInput::IsUsingController() ? "xbox_button_y" : "keyboard_q");
 
-    // ボタンの絵と 2 つの弾の名前をひとまとまりにして、レティクルの真下の中央にそろえる
+    // ボタンの絵と2つの弾の名前をひとまとまりにして、レティクルの真下の中央にそろえる
     const float normalWidth = normalNameText_->MeasureSize().x;
     const float separatorWidth = separatorText_->MeasureSize().x;
     const float incendiaryWidth = incendiaryNameText_->MeasureSize().x;
     const float totalWidth = hintIconSize_ + hintIconGap_ + normalWidth + hintNameGap_ + separatorWidth + hintNameGap_ + incendiaryWidth;
     const float left = centerX - totalWidth * 0.5f;
-    const float y = centerY + hintOffsetY_;
+    const float hintY = centerY + hintOffsetY_;
 
     const float iconX = left + hintIconSize_ * 0.5f;
-    switchIcon_->SetPosition({ iconX, y });
+    switchIcon_->SetPosition({ iconX, hintY });
     switchIcon_->SetSize({ hintIconSize_, hintIconSize_ });
     switchIcon_->SetColor(Vector4(1.0f, 1.0f, 1.0f, opacity));
     switchIcon_->Draw();
 
     // 今の弾は弾の色ではっきり、もう片方と区切りは白で薄く
     const Vector4 inactiveColor(1.0f, 1.0f, 1.0f, 1.0f);
-    float x = left + hintIconSize_ + hintIconGap_;
+    float nameX = left + hintIconSize_ + hintIconGap_;
     const auto drawName = [&](Text* text, float width, bool isActive, const Vector4& activeColor)
         {
             text->SetColor(isActive ? activeColor : inactiveColor);
             text->SetOpacity(opacity * (isActive ? 1.0f : hintInactiveOpacity_));
-            text->SetPosition({ x + width * 0.5f, y });
+            text->SetPosition({ nameX + width * 0.5f, hintY });
             text->Draw();
-            x += width + hintNameGap_;
+            nameX += width + hintNameGap_;
         };
     drawName(normalNameText_.get(), normalWidth, !isIncendiary, config_.normalColor);
     drawName(separatorText_.get(), separatorWidth, false, inactiveColor);

@@ -9,7 +9,7 @@ using namespace FS;
 
 namespace
 {
-// UTF-8 の文字数 (バイト数ではない)
+// バイト数ではなく、UTF-8の文字数を数える
 size_t CountCharacters(const std::string& text)
 {
     size_t count = 0;
@@ -23,7 +23,7 @@ size_t CountCharacters(const std::string& text)
     return count;
 }
 
-// 先頭から count 文字分を切り出す
+// 先頭からcount文字分を切り出す
 std::string TakeCharacters(const std::string& text, size_t count)
 {
     size_t taken = 0;
@@ -203,8 +203,7 @@ void RadioSubtitle::Update(float deltaTime)
 
 void RadioSubtitle::BuildRevealTimes()
 {
-    // 1 文字ずつの出る時刻を先に決めておく
-    // 句読点のあとは少し間を空けて、話している息づかいを出す
+    // 1文字ずつの出る時刻を先に決め、句読点のあとは少し間を空けて話している息づかいを出す
     const float interval = 1.0f / std::max(charactersPerSecond_, 0.1f);
     float time = 0.0f;
     bool hasPreviousLine = false;

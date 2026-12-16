@@ -5,7 +5,6 @@
 namespace FS
 {
 
-// デフォルトコンストラクタ
 Vector4::Vector4() : x(0), y(0), z(0), w(0) {}
 
 Vector4::Vector4(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
@@ -28,7 +27,7 @@ Vector4& Vector4::operator*=(float scalar)
 Vector4& Vector4::operator/=(float scalar) 
 {
     if (scalar != 0) { x /= scalar; y /= scalar; z /= scalar; w /= scalar; }
-    else { x = y = z = w = 0; } // ゼロ除算の場合は全要素を0に
+    else { x = y = z = w = 0; }
     return *this;
 }
 
@@ -69,8 +68,8 @@ float Vector4::Length() const
 
 Vector4 Vector4::Normalize() const
 {
-    float len = Length();
-    return len != 0 ? Vector4(x / len, y / len, z / len, w / len) : Vector4(0, 0, 0, 0);
+    float length = Length();
+    return length != 0 ? Vector4(x / length, y / length, z / length, w / length) : Vector4(0, 0, 0, 0);
 }
 
 float Vector4::Dot(const Vector4& other) const 
@@ -78,13 +77,13 @@ float Vector4::Dot(const Vector4& other) const
     return x * other.x + y * other.y + z * other.z + w * other.w;
 }
 
-Vector4 operator*(const Matrix4x4& mat, const Vector4& vec)
+Vector4 operator*(const Matrix4x4& matrix, const Vector4& vec)
 {
     Vector4 result;
-    result.x = mat.m[0][0] * vec.x + mat.m[1][0] * vec.y + mat.m[2][0] * vec.z + mat.m[3][0] * vec.w;
-    result.y = mat.m[0][1] * vec.x + mat.m[1][1] * vec.y + mat.m[2][1] * vec.z + mat.m[3][1] * vec.w;
-    result.z = mat.m[0][2] * vec.x + mat.m[1][2] * vec.y + mat.m[2][2] * vec.z + mat.m[3][2] * vec.w;
-    result.w = mat.m[0][3] * vec.x + mat.m[1][3] * vec.y + mat.m[2][3] * vec.z + mat.m[3][3] * vec.w;
+    result.x = matrix.m[0][0] * vec.x + matrix.m[1][0] * vec.y + matrix.m[2][0] * vec.z + matrix.m[3][0] * vec.w;
+    result.y = matrix.m[0][1] * vec.x + matrix.m[1][1] * vec.y + matrix.m[2][1] * vec.z + matrix.m[3][1] * vec.w;
+    result.z = matrix.m[0][2] * vec.x + matrix.m[1][2] * vec.y + matrix.m[2][2] * vec.z + matrix.m[3][2] * vec.w;
+    result.w = matrix.m[0][3] * vec.x + matrix.m[1][3] * vec.y + matrix.m[2][3] * vec.z + matrix.m[3][3] * vec.w;
     return result;
 }
 

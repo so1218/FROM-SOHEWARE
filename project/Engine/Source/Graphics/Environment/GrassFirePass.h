@@ -7,6 +7,7 @@ namespace FS
 
 class Engine;
 
+/// 草が燃え広がる様子をGPUで計算する
 class GrassFirePass
 {
 public:
@@ -18,17 +19,17 @@ public:
 
     void Initialize(Engine* engine, PSOManager* psoManager);
 
-    /// settings の範囲・燃え方と、このフレームの火種で 1 フレーム進める
-    void Execute(ID3D12GraphicsCommandList* cmdList, const GrassFireConstants& settings,
+    /// settingsの範囲と燃え方、このフレームの火種で、1フレーム分燃え広げる
+    void Execute(ID3D12GraphicsCommandList* commandList, const GrassFireConstants& settings,
         const std::vector<GrassFireIgnition>& ignitions, uint32_t densityMapSrvIndex, bool isResetRequested);
 
     // 描画で読む地図と定数
     uint32_t GetCurrentSRVIndex() const { return srvIndices_[latestIndex_]; }
     D3D12_GPU_VIRTUAL_ADDRESS GetConstantBufferAddress() const { return constantBuffer_->GetGPUVirtualAddress(); }
 
-    /// 1 フレーム前の、kReadbackResolution 四方の炎の強さ
+    /// 1フレーム前の、kReadbackResolution四方の炎の強さ
     const std::vector<float>& GetReadbackValues() const { return readbackValues_; }
-    /// 1 フレーム前の、kReadbackResolution 四方の燃え進み具合
+    /// 1フレーム前の、kReadbackResolution四方の燃え進み具合
     const std::vector<float>& GetBurntReadbackValues() const { return burntReadbackValues_; }
 
 private:
@@ -45,7 +46,7 @@ private:
     uint32_t latestIndex_ = 0;
     bool needsClear_ = true;
 
-    /// CPU へ読み戻す小さな地図と、その受け取り先
+    // CPUへ読み戻す小さな地図と、その受け取り先
     Microsoft::WRL::ComPtr<ID3D12Resource> readbackTexture_;
     uint32_t readbackSrvIndex_ = 0;
     uint32_t readbackUavIndex_ = 0;

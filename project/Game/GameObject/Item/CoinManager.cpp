@@ -25,27 +25,27 @@ void CoinManager::Initialize()
     binder_ = std::make_unique<PropertyBinder>(engine_, "Coin");
     binder_->BindModel("CoinModel", sourceModel_.get());
 
-    Config& c = config_;
-    binder_->Bind("ZombieCoinCount", &c.zombieCoinCount, c.zombieCoinCount, 1.0f, 0, 100);
-    binder_->Bind("FloatingCoinCount", &c.floatingCoinCount, c.floatingCoinCount, 1.0f, 0, 100);
-    binder_->Bind("ValuePerCoin", &c.valuePerCoin, c.valuePerCoin, 1.0f, 0, 10000);
-    binder_->Bind("SpawnDuration", &c.spawnDuration, c.spawnDuration, 0.01f, 0.0f, 3.0f);
-    binder_->Bind("BurstSoundVolume", &c.burstSoundVolume, c.burstSoundVolume, 0.01f, 0.0f, 2.0f);
-    binder_->Bind("EjectSpeed", &c.ejectSpeed, c.ejectSpeed, 0.1f, 0.0f, 100.0f);
-    binder_->Bind("SpreadSpeed", &c.spreadSpeed, c.spreadSpeed, 0.1f, 0.0f, 100.0f);
-    binder_->Bind("Gravity", &c.gravity, c.gravity, 0.5f, 0.0f, 200.0f);
-    binder_->Bind("Bounce", &c.bounce, c.bounce, 0.01f, 0.0f, 1.0f);
-    binder_->Bind("RestSpeed", &c.restSpeed, c.restSpeed, 0.05f, 0.0f, 20.0f);
-    binder_->Bind("MagnetDelay", &c.magnetDelay, c.magnetDelay, 0.01f, 0.0f, 5.0f);
-    binder_->Bind("MagnetRadius", &c.magnetRadius, c.magnetRadius, 0.1f, 0.0f, 100.0f);
-    binder_->Bind("MagnetAcceleration", &c.magnetAcceleration, c.magnetAcceleration, 1.0f, 0.0f, 1000.0f);
-    binder_->Bind("MagnetMaxSpeed", &c.magnetMaxSpeed, c.magnetMaxSpeed, 0.5f, 0.0f, 500.0f);
-    binder_->Bind("CollectRadius", &c.collectRadius, c.collectRadius, 0.05f, 0.0f, 10.0f);
-    binder_->Bind("LifeTime", &c.lifeTime, c.lifeTime, 0.5f, 1.0f, 600.0f);
-    binder_->Bind("BlinkTime", &c.blinkTime, c.blinkTime, 0.1f, 0.0f, 30.0f);
-    binder_->Bind("Scale", &c.scale, c.scale, 0.005f);
-    binder_->Bind("MaxSparkleBursts", &c.maxSparkleBursts, c.maxSparkleBursts, 1.0f, 0, 16);
-    binder_->Bind("SparkleHeight", &c.sparkleHeight, c.sparkleHeight, 0.01f, -5.0f, 10.0f);
+    Config& config = config_;
+    binder_->Bind("ZombieCoinCount", &config.zombieCoinCount, config.zombieCoinCount, 1.0f, 0, 100);
+    binder_->Bind("FloatingCoinCount", &config.floatingCoinCount, config.floatingCoinCount, 1.0f, 0, 100);
+    binder_->Bind("ValuePerCoin", &config.valuePerCoin, config.valuePerCoin, 1.0f, 0, 10000);
+    binder_->Bind("SpawnDuration", &config.spawnDuration, config.spawnDuration, 0.01f, 0.0f, 3.0f);
+    binder_->Bind("BurstSoundVolume", &config.burstSoundVolume, config.burstSoundVolume, 0.01f, 0.0f, 2.0f);
+    binder_->Bind("EjectSpeed", &config.ejectSpeed, config.ejectSpeed, 0.1f, 0.0f, 100.0f);
+    binder_->Bind("SpreadSpeed", &config.spreadSpeed, config.spreadSpeed, 0.1f, 0.0f, 100.0f);
+    binder_->Bind("Gravity", &config.gravity, config.gravity, 0.5f, 0.0f, 200.0f);
+    binder_->Bind("Bounce", &config.bounce, config.bounce, 0.01f, 0.0f, 1.0f);
+    binder_->Bind("RestSpeed", &config.restSpeed, config.restSpeed, 0.05f, 0.0f, 20.0f);
+    binder_->Bind("MagnetDelay", &config.magnetDelay, config.magnetDelay, 0.01f, 0.0f, 5.0f);
+    binder_->Bind("MagnetRadius", &config.magnetRadius, config.magnetRadius, 0.1f, 0.0f, 100.0f);
+    binder_->Bind("MagnetAcceleration", &config.magnetAcceleration, config.magnetAcceleration, 1.0f, 0.0f, 1000.0f);
+    binder_->Bind("MagnetMaxSpeed", &config.magnetMaxSpeed, config.magnetMaxSpeed, 0.5f, 0.0f, 500.0f);
+    binder_->Bind("CollectRadius", &config.collectRadius, config.collectRadius, 0.05f, 0.0f, 10.0f);
+    binder_->Bind("LifeTime", &config.lifeTime, config.lifeTime, 0.5f, 1.0f, 600.0f);
+    binder_->Bind("BlinkTime", &config.blinkTime, config.blinkTime, 0.1f, 0.0f, 30.0f);
+    binder_->Bind("Scale", &config.scale, config.scale, 0.005f);
+    binder_->Bind("MaxSparkleBursts", &config.maxSparkleBursts, config.maxSparkleBursts, 1.0f, 0, 16);
+    binder_->Bind("SparkleHeight", &config.sparkleHeight, config.sparkleHeight, 0.01f, -5.0f, 10.0f);
 
     sparkleEmitters_.clear();
     isSparklePlaying_.clear();
@@ -59,7 +59,7 @@ void CoinManager::SpawnBurst(const Vector3& position, int coinCount)
     }
     const int burstId = nextBurstId_++;
 
-    // 1 枚ずつ鳴らすと重なって割れるので、まとめて散らばる音を 1 回だけ鳴らす
+    // 1枚ずつ鳴らすと重なって割れるので、まとめて散らばる音を1回だけ鳴らす
     AudioPlayer::GetInstance().Play("coinBurst", config_.burstSoundVolume);
 
     for (int coinIndex = 0; coinIndex < coinCount; ++coinIndex)
@@ -200,7 +200,7 @@ void CoinManager::UpdateFlying(Coin& coin, float deltaTime)
     coin.velocity.z *= 0.6f;
 }
 
-// 当たり判定の箱を collectRadius だけ広げた中に入ったら拾う
+// 当たり判定の箱をcollectRadiusだけ広げた中に入ったら拾う
 bool CoinManager::IsInsidePlayer(const Vector3& position, const PlayerArea& playerArea) const
 {
     const Vector3 offset = position - playerArea.center;
@@ -216,10 +216,10 @@ void CoinManager::Collect(Coin& coin)
     AudioPlayer::GetInstance().Play("coinCollect", 0.3f);
 }
 
-// 落ちているアイテムが光の粒を立ち昇らせて「拾える」と知らせる (FF7 リメイクのアイテムと同じ考え方)
+// FF7リメイクのアイテムと同じく、落ちているコインから光の粒を立ち昇らせて拾えると知らせる
 void CoinManager::UpdateSparkles(const Vector3& playerCenter)
 {
-    // 地面に落ちて止まっているコインだけを、散らばった 1 回分ごとにまとめる
+    // 地面に落ちて止まっているコインだけを、散らばった1回分ごとにまとめる
     struct Burst
     {
         Vector3 positionSum = { 0.0f, 0.0f, 0.0f };

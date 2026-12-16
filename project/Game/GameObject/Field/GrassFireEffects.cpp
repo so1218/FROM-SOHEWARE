@@ -177,7 +177,7 @@ void GrassFireEffects::FindFirePeaks(const std::vector<float>& readback, uint32_
         return;
     }
 
-    // 強い順に並べ、近すぎる塊は 1 つにまとめる
+    // 強い順に並べ、近すぎる塊は1つにまとめる
     std::vector<std::pair<float, uint32_t>> candidates;
     for (uint32_t index = 0; index < resolution * resolution; ++index)
     {
@@ -242,10 +242,10 @@ void GrassFireEffects::SubmitFireLight(const std::vector<float>& readback, uint3
 
         const float u = (static_cast<float>(index % resolution) + 0.5f) / static_cast<float>(resolution);
         const float v = (static_cast<float>(index / resolution) + 0.5f) / static_cast<float>(resolution);
-        const float x = fire.areaCenter.x + (u - 0.5f) * fire.areaSize.x;
-        const float z = fire.areaCenter.y + (v - 0.5f) * fire.areaSize.y;
-        const float offsetX = x - strongestPeak.position.x;
-        const float offsetZ = z - strongestPeak.position.z;
+        const float worldX = fire.areaCenter.x + (u - 0.5f) * fire.areaSize.x;
+        const float worldZ = fire.areaCenter.y + (v - 0.5f) * fire.areaSize.y;
+        const float offsetX = worldX - strongestPeak.position.x;
+        const float offsetZ = worldZ - strongestPeak.position.z;
         const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
         if (distanceSq > gatherRadiusSq)
         {
@@ -253,8 +253,8 @@ void GrassFireEffects::SubmitFireLight(const std::vector<float>& readback, uint3
         }
 
         totalWeight += intensity;
-        sumX += x * intensity;
-        sumZ += z * intensity;
+        sumX += worldX * intensity;
+        sumZ += worldZ * intensity;
         sumDistanceSq += distanceSq * intensity;
     }
     if (totalWeight <= 0.0f)
@@ -282,8 +282,7 @@ void GrassFireEffects::UpdateEmbers()
 {
     const size_t emitterCount = static_cast<size_t>(std::max(maxEmberEmitterCount_, 0));
 
-    // 足りない分だけ作る
-    // 作ったものは止めて使い回す
+    // 足りない分だけ作り、作ったものは止めて使い回す
     while (emberEmitters_.size() < emitterCount)
     {
         ParticleEmitter* emitter = engine_->GetParticleSystem()->SpawnEmitter("grassFireEmbers");
@@ -350,7 +349,7 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
         smokeCredits_.assign(cellCount, 0.0f);
     }
 
-    // 1 マスの広さ
+    // 1マスの広さ
     const GrassFireConstants& fire = engine_->GetRendererManager()->GetGrassFireSettings();
     const float cellArea = (fire.areaSize.x / static_cast<float>(resolution)) * (fire.areaSize.y / static_cast<float>(resolution));
 
@@ -386,13 +385,12 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
         totalSmokeRate += smokeRate;
     }
 
-    // 寿命はパーティクルエディタの生存時間
-    // 実行中に変えるとすぐ反映
+    // 寿命はパーティクルエディタの生存時間で、実行中に変えるとすぐ反映される
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
     auto GetPresetLifetime = [particleSystem](const char* presetName)
         {
-            const auto found = particleSystem->definitions_.find(presetName);
-            return (found != particleSystem->definitions_.end()) ? found->second.emitterConfig.lifetime : 0.0f;
+            const ParticleDefinition* definition = particleSystem->FindDefinition(presetName);
+            return definition ? definition->emitterConfig.lifetime : 0.0f;
         };
     const float flameLifetime = GetPresetLifetime("grassFireFlame");
     const float smokeLifetime = GetPresetLifetime("grassFireSmoke");

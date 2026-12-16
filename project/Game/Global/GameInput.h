@@ -19,7 +19,7 @@ enum class GameAction
     Reply,
 };
 
-/// ゲームの入力
+/// GameActionを、キーとマウスとパッドの割り当てで読む
 namespace GameInput
 {
 
@@ -30,19 +30,19 @@ bool IsTriggered(GameAction action);
 /// 割り当てをすべて離した瞬間
 bool IsReleased(GameAction action);
 
-/// 移動の入力 
+/// 移動の入力で、長さは1を超えない
 FS::Vector2 GetMoveAxis();
-/// 視点の入力 
+/// 視点の入力で、軸ごとに-1~1
 FS::Vector2 GetLookAxis(float stickDeadzone);
-/// マウスで視点を動かした量
+/// マウスで視点を動かした量で、カーソルを閉じ込めていない間は0
 FS::Vector2 GetMouseLookDelta();
-/// true の間は、カーソルを隠して閉じ込め、マウスで視点と銃を操作
+/// trueの間は、カーソルを隠して閉じ込め、マウスで視点と銃を操作
 void SetCursorLocked(bool isLocked);
 /// 閉じ込める範囲
 void SetCursorLockArea(const FS::Vector2& min, const FS::Vector2& size);
-/// メニューの上下の入力
+/// メニューの上下の入力で、-1~1
 float GetMenuVertical();
-/// メニューの左右の入力
+/// メニューの左右の入力で、-1~1
 float GetMenuHorizontal();
 
 /// 最後に触ったのがパッドか

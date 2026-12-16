@@ -3,7 +3,7 @@
 #include "Text.h"
 #include "Sprite.h"
 
-/// 所持金
+/// 所持金をアイコンと数字で出し、拾ったときに弾ませて数え上げる
 class PlayerMoneyDisplay
 {
 public:
@@ -30,7 +30,7 @@ private:
     /// 数え上げにかける秒数
     float countUpTime_ = 0.3f;
 
-    // パラメータ
+    // 調整する値
     FS::Vector2 moneyOffset_ = { -40.0f, 40.0f };
     float moneyFontSize_ = 40.0f;
     FS::Vector4 moneyColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
@@ -38,9 +38,9 @@ private:
     // アイコン
     std::string iconTextureName_ = "pouch";
     uint32_t iconTextureHandle_ = 0;
-    float iconScale_ = 1.0f;    
-    float iconGap_ = 10.0f;    
-    float iconOffsetY_ = 0.0f;  
+    float iconScale_ = 1.0f;
+    float iconGap_ = 10.0f;
+    float iconOffsetY_ = 0.0f;
     FS::Vector4 iconColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
     /// 拾ったときに一番大きくなる倍率と、元に戻るまでの時間
     float iconPopScale_ = 1.6f;

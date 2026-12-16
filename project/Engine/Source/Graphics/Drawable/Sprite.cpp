@@ -41,7 +41,7 @@ void Sprite::Draw()
 
     SpriteInstance instance{};
 
-    // 位置・大きさ
+    // 位置と大きさ
     instance.position = UI::ResolveScreenPosition(screenAnchor_, position_);
     instance.size = size_;
     instance.pivot = anchorPoint_;
@@ -52,7 +52,7 @@ void Sprite::Draw()
     instance.color = Math::Uint32ToColorVector(color_);
     instance.uvRect = uvRect_;
 
-    // UV 変換 
+    // UV変換 
     const Matrix4x4 uvTransformMatrix = uvTransform_.MakeMatrix();
     instance.uvMatrix = Vector4(
         uvTransformMatrix.m[0][0], uvTransformMatrix.m[0][1],

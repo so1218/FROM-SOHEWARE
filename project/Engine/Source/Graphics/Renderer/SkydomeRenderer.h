@@ -6,6 +6,7 @@
 namespace FS
 {
 
+/// 時刻と天候に合わせた空を描く
 class SkydomeRenderer
 {
 public:
@@ -17,10 +18,8 @@ private:
     static constexpr int kFrameCount = 3;
     int currentFrameIndex_ = 0;
     Mesh skydomeMesh_;
-    /// フレームごとのWVPバッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_[kFrameCount];
     TransformationMatrix* mappedWvp_[kFrameCount] = {};
-    /// フレームごとの空のパラメータ
     Microsoft::WRL::ComPtr<ID3D12Resource> atmosphereSkyResource_[kFrameCount];
     AtmosphereSkyData* mappedAtmosphereSky_[kFrameCount] = {};
     bool isSubmitted_ = false;

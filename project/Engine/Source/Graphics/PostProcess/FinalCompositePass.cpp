@@ -1,9 +1,9 @@
 #include "pch.h"
 #include "FinalCompositePass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "PSOManager.h"
 #include "PIXColors.h"
 
@@ -12,19 +12,18 @@ namespace FS
 
 void FinalCompositePass::Initialize(
     Engine* engine,
-    uint32_t w,
-    uint32_t h,
-    PSOManager* pso,
-    SRVManager* srvManager)
+    uint32_t width,
+    uint32_t height,
+    PSOManager* psoManager,
+    ShaderDescriptorHeap* shaderDescriptorHeap)
 {
-    InitializeBase(engine, w, h);
-    psoManager_ = pso;
-    srvManager_ = srvManager;
+    InitializeBase(engine, width, height);
+    psoManager_ = psoManager;
+    shaderDescriptorHeap_ = shaderDescriptorHeap;
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
 
-    // 最終合成用定数バッファ
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<FinalCompositeSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<FinalCompositeSettings>(
         device,
         &cbData_
     );
@@ -35,7 +34,6 @@ void FinalCompositePass::Initialize(
     cbData_->enableVolumetricFog = false;
     cbData_->dofStrength = 1.0f;
 
-    // 入力テクスチャ用 SRV ヒープ
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 6;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -59,7 +57,6 @@ void FinalCompositePass::SetupInputViews(
     D3D12_CPU_DESCRIPTOR_HANDLE ssaoSRV
 )
 {
-    // 専用ヒープの先頭
     D3D12_CPU_DESCRIPTOR_HANDLE destHandle =
         passHeap_->GetCPUDescriptorHandleForHeapStart();
 
@@ -68,81 +65,69 @@ void FinalCompositePass::SetupInputViews(
             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
         );
 
-    // Scene
     device->CopyDescriptorsSimple(
         1, destHandle, sceneCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
     );
     destHandle.ptr += descriptorSize;
 
-    // Bloom
     device->CopyDescriptorsSimple(
         1, destHandle, bloomCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
     );
     destHandle.ptr += descriptorSize;
 
-    // DoF
     device->CopyDescriptorsSimple(
         1, destHandle, dofCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
     );
     destHandle.ptr += descriptorSize;
 
-    // Depth
     device->CopyDescriptorsSimple(
         1, destHandle, depthCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
     );
     destHandle.ptr += descriptorSize;
 
-    // ボリュームフォグ
     device->CopyDescriptorsSimple(1, destHandle, volumetricFogSRV, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     destHandle.ptr += descriptorSize;
 
-    // SSAO
     device->CopyDescriptorsSimple(1, destHandle, ssaoSRV, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     destHandle.ptr += descriptorSize; 
 }
 
-void FinalCompositePass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void FinalCompositePass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Final Composite Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Final Composite Pass");
 
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    // パイプライン
-    cmdList->SetPipelineState(
+    commandList->SetPipelineState(
         psoManager_->GetPSO("FinalComposite")
     );
 
-    // ディスクリプタヒープ
     ID3D12DescriptorHeap* heaps[] = { passHeap_.Get() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
-    // 合成設定
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         0, constantBuffer_->GetGPUVirtualAddress()
     );
 
-    // カメラ定数
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         1,
-        engine_->GetGlobalConstants()
+        engine_->GetFrameConstants()
         ->GetResource()
         ->GetGPUVirtualAddress()
     );
 
-    // 入力テクスチャ
-    cmdList->SetGraphicsRootDescriptorTable(
+    commandList->SetGraphicsRootDescriptorTable(
         2,
         passHeap_->GetGPUDescriptorHandleForHeapStart()
     );
 
-    // フルスクリーン描画
-    cmdList->IASetPrimitiveTopology(
+    commandList->IASetPrimitiveTopology(
         D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST
     );
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

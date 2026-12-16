@@ -5,10 +5,11 @@
 namespace FS
 {
 
-class ParticleSystemWrapper : public GameObject
+/// エンジンのParticleSystemを、シーンのGameObjectとして毎フレーム更新して描く
+class ParticleSystemObject : public GameObject
 {
 public:
-    ParticleSystemWrapper(Engine* engine);
+    ParticleSystemObject(Engine* engine);
 
     void Update() override;
     void Draw() override;

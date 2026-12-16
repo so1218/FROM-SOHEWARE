@@ -81,7 +81,7 @@ void PlayerAmmoDisplay::BindProperties(PropertyBinder& binder)
     binder.Bind("Ammo_ReloadFontSize", &reloadFontSize_, 16.0f, 0.5f, 4.0f, 200.0f);
     binder.BindColor("Ammo_NormalColor", &normalColor_, { 1.0f, 1.0f, 1.0f, 0.95f });
     binder.BindColor("Ammo_LowColor", &lowAmmoColor_, { 1.0f, 0.35f, 0.25f, 0.95f });
-    binder.BindColor("Ammo_EmptyRoundColor", &emptyRoundColor_, { 1.0f, 1.0f, 1.0f, 0.2f });
+    binder.BindColor("Ammo_EmptyRoundColor", &reloadBarBackColor_, { 1.0f, 1.0f, 1.0f, 0.2f });
     binder.Bind("Ammo_LowRatio", &lowAmmoRatio_, 0.3f, 0.01f, 0.0f, 1.0f);
 
     binder.BindFontName("Ammo_NumberFont", ammoText_->GetFontName(), [this](const std::string& fontName)
@@ -165,7 +165,7 @@ void PlayerAmmoDisplay::DrawReloadProgress(const PlayerWeapon& weapon)
     const Vector2 barLeft = { reloadBarOffset_.x - reloadBarSize_.x * 0.5f, reloadBarOffset_.y };
     reloadBarBack_->SetPosition(barLeft);
     reloadBarBack_->SetSize(reloadBarSize_);
-    reloadBarBack_->SetColor(emptyRoundColor_);
+    reloadBarBack_->SetColor(reloadBarBackColor_);
     reloadBarBack_->Draw();
 
     reloadBarFill_->SetPosition(barLeft);

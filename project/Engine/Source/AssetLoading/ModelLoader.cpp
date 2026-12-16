@@ -14,7 +14,7 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
     std::filesystem::path path(filePath);
     std::string directoryPath = path.parent_path().string();
 
-    // DirectX は UV の原点が左上なので、上下を反転して読む
+    // DirectXはUVの原点が左上なので、上下を反転して読む
     const aiScene* scene = importer.ReadFile(
         filePath,
         aiProcess_Triangulate |
@@ -64,8 +64,8 @@ ModelData ModelLoader::LoadModel(const std::string& filePath)
 
 void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
 {
-    Vector3 minPos = { FLT_MAX, FLT_MAX, FLT_MAX };
-    Vector3 maxPos = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+    Vector3 minPosition = { FLT_MAX, FLT_MAX, FLT_MAX };
+    Vector3 maxPosition = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
 
     for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
     {
@@ -76,16 +76,16 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         vertex.position.z = mesh->mVertices[i].z;
         vertex.position.w = 1.0f;
 
-        // glTF と obj は右手系なので、X を反転して左手系にする
+        // glTFとobjは右手系なので、Xを反転して左手系にする
         // 法線と接線、ノード、骨も同じように反転する
         vertex.position.x *= -1;
 
-        minPos.x = (std::min)(minPos.x, vertex.position.x);
-        minPos.y = (std::min)(minPos.y, vertex.position.y);
-        minPos.z = (std::min)(minPos.z, vertex.position.z);
-        maxPos.x = (std::max)(maxPos.x, vertex.position.x);
-        maxPos.y = (std::max)(maxPos.y, vertex.position.y);
-        maxPos.z = (std::max)(maxPos.z, vertex.position.z);
+        minPosition.x = (std::min)(minPosition.x, vertex.position.x);
+        minPosition.y = (std::min)(minPosition.y, vertex.position.y);
+        minPosition.z = (std::min)(minPosition.z, vertex.position.z);
+        maxPosition.x = (std::max)(maxPosition.x, vertex.position.x);
+        maxPosition.y = (std::max)(maxPosition.y, vertex.position.y);
+        maxPosition.z = (std::max)(maxPosition.z, vertex.position.z);
 
         if (mesh->HasNormals())
         {
@@ -132,10 +132,10 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         outMeshData.vertices.push_back(vertex);
     }
 
-    outMeshData.localAABB.min = minPos;
-    outMeshData.localAABB.max = maxPos;
+    outMeshData.localAABB.min = minPosition;
+    outMeshData.localAABB.max = maxPosition;
 
-    // X を反転すると面が裏返るので、頂点の順番を入れ替える
+    // Xを反転すると面が裏返るので、頂点の順番を入れ替える
     for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
     {
         aiFace face = mesh->mFaces[i];
@@ -162,7 +162,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         );
         jointWeightData.inverseBindPoseMatrix = Matrix4x4::Inverse(bindPoseMatrix);
 
-        // 頂点はメッシュごとに持つので、vertexId はそのまま使える
+        // 頂点はメッシュごとに持つので、vertexIdはそのまま使える
         for (uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex)
         {
             outMeshData.skinClusterData[jointName].vertexWeights.push_back(
@@ -185,10 +185,10 @@ void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshDa
         return;
     }
 
-    const std::string pathStr = texturePath.C_Str();
+    const std::string pathString = texturePath.C_Str();
 
-    // "*0" のような名前は、モデルに埋め込まれたテクスチャ
-    if (!pathStr.empty() && pathStr[0] == '*')
+    // "*0"のような名前は、モデルに埋め込まれたテクスチャ
+    if (!pathString.empty() && pathString[0] == '*')
     {
         DevError::Report(std::format("モデルに埋め込まれたテクスチャには対応していない: {}\nテクスチャを別のファイルにして書き出し直す", directoryPath));
         return;
@@ -197,12 +197,12 @@ void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshDa
     try
     {
         // モデルと同じフォルダにあるものとして探す
-        const std::filesystem::path fullTexturePath = std::filesystem::path(directoryPath) / std::filesystem::path(pathStr).filename();
+        const std::filesystem::path fullTexturePath = std::filesystem::path(directoryPath) / std::filesystem::path(pathString).filename();
         outMeshData.textureData.textureFilePath = fullTexturePath.string();
     }
     catch (const std::system_error& e)
     {
-        DevError::Report(std::format("テクスチャのパスを読めなかったので、テクスチャを付けない: {}\n{}", pathStr, e.what()));
+        DevError::Report(std::format("テクスチャのパスを読めなかったので、テクスチャを付けない: {}\n{}", pathString, e.what()));
     }
 }
 
@@ -248,10 +248,10 @@ void ModelLoader::CalculateSmoothNormals(std::vector<VertexData>& vertices)
 {
     std::map<std::tuple<float, float, float>, Vector3> normalMap;
 
-    for (const auto& v : vertices)
+    for (const auto& vertex : vertices)
     {
-        auto key = std::make_tuple(v.position.x, v.position.y, v.position.z);
-        normalMap[key] += v.normal;
+        auto key = std::make_tuple(vertex.position.x, vertex.position.y, vertex.position.z);
+        normalMap[key] += vertex.normal;
     }
 
     for (auto& pair : normalMap)
@@ -259,10 +259,10 @@ void ModelLoader::CalculateSmoothNormals(std::vector<VertexData>& vertices)
         pair.second = pair.second.Normalize();
     }
 
-    for (auto& v : vertices)
+    for (auto& vertex : vertices)
     {
-        auto key = std::make_tuple(v.position.x, v.position.y, v.position.z);
-        v.smoothNormal = normalMap[key];
+        auto key = std::make_tuple(vertex.position.x, vertex.position.y, vertex.position.z);
+        vertex.smoothNormal = normalMap[key];
     }
 }
 

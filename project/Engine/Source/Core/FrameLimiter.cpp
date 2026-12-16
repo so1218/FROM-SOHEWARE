@@ -2,7 +2,7 @@
 #include "FrameLimiter.h"
 #include "Logger.h"
 
-// 古い Windows SDK には無いので、値を自分で決めておく
+// 古いWindows SDKには無いので、値を自分で決めておく
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
 #endif
@@ -15,14 +15,14 @@ namespace
 
 using Clock = std::chrono::steady_clock;
 
-// 59Hz や 119Hz と出るモニターがあるので、整数倍かを見るときに 1Hz のずれは許す
+// 59Hzや119Hzと出るモニターがあるので、整数倍かを見るときに1Hzのずれは許す
 constexpr int kRefreshRateTolerance = 1;
-// Present に渡せる VSync の回数の上限
+// Presentに渡せるVSyncの回数の上限
 constexpr int kMaxSyncInterval = 4;
 // タイマーで寝ると少し遅れて起きるので、最後のこの時間は時刻を見ながら待つ
 constexpr auto kSpinDuration = std::chrono::microseconds(500);
 
-// 分からなければ 0 を返す
+// 分からなければ0を返す
 int GetRefreshRate(HWND hwnd)
 {
     MONITORINFOEXW monitorInfo = {};
@@ -39,7 +39,7 @@ int GetRefreshRate(HWND hwnd)
         return 0;
     }
 
-    // 0 と 1 は「ハードウェアの既定」という意味で、実際の値ではない
+    // 0と1は「ハードウェアの既定」という意味で、実際の値ではない
     return mode.dmDisplayFrequency > 1 ? static_cast<int>(mode.dmDisplayFrequency) : 0;
 }
 
@@ -52,10 +52,10 @@ FrameLimiter::FrameLimiter(int targetFPS)
 
 void FrameLimiter::Initialize(HWND hwnd)
 {
-    // タイマーの精度を 1ms にして、寝すぎを減らす
+    // タイマーの精度を1msにして、寝すぎを減らす
     timeBeginPeriod(1);
 
-    // 高精度のタイマーは Windows 10 1803 からなので、作れないときは普通のタイマーにする
+    // 高精度のタイマーはWindows 10 1803からなので、作れないときは普通のタイマーにする
     waitTimer_ = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     if (!waitTimer_)
     {
@@ -73,8 +73,8 @@ void FrameLimiter::Initialize(HWND hwnd)
     frameDuration_ = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / targetFPS_));
     nextFrameTime_ = Clock::now() + frameDuration_;
 
-    // 自分で待ってから VSync も待つと、VSync を 1 回逃してカクつくことがある
-    // 整数倍なら VSync を待つ回数で目標に合わせ、自分では待たない
+    // 自分で待ってからVSyncも待つと、VSyncを1回逃してカクつくことがある
+    // 整数倍ならVSyncを待つ回数で目標に合わせ、自分では待たない
     const int refreshRate = GetRefreshRate(hwnd);
     const int multiple = static_cast<int>(std::lround(static_cast<double>(refreshRate) / targetFPS_));
     if (multiple >= 1 && multiple <= kMaxSyncInterval &&
@@ -85,7 +85,7 @@ void FrameLimiter::Initialize(HWND hwnd)
         return;
     }
 
-    // 144Hz と 60fps のように割り切れないときは、VSync 1 回ずつで出しながら自分で待つ
+    // 144Hzと60fpsのように割り切れないときは、VSync 1回ずつで出しながら自分で待つ
     isWaitEnabled_ = true;
     if (refreshRate > 0)
     {
@@ -121,7 +121,7 @@ void FrameLimiter::WaitNextFrame()
     // 待ち終わった時刻ではなく前の目標から数えるので、待ちの誤差が積み重ならない
     nextFrameTime_ += frameDuration_;
 
-    // 重くて 1 フレーム以上遅れたときは、取り戻そうと待たずに何フレームも続けて回らないように数え直す
+    // 重くて1フレーム以上遅れたときは、取り戻そうと待たずに何フレームも続けて回らないように数え直す
     const Clock::time_point now = Clock::now();
     if (now > nextFrameTime_)
     {
@@ -135,7 +135,7 @@ void FrameLimiter::SleepUntil(Clock::time_point time)
     if (waitTimer_ && sleepDuration > Clock::duration::zero())
     {
         // 負の値は今からの時間
-        // 単位は 100 ナノ秒
+        // 単位は100ナノ秒
         using HundredNanoseconds = std::chrono::duration<LONGLONG, std::ratio<1, 10'000'000>>;
         LARGE_INTEGER dueTime = {};
         dueTime.QuadPart = -std::chrono::duration_cast<HundredNanoseconds>(sleepDuration).count();

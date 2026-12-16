@@ -59,7 +59,7 @@ void ObjectiveBanner::Initialize()
     binder_->Bind("ReplyPulseSpeed", &replyPulseSpeed_, 3.0f, 0.1f, 0.0f, 20.0f);
     binder_->BindColor("ReplyColor", &replyColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
 
-    // 字幕の時間・見た目・音は、今までと同じキーで保存する
+    // 字幕の時間と見た目と音は、今までと同じキーで保存する
     subtitle_.BindProperties(*binder_, "");
 
     phase_ = Phase::Hidden;
@@ -87,7 +87,7 @@ std::string ObjectiveBanner::ApplyPlaceholders(const std::string& text) const
     return result;
 }
 
-void ObjectiveBanner::Begin(bool withFade, int endHour, float playSeconds, float startDelay)
+void ObjectiveBanner::Begin(bool shouldFade, int endHour, float playSeconds, float startDelay)
 {
     endHour_ = endHour;
     playSeconds_ = playSeconds;
@@ -98,7 +98,7 @@ void ObjectiveBanner::Begin(bool withFade, int endHour, float playSeconds, float
     isFinished_ = false;
     subtitle_.Stop();
     fader_.Cancel();
-    if (withFade)
+    if (shouldFade)
     {
         fader_.Start();
         ChangePhase(Phase::Fading);
@@ -161,7 +161,7 @@ void ObjectiveBanner::Update()
     const float deltaTime = TimeManager::GetInstance().GetUnscaledDeltaTime();
     phaseTimer_ += deltaTime;
     subtitle_.Update(deltaTime);
-    // Show に移ったあとも、明けきるまで進める
+    // Showに移ったあとも、明けきるまで進める
     fader_.Update(deltaTime);
 
     switch (phase_)

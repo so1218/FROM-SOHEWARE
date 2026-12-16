@@ -12,7 +12,7 @@ struct LightningVSOutput
 // 加算で描くので、色にアルファを掛けたものが画面に足される
 float4 main(LightningVSOutput input) : SV_Target
 {
-    // 板の中心が 0、両端が 1
+    // 板の中心が0、両端が1
     float distanceFromCenter = abs(input.texcoord.x - 0.5f) * 2.0f;
 
     // 白く飛ぶ芯と、その周りの青いにじみ

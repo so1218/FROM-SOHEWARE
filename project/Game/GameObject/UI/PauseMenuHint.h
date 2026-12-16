@@ -4,7 +4,7 @@
 #include "Sprite.h"
 #include "Text.h"
 
-/// 画面左上に出すポーズメニュー
+/// 画面左上に、ポーズメニューを開くキーとボタンの案内を出す
 class PauseMenuHint : public FS::GameObject
 {
 public:
@@ -24,7 +24,7 @@ private:
     std::unique_ptr<FS::Text> labelText_;
     std::unique_ptr<FS::Text> editorText_;
 
-    // パラメータ
+    // 調整する値
     FS::Vector2 position_ = { 24.0f, 24.0f };  
     float fontSize_ = 20.0f;
     float iconSize_ = 34.0f;

@@ -4,22 +4,22 @@
 namespace FS
 {
 
-/// シーン全体で共有する定数バッファの管理
-class GlobalConstants
+/// カメラとライトと時間を、全シェーダー共通の定数バッファに毎フレーム書く
+class FrameConstants
 {
 public:
-    /// シングルトンや所有権を持つクラスとして使用
     void Initialize(ID3D12Device* device);
 
+    /// 前フレームの行列と位置を残してから、今フレームの値を書く
     void Update(
         const Matrix4x4& viewMatrix,
         const Matrix4x4& projectionMatrix,
-        const Vector3& eyePos,
+        const Vector3& eyePosition,
         float nearClip,
         float farClip,
         const DirectionalLight& mainLight
     );
-    /// カリングに使う視錐台とカメラの位置を、Update で入れた今のカメラの値から差し替える
+    /// カリングに使う視錐台とカメラの位置を、Updateで入れた今のカメラの値から差し替える
     void SetCullingView(const Matrix4x4& viewProjection, const Vector3& cameraPosition);
 
     ID3D12Resource* GetResource() { return constantBuffer_.Get(); }

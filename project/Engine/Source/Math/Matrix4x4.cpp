@@ -5,7 +5,6 @@
 namespace FS
 {
 
-// コンストラクタ(初期化なし)
 Matrix4x4::Matrix4x4()
 {
     for (int i = 0; i < 4; ++i)
@@ -17,7 +16,6 @@ Matrix4x4::Matrix4x4()
     }
 }
 
-// コンストラクタ(値を指定して初期化)
 Matrix4x4::Matrix4x4(float values[4][4]) 
 {
     for (int i = 0; i < 4; ++i)
@@ -29,7 +27,6 @@ Matrix4x4::Matrix4x4(float values[4][4])
     }
 }
 
-// 行列の加算
 Matrix4x4 Matrix4x4::operator+(const Matrix4x4& other) const
 {
     Matrix4x4 result;
@@ -43,7 +40,6 @@ Matrix4x4 Matrix4x4::operator+(const Matrix4x4& other) const
     return result;
 }
 
-// 行列の乗算
 Matrix4x4 Matrix4x4::operator*(const Matrix4x4& other) const 
 {
     Matrix4x4 result;
@@ -61,7 +57,6 @@ Matrix4x4 Matrix4x4::operator*(const Matrix4x4& other) const
     return result;
 }
 
-// 行列の転置
 Matrix4x4 Matrix4x4::Transpose() const 
 {
     Matrix4x4 result;
@@ -75,10 +70,9 @@ Matrix4x4 Matrix4x4::Transpose() const
     return result;
 }
 
-// 単位行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeIdentity() 
 {
-    Matrix4x4 matrix = {}; // ゼロ初期化
+    Matrix4x4 matrix = {};
     matrix.m[0][0] = 1.0f;
     matrix.m[1][1] = 1.0f;
     matrix.m[2][2] = 1.0f;
@@ -86,17 +80,15 @@ Matrix4x4 Matrix4x4::MakeIdentity()
     return matrix;
 }
 
-// 平行移動行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeTranslate(const Vector3& translate) 
 {
-    Matrix4x4 matrix = MakeIdentity(); // 単位行列で初期化
+    Matrix4x4 matrix = MakeIdentity();
     matrix.m[3][0] = translate.x;
     matrix.m[3][1] = translate.y;
     matrix.m[3][2] = translate.z;
     return matrix;
 }
 
-// 拡大縮小行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeScale(const Vector3& scale)
 {
     Matrix4x4 matrix = MakeIdentity();
@@ -106,7 +98,6 @@ Matrix4x4 Matrix4x4::MakeScale(const Vector3& scale)
     return matrix;
 }
 
-// X軸回転行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeRotateX(float radian)
 {
     Matrix4x4 matrix = MakeIdentity();
@@ -119,7 +110,6 @@ Matrix4x4 Matrix4x4::MakeRotateX(float radian)
     return matrix;
 }
 
-// Y軸回転行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeRotateY(float radian)
 {
     Matrix4x4 matrix = MakeIdentity();
@@ -132,7 +122,6 @@ Matrix4x4 Matrix4x4::MakeRotateY(float radian)
     return matrix;
 }
 
-// Z軸回転行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeRotateZ(float radian)
 {
     Matrix4x4 matrix = MakeIdentity();
@@ -145,7 +134,6 @@ Matrix4x4 Matrix4x4::MakeRotateZ(float radian)
     return matrix;
 }
 
-// XYZ軸回転行列 (静的メンバ関数)
 Matrix4x4 Matrix4x4::MakeRotateXYZ(const Vector3& rotate)
 {
     Matrix4x4 rotateX = MakeRotateX(rotate.x);
@@ -154,7 +142,6 @@ Matrix4x4 Matrix4x4::MakeRotateXYZ(const Vector3& rotate)
     return rotateX * rotateY * rotateZ; 
 }
 
-// アフィン変換行列
 Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Vector3& rotate, const Vector3& translate)
 {
     Matrix4x4 scaleM = MakeScale(scale);
@@ -163,23 +150,18 @@ Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Vector3& rotate, con
     return scaleM * rotateM * translateM;
 }
 
-// クォータニオンを使ったアフィン変換行列の生成
 Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Quaternion& rotation, const Vector3& translation) 
 {
-    // 回転行列を生成
-    Matrix4x4 rotMat = rotation.ToMatrix();
-    // スケール行列
-    Matrix4x4 scaleMat = Matrix4x4::MakeScale(scale);
-    // 並進行列
-    Matrix4x4 transMat = Matrix4x4::MakeTranslate(translation);
-    // アフィン行列の構成
-    return scaleMat * rotMat * transMat;
+    Matrix4x4 rotationMatrix = rotation.ToMatrix();
+    Matrix4x4 scaleMatrix = Matrix4x4::MakeScale(scale);
+    Matrix4x4 translationMatrix = Matrix4x4::MakeTranslate(translation);
+    // 大きさ、回転、移動の順に掛ける
+    return scaleMatrix * rotationMatrix * translationMatrix;
 }
 
-// 正射影行列
 Matrix4x4 Matrix4x4::MakeOrthographic(float left, float top, float right, float bottom, float nearClip, float farClip)
 {
-    Matrix4x4 result = {}; // ゼロ初期化
+    Matrix4x4 result = {};
     result.m[0][0] = 2.0f / (right - left);
     result.m[1][1] = 2.0f / (top - bottom);
     result.m[2][2] = 1.0f / (farClip - nearClip);
@@ -192,14 +174,13 @@ Matrix4x4 Matrix4x4::MakeOrthographic(float left, float top, float right, float 
 
 Matrix4x4 Matrix4x4::MakeOrthographic(float width, float height, float nearClip, float farClip)
 {
-    // 中心(0,0)を基準に、左右・上下に幅の半分ずつ広げる
+    // 中心を0にして、左右と上下に半分ずつ広げる
     float halfWidth = width * 0.5f;
     float halfHeight = height * 0.5f;
 
     return MakeOrthographic(-halfWidth, halfHeight, halfWidth, -halfHeight, nearClip, farClip);
 }
 
-// 透視投影行列
 Matrix4x4 Matrix4x4::MakePerspectiveFov(float fovY, float aspectRatio, float nearClip, float farClip) 
 {
     Matrix4x4 matrix = {};
@@ -212,10 +193,9 @@ Matrix4x4 Matrix4x4::MakePerspectiveFov(float fovY, float aspectRatio, float nea
     return matrix;
 }
 
-// ビューポート変換行列
 Matrix4x4 Matrix4x4::MakeViewport(float left, float top, float width, float height, float minDepth, float maxDepth)
 {
-    Matrix4x4 result = {}; // ゼロ初期化
+    Matrix4x4 result = {};
     result.m[0][0] = width / 2.0f;
     result.m[1][1] = -height / 2.0f;
     result.m[2][2] = maxDepth - minDepth;
@@ -226,12 +206,11 @@ Matrix4x4 Matrix4x4::MakeViewport(float left, float top, float width, float heig
     return result;
 }
 
-// ルックアット行列
 Matrix4x4 Matrix4x4::MakeLookAt(const Vector3& eye, const Vector3& target, const Vector3& up)
 {
-    Vector3 zAxis = (target - eye).Normalize(); // Z軸 (ターゲット方向)
-    Vector3 xAxis = up.Cross(zAxis).Normalize();      // X軸 (右方向)
-    Vector3 yAxis = zAxis.Cross(xAxis);             // Y軸 (上方向)
+    Vector3 zAxis = (target - eye).Normalize();
+    Vector3 xAxis = up.Cross(zAxis).Normalize();
+    Vector3 yAxis = zAxis.Cross(xAxis);
 
     Matrix4x4 result;
     result.m[0][0] = xAxis.x;
@@ -257,7 +236,6 @@ Matrix4x4 Matrix4x4::MakeLookAt(const Vector3& eye, const Vector3& target, const
     return result;
 }
 
-// 逆行列
 Matrix4x4 Matrix4x4::Inverse(const Matrix4x4& m)
 {
     Matrix4x4 result{};
@@ -400,7 +378,6 @@ Matrix4x4 Matrix4x4::MakeWVPMatrix2D(const WorldTransform& worldTransform, float
 Vector4 Matrix4x4::Transform(const Vector4& vec) const
 {
     Vector4 result;
-    // vec.wを使用して行列計算
     result.x = vec.x * m[0][0] + vec.y * m[1][0] + vec.z * m[2][0] + vec.w * m[3][0];
     result.y = vec.x * m[0][1] + vec.y * m[1][1] + vec.z * m[2][1] + vec.w * m[3][1];
     result.z = vec.x * m[0][2] + vec.y * m[1][2] + vec.z * m[2][2] + vec.w * m[3][2];
@@ -411,13 +388,11 @@ Vector4 Matrix4x4::Transform(const Vector4& vec) const
 
 Vector3 Matrix4x4::TransformPoint(const Vector3& point) const
 {
-    // 4次元に拡張して行列と乗算
     float x = point.x * m[0][0] + point.y * m[1][0] + point.z * m[2][0] + m[3][0];
     float y = point.x * m[0][1] + point.y * m[1][1] + point.z * m[2][1] + m[3][1];
     float z = point.x * m[0][2] + point.y * m[1][2] + point.z * m[2][2] + m[3][2];
     float w = point.x * m[0][3] + point.y * m[1][3] + point.z * m[2][3] + m[3][3];
 
-    // wで除算
     if (w != 0.0f && w != 1.0f)
     {
         x /= w;
@@ -444,7 +419,6 @@ void Matrix4x4::Decompose(
     Vector3& outTranslation
 ) 
 {
-    // 平行移動
     outTranslation = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
 
     Vector3 axisX(matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]);
@@ -464,7 +438,6 @@ void Matrix4x4::Decompose(
     rotationMatrix.m[1][0] = axisY.x; rotationMatrix.m[1][1] = axisY.y; rotationMatrix.m[1][2] = axisY.z;
     rotationMatrix.m[2][0] = axisZ.x; rotationMatrix.m[2][1] = axisZ.y; rotationMatrix.m[2][2] = axisZ.z;
 
-    // クォータニオンに変換
     outRotation = Quaternion::FromMatrix(rotationMatrix);
 }
 
@@ -474,29 +447,24 @@ void Matrix4x4::ExtractTranslationAndRotation(
     Quaternion& outRotation
 )
 {
-    // 位置は行列の4行目
     outTranslation = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
 
-    // 回転行列のみ抽出
-    Matrix4x4 rotMat;
-    rotMat.m[0][0] = matrix.m[0][0]; rotMat.m[0][1] = matrix.m[0][1]; rotMat.m[0][2] = matrix.m[0][2];
-    rotMat.m[1][0] = matrix.m[1][0]; rotMat.m[1][1] = matrix.m[1][1]; rotMat.m[1][2] = matrix.m[1][2];
-    rotMat.m[2][0] = matrix.m[2][0]; rotMat.m[2][1] = matrix.m[2][1]; rotMat.m[2][2] = matrix.m[2][2];
+    Matrix4x4 rotationMatrix;
+    rotationMatrix.m[0][0] = matrix.m[0][0]; rotationMatrix.m[0][1] = matrix.m[0][1]; rotationMatrix.m[0][2] = matrix.m[0][2];
+    rotationMatrix.m[1][0] = matrix.m[1][0]; rotationMatrix.m[1][1] = matrix.m[1][1]; rotationMatrix.m[1][2] = matrix.m[1][2];
+    rotationMatrix.m[2][0] = matrix.m[2][0]; rotationMatrix.m[2][1] = matrix.m[2][1]; rotationMatrix.m[2][2] = matrix.m[2][2];
 
-    // クォータニオンに変換
-    outRotation = Quaternion::FromMatrix(rotMat);
+    outRotation = Quaternion::FromMatrix(rotationMatrix);
 }
 
-Matrix4x4 Matrix4x4::RemoveScale(const Matrix4x4& mat)
+Matrix4x4 Matrix4x4::RemoveScale(const Matrix4x4& matrix)
 {
-    Matrix4x4 result = mat;
+    Matrix4x4 result = matrix;
 
-    // 各軸のスケーリング量
-    float sx = Vector3{ mat.m[0][0], mat.m[0][1], mat.m[0][2] }.Length();
-    float sy = Vector3{ mat.m[1][0], mat.m[1][1], mat.m[1][2] }.Length();
-    float sz = Vector3{ mat.m[2][0], mat.m[2][1], mat.m[2][2] }.Length();
+    float sx = Vector3{ matrix.m[0][0], matrix.m[0][1], matrix.m[0][2] }.Length();
+    float sy = Vector3{ matrix.m[1][0], matrix.m[1][1], matrix.m[1][2] }.Length();
+    float sz = Vector3{ matrix.m[2][0], matrix.m[2][1], matrix.m[2][2] }.Length();
 
-    // スケーリングを除去（正規化）
     for (int i = 0; i < 3; ++i)
     {
         result.m[0][i] /= sx;
@@ -507,40 +475,31 @@ Matrix4x4 Matrix4x4::RemoveScale(const Matrix4x4& mat)
     return result;
 }
 
-// 3つの軸と位置から行列を合成する（エリアライト用）
 Matrix4x4 Matrix4x4::MakeFromAxes(const Vector3& right, const Vector3& up, const Vector3& forward, const Vector3& translation)
 {
     Matrix4x4 result = MakeIdentity();
 
-    // X軸 (Right)
     result.m[0][0] = right.x;     result.m[0][1] = right.y;     result.m[0][2] = right.z;
-    // Y軸 (Up)
     result.m[1][0] = up.x;        result.m[1][1] = up.y;        result.m[1][2] = up.z;
-    // Z軸 (Forward)
     result.m[2][0] = forward.x;   result.m[2][1] = forward.y;   result.m[2][2] = forward.z;
-    // 平行移動 (Translation)
     result.m[3][0] = translation.x; result.m[3][1] = translation.y; result.m[3][2] = translation.z;
 
     return result;
 }
 
-// 前方ベクトル(向き)と位置から行列を合成する（スポットライト / ディレクショナルライト用）
 Matrix4x4 Matrix4x4::MakeFromDirection(const Vector3& direction, const Vector3& translation)
 {
-    // 方向ベクトルを正規化してZ軸（Forward）とする
     Vector3 forward = direction.Normalize();
 
-    // 仮の上方向ベクトルを設定（真上を向いている時のジンバルロックを回避）
+    // 真上や真下を向くと上との外積が0になるので、そのときは右を仮の上にする
     Vector3 tempUp = Vector3::Up();
     if (fabsf(forward.y) > 0.99f) {
         tempUp = Vector3::Right();
     }
 
-    // 外積を使って右ベクトル(X軸)と正しい上ベクトル(Y軸)を算出
     Vector3 right = tempUp.Cross(forward).Normalize();
     Vector3 up = forward.Cross(right);
 
-    // 算出した軸を使って行列を作成
     return MakeFromAxes(right, up, forward, translation);
 }
 

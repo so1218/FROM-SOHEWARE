@@ -3,10 +3,10 @@
 namespace FS
 {
 
+/// 画面に出すバックバッファを持ち、Presentで表と裏を入れかえる
 class SwapChain
 {
 public:
-	/// バックバッファの数
 	static constexpr uint32_t kBufferCount = 2;
 
 	void Initialize(
@@ -17,8 +17,7 @@ public:
 		Microsoft::WRL::ComPtr <IDXGIFactory7> dxgiFactory);
 	void Present();
 
-	/// VSync を何回待ってから出すか
-	/// 0 なら待たない
+	/// Presentで待つVSyncの回数で、0なら待たずに出す
 	void SetSyncInterval(uint32_t syncInterval) { syncInterval_ = syncInterval; }
 
 	IDXGISwapChain4* GetSwapChain() const { return dxgiSwapChain_.Get(); }

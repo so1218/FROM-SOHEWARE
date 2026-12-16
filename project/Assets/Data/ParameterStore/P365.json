@@ -63,19 +63,13 @@
         "CasingModel_Mat0_OutlineWidth": 1.0,
         "CasingModel_Mat0_POMEnable": 0,
         "CasingModel_Mat0_POMHeightScale": 0.05000000074505806,
-        "CasingModel_Mat0_POMMaxSteps": 32.0,
-        "CasingModel_Mat0_POMMinSteps": 8.0,
         "CasingModel_Mat0_PuddleColor": [
             0.10000000149011612,
             0.10000000149011612,
             0.10000000149011612,
             0.5
         ],
-        "CasingModel_Mat0_PuddleEmission": 0.0,
-        "CasingModel_Mat0_PuddleFalloff": 0.10000000149011612,
-        "CasingModel_Mat0_PuddleNoise": "white1x1",
         "CasingModel_Mat0_PuddleScale": 0.10000000149011612,
-        "CasingModel_Mat0_PuddleTint": 0.5,
         "CasingModel_Mat0_RimColor": [
             1.0,
             0.7058823704719543,
@@ -99,7 +93,6 @@
         ],
         "CasingModel_Mat0_ToonRampTex": "toonRamp_01",
         "CasingModel_Mat0_TriScale": 0.10000000149011612,
-        "CasingModel_Mat0_TriSharpness": 4.0,
         "CasingModel_Mat0_UVRot": [
             0.0,
             0.0,
@@ -115,8 +108,6 @@
             0.0,
             0.0
         ],
-        "CasingModel_Mat0_UsePuddle": 0,
-        "CasingModel_Mat0_UseTriplanar": 0,
         "CasingModel_Mat0_Wet": 0,
         "CasingModel_Mat1_AddShadow": 1,
         "CasingModel_Mat1_AlbedoMap": "white1x1",
@@ -159,19 +150,13 @@
         "CasingModel_Mat1_OutlineWidth": 1.0,
         "CasingModel_Mat1_POMEnable": 0,
         "CasingModel_Mat1_POMHeightScale": 0.05000000074505806,
-        "CasingModel_Mat1_POMMaxSteps": 32.0,
-        "CasingModel_Mat1_POMMinSteps": 8.0,
         "CasingModel_Mat1_PuddleColor": [
             0.10000000149011612,
             0.10000000149011612,
             0.10000000149011612,
             0.5
         ],
-        "CasingModel_Mat1_PuddleEmission": 0.0,
-        "CasingModel_Mat1_PuddleFalloff": 0.10000000149011612,
-        "CasingModel_Mat1_PuddleNoise": "white1x1",
         "CasingModel_Mat1_PuddleScale": 0.10000000149011612,
-        "CasingModel_Mat1_PuddleTint": 0.5,
         "CasingModel_Mat1_RimColor": [
             1.0,
             0.735298752784729,
@@ -195,7 +180,6 @@
         ],
         "CasingModel_Mat1_ToonRampTex": "toonRamp_01",
         "CasingModel_Mat1_TriScale": 0.10000000149011612,
-        "CasingModel_Mat1_TriSharpness": 4.0,
         "CasingModel_Mat1_UVRot": [
             0.0,
             0.0,
@@ -211,8 +195,6 @@
             0.0,
             0.0
         ],
-        "CasingModel_Mat1_UsePuddle": 0,
-        "CasingModel_Mat1_UseTriplanar": 0,
         "CasingModel_Mat1_Wet": 0,
         "CasingModel_Rot": [
             0.0,
@@ -402,19 +384,13 @@
         "P365Model_Mat0_OutlineWidth": 1.0,
         "P365Model_Mat0_POMEnable": 0,
         "P365Model_Mat0_POMHeightScale": 0.05000000074505806,
-        "P365Model_Mat0_POMMaxSteps": 32.0,
-        "P365Model_Mat0_POMMinSteps": 8.0,
         "P365Model_Mat0_PuddleColor": [
             0.10000000149011612,
             0.10000000149011612,
             0.10000000149011612,
             0.5
         ],
-        "P365Model_Mat0_PuddleEmission": 0.0,
-        "P365Model_Mat0_PuddleFalloff": 0.10000000149011612,
-        "P365Model_Mat0_PuddleNoise": "white1x1",
         "P365Model_Mat0_PuddleScale": 0.10000000149011612,
-        "P365Model_Mat0_PuddleTint": 0.5,
         "P365Model_Mat0_RimColor": [
             1.0,
             0.13043475151062012,
@@ -438,7 +414,6 @@
         ],
         "P365Model_Mat0_ToonRampTex": "toonRamp_01",
         "P365Model_Mat0_TriScale": 0.10000000149011612,
-        "P365Model_Mat0_TriSharpness": 4.0,
         "P365Model_Mat0_UVRot": [
             0.0,
             0.0,
@@ -454,8 +429,6 @@
             0.0,
             0.0
         ],
-        "P365Model_Mat0_UsePuddle": 0,
-        "P365Model_Mat0_UseTriplanar": 0,
         "P365Model_Mat0_Wet": 0,
         "P365Model_Mat1_AddShadow": 1,
         "P365Model_Mat1_AlbedoMap": "white1x1",
@@ -498,19 +471,13 @@
         "P365Model_Mat1_OutlineWidth": 1.0,
         "P365Model_Mat1_POMEnable": 0,
         "P365Model_Mat1_POMHeightScale": 0.05000000074505806,
-        "P365Model_Mat1_POMMaxSteps": 32.0,
-        "P365Model_Mat1_POMMinSteps": 8.0,
         "P365Model_Mat1_PuddleColor": [
             0.10000000149011612,
             0.10000000149011612,
             0.10000000149011612,
             0.5
         ],
-        "P365Model_Mat1_PuddleEmission": 0.0,
-        "P365Model_Mat1_PuddleFalloff": 0.10000000149011612,
-        "P365Model_Mat1_PuddleNoise": "white1x1",
         "P365Model_Mat1_PuddleScale": 0.10000000149011612,
-        "P365Model_Mat1_PuddleTint": 0.5,
         "P365Model_Mat1_RimColor": [
             1.0,
             0.12941177189350128,
@@ -534,7 +501,6 @@
         ],
         "P365Model_Mat1_ToonRampTex": "toonRamp_01",
         "P365Model_Mat1_TriScale": 0.10000000149011612,
-        "P365Model_Mat1_TriSharpness": 4.0,
         "P365Model_Mat1_UVRot": [
             0.0,
             0.0,
@@ -550,8 +516,6 @@
             0.0,
             0.0
         ],
-        "P365Model_Mat1_UsePuddle": 0,
-        "P365Model_Mat1_UseTriplanar": 0,
         "P365Model_Mat1_Wet": 0,
         "P365Model_Mat2_AddShadow": 1,
         "P365Model_Mat2_AlbedoMap": "white1x1",
@@ -594,19 +558,13 @@
         "P365Model_Mat2_OutlineWidth": 1.0,
         "P365Model_Mat2_POMEnable": 0,
         "P365Model_Mat2_POMHeightScale": 0.05000000074505806,
-        "P365Model_Mat2_POMMaxSteps": 32.0,
-        "P365Model_Mat2_POMMinSteps": 8.0,
         "P365Model_Mat2_PuddleColor": [
             0.10000000149011612,
             0.10000000149011612,
             0.10000000149011612,
             0.5
         ],
-        "P365Model_Mat2_PuddleEmission": 0.0,
-        "P365Model_Mat2_PuddleFalloff": 0.10000000149011612,
-        "P365Model_Mat2_PuddleNoise": "white1x1",
         "P365Model_Mat2_PuddleScale": 0.10000000149011612,
-        "P365Model_Mat2_PuddleTint": 0.5,
         "P365Model_Mat2_RimColor": [
             1.0,
             1.0,
@@ -630,7 +588,6 @@
         ],
         "P365Model_Mat2_ToonRampTex": "toonRamp_01",
         "P365Model_Mat2_TriScale": 0.10000000149011612,
-        "P365Model_Mat2_TriSharpness": 4.0,
         "P365Model_Mat2_UVRot": [
             0.0,
             0.0,
@@ -646,8 +603,6 @@
             0.0,
             0.0
         ],
-        "P365Model_Mat2_UsePuddle": 0,
-        "P365Model_Mat2_UseTriplanar": 0,
         "P365Model_Mat2_Wet": 0,
         "P365Model_Mat3_AddShadow": 1,
         "P365Model_Mat3_AlbedoMap": "white1x1",
@@ -690,19 +645,13 @@
         "P365Model_Mat3_OutlineWidth": 1.0,
         "P365Model_Mat3_POMEnable": 0,
         "P365Model_Mat3_POMHeightScale": 0.05000000074505806,
-        "P365Model_Mat3_POMMaxSteps": 32.0,
-        "P365Model_Mat3_POMMinSteps": 8.0,
         "P365Model_Mat3_PuddleColor": [
             0.10000000149011612,
             0.10000000149011612,
             0.10000000149011612,
             0.5
         ],
-        "P365Model_Mat3_PuddleEmission": 0.0,
-        "P365Model_Mat3_PuddleFalloff": 0.10000000149011612,
-        "P365Model_Mat3_PuddleNoise": "white1x1",
         "P365Model_Mat3_PuddleScale": 0.10000000149011612,
-        "P365Model_Mat3_PuddleTint": 0.5,
         "P365Model_Mat3_RimColor": [
             1.0,
             1.0,
@@ -726,7 +675,6 @@
         ],
         "P365Model_Mat3_ToonRampTex": "toonRamp_01",
         "P365Model_Mat3_TriScale": 0.10000000149011612,
-        "P365Model_Mat3_TriSharpness": 4.0,
         "P365Model_Mat3_UVRot": [
             0.0,
             0.0,
@@ -742,8 +690,6 @@
             0.0,
             0.0
         ],
-        "P365Model_Mat3_UsePuddle": 0,
-        "P365Model_Mat3_UseTriplanar": 0,
         "P365Model_Mat3_Wet": 0,
         "P365Model_Rot": [
             3.069999933242798,

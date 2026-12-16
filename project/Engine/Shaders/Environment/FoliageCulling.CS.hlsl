@@ -6,16 +6,16 @@ ConstantBuffer<FoliageCullingData> gCullingData : register(b1);
 
 StructuredBuffer<FoliageInstanceData> gInputFoliage : register(t0);
 // 生成した数
-// FoliageGeneration.CS の Append のカウンター
+// FoliageGeneration.CSのAppendのカウンター
 ByteAddressBuffer gGeneratedCount : register(t1);
 
 RWStructuredBuffer<FoliageInstanceData> gOutputFoliage : register(u0);
 // 描画引数
-// InstanceCount に見えた数を足していく
+// InstanceCountに見えた数を足していく
 RWByteAddressBuffer gIndirectDrawArgs : register(u1);
 
 static const uint kThreadsPerRow = 1024 * 64;
-// D3D12_DRAW_INDEXED_ARGUMENTS の InstanceCount の位置 (バイト)
+// D3D12_DRAW_INDEXED_ARGUMENTSのInstanceCountの位置(バイト)
 static const uint kInstanceCountOffset = 4;
 static const uint kFrustumPlaneCount = 6;
 static const float kMinValidScale = 0.001f;
@@ -47,7 +47,7 @@ bool IsFoliageVisible(float3 rootPosition, float scale)
 [numthreads(64, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
-    // CPU は生成された数を知らないので、多めに起動して実際の数で打ち切る
+    // CPUは生成された数を知らないので、多めに起動して実際の数で打ち切る
     uint instanceIndex = dispatchThreadId.y * kThreadsPerRow + dispatchThreadId.x;
     if (instanceIndex >= gGeneratedCount.Load(0))
         return;
@@ -55,7 +55,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     FoliageInstanceData foliage = gInputFoliage[instanceIndex];
     bool isVisible = IsFoliageVisible(foliage.posAndScale.xyz, foliage.posAndScale.w);
 
-    // 1つずつ足すと atomic が混み合うので、Wave ごとにまとめて書き込む場所を取る
+    // 1つずつ足すとatomicが混み合うので、Waveごとにまとめて書き込む場所を取る
     uint visibleCount = WaveActiveCountBits(isVisible);
     uint writeStart = 0;
     if (WaveIsFirstLane() && visibleCount > 0)

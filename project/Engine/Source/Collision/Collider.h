@@ -15,7 +15,7 @@ enum class CollisionShapeType
 /// レイヤーとマスクの初期値
 constexpr uint32_t kDefaultCollisionLayer = 1u << 0;
 
-/// GameObject に付ける、球か箱の当たり判定
+/// GameObjectに付ける、球か箱の当たり判定
 class Collider
 {
 public:
@@ -26,7 +26,7 @@ public:
 	void SetRadius(float radius, std::source_location location = std::source_location::current());
 	float GetRadius() const { return radius_; }
 
-	/// 箱の辺の長さで、中心から面までの距離の 2 倍
+	/// 箱の辺の長さで、中心から面までの距離の2倍
 	void SetSize(const Vector3& size, std::source_location location = std::source_location::current());
 	const Vector3& GetSize() const { return size_; }
 	Vector3 GetHalfSize() const { return size_ * 0.5f; }
@@ -35,8 +35,7 @@ public:
 	void SetCenterOffset(const Vector3& offset) { centerOffset_ = offset; }
 	const Vector3& GetCenterOffset() const { return centerOffset_; }
 
-	/// 中心のずれを持ち主の回転に合わせて回すか
-	/// 箱そのものは回らない
+	/// 中心のずれを持ち主の回転に合わせて回すかで、箱そのものは回らない
 	void SetRotateCenterOffset(bool isRotate) { isRotateCenterOffset_ = isRotate; }
 	bool IsRotateCenterOffset() const { return isRotateCenterOffset_; }
 
@@ -46,12 +45,11 @@ public:
 	/// 自分が属するレイヤー
 	void SetCollisionLayer(uint32_t layer) { collisionLayer_ = layer; }
 	uint32_t GetCollisionLayer() const { return collisionLayer_; }
-	/// 当たる相手のレイヤー
-	/// お互いのマスクに相手のレイヤーが入っているときだけ当たる
+	/// 当たる相手のレイヤーで、お互いのマスクに相手のレイヤーが入っているときだけ当たる
 	void SetCollisionMask(uint32_t mask) { collisionMask_ = mask; }
 	uint32_t GetCollisionMask() const { return collisionMask_; }
 
-	/// true にすると、ほかのコライダーとは判定せず、レイだけに当たる
+	/// trueにすると、ほかのコライダーとは判定せず、レイだけに当たる
 	void SetRaycastOnly(bool isRaycastOnly) { isRaycastOnly_ = isRaycastOnly; }
 	bool IsRaycastOnly() const { return isRaycastOnly_; }
 
@@ -65,7 +63,7 @@ public:
 
 	GameObject* GetOwner() const { return owner_; }
 
-	/// outPushVector を相手の位置に足すと、重ならない所まで離れる
+	/// outPushVectorを相手の位置に足すと、重ならない所まで離れる
 	bool CalculatePushBackVector(Collider* other, FS::Vector3& outPushVector) const;
 
 private:

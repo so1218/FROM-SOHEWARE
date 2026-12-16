@@ -20,7 +20,7 @@ Texture2D<float4> gFireMap : register(t13);
 SamplerState gLinearWrapSampler : register(s2);
 SamplerState gLinearClampSampler : register(s3);
 
-// TriangleStrip で 8 頂点 = 3 段
+// TriangleStripで8頂点= 3段
 static const uint kVerticesPerBlade = 8;
 
 // 幅方向に法線を外へ傾ける量
@@ -49,10 +49,10 @@ float3 EvaluateCubicBezierTangent(float3 p0, float3 p1, float3 p2, float3 p3, fl
 struct GrassPSInput
 {
     float4 position : SV_POSITION;
-    float heightRatio : TEXCOORD; // 0:根元 ~ 1:先端
+    float heightRatio : TEXCOORD; // 0:根元~ 1:先端
     float3 normal : NORMAL;
     float3 worldPosition : WORLD_POSITION;
-    float2 burn : BURN; // x: 燃え進み, y: 炎の強さ
+    float2 burn : BURN; // x:燃え進み, y:炎の強さ
 };
 
 GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
@@ -151,7 +151,7 @@ GrassPSInput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
         float pushLength = length(pushDirectionXZ);
         pushDirectionXZ = (pushLength > 0.001f) ? pushDirectionXZ / pushLength : float2(0.0f, 0.0f);
 
-        // b: 今押されている強さ, a: 通ったあとに残る跡
+        // b:今押されている強さ, a:通ったあとに残る跡
         float interactionWeight = max(interaction.b, interaction.a * gMaterial.trailFlattenWeight);
 
         float3 pushDirection = normalize(float3(pushDirectionXZ.x, -gMaterial.flattenFactor, pushDirectionXZ.y));

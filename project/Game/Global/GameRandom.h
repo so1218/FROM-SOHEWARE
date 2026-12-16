@@ -10,7 +10,7 @@ inline std::mt19937& GetEngine()
     return engine;
 }
 
-/// min 以上 max 以下の値
+/// min以上max未満の値で、minとmaxが逆でも入れかえて使う
 inline float Range(float min, float max)
 {
     if (min > max)

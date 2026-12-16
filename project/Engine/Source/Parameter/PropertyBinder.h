@@ -14,7 +14,7 @@ class Sprite;
 class Text;
 class Engine;
 
-/// メンバー変数を ParameterStore の値につなぎ、保存と ImGui の表示をまとめて扱う
+/// メンバー変数をParameterStoreの値につなぎ、保存とImGuiの表示をまとめて扱う
 class PropertyBinder
 {
 public:
@@ -24,7 +24,7 @@ public:
         groupPath_{ std::string(std::forward<Args>(args))... }
     {
         ParameterStore::GetInstance().CreateGroup(groupPath_);
-        // まとめて元に戻すときに探せるよう、作られている PropertyBinder を覚えておく
+        // まとめて元に戻すときに探せるよう、作られているPropertyBinderを覚えておく
         GetInstances().push_back(this);
     }
     ~PropertyBinder();
@@ -33,80 +33,77 @@ public:
     PropertyBinder(const PropertyBinder&) = delete;
     PropertyBinder& operator=(const PropertyBinder&) = delete;
 
-    /// 保存先が groupPath から始まる項目を、まとめて最後に保存した値に戻すボタン
+    /// 保存先がgroupPathから始まる項目を、まとめて最後に保存した値に戻すボタン
     static void DrawRevertToSavedButton(const std::vector<std::string>& groupPath, const char* label);
-    /// まとめて戻したのを取り消すボタン
-    /// 取り消せるものがあるときだけ出す
+    /// まとめて戻したのを取り消すボタンで、取り消せるものがあるときだけ出す
     static void DrawUndoBulkRevertButton();
 
-    // 基本型バインド
-    void Bind(const std::string& key, int32_t* ptr, int32_t defaultValue, float speed = 1.0f, int32_t min = 0, int32_t max = 0);
-    void Bind(const std::string& key, uint32_t* ptr, uint32_t defaultValue, float speed = 1.0f, uint32_t min = 0, uint32_t max = 0);
-    void Bind(const std::string& key, float* ptr, float defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
-    void Bind(const std::string& key, float* ptr, float defaultValue, float speed, float min, float max, std::function<void()> onChange);
-    void Bind(const std::string& key, bool* ptr, bool defaultValue);
-    void Bind(const std::string& key, Vector2* ptr, const Vector2& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
-    void Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
-    void Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
-    void Bind(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, std::function<void()> onChange);
-    void Bind(const std::string& key, Vector4* ptr, const Vector4& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    // 保存した値があれば、defaultValueではなくその値をptrに入れる
+    // minとmaxが両方0なら、範囲を決めない
+    void Bind(const std::string& key, int32_t* target, int32_t defaultValue, float speed = 1.0f, int32_t min = 0, int32_t max = 0);
+    void Bind(const std::string& key, uint32_t* target, uint32_t defaultValue, float speed = 1.0f, uint32_t min = 0, uint32_t max = 0);
+    void Bind(const std::string& key, float* target, float defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, float* target, float defaultValue, float speed, float min, float max, std::function<void()> onChange);
+    void Bind(const std::string& key, bool* target, bool defaultValue);
+    void Bind(const std::string& key, Vector2* target, const Vector2& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
+    void Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
+    void Bind(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, std::function<void()> onChange);
+    void Bind(const std::string& key, Vector4* target, const Vector4& defaultValue, float speed = 0.01f, float min = 0.0f, float max = 0.0f);
 
-    // 特殊制御バインド
-    void BindColor(const std::string& key, Vector3* ptr, const Vector3& defaultValue);
-    void BindColor(const std::string& key, Vector4* ptr, const Vector4& defaultValue);
-    void BindColor(const std::string& key, uint32_t* ptr, uint32_t defaultValue);
+    void BindColor(const std::string& key, Vector3* target, const Vector3& defaultValue);
+    void BindColor(const std::string& key, Vector4* target, const Vector4& defaultValue);
+    void BindColor(const std::string& key, uint32_t* target, uint32_t defaultValue);
 
-    void BindBool(const std::string& key, int32_t* ptr, bool defaultValue);
-    void BindBool(const std::string& key, uint32_t* ptr, bool defaultValue);
-    void BindCombo(const std::string& key, int32_t* ptr, int32_t defaultValue, const char* items);
-    /// 回転はクォータニオンで持ち、ImGui での編集と保存はオイラー角で行う
+    void BindBool(const std::string& key, int32_t* target, bool defaultValue);
+    void BindBool(const std::string& key, uint32_t* target, bool defaultValue);
+    void BindCombo(const std::string& key, int32_t* target, int32_t defaultValue, const char* items);
+    /// 回転はクォータニオンで持ち、ImGuiでの編集と保存はオイラー角で行う
     void BindRotation(const std::string& key, Quaternion* rotation, float speed = 0.01f, std::function<void()> onChange = nullptr);
 
     void BindModelName(const std::string& key, std::string* currentModelName, const std::string& defaultName, std::function<void(const std::string&)> onChange = nullptr);
     void BindTexture(const std::string& key, const std::string& initialValue, std::function<void(const std::string&)> onValueChanged, const std::string& defaultName = "white1x1", TextureType filterType = TextureType::Albedo);
-    void BindTexture(const std::string& key, std::string* currentTextureName, uint32_t* currentHandlePtr, const std::string& defaultName, TextureType filterType = TextureType::Albedo, std::function<void()> callback = nullptr);
+    void BindTexture(const std::string& key, std::string* currentTextureName, uint32_t* currentTextureHandle, const std::string& defaultName, TextureType filterType = TextureType::Albedo, std::function<void()> callback = nullptr);
 
     /// 文字列を入力欄で編集する
     void BindString(const std::string& key, const std::string& defaultValue, std::function<void(const std::string&)> onChange, bool isMultiline = false);
-    /// FontList.csv で読み込んだフォントから選ぶ
+    /// FontList.csvで読み込んだフォントから選ぶ
     void BindFontName(const std::string& key, const std::string& defaultName, std::function<void(const std::string&)> onChange);
 
-    // オブジェクトバインド
+    // groupNameを頭に付けたキーで、まとめて登録する
     void BindModel(const std::string& groupName, Model* model);
     void BindAnimationModel(const std::string& groupName, AnimationModel* model);
     void BindSprite(const std::string& groupName, Sprite* sprite);
-    /// bindContent = false にすると文字列は登録しない (スコアなど、コードから毎フレーム書き換える文字用)
-    void BindTextElement(const std::string& groupName, Text* text, bool bindContent = true);
+    /// スコアのように、コードが毎フレーム書きかえる文字は、bindContentをfalseにして保存しない
+    void BindTextElement(const std::string& groupName, Text* text, bool shouldBindContent = true);
 
-    /// UI描画
-    /// 項目を右クリックすると、最後に保存した値・初期値に戻すメニューが出る
+    /// 値を変えたフレームはtrueを返し、項目を右クリックすると最後に保存した値か初期値に戻すメニューが出る
     bool Draw(const std::string& key, const std::string& name = "", std::source_location location = std::source_location::current());
-    /// 一括で登録順に描画する関数
+    /// Bindした順にすべて描く
     void DrawAll();
     bool DrawModel(const std::string& groupName, const std::string& customLabel = "");
     void DrawAnimationModel(const std::string& groupName, const std::string& customLabel = "");
     void DrawSprite(const std::string& groupName, const std::string& customLabel = "");
     void DrawTextElement(const std::string& groupName, const std::string& customLabel = "");
 
-    void Clear(bool eraseData = false);
+    /// eraseDataをtrueにすると、ParameterStoreの値も消す
+    void Clear(bool shouldEraseData = false);
     const std::vector<std::string>& GetGroupPath() const { return groupPath_; }
 
 private:
-    /// 内部ヘルパー
     template<typename T, typename GetFunc>
-    void RegisterAndLoad(const std::string& key, const T& defaultValue, T* ptr, GetFunc&& getFunc) {
-        RegisterItem(key, defaultValue, ptr);
-        *ptr = getFunc(&ParameterStore::GetInstance(), groupPath_, key);
+    void RegisterAndLoad(const std::string& key, const T& defaultValue, T* target, GetFunc&& getFunc) {
+        RegisterItem(key, defaultValue, target);
+        *target = getFunc(&ParameterStore::GetInstance(), groupPath_, key);
     }
 
     template<typename T>
-    void RegisterItem(const std::string& key, const T& defaultValue, T* ptr);
+    void RegisterItem(const std::string& key, const T& defaultValue, T* target);
 
-    /// key が保存されている場所を表す文字列
+    /// keyが保存されている場所を表す文字列
     std::string DescribeKey(const std::string& key) const;
 
-    /// ImGui の項目に渡すラベル
-    /// Draw が項目名を左に描いているときは、項目名を出さずに ID だけにする
+    /// ImGuiの項目に渡すラベルで、Drawが項目名を左に描いているときはIDだけにする
     std::string MakeLabel(const std::string& key, const std::string& nameOverride) const {
         if (isLabelDrawnSeparately_)
         {
@@ -117,16 +114,16 @@ private:
 
     /// 元に戻せる項目として登録する
     void RegisterRevert(const std::string& key, std::any defaultValue, std::function<void()> applyFromStore);
-    /// 右クリックのメニュー
+    /// 右クリックのメニューを出す
     bool DrawRevertMenu(const std::string& key);
-    /// ParameterStore に値を入れ、変数にも反映する
-    void ApplyStoredValue(const std::string& key, const std::any& value, bool recordUndo);
+    /// ParameterStoreに値を入れ、変数にも反映する
+    void ApplyStoredValue(const std::string& key, const std::any& value, bool shouldRecordUndo);
 
-    void BindBoolInternal(const std::string& key, int32_t* ptr, bool defaultValue);
-    void BindVector3Internal(const std::string& key, Vector3* ptr, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
-    void BindMaterialProperties(const std::string& prefix, MaterialHandle* handle);
+    void BindBoolInternal(const std::string& key, int32_t* target, bool defaultValue);
+    void BindVector3Internal(const std::string& key, Vector3* target, const Vector3& defaultValue, float speed, float min, float max, std::function<void()> onChange);
+    void BindMaterialProperties(const std::string& prefix, MaterialInstance* handle);
 
-    /// 9 方向のボタンで画面基準と基準点をまとめて設定する
+    /// 9方向のボタンで画面基準と基準点をまとめて設定する
     bool DrawAnchorPreset(const std::string& screenAnchorKey, Vector2* screenAnchor, const std::string& pivotKey, Vector2* pivot);
 
     template <typename ModelType>
@@ -137,19 +134,19 @@ private:
     std::vector<std::string> groupPath_;
     std::vector<std::string> keys_;
     std::unordered_map<std::string, std::function<bool(const std::string&)>> items_;
-    /// BindRotation の編集・保存用のオイラー角
+    /// BindRotationで、ImGuiの編集と保存に使うオイラー角
     std::map<std::string, Vector3> rotationEulers_;
 
     struct ModelBindInfo { Model* model = nullptr; };
     struct AnimationBindInfo { AnimationModel* model = nullptr; };
-    struct TextBindInfo { Text* text = nullptr; bool bindContent = true; };
+    struct TextBindInfo { Text* text = nullptr; bool shouldBindContent = true; };
 
     std::unordered_map<std::string, ModelBindInfo> modelBindMap_;
     std::unordered_map<std::string, AnimationBindInfo> animationBindMap_;
     std::unordered_map<std::string, Sprite*> spriteBindMap_;
     std::unordered_map<std::string, TextBindInfo> textBindMap_;
 
-    /// まとめて元に戻す機能
+    // まとめて元に戻す
     struct SavedValueChange
     {
         PropertyBinder* binder = nullptr;
@@ -160,17 +157,16 @@ private:
     static std::vector<PropertyBinder*>& GetInstances();
     /// 確認の一覧に出している、戻す予定の値
     static std::vector<SavedValueChange>& GetPendingChanges();
-    // まとめて戻す前の値
+    /// まとめて戻す前の値
     static std::vector<SavedValueChange>& GetBulkUndo();
     static std::vector<SavedValueChange> CollectChangesFromSaved(const std::vector<std::string>& groupPath);
 
-    /// Draw が項目名を左に描いている間は true
+    /// Drawが項目名を左に描いている間はtrue
     bool isLabelDrawnSeparately_ = false;
-    /// 自分で項目名を描く項目 (テクスチャの選択など)
-    /// Draw は項目名を左に描かない
+    /// テクスチャの選択のように自分で項目名を描く項目で、Drawはこの項目の名前を左に描かない
     std::unordered_set<std::string> selfLabeledKeys_;
 
-    /// 元に戻す機能
+    // 1つの項目を元に戻す
     struct RevertInfo
     {
         std::any defaultValue;
@@ -179,7 +175,7 @@ private:
     std::unordered_map<std::string, RevertInfo> revertInfos_;
     /// 戻す前の値
     std::unordered_map<std::string, std::any> undoValues_;
-    /// メニューを開いたときにファイルから読んだ値
+    // メニューを開いたときにファイルから読んだ値
     std::string revertMenuKey_;
     std::optional<std::any> revertMenuSavedValue_;
 };

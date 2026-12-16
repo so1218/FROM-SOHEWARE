@@ -5,7 +5,7 @@
 
 class FollowCamera;
 
-/// タイトル画面の固定カメラ
+/// タイトルの位置で少し揺れながら映し、遊び始めにFollowCameraの位置へ弧を描いて移る
 class TitleCamera : public FS::ICameraController
 {
 public:
@@ -15,8 +15,9 @@ public:
     void UpdateCamera(FS::Camera* camera) override;
     void DrawProperties();
 
+    /// 今のカメラから、FollowCameraの位置へ移り始める
     void StartTransition(FS::Camera* camera);
-    // タイトルの位置に戻す
+    /// タイトルの位置に戻す
     void CancelTransition() { isTransitioning_ = false; }
     bool IsTransitionFinished() const { return isTransitioning_ && transitionTimer_ >= transitionTime_; }
 
@@ -36,7 +37,6 @@ private:
     FS::Quaternion startRotation_;
     float startFov_ = 0.45f;
 
-    // パラメータ
     FS::Vector3 position_ = { 0.0f, 20.0f, -60.0f };
     FS::Vector3 rotationDegrees_ = { 10.0f, 0.0f, 0.0f };
     float fov_ = 0.45f;

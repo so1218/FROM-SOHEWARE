@@ -14,6 +14,7 @@ class Collider;
 
 class TreeField;
 
+/// 右手に持つ銃で、弾を撃ち、リロードし、薬莢やマガジンを飛ばす
 class PlayerWeapon
 {
 public:
@@ -21,7 +22,7 @@ public:
     enum class AmmoType
     {
         Normal,
-        Incendiary,  
+        Incendiary,
     };
 
     /// 銃から飛び出す物の出方
@@ -31,12 +32,13 @@ public:
         FS::Vector3 direction = { 0.0f, 1.0f, 0.0f };
         FS::Vector3 scale = { 0.1f, 0.1f, 0.1f };
         float speed = 3.0f;
-        float spread = 0.3f;        
-        float spinSpeed = 7.0f;    
+        float spread = 0.3f;
+        float spinSpeed = 7.0f;
         float gravity = 30.0f;
-        float lifeTime = 1.0f;     
+        float lifeTime = 1.0f;
     };
 
+    /// 調整して保存する値
     struct Config
     {
         FS::Vector4 muzzleFlashColor = { 1.0f, 0.75f, 0.3f, 1.0f };
@@ -47,10 +49,10 @@ public:
         FS::Vector3 muzzleOffset = { 0.0f, 0.05f, 0.35f };
 
         // 銃声
-        float shotSoundVolume = 0.2f;        
-        float shotBoomVolume = 0.8f;        
-        float shotTrailVolume = 0.15f;       
-        float shotIncendiaryVolume = 0.6f;  
+        float shotSoundVolume = 0.2f;
+        float shotBoomVolume = 0.8f;
+        float shotTrailVolume = 0.15f;
+        float shotIncendiaryVolume = 0.6f;
         /// 弾を切り替えたときの音
         float ammoSwitchVolume = 0.6f;
 
@@ -58,19 +60,19 @@ public:
         float maxDistance = 150.0f;
 
         // 焼夷弾
-        float incendiaryRadius = 2.0f;        
-        float incendiaryGroundReach = 4.0f;  
+        float incendiaryRadius = 2.0f;
+        float incendiaryGroundReach = 4.0f;
 
         int magazineSize = 10;
-        int incendiaryMagazineSize = 2;   
-        float fireInterval = 0.35f;   
+        int incendiaryMagazineSize = 2;
+        float fireInterval = 0.35f;
         float reloadTime = 1.6f;
 
         // リロードの演出
-        FS::Vector3 reloadTiltAxis = { 1.0f, 0.0f, 0.0f };  
-        float reloadTiltAngle = 35.0f;     
-        float reloadTiltInTime = 0.15f;    
-        float reloadTiltOutTime = 0.15f;    
+        FS::Vector3 reloadTiltAxis = { 1.0f, 0.0f, 0.0f };
+        float reloadTiltAngle = 35.0f;
+        float reloadTiltInTime = 0.15f;
+        float reloadTiltOutTime = 0.15f;
 
         EjectSettings magazine = { .direction = { 0.7f, 1.0f, 0.0f }, .scale = { 0.1f, 0.25f, 0.15f } };
         EjectSettings casing = {
@@ -89,24 +91,23 @@ public:
     void Initialize();
     void Update(const FS::Matrix4x4& handWorldMatrix, FS::Camera* camera);
     void Draw();
-    void DebugGui(); 
+    void DebugGui();
 
-    /// terrain を渡すと、弾が地面で止まる
-    bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* colManager,
+    /// terrainを渡すと、弾が地面で止まる
+    bool Fire(FS::Camera* camera, float focusRatio, float maxDamageMultiplier, float maxBulletSpread, FS::CollisionManager* collisionManager,
         TreeField* treeField, const FS::Terrain* terrain);
 
     /// レティクルの真ん中から撃ったら敵に当たるか
-    bool IsEnemyAtCenter(const FS::Camera* camera, FS::CollisionManager* colManager, const TreeField* treeField, const FS::Terrain* terrain) const;
+    bool IsEnemyAtCenter(const FS::Camera* camera, FS::CollisionManager* collisionManager, const TreeField* treeField, const FS::Terrain* terrain) const;
 
     void ToggleAmmoType();
     AmmoType GetAmmoType() const { return ammoType_; }
     FS::Vector3 GetMuzzleWorldPosition() const;
 
-    /// 撃てる状態か 
     bool CanFire() const { return !IsReloading() && fireCooldown_ <= 0.0f && GetAmmo() > 0; }
     /// 弾が満タンでなく、リロード中でもなければリロードを始める
     void StartReload();
-    // リロードを途中でやめる
+    /// リロードを途中でやめる
     void CancelReload() { reloadTimer_ = 0.0f; }
     void Refill();
     /// 弾の種類を普通の弾に戻す
@@ -141,14 +142,14 @@ private:
         FS::Collider* hitCollider = nullptr;
     };
     /// 撃つときとレティクルの判定で、当たる物の決め方をそろえる
-    ShotTrace TraceShot(const FS::Vector3& rayStart, const FS::Vector3& direction, FS::CollisionManager* colManager,
+    ShotTrace TraceShot(const FS::Vector3& rayStart, const FS::Vector3& direction, FS::CollisionManager* collisionManager,
         const TreeField* treeField, const FS::Terrain* terrain) const;
 
     /// 銃から飛び出した物
     struct EjectedObject
     {
         std::unique_ptr<FS::Model> model;
-        const EjectSettings* settings = nullptr;   
+        const EjectSettings* settings = nullptr;
         FS::Vector3 velocity;
         FS::Vector3 spinAxis;
         float spinSpeed = 0.0f;
@@ -165,23 +166,23 @@ private:
     void DrawEjectSettings(const std::string& prefix);
 
     FS::Engine* engine_ = nullptr;
-    FS::Camera* camera_ = nullptr;   
+    FS::Camera* camera_ = nullptr;
     std::unique_ptr<FS::Model> model_;
-    std::unique_ptr<FS::PropertyBinder> binder_; 
-    FS::ParticleEmitter* muzzleFlashEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* shotSmokeEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* shotSparkEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* bulletTracerEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* incendiaryTracerEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* incendiaryMuzzleBurstEmitterPtr_ = nullptr;
-    FS::ParticleEmitter* woodHitBulletEmitterPtr_ = nullptr;
+    std::unique_ptr<FS::PropertyBinder> binder_;
+    FS::ParticleEmitter* muzzleFlashEmitter_ = nullptr;
+    FS::ParticleEmitter* shotSmokeEmitter_ = nullptr;
+    FS::ParticleEmitter* shotSparkEmitter_ = nullptr;
+    FS::ParticleEmitter* bulletTracerEmitter_ = nullptr;
+    FS::ParticleEmitter* incendiaryTracerEmitter_ = nullptr;
+    FS::ParticleEmitter* incendiaryMuzzleBurstEmitter_ = nullptr;
+    FS::ParticleEmitter* woodHitBulletEmitter_ = nullptr;
 
     FS::WorldTransform handTransform_;
-    FS::WorldTransform reloadTiltTransform_;   
+    FS::WorldTransform reloadTiltTransform_;
 
     /// 落とすマガジンのマテリアルの共有元
     std::unique_ptr<FS::Model> magazineModel_;
-    std::unique_ptr<FS::Model> casingModel_;   
+    std::unique_ptr<FS::Model> casingModel_;
     std::vector<EjectedObject> ejectedObjects_;
 
     Config config_;
@@ -191,7 +192,7 @@ private:
     int incendiaryAmmoInMagazine_ = 2;
     AmmoType ammoType_ = AmmoType::Normal;
     float fireCooldown_ = 0.0f;
-    float reloadTimer_ = 0.0f;   
-    int reloadCount_ = 0;      
+    float reloadTimer_ = 0.0f;
+    int reloadCount_ = 0;
     int igniteCount_ = 0;
 };

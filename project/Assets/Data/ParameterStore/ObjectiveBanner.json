@@ -1,13 +1,11 @@
 {
     "ObjectiveBanner": {
-        "BottomOffset": -70.0,
         "CharactersPerSecond": 12.0,
         "ClickSound": "radioClick",
         "ClickVolume": 1.0,
         "CommaPause": 0.11999999731779099,
         "FadeInTime": 0.800000011920929,
         "FadeOutTime": 0.800000011920929,
-        "FirstReadTime": 2.5,
         "FlickerTime": 0.3499999940395355,
         "Font": "Maru",
         "FontSize": 30.0,
@@ -22,7 +20,6 @@
         "NoiseVolume": 0.44999998807907104,
         "OffsetY": 30.0,
         "PeriodPause": 0.25,
-        "RepeatReadTime": 1.2000000476837158,
         "ReplyColor": [
             1.0,
             1.0,

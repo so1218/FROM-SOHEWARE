@@ -5,6 +5,7 @@
 #include "Text.h"
 #include "ScreenFader.h"
 
+/// 倒れたときにスローとDeathの文字を出し、暗転して遊び直させる
 class GameOverScreen : public FS::GameObject
 {
 public:
@@ -20,7 +21,7 @@ public:
     /// 途中でやめて何も出していない状態に戻す
     void Cancel();
 
-    /// 画面が真っ暗になった瞬間に一度だけ true を返す
+    /// 画面が真っ暗になった瞬間に一度だけtrueを返す
     bool TakeRestartRequest();
     /// 暗転が明けきるまでの残り時間
     float GetFadeRemainingTime() const { return fader_.GetRemainingTime(); }
@@ -68,7 +69,7 @@ private:
     float vignetteAmount_ = 0.8f;
     FS::Vector3 vignetteColor_ = { 0.12f, 0.0f, 0.0f };
 
-    // Death
+    // Deathの文字
     float deathTextDelay_ = 1.8f;
     float deathTextFontSize_ = 150.0f;
     float deathTextOffsetY_ = -20.0f;

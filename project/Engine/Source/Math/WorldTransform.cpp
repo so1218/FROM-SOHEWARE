@@ -25,14 +25,12 @@ WorldTransform::WorldTransform()
     ComputeWorldMatrix();
 }
 
-// コンストラクタ(オイラー角を使用)
 WorldTransform::WorldTransform(const Vector3& scale, const Vector3& rotation, const Vector3& translation)
     : scale_(scale), translation_(translation), rotation_(Quaternion::FromEuler(rotation))
 {
     ComputeWorldMatrix();
 }
 
-// コンストラクタ(クォータニオンを使用)
 WorldTransform::WorldTransform(const Vector3& scale, const Quaternion& rotation, const Vector3& translation)
     : scale_(scale), translation_(translation), rotation_(rotation)
 {
@@ -51,11 +49,11 @@ WorldTransform& WorldTransform::operator=(const WorldTransform& other)
         scale_ = other.scale_;
         translation_ = other.translation_;
         rotation_ = other.rotation_;
-        matWorldPrev_ = other.matWorldPrev_;
+        previousWorldMatrix_ = other.previousWorldMatrix_;
         parent_ = nullptr;
 
         // 親の分も含んだ、コピーした時点のワールド行列を引き継ぐ
-        matWorld_ = other.GetWorldMatrix();
+        worldMatrix_ = other.GetWorldMatrix();
         computedScale_ = scale_;
         computedTranslation_ = translation_;
         computedRotation_ = rotation_;
@@ -66,7 +64,6 @@ WorldTransform& WorldTransform::operator=(const WorldTransform& other)
     return *this;
 }
 
-// 初期化関数(オイラー角を使用)
 void WorldTransform::Initialize(
     const Vector3& scale,
     const Vector3& rotation,
@@ -75,7 +72,6 @@ void WorldTransform::Initialize(
     Initialize(scale, Quaternion::FromEuler(rotation), translation);
 }
 
-// 初期化関数(クォータニオンを使用)
 void WorldTransform::Initialize(
     const Vector3& scale,
     const Quaternion& rotation,
@@ -90,12 +86,12 @@ void WorldTransform::Initialize(
 const Matrix4x4& WorldTransform::GetWorldMatrix() const
 {
     RefreshWorldMatrix();
-    return matWorld_;
+    return worldMatrix_;
 }
 
 void WorldTransform::SetWorldMatrix(const Matrix4x4& worldMatrix)
 {
-    matWorld_ = worldMatrix;
+    worldMatrix_ = worldMatrix;
     computedScale_ = scale_;
     computedTranslation_ = translation_;
     computedRotation_ = rotation_;
@@ -132,7 +128,7 @@ void WorldTransform::RefreshWorldMatrix() const
 void WorldTransform::ComputeWorldMatrix() const
 {
     Matrix4x4 localMatrix = Matrix4x4::MakeAffine(scale_, rotation_, translation_);
-    matWorld_ = parent_ ? localMatrix * parent_->GetWorldMatrix() : localMatrix;
+    worldMatrix_ = parent_ ? localMatrix * parent_->GetWorldMatrix() : localMatrix;
 
     computedScale_ = scale_;
     computedTranslation_ = translation_;

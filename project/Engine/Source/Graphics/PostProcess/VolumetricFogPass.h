@@ -1,5 +1,5 @@
 #pragma once
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "PSOManager.h"
 #include "NoiseTextureGenerator.h"
 
@@ -8,14 +8,15 @@ namespace FS
 
 class Terrain;
 
-class VolumetricFogPass : public IPostEffect
+/// 画面を区切ったフロクセルに霧の光と濃さを入れ、手前から積み上げて画面の霧を作る
+class VolumetricFogPass : public PostEffectPass
 {
 public:
     void Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager);
-    void Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+    void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) override;
 
-    /// 置いた霧の数を 0 に戻す
+    /// 置いた霧の数を0に戻す
     void BeginFrame();
 
     VolumetricFogSettings* GetSettings() { return settings_; }
@@ -70,17 +71,15 @@ public:
         bool isVisible = true;
     };
 
-    /// 置いた霧を、このフレームの描画に加える
-    /// 上限を超えたら false
+    /// 置いた霧を、このフレームの描画に加え、上限を超えたらfalseを返す
     bool SubmitFogVolume(const FogVolumeData& volumeData);
 
     std::vector<FogVolumeData>& GetFogVolumesData() { return editorVolumes_; }
 
-    /// 高さの霧を沿わせる地形を、このフレームの描画に渡す
-    /// 毎フレーム呼ぶ (呼ばないフレームは世界の高さだけで決める)
+    /// 高さの霧を沿わせる地形を渡し、呼ばないフレームは世界の高さだけで決めるので毎フレーム呼ぶ
     void SubmitGroundTerrain(const Terrain& terrain);
 
-    /// バッファビューアー用
+    /// バッファビューアーで見る段階
     enum class DebugFroxelStage
     {
         Inject,
@@ -93,13 +92,12 @@ public:
         ID3D12Resource* resource = nullptr;
         uint32_t srvIndex = 0;
     };
-    /// まだ一度も Execute していなければ resource は null
+    /// まだ一度もExecuteしていなければresourceはnull
     DebugFroxel GetDebugFroxel(DebugFroxelStage stage) const;
     uint32_t GetFroxelDepth() const { return kFroxelDepth; }
 
 private:
-    /// フロクセルの数
-    /// 横と縦は画面の比率に合わせ、奥行きは指数で分ける
+    /// フロクセルの数で、横と縦は画面の比率に合わせ、奥行きは指数で分ける
     static constexpr uint32_t kFroxelWidth = 160;
     static constexpr uint32_t kFroxelHeight = 90;
     static constexpr uint32_t kFroxelDepth = 64;
@@ -124,10 +122,10 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> passHeap_;
 
-    FroxelTexture injectTexture_;      // 各フロクセルの光と濃さ
-    FroxelTexture filteredTexture_;    // となりとならしたもの
+    FroxelTexture injectTexture_; // 各フロクセルの光と濃さ
+    FroxelTexture filteredTexture_; // となりとならしたもの
     FroxelTexture historyTextures_[2]; // 前のフレームと混ぜたもの
-    FroxelTexture accumulateTexture_;  // 手前から積み上げたもの
+    FroxelTexture accumulateTexture_; // 手前から積み上げたもの
 
     uint32_t frameCounter_ = 0;
 
@@ -135,10 +133,10 @@ private:
     FogVolumeBuffer* volumeBuffer_ = nullptr;
     std::vector<FogVolumeData> editorVolumes_;
 
-    /// SubmitGroundTerrain で渡された地形の高さの地図
+    /// SubmitGroundTerrainで渡された地形の高さの地図
     uint32_t terrainHeightMapSrvIndex_ = 0;
 
-    /// 霧の押しのけの値を GPU に渡す
+    /// 霧の押しのけの値をGPUに渡す
     void UpdateInteractionData();
 
     InteractionSettings interactionSettings_;

@@ -7,18 +7,18 @@ namespace FS
 
 class Engine;
 
+/// 地形の上に草をGPUで生やし、描画の設定をレンダラーに渡す
 class GrassSystem
 {
 public:
     GrassSystem(Engine* engine, const std::string& windMapTextureName);
 
-    /// 初期化時(またはマップ切り替え時)に1回だけ呼ぶ、GPUへの自動生成命令
+    /// ステージを読むときに1回だけ呼び、GPUで草を生やす
     void Generate(const GrassGenerationData& genData, const std::string& heightMapName, const std::string& densityMapName);
 
-    /// 毎フレームのパラメータ転送
+    /// 毎フレーム、マテリアルとカリングの設定をレンダラーに渡す
     void Update();
 
-    // パラメータ設定
     void SetWindMapTexture(const std::string& textureName);
     GrassMaterialData* GetMaterialData() { return &materialData_; }
     GrassCullingData* GetCullingData() { return &cullingData_; }

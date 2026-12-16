@@ -1,6 +1,6 @@
 #pragma once
 #include "Structures.h"
-#include "IPostEffect.h"
+#include "PostEffectPass.h"
 #include "BrightExtractPass.h"
 #include "BloomPass.h"
 #include "DoFPass.h"
@@ -15,7 +15,7 @@ namespace FS
 {
 
 class Engine;
-class SRVManager;
+class ShaderDescriptorHeap;
 class PropertyBinder;
 
 /// 画面演出の、シーンに保存する設定
@@ -59,7 +59,7 @@ struct ScreenEffectValues
     float vignetteStart = 0.25f;
     float vignetteEnd = 0.85f;
 
-    /// 1 より大きいときだけ、その大きさのドットにする
+    /// 1より大きいときだけ、その大きさのドットにする
     float pixelationSize = 0.0f;
     /// 砂嵐の量
     float noiseAmount = 0.0f;
@@ -74,11 +74,11 @@ struct ScreenEffectRequest
     float duration = 0.5f;
     float fadeInTime = 0.0f;
     float fadeOutTime = 0.2f;
-    /// true なら時間の速さが変わっても、そのまま進める
+    /// trueなら時間の速さが変わっても、そのまま進める
     bool useUnscaledTime = true;
 
-    /// 揺れ
-    /// 1 秒に強弱を繰り返す回数
+    // 揺れ
+    /// 1秒に強弱を繰り返す回数
     float pulseFrequency = 0.0f;
     /// どれだけ弱まるか
     float pulseDepth = 0.0f;
@@ -86,9 +86,10 @@ struct ScreenEffectRequest
     float pulseRandomness = 0.0f;
 };
 
-/// PlayScreenEffect が返す番号
+/// PlayScreenEffectが返す番号
 using ScreenEffectHandle = uint32_t;
 
+/// ポストエフェクトのパスを順に動かし、画面演出の値を合わせてGPUに渡す
 class PostEffectManager
 {
 public:
@@ -96,16 +97,14 @@ public:
 
     void Initialize(
         Engine* engine,
-        RootSignatureManager* rootSigManager, PSOManager* psoManager,
-        SRVManager* srvManager,
+        RootSignatureManager* rootSignatureManager, PSOManager* psoManager,
+        ShaderDescriptorHeap* shaderDescriptorHeap,
         uint32_t sceneDepthSrvIndex);
 
     void Update(const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Vector3& cameraPosition);
 
-    /// ポストエフェクト実行
-    void ExecutePostEffects(ID3D12GraphicsCommandList* cmdList);
+    void ExecutePostEffects(ID3D12GraphicsCommandList* commandList);
 
-    /// 設定アクセス（ImGui用）
     BrightExtractSettings* GetBrightSettings() const { return brightPass_->GetSettings(); }
     BloomSettings* GetBloomSettings() const { return bloomPass_->GetSettings(); }
     FinalCompositeSettings* GetCompositeSettings() const { return compositePass_->GetSettings(); }
@@ -137,29 +136,25 @@ public:
     void ClearScreenEffects();
     bool IsScreenEffectPlaying(ScreenEffectHandle handle) const;
 
-    void BeginFinalComposite(ID3D12GraphicsCommandList* cmdList);
-    void EndFinalComposite(ID3D12GraphicsCommandList* cmdList);
+    void BeginFinalComposite(ID3D12GraphicsCommandList* commandList);
+    void EndFinalComposite(ID3D12GraphicsCommandList* commandList);
 
-    /// シーン初期化時に PropertyBinder へパラメータを一括登録
+    /// 前のシーンで重ねていた演出もここで消す
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "PostEffect");
 
-    /// ImGui でのパラメータ描画
     void DebugGui(PropertyBinder& binder);
+    /// 置いた霧を足したり消したりしたら、登録し直す
     void BindFogVolumes(PropertyBinder& binder);
 
 private:
-    // 依存オブジェクト
     Engine* engine_ = nullptr;
-    SRVManager* srvManager_ = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap_ = nullptr;
     RootSignatureManager* rootSignatureManager_ = nullptr;
 
-    /// ポストエフェクトパス
     std::unique_ptr<BrightExtractPass> brightPass_;
 
-    /// Bloom用
     std::unique_ptr<BloomPass> bloomPass_;
 
-    /// DoF用
     std::unique_ptr<DoFPass> dofPass_;
 
     std::unique_ptr<FinalCompositePass> compositePass_;
@@ -171,7 +166,6 @@ private:
     std::unique_ptr<VolumetricFogPass> volumetricFogPass_;
     std::unique_ptr<VolumetricFogBilateralPass> volumetricFogBilateralPass_;
 
-    // 定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     PostEffectData* cbData_ = nullptr;
 
@@ -194,7 +188,7 @@ private:
         ScreenEffectHandle handle = 0;
         ScreenEffectRequest request;
         float elapsedTime = 0.0f;
-        /// StopScreenEffect が呼ばれた時刻
+        /// StopScreenEffectが呼ばれた時刻
         float stopTime = -1.0f;
     };
 
@@ -202,28 +196,25 @@ private:
     static float CalculateScreenEffectWeight(const ActiveScreenEffect& effect);
     /// 揺れの倍率
     static float CalculatePulse(const ScreenEffectRequest& request, float time);
-    /// 値に weight を掛けて、効果ごとに今の値より強いときだけ上書きする
+    /// 値にweightを掛けて、効果ごとに今の値より強いときだけ上書きする
     static void BlendScreenEffectValues(PostEffectData& data, const ScreenEffectValues& values, float weight);
-    /// 設定と重ねている演出を合わせて、GPU に渡す値を作る
+    /// 設定と重ねている演出を合わせて、GPUに渡す値を作る
     void ComposeScreenEffects();
 
     ScreenEffectSettings screenEffectSettings_;
     std::vector<ActiveScreenEffect> activeScreenEffects_;
-    /// AddFrameScreenEffect で渡された、このフレームの分
+    /// AddFrameScreenEffectで渡された、このフレームの分
     std::vector<ScreenEffectValues> frameScreenEffects_;
     ScreenEffectHandle nextScreenEffectHandle_ = 1;
     Vector2 screenResolution_ = { 0.0f, 0.0f };
 
-    /// SetOverlayVignette で渡された値
+    /// SetOverlayVignetteで渡された値
     float overlayVignetteAmount_ = 0.0f;
     Vector3 overlayVignetteColor_ = { 0.0f, 0.0f, 0.0f };
     float overlayVignetteStart_ = 0.25f;
     float overlayVignetteEnd_ = 0.85f;
-    bool flagSSAO_ = false;
-    bool flagDoF_ = false;
-    bool flagVolumetricFog_ = false;
 
-    /// 配置式フォグ個数管理用
+    /// BindFogVolumesで登録した霧の数
     int fogVolumeCount_ = 0;
 };
 

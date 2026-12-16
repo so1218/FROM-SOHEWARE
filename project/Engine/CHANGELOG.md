@@ -5,10 +5,13 @@
 ## 未リリース
 
 ### 変更
+- GPU時間と描画の統計の表を見やすくした。数は右に寄せ、割合はセルの中の帯で表す。表の見た目をそろえる `Editor/EditorTable.h` を足した
+- エディターの表とグラフの色を、ImGuiの既定の灰色と青から、ほかの画面と同じ紺と生成りにそろえた
+- ログのウィンドウを、時刻、種類、内容を並べた線のない一覧にし、場所は選んだときの下の欄に出す。色を付けるのは種類の列だけにした。表には改行の前の1行目だけを出し、行を選ぶと下に全文を出す。開発用のエラーのウィンドウも、文を地の色にし、タイトルバーの赤を落ち着かせた
 - ログの文を日本語の常体にそろえ、何が起きたかと代わりにどうしたかを書くようにした。区切り線と、開始・成功だけのログ (モデルの読み込み、ルートシグネチャの作成、DSV の作成、フォントの作成) を出さないようにした。書き方は `Docs/guides/debugging.md` の「ログ」に書いた
 - シェーダーの読み込みとコンパイルの失敗、フォントと FontList.csv の間違い、読み込んでいないフォント名を、ログではなく「開発用のエラー」に出すようにした。定義していないルートシグネチャの名前は、assert ではなく `DevError::Fatal` で止める
 - 起動時の環境 (GPU と VRAM、画面の大きさ、FPS の合わせ方、音の出力)、アセットと PSO・ルートシグネチャ・シェーダーの読み込みと作成、種類ごとの数と時間、シーンの切り替え、調整値の保存をログに出すようにした。調整値を保存できなかったときは、メッセージボックスと assert ではなく「開発用のエラー」に出す
-- Visual Studio の出力ウィンドウで日本語のログが化けないようにした。ログの時刻とログのファイル名を、UTC ではなく PC の時刻にし、ミリ秒までにした。ファイルへの書き込みも履歴と同じ mutex で守る
+- Visual Studio の出力ウィンドウで日本語のログが化けないようにした。ログの時刻とログのファイル名を、UTC ではなく PC の時刻にし、ミリ秒までにした。ログの履歴を守っていた mutex を外した。ログはメインのスレッドからだけ出しているので要らず、ログの画面を描いている間にログを出すと止まるおそれがあった
 - 開発用のエラーの文に、直し方の 2 行目を足した。調整値の JSON を開けなかったときと、製品版でシェーダーのキャッシュが無いときは、メッセージボックスを直接出さずに `DevError` を通す
 - `Graphics/RenderSystem` を役割ごとのフォルダに分けた。`#include` はファイル名だけで書くので、ゲーム側の変更は要らない
   - `Graphics/Pipeline`: `RenderPipeline`・`RenderCoordinator`・`PSOManager`・`RootSignatureManager`・`RootSignatureBuilder`
@@ -178,7 +181,36 @@
 - コメントの書き方をそろえた。ヘッダーで宣言の説明に使っているコメントを `///` にし、Doxygen のドキュメントに出るようにした。コメントに「。」を使わず、2 文は行を分ける。「初期化」「ゲッター」のような何をするかだけの見出しと、`/* */` でコメントアウトしたままのコードを消した。区切り線 (`// =====`) を消し、見出しは 1 行だけにした。動きは変わらない
   - `Docs/concepts/comments.md` を今の決まりに合わせた。ヘッダーの宣言の説明は `///` で書き、文の終わり方は変数なら名詞、関数なら「〜する」、理由なら常体にする
 
+- 変数の名前を、略さない名前にそろえた。`cmdList` を `commandList` に、`pos`・`dir`・`rot`・`mat` などの略称と、長い関数の中の 1 文字の変数を、何の値か分かる名前にした。snake_case の変数を camelCase にした。決まりは `Docs/concepts/naming.md` に書いた
+- Scene ウィンドウにメニューバーを付け、Gizmo の移動・回転・拡大のボタンと、「表示」(デバッグ描画、スプライト、FPS と GPU の時間) と「デバッグカメラ」(オンとオフ、速さ) のメニューを置いた。全体のデバッグ情報の「表示」の段と「デバッグカメラの設定」「時間の詳細」は消した。デバッグカメラの注視点と距離と向きは画面に出さず、速さだけを出す。`ImGuiManager::GetGizmoOperation`・`SetGizmoOperation` を足した
+- エディターを出したときに、下のタブで「全体のデバッグ情報・設定」が選ばれた状態で始まるようにした。あとから出たウィンドウのタブ (フェード設定など) が選ばれていた
+
 ### 対応が必要
+- 名前を変えた関数と型を直す
+  - `SRVManager::GetSRVHandleCPU_ForCopying` → `GetCopySourceHandleCPU`。中身が同じだった `GetSRVHandleCPU_Visible` は消したので `GetSRVHandleCPU` を使う
+  - `ShadowMap::GetSRVHandleCPU` → `GetCopySourceHandleCPU`、`PostEffectContext::GetCPUHandle` → `GetCopySourceHandleCPU` (どちらもコピー元のヒープの位置を返していた)
+  - `TextureSheetAnimationModule` → `ParticleTextureModule`、`ParticleConfig::textureSheet` → `texture` (コマ送りはしていなかった)。JSON のキーは変わらない
+  - `ShapeGenerator::SkyBoxGenerator` → `CreateSkyboxMesh`、`SkydomeGenerator` → `CreateSkydomeMesh`
+  - `ParticleSystem::kConfigDirectoryPath_` → `static constexpr` の `kConfigDirectoryPath`
+  - `WorldTransform::GetPrevWorldMatrix` → `GetPreviousWorldMatrix`
+  - `Text`・`Sprite`・`AnimationModel`・`Terrain` の `Get〜Ptr` → `Get〜Pointer` (`GetColorPtr` → `GetColorPointer` など)
+  - `RenderCameraState::eyePos` → `eyePosition`、`ModelSubmission::prevWorldMatrix` → `previousWorldMatrix`
+  - `IPostEffect` → `PostEffectPass` (`IPostEffect.h` → `PostEffectPass.h`)。中身を持つ基底クラスで、インターフェースではないので `I` を外した
+- 名前と中身が合っていなかった型と関数を直す
+  - `SRVManager` → `ShaderDescriptorHeap` (`SRVManager.h` → `ShaderDescriptorHeap.h`)。SRV だけでなく UAV と CBV も置くヒープなので。`Engine::GetSRVManager` → `GetShaderDescriptorHeap`、`FreeSRV` → `Free`、`GetSRVHandleGPU` → `GetGPUHandle`、`GetSRVHandleCPU` → `GetCPUHandle`、`GetSRVHeap` → `GetHeap`。`SRVAllocator` → `DescriptorIndexAllocator`
+  - `MaterialHandle` → `MaterialInstance`、`TreeMaterialHandle` → `TreeMaterial`。番号ではなくマテリアルの実体なので。`GetMaterialHandle` → `GetMaterial`、`MeshData::materialHandle`・`ModelSubmission::materialHandle` → `material`
+  - `GlobalConstants` → `FrameConstants` (`GlobalConstants.h` → `FrameConstants.h`)、`Engine::GetGlobalConstants` → `GetFrameConstants`
+  - `ParticleSystemWrapper` → `ParticleSystemObject` (`ParticleSystemWrapper.h` → `ParticleSystemObject.h`)
+  - `BufferManager` → `GpuBufferFactory` (`BufferManager.h` → `GpuBufferFactory.h`)。何も持たず、バッファを作る static 関数を集めただけなので
+  - `Vector3::Lerp` → `Vector3::MoveTowards`。割合で混ぜるのではなく、最大の距離だけ近づける関数だった。割合で混ぜたいときは `Math::Lerp` を使う
+  - `OffscreenRTVManager::GetClearColor` → `GetDefaultClearColor`。`GetOffscreenUAVIndex` は作った順の番号で引くように直し、UAV を付けずに作ったものは 0 を返す
+  - `RenderingPreset::UI` → `TransparentNoDepth`。UI のグループではなく半透明のグループで描いていた
+  - `ModelRenderer`・`LineRenderer`・`ParticleRenderer`・`TrailRenderer` の `GetCount` → `GetLastFrameCount`
+  - `Sprite`・`Text` の `SetIsVisible` → `SetVisible`、`Sprite::GetIsVisible` → `IsVisible`、`GetIsVisiblePointer` → `GetVisiblePointer`。`AnimationModel::SetIsLoop` → `SetLooping`、`GetIsLoopPointer` → `GetLoopingPointer`。`ImGuiManager::GetSceneResetRequested` → `IsSceneResetRequested`
+- `RTVManager` のメンバーを private にした。`swapChainResources` と `rtvHandles` は `GetBackBuffer`・`GetBackBufferRTV` で、`rtvDesc` は `GetRTVDesc` で取る
+- `ParticleSystem` と `ParticleEmitter` のメンバーを private にした。`definitions_` を読んでいたら `FindDefinition` を、エミッターの `lifetime_` を書いていたら `SetLifetime` を使う
+- 使われていなかったものを消した。`ColorOverLifetimeModule` の `mode`・`startColor2`・`endColor2` (色に効いていなかった)、`RotationOverLifetimeModule::randomStartRotation`、`ParticleConfig::textureIndex`。保存済みの JSON に残っているキーは読むときに無視される。`LineVertexData` も消した
+- `Structures.h` の型を、`VertexTypes.h`・`MaterialTypes.h`・`ModelTypes.h`・`RenderStates.h`・`LightningTypes.h`・`FoliageTypes.h` に分けた。`Structures.h` はこれらをまとめて読むだけになったので、今の `#include` はそのままでよい
 - `GlobalVariables` を `ParameterStore` に名前を変えた。役目が「どこからでも触れる変数」ではなく「調整値を持って JSON に保存する」なので、それに合わせた。ゲーム側の `GlobalVariables` と `#include "GlobalVariables.h"` を `ParameterStore` に置きかえ、保存した値のフォルダ `Assets/Data/GlobalVariables` を `Assets/Data/ParameterStore` に移す。JSON の中身とキーは変わらない
 - `FogInteractionData::trailBaseHeight` を使っていたら消す
 - `GrassFireConstants::windSpreadBias` を使っていたら消す

@@ -3,6 +3,7 @@
 #include <numeric>
 #include <cstdio>
 #include "EditorWindowName.h"
+#include "EditorTable.h"
 
 namespace FS
 {
@@ -73,7 +74,7 @@ void GpuProfiler::BeginFrame(uint64_t completedFenceValue)
 
     currentSlot_ = static_cast<uint32_t>(frameNumber_ % kFrameSlotCount);
     FrameSlot& slot = slots_[currentSlot_];
-    // GPU がまだ使っている枠には書けないので、このフレームは測らない
+    // GPUがまだ使っている枠には書けないので、このフレームは測らない
     isRecording_ = slot.state == SlotState::Free;
     if (isRecording_)
     {
@@ -208,16 +209,17 @@ void GpuProfiler::DebugGui(bool* isOpen)
 
     if (!queryHeap_)
     {
-        ImGui::TextWrapped("この GPU ではタイムスタンプを測れない");
+        ImGui::TextWrapped("この GPU ではタイムスタンプを計測できない");
         ImGui::End();
         return;
     }
 
-    ImGui::Checkbox("表示を止める", &isPaused_);
+    ImGui::Checkbox("一時停止", &isPaused_);
 
-    // 一番上の範囲を 1 フレーム全体として扱う
+    // 一番上の範囲を1フレーム全体として扱う
     const float frameMilliseconds = (!results_.empty() && results_.front().depth == 0) ? results_.front().averageMilliseconds : 0.0f;
-    ImGui::Text("GPU の 1 フレーム: %.2f ms (平均)", frameMilliseconds);
+    ImGui::Text("GPU %.2f ms", frameMilliseconds);
+    ImGui::SetItemTooltip("ImGuiの描画は含み、CPUがGPUを待つ時間は含まない");
 
     float maxHistory = 0.0f;
     for (uint32_t i = 0; i < historyCount_; ++i)
@@ -229,33 +231,34 @@ void GpuProfiler::DebugGui(bool* isOpen)
     ImGui::PlotLines("##GpuFrameHistory", frameHistory_.data(), static_cast<int>(historyCount_), plotOffset,
         nullptr, 0.0f, (std::max)(maxHistory * 1.2f, 1.0f), ImVec2(-FLT_MIN, 60.0f));
 
-    if (ImGui::BeginTable("GpuScopes", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp))
+    if (ImGui::BeginTable("GpuScopes", 3, EditorTable::kFlags))
     {
         ImGui::TableSetupColumn("処理", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("ms", ImGuiTableColumnFlags_WidthFixed, 60.0f);
-        ImGui::TableSetupColumn("フレームに占める割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("ms", ImGuiTableColumnFlags_WidthFixed, EditorTable::NumberColumnWidth("00.00"));
+        ImGui::TableSetupColumn("割合", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableHeadersRow();
 
+        char text[16];
         for (const ScopeResult& result : results_)
         {
             ImGui::TableNextRow();
 
             ImGui::TableSetColumnIndex(0);
-            ImGui::Text("%*s%s", static_cast<int>(result.depth * 2), "", result.name.c_str());
+            ImGui::Indent(ImGui::GetStyle().IndentSpacing * static_cast<float>(result.depth));
+            ImGui::TextUnformatted(result.name.c_str());
+            ImGui::Unindent(ImGui::GetStyle().IndentSpacing * static_cast<float>(result.depth));
 
             ImGui::TableSetColumnIndex(1);
-            ImGui::Text("%.3f", result.averageMilliseconds);
+            std::snprintf(text, sizeof(text), "%.2f", result.averageMilliseconds);
+            EditorTable::TextRight(text);
 
             ImGui::TableSetColumnIndex(2);
             const float ratio = frameMilliseconds > 0.0f ? std::clamp(result.averageMilliseconds / frameMilliseconds, 0.0f, 1.0f) : 0.0f;
-            char overlay[16];
-            std::snprintf(overlay, sizeof(overlay), "%.0f%%", ratio * 100.0f);
-            ImGui::ProgressBar(ratio, ImVec2(-FLT_MIN, 0.0f), overlay);
+            std::snprintf(text, sizeof(text), "%.0f%%", ratio * 100.0f);
+            EditorTable::RatioCell(ratio, text, EditorTable::BarColor());
         }
         ImGui::EndTable();
     }
-
-    ImGui::TextDisabled("ImGui の描画も含む。CPU が GPU を待つ時間は含まない");
 
     ImGui::End();
 }

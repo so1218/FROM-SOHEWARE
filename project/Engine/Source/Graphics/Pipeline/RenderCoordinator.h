@@ -10,6 +10,7 @@ class CommandManager;
 class RenderContext;
 class DSVManager;
 
+/// 画面とオフスクリーンの描き先を用意し、描き終えたらGPUに送って表示する
 class RenderCoordinator
 {
 public:
@@ -22,25 +23,23 @@ public:
         DSVManager* dsvManager
     );
 
-    // フレーム描画開始・終了
     void BeginFrame();
+    /// GPUが描き終わるまで待ってから戻る
     void EndFrame();
 
-    /// オフスクリーン描画開始・終了
+    /// カラーと法線の2枚と深度を描き先にしてクリアする
     void BeginOffscreenRender();
     void EndOffscreenRender();
 
-    /// オフスクリーンカラーリソース取得 
-    ID3D12Resource* GetOffscreenColorResource() const { return offscreenTexColor_.Get(); }
+    ID3D12Resource* GetOffscreenColorResource() const { return offscreenColorTexture_.Get(); }
 
     void TransitionDepthToShaderResource();
     void TransitionDepthToDepthWrite();
 
-    /// 深度の SRV は DSVManager::GetDSVTextureSRVIndex にこの番号を渡して取る
+    /// 深度のSRVはDSVManager::GetDSVTextureSRVIndexにこの番号を渡して取る
     uint32_t GetOffscreenDsvIndex() const { return offscreenDsvIndex_; }
 
 private:
-    // 外部依存オブジェクト
     SwapChain* swapChain_ = nullptr;
     RTVManager* rtvManager_ = nullptr;
     OffscreenRTVManager* offscreenRTVManager_ = nullptr;
@@ -51,16 +50,15 @@ private:
     D3D12_CPU_DESCRIPTOR_HANDLE offscreenDsvHandle_{};
     ID3D12Resource* offscreenDepthResource_ = nullptr;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenTexColor_;
-    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenTexNormal_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenColorTexture_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> offscreenNormalTexture_;
 
     D3D12_CPU_DESCRIPTOR_HANDLE offscreenRtvColor_;
     D3D12_CPU_DESCRIPTOR_HANDLE offscreenRtvNormal_;
 
-    /// 現在のオフスクリーンのリソースステートを追跡
+    /// カラーと法線のいまの状態
     D3D12_RESOURCE_STATES currentOffscreenState_ = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 
-    /// DSVインデックスを保持
     uint32_t offscreenDsvIndex_ = 0;
 };
 

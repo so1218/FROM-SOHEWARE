@@ -42,7 +42,7 @@ void DebugCamera::Update()
 
     bool canInput = true;
 #if ENABLE_IMGUI && ENABLE_DEBUG_CAMERA
-    // マウスが Scene View の上にないときと、Gizmo をドラッグしているときは操作しない
+    // マウスがScene Viewの上にないときと、Gizmoをドラッグしているときは操作しない
     if (!ImGuiManager::IsSceneHovered() || ImGuizmo::IsUsing())
     {
         canInput = false;
@@ -65,7 +65,7 @@ void DebugCamera::Update()
             }
         }
 
-        // 中ボタンのドラッグで回転し、Shift を押しながらだと平行移動する
+        // 中ボタンのドラッグで回転し、Shiftを押しながらだと平行移動する
         if (Input::GetInstance().IsMouseButtonPressed(Input::MouseButton::Middle))
         {
             const Vector2 mouseDelta = Input::GetInstance().GetMouseDelta();
@@ -112,18 +112,9 @@ void DebugCamera::BindProperties(PropertyBinder& binder)
 
 void DebugCamera::DebugGui(PropertyBinder& binder)
 {
-
-    binder.Draw("DebugCamera/Target", "注視点");
-    binder.Draw("DebugCamera/Distance", "注視点からの距離");
-    binder.Draw("DebugCamera/Pitch", "ピッチ (縦回転)");
-    binder.Draw("DebugCamera/Yaw", "ヨー (横回転)");
-
-    ImGui::Separator();
-
     binder.Draw("DebugCamera/DragSpeed", "ドラッグ速度");
     binder.Draw("DebugCamera/RotateSpeed", "回転速度");
     binder.Draw("DebugCamera/ZoomSpeed", "ズーム速度");
-    
 }
 
 Matrix4x4 DebugCamera::GetViewMatrix() const

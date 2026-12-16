@@ -45,20 +45,20 @@ Collider* GameObject::AddBoxCollider(const Vector3& size)
 
 Collider* GameObject::AddColliderWithShape(std::unique_ptr<Collider> collider)
 {
-    Collider* ptr = collider.get();
+    Collider* rawCollider = collider.get();
     colliders_.push_back(std::move(collider));
 
     // マネージャーに追加される前なら、追加されたときに登録する
     if (collisionManager_)
     {
-        collisionManager_->AddCollider(ptr);
+        collisionManager_->AddCollider(rawCollider);
     }
-    return ptr;
+    return rawCollider;
 }
 
 void GameObject::AttachToManager(GameObjectManager* manager, uint64_t id)
 {
-    // 途中でマネージャーや ID を書き換えられないようにする
+    // 途中でマネージャーやIDを書き換えられないようにする
     assert(manager_ == nullptr && "GameObject は 1 つのマネージャーにしか追加できない");
     manager_ = manager;
     id_ = id;

@@ -14,7 +14,7 @@
 #include "RendererManager.h"
 #include "CommandManager.h"
 #include "ImGuiManager.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "DSVManager.h"
 #include "WorldInteractionPass.h"
 #include "GrassFirePass.h"
@@ -31,7 +31,6 @@ RenderPipeline::~RenderPipeline() = default;
 
 void RenderPipeline::Initialize(Engine* engine)
 {
-    // RenderCoordinatorの初期化
     renderCoordinator_ = std::make_unique<RenderCoordinator>();
     renderCoordinator_->Initialize(
         engine->GetSwapChain(),
@@ -42,7 +41,6 @@ void RenderPipeline::Initialize(Engine* engine)
         engine->GetDSVManager()
     );
 
-    // PostEffectManagerの初期化
     uint32_t offscreenDsvIndex = renderCoordinator_->GetOffscreenDsvIndex();
     uint32_t offscreenDepthSrvIndex = engine->GetDSVManager()->GetDSVTextureSRVIndex(offscreenDsvIndex);
     offscreenDepthSrvIndex_ = offscreenDepthSrvIndex;
@@ -52,18 +50,16 @@ void RenderPipeline::Initialize(Engine* engine)
         engine,
         engine->GetRootSignatureManager(),
         engine->GetPSOManager(),
-        engine->GetSRVManager(),
+        engine->GetShaderDescriptorHeap(),
         offscreenDepthSrvIndex
     );
 
-    // ShadowMapの初期化
     shadowMap_ = std::make_unique<ShadowMap>();
     shadowMap_->Initialize(
         engine->GetGraphicsDevice()->GetDevice(),
-        engine->GetSRVManager()
+        engine->GetShaderDescriptorHeap()
     );
 
-    // ワールドインタラクションパスの初期化
     worldInteractionPass_ = std::make_unique<WorldInteractionPass>();
     worldInteractionPass_->Initialize(engine, engine->GetPSOManager());
 
@@ -71,7 +67,7 @@ void RenderPipeline::Initialize(Engine* engine)
     grassFirePass_ = std::make_unique<GrassFirePass>();
     grassFirePass_->Initialize(engine, engine->GetPSOManager());
 
-    // パスごとの GPU 時間
+    // パスごとのGPU時間
     gpuProfiler_ = std::make_unique<GpuProfiler>();
     gpuProfiler_->Initialize(engine->GetGraphicsDevice()->GetDevice(), engine->GetCommandManager()->GetCommandQueue());
 
@@ -79,56 +75,47 @@ void RenderPipeline::Initialize(Engine* engine)
     bufferViewer_ = std::make_unique<BufferViewer>();
     bufferViewer_->Initialize(engine);
 
-    // カリングの前後の数と、シーンの GPU の統計
+    // カリングの前後の数と、シーンのGPUの統計
     renderStatistics_ = std::make_unique<RenderStatistics>();
     renderStatistics_->Initialize(engine->GetGraphicsDevice()->GetDevice());
 }
 
 void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, CommandManager* commandManager, const RenderCameraState& cameraState)
 {
-    auto* cmdList = commandManager->GetCommandList();
+    auto* commandList = commandManager->GetCommandList();
 
     GpuProfiler* profiler = gpuProfiler_.get();
     profiler->BeginFrame(commandManager->GetCompletedFenceValue());
     renderStatistics_->BeginFrame(commandManager->GetCompletedFenceValue());
-    const uint32_t frameScope = profiler->BeginScope(cmdList, "フレーム全体");
+    const uint32_t frameScope = profiler->BeginScope(commandList, "フレーム全体");
 
     auto* lightManager = engine->GetLightManager();
 
-    // ライトの方向を取得 
-    Vector3 lightDir = lightManager->GetDirectionalLightData()[0].direction;
+    Vector3 lightDirection = lightManager->GetDirectionalLightData()[0].direction;
 
-    // カスケード行列の計算・更新
     lightManager->UpdateCascadedShadows(
-        lightDir,
+        lightDirection,
         cameraState.view,       
         cameraState.projection, 
         cameraState.nearClip,        
         cameraState.farClip          
     );
 
-    // カリング用フラスタムを更新
     rendererManager->UpdateCullingFrustums();
 
-    // 地形ハイトマップのSRVインデックスを取得
     uint32_t heightMapSRV = rendererManager->GetTerrainHeightMapSRVIndex();
 
-    // ハイトマップが有効な場合のみ WorldInteractionPass を実行
     if (heightMapSRV != 0)
     {
-        GpuProfileScope profileScope(profiler, cmdList, "体の跡");
+        GpuProfileScope profileScope(profiler, commandList, "体の跡");
 
-        // WorldInteractionSystem から渡された定数パラメータを Pass に渡す
         worldInteractionPass_->SetConstants(rendererManager->GetWorldInteractionConstants());
 
-        // エンティティリストの転送
         worldInteractionPass_->UpdateEntities(rendererManager->GetInteractionEntities());
 
-        // ワールドインタラクションパスの実行
         Vector2 interactionCenterXZ = rendererManager->GetWorldInteractionCenter();
-        worldInteractionPass_->Execute(cmdList, heightMapSRV, interactionCenterXZ);
+        worldInteractionPass_->Execute(commandList, heightMapSRV, interactionCenterXZ);
 
-        // 描画側(Draw3D)に最新のインタラクションテクスチャのデータ・SRVを渡す
         rendererManager->SetWorldInteractionData(
             worldInteractionPass_->GetCurrentSRVIndex(),
             worldInteractionPass_->GetWorldSize(),
@@ -138,60 +125,55 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
     }
     else
     {
-        // 地形がないシーンではデフォルト値をセット
+        // 地形がないシーンでは跡の地図を使わないので、0を渡す
         rendererManager->SetWorldInteractionData(0, 0.0f, Vector2(0.0f, 0.0f), 0);
     }
 
     // 草の燃え具合を進める
     {
-        GpuProfileScope profileScope(profiler, cmdList, "草の延焼");
-        grassFirePass_->Execute(cmdList, rendererManager->GetGrassFireSettings(), rendererManager->GetGrassIgnitions(),
+        GpuProfileScope profileScope(profiler, commandList, "草の延焼");
+        grassFirePass_->Execute(commandList, rendererManager->GetGrassFireSettings(), rendererManager->GetGrassIgnitions(),
             rendererManager->GetGrassFireDensityMapSrvIndex(), rendererManager->ConsumeGrassFireReset());
     }
     rendererManager->ClearGrassIgnitions();
     rendererManager->SetGrassFireData(grassFirePass_->GetCurrentSRVIndex(), grassFirePass_->GetConstantBufferAddress());
     rendererManager->SetGrassFireReadback(grassFirePass_->GetReadbackValues(), grassFirePass_->GetBurntReadbackValues(), GrassFirePass::kReadbackResolution);
 
-    // シャドウパス
     {
-        GpuProfileScope profileScope(profiler, cmdList, "影 (カスケード)");
+        GpuProfileScope profileScope(profiler, commandList, "影 (カスケード)");
 
-        shadowMap_->TransitionToDepthWrite(cmdList); // ループの前に1回だけバリア
+        shadowMap_->TransitionToDepthWrite(commandList);
 
-        // バッチの事前準備（1回だけ実行）
+        // バッチはカスケードで同じなので、ループの前に1回だけ作る
         rendererManager->PrepareShadowBatches();
 
-        // カスケードごとの描画
         for (uint32_t i = 0; i < ShadowMap::kNumCascades; ++i)
         {
-            shadowMap_->BeginPass(cmdList, i);
+            shadowMap_->BeginPass(commandList, i);
 
             rendererManager->DrawSceneForShadow(i);
         }
 
-        shadowMap_->TransitionToRead(cmdList); // ループの後に1回だけバリア
+        shadowMap_->TransitionToRead(commandList);
     }
 
-    // オフスクリーンパス
     {
-        GpuProfileScope profileScope(profiler, cmdList, "シーン");
+        GpuProfileScope profileScope(profiler, commandList, "シーン");
 
         renderCoordinator_->BeginOffscreenRender();
-        renderStatistics_->BeginPipelineStatistics(cmdList);
+        renderStatistics_->BeginPipelineStatistics(commandList);
 
         rendererManager->Draw3D();
 
-        renderStatistics_->EndPipelineStatistics(cmdList);
+        renderStatistics_->EndPipelineStatistics(commandList);
         renderCoordinator_->EndOffscreenRender();
     }
 
-    // ポストエフェクトの前に、深度バッファをSRVとして読み取れるように遷移
     renderCoordinator_->TransitionDepthToShaderResource();
 
-    // ポストエフェクトパス
     {
-        GpuProfileScope profileScope(profiler, cmdList, "ポストエフェクト");
-        postEffectManager_->ExecutePostEffects(cmdList);
+        GpuProfileScope profileScope(profiler, commandList, "ポストエフェクト");
+        postEffectManager_->ExecutePostEffects(commandList);
     }
 
     // 深度を読める間に、途中のバッファを表示用の画像に直す
@@ -212,67 +194,62 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
         std::optional<GpuProfileScope> viewerScope;
         if (bufferViewer_->IsRequested())
         {
-            viewerScope.emplace(profiler, cmdList, "バッファビューアー");
+            viewerScope.emplace(profiler, commandList, "バッファビューアー");
         }
-        bufferViewer_->Execute(cmdList, viewerInputs);
+        bufferViewer_->Execute(commandList, viewerInputs);
     }
 
-    // ポストエフェクトが終わったら、深度バッファを書き込み可能に戻す
     renderCoordinator_->TransitionDepthToDepthWrite();
 
-    // 最終合成・トーンマップパス
     {
-        GpuProfileScope profileScope(profiler, cmdList, "最終合成と UI");
+        GpuProfileScope profileScope(profiler, commandList, "最終合成と UI");
 
         renderCoordinator_->BeginFrame();
-        postEffectManager_->BeginFinalComposite(cmdList);
+        postEffectManager_->BeginFinalComposite(commandList);
         rendererManager->DrawFullScreenQuadWithOffscreenTexture();
 
         rendererManager->DrawUI();
 
-        postEffectManager_->EndFinalComposite(cmdList);
+        postEffectManager_->EndFinalComposite(commandList);
     }
 
-    // バックバッファへの転送
+    // ここからはバックバッファに描く
     D3D12_CPU_DESCRIPTOR_HANDLE backBufferRTV = engine->GetRTVManager()->GetCurrentBackBufferRTVCPUHandle(engine->GetSwapChain());
-    cmdList->OMSetRenderTargets(1, &backBufferRTV, FALSE, nullptr);
+    commandList->OMSetRenderTargets(1, &backBufferRTV, FALSE, nullptr);
 
 #ifdef ENABLE_IMGUI
-    // 表示の切り替えに関係なく、このフレームで開いた Scene ウィンドウは必ず閉じる
+    // 表示の切り替えに関係なく、このフレームで開いたSceneウィンドウは必ず閉じる
     engine->GetDebugGuiManager()->EndSceneView();
 
     if (ImGuiManager::IsGuiVisible())
     {
-        // GUI オン時: ImGuiのエディタドッキング画面として描画
-        GpuProfileScope profileScope(profiler, cmdList, "ImGui");
-        ID3D12DescriptorHeap* heaps[] = { engine->GetSRVManager()->GetSRVHeap() };
-        cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-        ImGuiManager::EndFrame(cmdList);
+        GpuProfileScope profileScope(profiler, commandList, "ImGui");
+        ID3D12DescriptorHeap* heaps[] = { engine->GetShaderDescriptorHeap()->GetHeap() };
+        commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+        ImGuiManager::EndFrame(commandList);
     }
     else
     {
-        // GUI オフ時: 全画面にゲーム結果を直接描画 
-        cmdList->RSSetViewports(1, &engine->GetRenderContext()->GetOutputViewport());
-        cmdList->RSSetScissorRects(1, &engine->GetRenderContext()->GetOutputScissorRect());
+        commandList->RSSetViewports(1, &engine->GetRenderContext()->GetOutputViewport());
+        commandList->RSSetScissorRects(1, &engine->GetRenderContext()->GetOutputScissorRect());
         rendererManager->DrawFinalResult(postEffectManager_->GetFinalPassSRVIndex());
 
-        // ImGuiの内部コマンドをクリアするためRenderだけ呼び出す
+        // 描かなくても、ImGuiのフレームを終えるためにRenderだけ呼ぶ
         ImGui::Render();
     }
 #else
-    // 製品版
-    cmdList->RSSetViewports(1, &engine->GetRenderContext()->GetOutputViewport());
-    cmdList->RSSetScissorRects(1, &engine->GetRenderContext()->GetOutputScissorRect());
+    commandList->RSSetViewports(1, &engine->GetRenderContext()->GetOutputViewport());
+    commandList->RSSetScissorRects(1, &engine->GetRenderContext()->GetOutputScissorRect());
     rendererManager->DrawFinalResult(postEffectManager_->GetFinalPassSRVIndex());
 #endif
 
-    profiler->EndScope(cmdList, frameScope);
-    profiler->ResolveFrame(cmdList);
-    renderStatistics_->ResolveFrame(cmdList);
+    profiler->EndScope(commandList, frameScope);
+    profiler->ResolveFrame(commandList);
+    renderStatistics_->ResolveFrame(commandList);
 
     renderCoordinator_->EndFrame();
 
-    // GPU がこのフェンスの値まで終えたら、測った値を読む
+    // GPUがこのフェンスの値まで終えたら、測った値を読む
     profiler->OnFrameSubmitted(commandManager->GetLastSignaledFenceValue());
     renderStatistics_->OnFrameSubmitted(commandManager->GetLastSignaledFenceValue());
 }

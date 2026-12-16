@@ -23,10 +23,10 @@ WeatherEffectManager::WeatherEffectManager(FS::Engine* engine, FS::Camera* camer
 
 void WeatherEffectManager::Initialize()
 {
-    rainParticleEmitterPtr_ = engine_->GetParticleSystem()->SpawnEmitter("rain");
-    rainParticleEmitterPtr_->SetTargetToFollow(&player_->GetTransform());
-    thunderRainParticleEmitterPtr_ = engine_->GetParticleSystem()->SpawnEmitter("thunderRain");
-    thunderRainParticleEmitterPtr_->SetTargetToFollow(&player_->GetTransform());
+    rainParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("rain");
+    rainParticleEmitter_->SetTargetToFollow(&player_->GetTransform());
+    thunderRainParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("thunderRain");
+    thunderRainParticleEmitter_->SetTargetToFollow(&player_->GetTransform());
 
     lightningSystem_->Initialize();
 
@@ -65,9 +65,8 @@ void WeatherEffectManager::Update()
 
     WeatherState current = env->GetCurrentWeather();
     WeatherState target = env->GetTargetWeather();
-    float t = env->GetWeatherTransitionProgress();
+    float transitionProgress = env->GetWeatherTransitionProgress();
 
-    // EnvironmentManagerから、今フレームの補間済みビジュアルパラメータを取得
     const FS::WeatherVisualParams& visual = env->GetCurrentVisualParams();
 
     // 地形の質感は天候ごとの設定で決める
@@ -81,7 +80,6 @@ void WeatherEffectManager::Update()
     terrainMaterial->rippleSize = visual.rippleSize;
     terrainMaterial->wetness = env->GetWetness();
 
-    // Volumetric Fogの設定適用
     auto fog = engine_->GetPostEffectManager()->GetVolumetricFogSettings();
     fog->noiseScale = visual.fog.noiseScale;
     fog->noiseIntensity = visual.fog.noiseIntensity;
@@ -92,41 +90,39 @@ void WeatherEffectManager::Update()
     fog->ambientLight = visual.fog.ambientLight;
     fog->windSpeedMultiplier = visual.fog.windSpeedMultiplier;
 
-    // 各天候のパーティクル強さを計算 & 制御
+    // 降り始めと止み始めは、遷移の進み具合で強さを変える
     auto CalculateIntensity = [&](WeatherState checkState) -> float
         {
             bool isTarget = (target == checkState);
             bool isCurrent = (current == checkState);
 
-            if (isTarget && !isCurrent) return t;           // 降り始め
-            if (!isTarget && isCurrent) return 1.0f - t;    // 止み始め
-            if (isTarget && isCurrent)  return 1.0f;        // 完全に降っている
-            return 0.0f;                                    // 降っていない
+            if (isTarget && !isCurrent) return transitionProgress; // 降り始め
+            if (!isTarget && isCurrent) return 1.0f - transitionProgress; // 止み始め
+            if (isTarget && isCurrent)  return 1.0f; // 完全に降っている
+            return 0.0f; // 降っていない
         };
 
     float rainIntensity = CalculateIntensity(WeatherState::Rain);
     float thunderRainIntensity = CalculateIntensity(WeatherState::Thunderstorm);
 
-    // 雨パーティクルの制御
     if (rainIntensity > 0.0f)
     {
-        rainParticleEmitterPtr_->Play();
-        rainParticleEmitterPtr_->SetEmissionRateMultiplier(rainIntensity);
+        rainParticleEmitter_->Play();
+        rainParticleEmitter_->SetEmissionRateMultiplier(rainIntensity);
     }
     else
     {
-        rainParticleEmitterPtr_->Stop();
+        rainParticleEmitter_->Stop();
     }
 
-    // 雷雨パーティクルの制御
     if (thunderRainIntensity > 0.0f)
     {
-        thunderRainParticleEmitterPtr_->Play();
-        thunderRainParticleEmitterPtr_->SetEmissionRateMultiplier(thunderRainIntensity);
+        thunderRainParticleEmitter_->Play();
+        thunderRainParticleEmitter_->SetEmissionRateMultiplier(thunderRainIntensity);
     }
     else
     {
-        thunderRainParticleEmitterPtr_->Stop();
+        thunderRainParticleEmitter_->Stop();
     }
 
     std::string nextBgm = "";
@@ -158,71 +154,63 @@ void WeatherEffectManager::Update()
         currentBgmVolume_ = nextBgmVolume;
     }
 
-    // 落雷の制御
     if (lightningSystem_)
     {
         lightningSystem_->Update();
     }
 
-    // 雷は現在が雷雨または雷雨へ遷移中で発生
-    if (current == WeatherState::Thunderstorm || (target == WeatherState::Thunderstorm && t > 0.5f))
+    // 雷雨のときと、雷雨へ半分以上移ったときだけ雷を落とす
+    if (current == WeatherState::Thunderstorm || (target == WeatherState::Thunderstorm && transitionProgress > 0.5f))
     {
         thunderIntervalTimer_ -= deltaTime;
 
-        // タイマーが0以下になったら雷を落とす
         if (thunderIntervalTimer_ <= 0.0f)
         {
-            Vector3 playerPos = player_->GetTransform().translation_;
+            Vector3 playerPosition = player_->GetTransform().translation_;
 
-            std::uniform_real_distribution<float> distAngle(0.0f, Math::PI * 2.0f);
+            std::uniform_real_distribution<float> angleDistribution(0.0f, Math::PI * 2.0f);
             const auto [radiusMin, radiusMax] = std::minmax(strikeRadiusMin_, strikeRadiusMax_);
             const auto [countMin, countMax] = std::minmax(minStrikeCount_, maxStrikeCount_);
-            std::uniform_real_distribution<float> distRadius(radiusMin, radiusMax);
-            std::uniform_int_distribution<int> distCount(countMin, countMax);
+            std::uniform_real_distribution<float> radiusDistribution(radiusMin, radiusMax);
+            std::uniform_int_distribution<int> countDistribution(countMin, countMax);
 
-            // 今回落とす雷の本数を決定
-            int strikeCount = distCount(GameRandom::GetEngine());
+            int strikeCount = countDistribution(GameRandom::GetEngine());
             PrepareThunderStrikeEmitters(strikeCount);
 
-            // カメラシェイク用に最もプレイヤーに近い雷の距離を記録
+            // 一番近い雷の距離で、カメラの揺れの強さを決める
             float closestRadius = 999999.0f;
 
-            // 決定した本数分ループして雷を落とす
             for (int i = 0; i < strikeCount; ++i)
             {
-                float angle = distAngle(GameRandom::GetEngine());
-                float radius = distRadius(GameRandom::GetEngine());
+                float angle = angleDistribution(GameRandom::GetEngine());
+                float radius = radiusDistribution(GameRandom::GetEngine());
 
                 if (radius < closestRadius) {
                     closestRadius = radius;
                 }
 
-                float targetX = playerPos.x + std::cos(angle) * radius;
-                float targetZ = playerPos.z + std::sin(angle) * radius;
+                float targetX = playerPosition.x + std::cos(angle) * radius;
+                float targetZ = playerPosition.z + std::sin(angle) * radius;
                 float groundY = terrain_->GetHeight(targetX, targetZ);
 
-                Vector3 startPos(targetX, playerPos.y + strikeHeight_, targetZ);
-                Vector3 endPos(targetX, groundY, targetZ);
+                Vector3 startPosition(targetX, playerPosition.y + strikeHeight_, targetZ);
+                Vector3 endPosition(targetX, groundY, targetZ);
 
-                // 雷のメッシュとライトの生成
-                lightningSystem_->SpawnStrike(startPos, endPos);
+                lightningSystem_->SpawnStrike(startPosition, endPosition);
 
-                // 3Dサウンドの再生
-                AudioPlayer::GetInstance().Play3D("lightningStrike", endPos, { .volume = 0.2f, .maxDistance = 500.0f });
+                AudioPlayer::GetInstance().Play3D("lightningStrike", endPosition, { .volume = 0.2f, .maxDistance = 500.0f });
 
-                // 落雷パーティクルの再生
-                thunderStrikeEmitters_[i]->SetPosition(endPos);
+                thunderStrikeEmitters_[i]->SetPosition(endPosition);
                 thunderStrikeEmitters_[i]->Play();
 
                 // 落ちた所の草に火がつく
-                std::uniform_real_distribution<float> distIgnite(0.0f, 1.0f);
-                if (thunderIgniteRadius_ > 0.0f && distIgnite(GameRandom::GetEngine()) < thunderIgniteChance_)
+                std::uniform_real_distribution<float> igniteDistribution(0.0f, 1.0f);
+                if (thunderIgniteRadius_ > 0.0f && igniteDistribution(GameRandom::GetEngine()) < thunderIgniteChance_)
                 {
-                    engine_->GetRendererManager()->SubmitGrassIgnition(endPos, thunderIgniteRadius_);
+                    engine_->GetRendererManager()->SubmitGrassIgnition(endPosition, thunderIgniteRadius_);
                 }
             }
 
-            // カメラシェイク
             if (cameraManager_ && closestRadius < thunderShakeMaxDistance_)
             {
                 float distanceAttenuation = 1.0f - (closestRadius / thunderShakeMaxDistance_);
@@ -235,10 +223,9 @@ void WeatherEffectManager::Update()
                 }
             }
 
-            // 次の雷までのインターバルを設定
             const auto [intervalMin, intervalMax] = std::minmax(thunderMinInterval_, thunderMaxInterval_);
-            std::uniform_real_distribution<float> dist(intervalMin, intervalMax);
-            thunderIntervalTimer_ = dist(GameRandom::GetEngine());
+            std::uniform_real_distribution<float> intervalDistribution(intervalMin, intervalMax);
+            thunderIntervalTimer_ = intervalDistribution(GameRandom::GetEngine());
         }
     }
 }

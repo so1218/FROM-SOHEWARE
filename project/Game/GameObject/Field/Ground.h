@@ -5,6 +5,7 @@
 #include "Terrain.h"
 #include "WorldInteractionSystem.h"
 
+/// 歩ける地形を持ち、高さの霧をこの地形に沿わせる
 class Ground : public FS::GameObject
 {
 public:

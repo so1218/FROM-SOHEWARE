@@ -17,7 +17,7 @@ GrassField::GrassField(FS::Engine* engine, FS::Terrain* terrain, const std::stri
 
 void GrassField::Initialize()
 {
-    auto* grassMat = grassSystem_->GetMaterialData();
+    auto* grassMaterial = grassSystem_->GetMaterialData();
     auto* cullingData = grassSystem_->GetCullingData();
 
     binder_->Bind("BaseScale", &baseScale_, 1.0f, 0.01f, 0.1f, 5.0f);
@@ -29,29 +29,29 @@ void GrassField::Initialize()
     binder_->Bind("MinWidth", &minWidth_, 0.8f, 0.01f, 0.1f, 5.0f);
     binder_->Bind("MaxWidth", &maxWidth_, 1.5f, 0.01f, 0.1f, 5.0f);
 
-    binder_->BindColor("RootColor", &grassMat->rootColor, { 0.1f, 0.2f, 0.05f });
+    binder_->BindColor("RootColor", &grassMaterial->rootColor, { 0.1f, 0.2f, 0.05f });
 
-    binder_->BindColor("TipColor", &grassMat->tipColor, { 0.4f, 0.7f, 0.2f });
-    binder_->Bind("GrassNormalBlend", &grassMat->grassNormalBlend, 0.7f, 0.05f, 0.0f, 1.0f);
+    binder_->BindColor("TipColor", &grassMaterial->tipColor, { 0.4f, 0.7f, 0.2f });
+    binder_->Bind("GrassNormalBlend", &grassMaterial->grassNormalBlend, 0.7f, 0.05f, 0.0f, 1.0f);
 
-    binder_->BindColor("SSSColor", &grassMat->sssColor, { 0.7f, 0.9f, 0.3f });
-    binder_->Bind("SSSStrength", &grassMat->sssStrength, 1.5f, 0.1f, 0.0f, 5.0f);
+    binder_->BindColor("SSSColor", &grassMaterial->sssColor, { 0.7f, 0.9f, 0.3f });
+    binder_->Bind("SSSStrength", &grassMaterial->sssStrength, 1.5f, 0.1f, 0.0f, 5.0f);
 
-    binder_->Bind("WindSpeedMult", &grassMat->windSpeedMultiplier, 1.0f, 0.05f, 0.0f, 5.0f);
-    binder_->Bind("GustScale", &grassMat->gustScale, 0.03f, 0.005f, 0.001f, 0.5f);
-    binder_->Bind("GustStrength", &grassMat->gustStrength, 1.2f, 0.1f, 0.0f, 5.0f);
-    binder_->Bind("WindFlattenStrength", &grassMat->windFlattenStrength, 1.0f, 0.05f, 0.0f, 3.0f);
-    binder_->Bind("FlutterAmount", &grassMat->flutterAmount, 0.15f, 0.01f, 0.0f, 1.0f);
+    binder_->Bind("WindSpeedMult", &grassMaterial->windSpeedMultiplier, 1.0f, 0.05f, 0.0f, 5.0f);
+    binder_->Bind("GustScale", &grassMaterial->gustScale, 0.03f, 0.005f, 0.001f, 0.5f);
+    binder_->Bind("GustStrength", &grassMaterial->gustStrength, 1.2f, 0.1f, 0.0f, 5.0f);
+    binder_->Bind("WindFlattenStrength", &grassMaterial->windFlattenStrength, 1.0f, 0.05f, 0.0f, 3.0f);
+    binder_->Bind("FlutterAmount", &grassMaterial->flutterAmount, 0.15f, 0.01f, 0.0f, 1.0f);
 
-    binder_->Bind("InteractStrength", &grassMat->interactStrength, 1.0f, 0.1f, 0.0f, 5.0f);
-    binder_->Bind("FlattenFactor", &grassMat->flattenFactor, 2.0f, 0.1f, 0.0f, 5.0f);
-    binder_->Bind("TrailFlattenWeight", &grassMat->trailFlattenWeight, 0.8f, 0.05f, 0.0f, 1.0f);
-    binder_->Bind("ShadowDensity", &grassMat->shadowDensity, 0.8f, 0.05f, 0.0f, 1.0f);
-    binder_->Bind("ShadowBias", &grassMat->shadowBias, 0.005f, 0.001f, 0.0f, 0.05f);
-    binder_->Bind("ShadowNormalBias", &grassMat->shadowNormalBias, 0.02f, 0.001f, 0.0f, 0.1f);
+    binder_->Bind("InteractStrength", &grassMaterial->interactStrength, 1.0f, 0.1f, 0.0f, 5.0f);
+    binder_->Bind("FlattenFactor", &grassMaterial->flattenFactor, 2.0f, 0.1f, 0.0f, 5.0f);
+    binder_->Bind("TrailFlattenWeight", &grassMaterial->trailFlattenWeight, 0.8f, 0.05f, 0.0f, 1.0f);
+    binder_->Bind("ShadowDensity", &grassMaterial->shadowDensity, 0.8f, 0.05f, 0.0f, 1.0f);
+    binder_->Bind("ShadowBias", &grassMaterial->shadowBias, 0.005f, 0.001f, 0.0f, 0.05f);
+    binder_->Bind("ShadowNormalBias", &grassMaterial->shadowNormalBias, 0.02f, 0.001f, 0.0f, 0.1f);
 
-    binder_->Bind("NearFadeMinDist", &grassMat->nearFadeMinDist, 0.3f, 0.05f, 0.0f, 3.0f);
-    binder_->Bind("NearFadeMaxDist", &grassMat->nearFadeMaxDist, 1.2f, 0.05f, 0.1f, 5.0f);
+    binder_->Bind("NearFadeMinDist", &grassMaterial->nearFadeMinDist, 0.3f, 0.05f, 0.0f, 3.0f);
+    binder_->Bind("NearFadeMaxDist", &grassMaterial->nearFadeMaxDist, 1.2f, 0.05f, 0.1f, 5.0f);
     binder_->Bind("MaxDrawDistance", &cullingData->maxDrawDistance, 150.0f, 1.0f, 10.0f, 1000.0f);
     binder_->Bind("ThinStartDistance", &cullingData->thinStartDistance, 50.0f, 1.0f, 10.0f, 500.0f);
     binder_->Bind("MaxThinningRate", &cullingData->maxThinningRate, 0.8f, 0.05f, 0.0f, 0.99f);
@@ -226,11 +226,9 @@ void GrassField::GenerateGrass()
     uint32_t gridZ = static_cast<uint32_t>(std::ceil(areaSize.y / gridSpacing_));
     uint32_t neededGrassCount = gridX * gridZ;
 
-    // 設定した上限と必要数のうち、小さい方を採用
     genData.maxGrassCount = std::min(neededGrassCount, static_cast<uint32_t>(maxGrassCount_));
     genData.gridSpacing = gridSpacing_;
 
-    // スケールを掛け合わせて最終的な高さを決定
     genData.minHeight = minHeight_ * baseScale_;
     genData.maxHeight = maxHeight_ * baseScale_;
     genData.minWidth = minWidth_ * baseScale_;
@@ -302,7 +300,7 @@ void GrassField::LoadDensityMapForQuery()
 
 float GrassField::SampleQueryDensity(float u, float v) const
 {
-    // 画素の中心を基準に 4 画素を混ぜる
+    // 画素の中心を基準に4画素を混ぜる
     const float pixelX = std::clamp(u * queryWidth_ - 0.5f, 0.0f, static_cast<float>(queryWidth_ - 1));
     const float pixelY = std::clamp(v * queryHeight_ - 0.5f, 0.0f, static_cast<float>(queryHeight_ - 1));
     const uint32_t x0 = static_cast<uint32_t>(pixelX);

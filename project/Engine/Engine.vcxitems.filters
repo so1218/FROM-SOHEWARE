@@ -224,7 +224,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemObject.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Scene\SceneManager.cpp">
@@ -284,7 +284,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\FinalCompositePass.cpp">
       <Filter>Graphics\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\IPostEffect.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\PostEffectPass.cpp">
       <Filter>Graphics\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\NoiseTextureGenerator.cpp">
@@ -401,7 +401,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\DSVManager.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\FrameConstants.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.cpp">
@@ -416,7 +416,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Lighting\ShadowMap.cpp">
       <Filter>Graphics\Lighting</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\SRVManager.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\ShaderDescriptorHeap.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\TextureLoader.cpp">
@@ -431,7 +431,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\UI\Text.cpp">
       <Filter>Graphics\UI</Filter>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GpuBufferFactory.cpp">
       <Filter>Graphics\GpuResource</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.cpp">
@@ -608,6 +608,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorWindowName.h">
       <Filter>Editor</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorTable.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.h">
       <Filter>Diagnostics</Filter>
     </ClInclude>
@@ -637,7 +640,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\GameObjectManager.h">
       <Filter>Scene</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemWrapper.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\ParticleSystemObject.h">
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Scene\SceneManager.h">
@@ -703,7 +706,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\FinalCompositePass.h">
       <Filter>Graphics\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\IPostEffect.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\PostEffectPass.h">
       <Filter>Graphics\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\PostProcess\NoiseTextureGenerator.h">
@@ -829,7 +832,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\DSVManager.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GlobalConstants.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\FrameConstants.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Material.h">
@@ -844,13 +847,31 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Lighting\ShadowMap.h">
       <Filter>Graphics\Lighting</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\SRVAllocator.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\DescriptorIndexAllocator.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\SRVManager.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\ShaderDescriptorHeap.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\Structures.h">
+      <Filter>Graphics\GpuResource</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\FoliageTypes.h">
+      <Filter>Graphics\GpuResource</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\LightningTypes.h">
+      <Filter>Graphics\GpuResource</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\MaterialTypes.h">
+      <Filter>Graphics\GpuResource</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\ModelTypes.h">
+      <Filter>Graphics\GpuResource</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\RenderStates.h">
+      <Filter>Graphics\GpuResource</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\VertexTypes.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\TextureLoader.h">
@@ -874,7 +895,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Pipeline\BlendMode.h">
       <Filter>Graphics\Pipeline</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\BufferManager.h">
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\GpuResource\GpuBufferFactory.h">
       <Filter>Graphics\GpuResource</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Utility\RenderContext.h">

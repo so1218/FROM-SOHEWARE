@@ -14,7 +14,7 @@ void VolumetricFogBilateralPass::Initialize(Engine* engine, uint32_t width, uint
     psoManager_ = psoManager;
 
     ID3D12Device* device = engine->GetGraphicsDevice()->GetDevice();
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer(
         device,
         &cbData_
     );
@@ -24,7 +24,7 @@ void VolumetricFogBilateralPass::Initialize(Engine* engine, uint32_t width, uint
     cbData_->spatialSigma = 2.0f;
     cbData_->depthSigma = 0.001f;
 
-    // ぼかす前の霧、深度、出力の 3 つ
+    // ぼかす前の霧、深度、出力の3つ
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
     heapDesc.NumDescriptors = 3;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -34,9 +34,9 @@ void VolumetricFogBilateralPass::Initialize(Engine* engine, uint32_t width, uint
     passHeap_->SetName(L"VolumetricFogBilateral_Heap");
 }
 
-void VolumetricFogBilateralPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context, D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
+void VolumetricFogBilateralPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context, D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, FS::PIXColors::Compute, "Volumetric Fog Bilateral Pass (%ux%u)",
+    PIXScopedEvent(commandList, FS::PIXColors::Compute, "Volumetric Fog Bilateral Pass (%ux%u)",
         static_cast<uint32_t>(viewport_.Width), static_cast<uint32_t>(viewport_.Height));
 
     ID3D12Device* device = engine_->GetGraphicsDevice()->GetDevice();
@@ -44,39 +44,39 @@ void VolumetricFogBilateralPass::Execute(ID3D12GraphicsCommandList* cmdList, con
 
     D3D12_CPU_DESCRIPTOR_HANDLE destHandle = passHeap_->GetCPUDescriptorHandleForHeapStart();
 
-    D3D12_CPU_DESCRIPTOR_HANDLE rawFogHandle = engine_->GetSRVManager()->GetSRVHandleCPU_ForCopying(rawFogSrvIndex_);
+    D3D12_CPU_DESCRIPTOR_HANDLE rawFogHandle = engine_->GetShaderDescriptorHeap()->GetCopySourceHandleCPU(rawFogSrvIndex_);
     device->CopyDescriptorsSimple(1, destHandle, rawFogHandle, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     destHandle.ptr += handleSize;
-    device->CopyDescriptorsSimple(1, destHandle, context.srvManager->GetSRVHandleCPU_ForCopying(context.sceneDepthSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    device->CopyDescriptorsSimple(1, destHandle, context.shaderDescriptorHeap->GetCopySourceHandleCPU(context.sceneDepthSrvIndex), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     destHandle.ptr += handleSize;
-    D3D12_CPU_DESCRIPTOR_HANDLE uavHandleCPU = engine_->GetSRVManager()->GetSRVHandleCPU_ForCopying(uavIndex_);
+    D3D12_CPU_DESCRIPTOR_HANDLE uavHandleCPU = engine_->GetShaderDescriptorHeap()->GetCopySourceHandleCPU(uavIndex_);
     device->CopyDescriptorsSimple(1, destHandle, uavHandleCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-    PreCompute(cmdList);
+    PreCompute(commandList);
 
-    cmdList->SetComputeRootSignature(context.rootSigManager->GetRootSignature("VolumetricFogBilateralCS"));
-    cmdList->SetPipelineState(psoManager_->GetPSO("VolumetricFogBilateralCS"));
+    commandList->SetComputeRootSignature(context.rootSignatureManager->GetRootSignature("VolumetricFogBilateralCS"));
+    commandList->SetPipelineState(psoManager_->GetPSO("VolumetricFogBilateralCS"));
 
     ID3D12DescriptorHeap* heaps[] = { passHeap_.Get() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    commandList->SetDescriptorHeaps(1, heaps);
 
     D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = passHeap_->GetGPUDescriptorHandleForHeapStart();
 
-    cmdList->SetComputeRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
-    cmdList->SetComputeRootDescriptorTable(1, gpuHandle);
+    commandList->SetComputeRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
+    commandList->SetComputeRootDescriptorTable(1, gpuHandle);
     gpuHandle.ptr += handleSize;
-    cmdList->SetComputeRootDescriptorTable(2, gpuHandle);
+    commandList->SetComputeRootDescriptorTable(2, gpuHandle);
 
     gpuHandle.ptr += handleSize;
-    cmdList->SetComputeRootDescriptorTable(3, gpuHandle);
+    commandList->SetComputeRootDescriptorTable(3, gpuHandle);
 
     uint32_t dispatchX = (static_cast<uint32_t>(viewport_.Width) + 7) / 8;
     uint32_t dispatchY = (static_cast<uint32_t>(viewport_.Height) + 7) / 8;
-    cmdList->Dispatch(dispatchX, dispatchY, 1);
+    commandList->Dispatch(dispatchX, dispatchY, 1);
 
-    PostCompute(cmdList);
+    PostCompute(commandList);
 }
 
 }

@@ -7,7 +7,7 @@ namespace FS
 class RootSignatureManager;
 class ShaderManager;
 
-/// JSONで指定するPSO設定
+/// PSODefinitionsのJSON1つ分で、ComputeShaderがあればコンピュートのPSOになる
 struct PSODescription
 {
     std::string RootSignature;
@@ -23,6 +23,7 @@ struct PSODescription
     std::string DSVFormat = "D24_UNORM_S8_UINT";        
 };
 
+/// PSOをJSONの定義から初めて頼まれたときに作るので、そのフレームは少し止まる
 class PSOManager
 {
 public:
@@ -32,14 +33,12 @@ public:
         RootSignatureManager* rootSignatureManager
     );
 
-    /// PSO を名前で取得
     ID3D12PipelineState* GetPSO(const std::string& psoName);
 
 private:
-    /// PSOを必要時に生成
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreatePSO(const std::string& psoName);
 
-    // データ変換
+    // JSONに書いた名前を、D3D12の設定に直す
     PSODescription LoadPSODefinition(const std::string& psoName); 
     D3D12_INPUT_LAYOUT_DESC GetInputLayout(const std::string& name);
     D3D12_BLEND_DESC GetBlendState(const std::string& name);
@@ -53,10 +52,8 @@ private:
     ShaderManager* shaderManager_ = nullptr;
     RootSignatureManager* rootSignatureManager_ = nullptr;
 
-    /// PSOのキャッシュ
     std::unordered_map<std::string, Microsoft::WRL::ComPtr<ID3D12PipelineState>> psoCache_;
 
-    // 入力レイアウト
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescDefault_{};
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescSkinning_{};
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescDepth_{};
@@ -69,7 +66,7 @@ private:
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescTerrain_{};
     D3D12_INPUT_LAYOUT_DESC inputLayoutDescLightning_{};
 
-    /// 入力要素（レイアウトを構成する配列の実データ）
+    /// 入力レイアウトがこの配列を指すので、作ったあとに変えない
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDefault_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsSkinning_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDepth_; 

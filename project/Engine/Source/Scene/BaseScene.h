@@ -11,26 +11,26 @@ namespace FS
 
 class SceneManager;
 
+/// GameObjectと当たり判定とカメラを持ち、シーンごとの処理はOnInitializeなどを上書きして書く
 class BaseScene
 {
 public:
-    /// カメラ・ポストエフェクト・ライトの設定は settingsGroupName のグループに保存する
+    /// カメラとポストエフェクトとライトの設定はsettingsGroupNameのグループに保存し、空ならシーン名のグループに保存する
     BaseScene(Engine* engine, const std::string& sceneName, const std::string& settingsGroupName = "");
     virtual ~BaseScene() = default;
 
+    /// OnInitializeのあとで、カメラとポストエフェクトとライトに保存した値を読む
     void Initialize();
+    /// OnUpdate、GameObjectのUpdate、当たり判定、カメラの順に進める
     void Update();
     void Draw();
     void DebugGui();
     void Finalize();
 
-    /// SceneManagerをセット
     void SetSceneManager(SceneManager* sceneManager) { sceneManager_ = sceneManager; }
 
-    /// シーン名のゲッター
     const std::string& GetSceneName() const { return sceneName_; }
 
-    /// エンジンが情報を取りに来れるように
     Camera* GetActiveCamera() const { return camera_.get(); }
 
 protected:
@@ -42,14 +42,12 @@ protected:
 
 private:
     std::string sceneName_;
-    /// メンバーは書いた順の逆に消える
-    /// GameObject のデストラクタがコライダーを外すので、
-    /// objectManager_ より前に書いて、GameObject より後に消えるようにする
+    /// GameObjectのデストラクタがコライダーを外すので、objectManager_より後に消えるよう前に書く
     std::unique_ptr<CollisionManager> collisionManager_;
     bool isColliderVisible_ = true;
 
 protected:
-    /// 派生したシーンから使うもの
+    // 派生したシーンから使うもの
     Engine* engine_ = nullptr;
     std::unique_ptr<Camera> camera_;
     SceneManager* sceneManager_ = nullptr;

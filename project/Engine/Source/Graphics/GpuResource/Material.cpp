@@ -1,23 +1,22 @@
 #include "pch.h"
 #include "Material.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 
 namespace FS
 {
 
-MaterialHandle CreateMaterial(ID3D12Device* device)
+MaterialInstance CreateMaterial(ID3D12Device* device)
 {
-    MaterialHandle handle;
-    handle.resource = BufferManager::CreateMappedConstantBuffer<MaterialData>(
+    MaterialInstance handle;
+    handle.resource = GpuBufferFactory::CreateMappedConstantBuffer<MaterialData>(
         device,
         &handle.materialData
     );
 
-    static int s_materialId = 0;
-    std::wstring debugName = L"MaterialResource_" + std::to_wstring(s_materialId++);
+    static int nextMaterialNumber = 0;
+    std::wstring debugName = L"MaterialResource_" + std::to_wstring(nextMaterialNumber++);
     handle.resource->SetName(debugName.c_str());
 
-    // materialDataを初期化
     handle.materialData->color = Vector4(1, 1, 1, 1);
     handle.materialData->enableLighting = true;
     handle.materialData->lightMode = 1;

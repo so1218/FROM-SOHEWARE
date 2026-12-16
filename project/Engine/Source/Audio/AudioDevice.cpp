@@ -13,7 +13,7 @@ namespace FS
 
 void AudioDevice::Initialize()
 {
-    // 音を出す機器が無い PC でも、音を鳴らさないだけでゲームは動かす
+    // 音を出す機器が無いPCでも、音を鳴らさないだけでゲームは動かす
     isMediaFoundationStarted_ = SUCCEEDED(MFStartup(MF_VERSION));
     if (!isMediaFoundationStarted_)
     {
@@ -56,7 +56,7 @@ void AudioDevice::Initialize()
         worldSubmix_->SetFilterParameters(&filter);
     }
 
-    // 3D の音の左右の振り分けは、スピーカーの並びに合わせて計算する
+    // 3Dの音の左右の振り分けは、スピーカーの並びに合わせて計算する
     DWORD channelMask;
     hr = masterVoice_->GetChannelMask(&channelMask);
     if (FAILED(hr)) channelMask = SPEAKER_STEREO; 

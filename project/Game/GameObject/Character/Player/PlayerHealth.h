@@ -2,7 +2,7 @@
 #include "PropertyBinder.h"
 #include "Sprite.h"
 
-/// プレイヤーの HP
+/// プレイヤーのHPを持ち、画面左下にゲージを出す
 class PlayerHealth
 {
 public:
@@ -14,7 +14,7 @@ public:
     void Update();
     void DrawHUD();
 
-    /// showFlash が false なら、画面全体を赤くする被弾の色を出さない
+    /// showFlashがfalseなら、画面全体を赤くする被弾の色を出さない
     void TakeDamage(int damage, bool showFlash = true);
     /// 燃えている間は、ゲージを赤く点滅させる
     void SetBurning(bool isBurning) { isBurning_ = isBurning; }
@@ -33,7 +33,7 @@ private:
     // 画面左下のゲージ
     std::unique_ptr<FS::Sprite> gaugeBack_;
     std::unique_ptr<FS::Sprite> gaugeFill_;
-    FS::Vector2 gaugeOffset_ = { 40.0f, -40.0f };   // 画面左下からのずれ
+    FS::Vector2 gaugeOffset_ = { 40.0f, -40.0f }; // 画面左下からのずれ
     FS::Vector2 gaugeSize_ = { 300.0f, 10.0f };
     FS::Vector4 gaugeColor_ = { 0.35f, 0.8f, 0.3f, 0.95f };
 

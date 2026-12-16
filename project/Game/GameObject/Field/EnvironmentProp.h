@@ -7,9 +7,9 @@
 
 enum class PropBehavior 
 {
-    None = 0,         // 何もしない
-    Disappear = 1,    // 拾って消える
-    PushBack = 2,     // 押し戻し
+    None = 0,
+    Disappear = 1, // 拾って消える
+    PushBack = 2,
 };
 
 enum class PropColliderType
@@ -18,7 +18,7 @@ enum class PropColliderType
     Box = 1,
 };
 
-/// ステージに置く小物 (プロップ) 1 つ分
+/// ステージに置く小物1つ分で、拾うと消えたり、プレイヤーを押し戻したりする
 class EnvironmentProp : public FS::GameObject
 {
 public:
@@ -63,7 +63,7 @@ private:
     PropBehavior GetBehavior() const { return static_cast<PropBehavior>(propBehavior_); }
     PropColliderType GetColliderType() const { return static_cast<PropColliderType>(colliderType_); }
 
-    /// 保存する値を PropertyBinder に登録する
+    /// 保存する値をPropertyBinderに登録する
     void SetupProperties();
 
     /// パーティクルを使う設定なら作り、使わない設定なら消す
@@ -89,8 +89,8 @@ private:
 
     FS::Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-    /// 振る舞いと当たり判定
-    /// ImGui の選択と保存は int で行うので int で持ち、使うときは GetBehavior / GetColliderType で読む
+    // 振る舞いと当たり判定
+    /// ImGuiの選択と保存はintで行うのでintで持ち、使うときはGetBehavior / GetColliderTypeで読む
     int propBehavior_ = static_cast<int>(PropBehavior::None);
     bool hasCollider_ = false;
     int colliderType_ = static_cast<int>(PropColliderType::Sphere);
@@ -105,13 +105,13 @@ private:
     float lightRadius_ = 10.0f;
     float lightVolumetricScatteringIntensity_ = 1.0f;
 
-    // パーティクル 1 つ目
+    // パーティクル1つ目
     bool hasParticle_ = false;
     std::string particleName_;
     FS::ParticleEmitter* activeEmitter_ = nullptr;
     bool isParticleFollowing_ = true;
 
-    // パーティクル 2 つ目
+    // パーティクル2つ目
     bool hasParticle2_ = false;
     std::string particleName2_;
     FS::ParticleEmitter* activeEmitter2_ = nullptr;

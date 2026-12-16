@@ -7,6 +7,7 @@
 #include "RadioSubtitle.h"
 #include "ScreenFader.h"
 
+/// 時間切れのあとに金額と隊長の一言と報酬を出し、遊び直すかタイトルへ戻るかを選ばせる
 class ResultScreen : public FS::GameObject
 {
 public:
@@ -52,7 +53,7 @@ private:
     /// 金額から、隊長の一言を選ぶ
     const std::string& SelectComment() const { return comments_[GetRank()]; }
     const std::string& SelectReward() const { return rewards_[GetRank()]; }
-    // 報酬が出てからの時間
+    /// 報酬が出てからの時間
     float GetRewardTime() const;
     void DrawReward(float opacity);
     /// 隊長の一言を言い終えたか
@@ -81,10 +82,9 @@ private:
     FS::Vector4 dimColor_ = { 0.0f, 0.0f, 0.0f, 0.88f };
     float dimTime_ = 1.2f;
 
-    /// 見出し
+    // 見出し
     float titleDelay_ = 0.6f;
-    /// 見出しが出るときの音
-    /// ファイルがなければ鳴らさない
+    /// 見出しが出るときの音で、ファイルがなければ鳴らさない
     std::string clearSoundName_ = "resultClear";
     float clearSoundVolume_ = 0.8f;
     float titleFadeTime_ = 0.8f;
@@ -108,7 +108,7 @@ private:
     FS::Vector4 moneyColor_ = { 1.0f, 0.85f, 0.4f, 1.0f };
     float moneyCountSoundVolume_ = 0.6f;
 
-    /// 救助隊の隊長からの無線の一言
+    // 救助隊の隊長からの無線の一言
     static constexpr int kCommentRankCount = 5;
     RadioSubtitle comment_;
     bool hasStartedComment_ = false;
@@ -126,7 +126,7 @@ private:
     float commentDelay_ = 0.5f;
     float commentOffsetY_ = 50.0f;
 
-    /// 一言を言い終えたら、段階ごとの報酬を判子を押すように出す
+    // 一言を言い終えたら、段階ごとの報酬を判子を押すように出す
     std::unique_ptr<FS::Text> rewardLabelText_;
     std::unique_ptr<FS::Text> rewardText_;
     bool hasShownReward_ = false;

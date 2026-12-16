@@ -7,11 +7,11 @@ namespace FS
 class AudioManager
 {
 public:
-    /// Engine/Assets/Audio と Assets/Audio の .mp3 と .wav を読む
+    /// Engine/Assets/AudioとAssets/Audioの.mp3と.wavを読む
     static void Initialize();
 
 private:
-    static bool initialized_;
+    static bool isInitialized_;
 };
 
 }

@@ -5,6 +5,7 @@
 #include "Text.h"
 #include "PropertyBinder.h"
 
+/// 遊んでいる間の時計と、左上の目的と制限時間を出す
 class GameUI : public FS::GameObject
 {
 public:
@@ -18,7 +19,7 @@ public:
     void SetGameplayVisible(bool isVisible) { isGameplayVisible_ = isVisible; }
     /// 時計を一瞬大きく光らせて、制限時間だと気付かせる
     void FlashClock() { clockFlashTimer_ = 0.0f; }
-    // 左上の目的と制限時間
+    /// 左上に出す目的と制限時間を決める
     void SetObjective(int startHour, int stormHour, int endHour);
     void SetObjectiveVisible(bool isVisible) { isObjectiveVisible_ = isVisible; }
     /// 本番の始まり
@@ -28,7 +29,6 @@ private:
     FS::Engine* engine_;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
-    // テキスト
     std::unique_ptr<FS::Text> timeText_;      
     std::unique_ptr<FS::Text> messageText_;
     std::unique_ptr<FS::Text> objectiveTitleText_;
@@ -37,7 +37,7 @@ private:
     std::unique_ptr<FS::Sprite> timeBarStorm_;
     std::unique_ptr<FS::Sprite> timeBarFill_;
 
-    /// timeText_ の書式
+    /// timeText_の書式
     std::string timeFormat_;
     /// 分をこの単位で切り捨てて出す
     int minuteStep_ = 1;
@@ -64,13 +64,13 @@ private:
     float stormHour_ = 19.0f;
     float endHour_ = 20.0f;
     FS::Vector2 timeBarScreenAnchor_ = { 0.03f, 0.17f };
-    FS::Vector2 timeBarPos_ = { 0.0f, 62.0f };
+    FS::Vector2 timeBarPosition_ = { 0.0f, 62.0f };
     FS::Vector2 timeBarSize_ = { 320.0f, 6.0f };
     FS::Vector4 timeBarBackColor_ = { 1.0f, 1.0f, 1.0f, 0.2f };
     FS::Vector4 timeBarStormColor_ = { 0.6f, 0.1f, 0.08f, 0.6f };
     FS::Vector4 timeBarFillColor_ = { 1.0f, 0.95f, 0.85f, 0.9f };
 
-    /// まとめて表示/非表示を切り替えるフラグ
+    /// falseの間は何も描かない
     bool isVisible_ = true;
     bool isGameplayVisible_ = true;
 };

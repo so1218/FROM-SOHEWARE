@@ -6,18 +6,18 @@ namespace FS
 {
 class WorldTransform;
 
-/// 視界を構成する平面
+/// ax + by + cz + d = 0の平面で、法線の向きが視界の内側
 struct Plane
 {
     float a, b, c, d;
 };
 
-/// 視界錐台
+/// カメラから見える範囲を囲む6枚の平面
 struct Frustum
 {
     Plane planes[6];
 
-    /// ビュープロジェクション行列からフラスタムを抽出
+    /// GribbとHartmannの方法で、ビュープロジェクション行列から6枚の平面を取り出す
     void ExtractFromMatrix(const Matrix4x4& vp)
     {
         // 左
@@ -33,7 +33,7 @@ struct Frustum
         // 遠
         planes[5] = { vp.m[0][3] - vp.m[0][2], vp.m[1][3] - vp.m[1][2], vp.m[2][3] - vp.m[2][2], vp.m[3][3] - vp.m[3][2] };
 
-        // 各平面の法線を正規化
+        // 距離として比べられるよう、法線の長さを1にする
         for (int i = 0; i < 6; ++i) 
         {
             float length = std::sqrt(planes[i].a * planes[i].a + planes[i].b * planes[i].b + planes[i].c * planes[i].c);
@@ -44,24 +44,24 @@ struct Frustum
         }
     }
 
-    /// AABB が視界に入っているか判定
+    /// 少しでも視界に入っていればtrueを返すが、視界の外でも角の近くではtrueになることがある
     bool IntersectsAABB(const Vector3& min, const Vector3& max) const
     {
         for (int i = 0; i < 6; ++i) 
         {
-            // 平面の法線方向に最も近い点を求める
+            // 法線の向きにいちばん出ている角を選ぶ
             Vector3 p = min;
             if (planes[i].a >= 0) p.x = max.x;
             if (planes[i].b >= 0) p.y = max.y;
             if (planes[i].c >= 0) p.z = max.z;
 
-            // その点が平面の外側（裏側）にあるなら、AABB全体が視界外
+            // その角でも外側なら、箱全体が外側にある
             if (planes[i].a * p.x + planes[i].b * p.y + planes[i].c * p.z + planes[i].d < 0)
             {
                 return false;
             }
         }
-        return true; // どの平面の外側にも完全には出ていない（視界内または交差）
+        return true;
     }
 };
 

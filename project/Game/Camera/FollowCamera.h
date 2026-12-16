@@ -6,6 +6,7 @@
 
 namespace FS { class CollisionManager; }
 
+/// プレイヤーを肩越しに追いかけ、エイムで寄り、物や地面に埋まらないようにする
 class FollowCamera : public FS::ICameraController
 {
 public:
@@ -14,8 +15,10 @@ public:
     void UpdateCamera(FS::Camera* camera) override;
     void DebugGui() override;
     void Reset(FS::Camera* camera) override;
+    /// プレイヤーのすぐ後ろへ置き直す
     void PlaceBehindTarget();
 
+    /// 撃った反動で照準を上へ跳ね上げ、左右にもぶらし、時間で戻す
     void AddRecoil(float pitchAmount, float yawAmount);
 
     void SetAiming(bool isAiming) { isAiming_ = isAiming; }
@@ -23,7 +26,7 @@ public:
 
     /// 倒れている間は操作を受け付けず、倒れた体を見下ろす位置へ寄る
     void SetDeathFocus(bool isDeathFocus);
-    /// false の間は、視点の入力でカメラを回せない
+    /// falseの間は、視点の入力でカメラを回せない
     void SetLookInputEnabled(bool isEnabled) { isLookInputEnabled_ = isEnabled; }
     /// レティクルの真ん中が敵に乗っているか
     void SetEnemyAtCenter(bool isEnemyAtCenter) { isEnemyAtCenter_ = isEnemyAtCenter; }
@@ -34,7 +37,7 @@ private:
     float SmoothDamp(float current, float target, float& currentVelocity,
         float smoothTime, float deltaTime, float maxSpeed = 1000.0f);
     float ApproachRotationRate(float currentRate, float targetRate, float maxRate, float deltaTime) const;
-    /// origin から offset の向きへ球を飛ばし、物に当たらずに進める長さを返す
+    /// originからoffsetの向きへ球を飛ばし、物に当たらずに進める長さを返す
     float CastPropDistance(const FS::Vector3& origin, const FS::Vector3& offset) const;
     /// 寄せるときはすぐ、戻すときはゆっくり
     void UpdateCollisionPull(float& pull, float& velocity, float targetPull, float deltaTime);
@@ -46,14 +49,14 @@ private:
 
     bool isAiming_ = false;
 
-    // 通常カメラ設定
+    // ふだんのカメラ
     float normalDistance_ = 45.0f;
     FS::Vector3 normalLookAtOffset_ = { 0.0f, 1.5f, 0.0f };
     FS::Vector3 normalShoulderOffset_ = { -2.0f, 0.0f, 0.0f };
     float normalFov_ = 0.45f;
     float normalDeadzone_ = 0.18f;
 
-    // エイムカメラ設定
+    // エイム中のカメラ
     float aimDistance_ = 18.0f;
     FS::Vector3 aimLookAtOffset_ = { 0.0f, 1.4f, 0.0f };
     FS::Vector3 aimShoulderOffset_ = { 1.8f, 0.1f, 0.0f };
@@ -72,7 +75,7 @@ private:
     float aimAssistExitTime_ = 0.15f;
     float aimAssistRatio_ = 0.0f;
 
-    // 倒れたときのカメラ設定
+    // 倒れたときのカメラ
     bool isDeathFocus_ = false;
     bool isLookInputEnabled_ = true;
     float deathDistance_ = 30.0f;
@@ -90,8 +93,7 @@ private:
     float currentFov_ = 0.45f;
     float fovVelocity_ = 0.0f;
 
-    /// エイム中は被写界深度を消す
-    /// 1 で通常、0 で無し
+    /// エイム中に被写界深度を消すための強さで、1でふだん、0で無し
     float dofStrength_ = 1.0f;
     float dofStrengthVelocity_ = 0.0f;
 
@@ -110,7 +112,7 @@ private:
     float rotationDecelerationTime_ = 0.04f;   
     float positionLerpSpeed_ = 8.0f;
 
-    FS::Vector3 smoothedTargetPos_;
+    FS::Vector3 smoothedTargetPosition_;
 
     float minPitch_ = -0.8f;
     float maxPitch_ = 1.4f;
@@ -120,7 +122,7 @@ private:
     float rotateSpeedYaw_ = 2.0f;
     float rotateSpeedPitch_ = 2.0f;
 
-    /// マウスを 1 ピクセル動かしたときに回す角度
+    /// マウスを1ピクセル動かしたときに回す角度
     float mouseSensitivity_ = 0.0025f;
     float mouseAimSensitivityMultiplier_ = 0.6f;
     bool isMouseYInverted_ = false;
@@ -129,7 +131,7 @@ private:
     float minGroundOffset_ = 0.8f;
     float groundCheckRadius_ = 0.4f;
 
-    /// Prop のコライダーとの当たり
+    // 岩や建物との当たり
     FS::CollisionManager* collisionManager_ = nullptr;
     bool isPropCollisionEnabled_ = true;
     float propCollisionRadius_ = 0.5f;
@@ -141,7 +143,7 @@ private:
     float distancePull_ = 0.0f;
     float distancePullVelocity_ = 0.0f;
 
-    // リコイル用オフセット
+    // 撃った反動で足している角度
     float recoilPitch_ = 0.0f;
     float recoilYaw_ = 0.0f;
     float recoilRecoverySpeed_ = 12.0f; 

@@ -7,7 +7,7 @@ class Engine;
 class ShadowMap;
 class VolumetricFogPass;
 
-/// 描画の途中のバッファを、見て分かる色の画像に直して ImGui に出す
+/// 描画の途中のバッファを、見て分かる色の画像に直してImGuiに出す
 class BufferViewer
 {
 public:
@@ -20,7 +20,7 @@ public:
         InteractionMap,
     };
 
-    /// Execute で読むもの
+    /// Executeで読むもの
     struct Inputs
     {
         uint32_t depthSrvIndex = 0;
@@ -29,7 +29,7 @@ public:
         const VolumetricFogPass* volumetricFogPass = nullptr;
         /// 無効にしたフレームはフロクセルを書いていない
         bool isVolumetricFogEnabled = false;
-        // 地形が無いシーンでは 0
+        /// 地形が無いシーンでは0
         uint32_t interactionSrvIndex = 0;
         uint32_t interactionWidth = 0;
         uint32_t interactionHeight = 0;
@@ -48,7 +48,7 @@ public:
     bool IsRequested() const { return isRequested_; }
 
 private:
-    /// 表示用の画像の 1 辺
+    /// 表示用の画像の1辺
     static constexpr uint32_t kOutputSize = 640;
 
     /// 変換する元
@@ -78,7 +78,7 @@ private:
     bool FindTarget(const Inputs& inputs, Target& target) const;
     void DrawSettings();
     void DrawSourceSettings();
-    /// 空いている所に比率を保って収め、カーソルの下を拡大して見せる
+    /// 空いている所に比率を保って収める
     void DrawImage();
 
     Engine* engine_ = nullptr;
@@ -87,21 +87,17 @@ private:
     uint32_t outputSrvIndex_ = 0;
     uint32_t outputUavIndex_ = 0;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> passHeap_;
-    /// 最後に書いた範囲 (px)
+    /// 最後に書いた範囲(px)
     uint32_t outputWidth_ = 0;
     uint32_t outputHeight_ = 0;
-    /// 最後に変換した元の大きさ (px)
-    /// カーソルの下の座標に使う
-    uint32_t sourceWidth_ = 0;
-    uint32_t sourceHeight_ = 0;
     Status status_ = Status::Idle;
     float lastNearClip_ = 0.0f;
     float lastFarClip_ = 0.0f;
 
-    /// DebugGui で決め、Execute で使う
+    // DebugGuiで決め、Executeで使う
     bool isRequested_ = false;
     Source source_ = Source::Depth;
-    // m
+    /// この距離で白になる(m)
     float depthWhiteDistance_ = 150.0f;
     int shadowCascade_ = 0;
     float shadowRangeMin_ = 0.0f;
@@ -110,7 +106,7 @@ private:
     int froxelSlice_ = 50;
     bool isFroxelAlphaShown_ = false;
     float froxelExposure_ = 4.0f;
-    /// 1/m
+    /// この消散係数で白になる(1/m)
     float froxelExtinctionMax_ = 0.1f;
 };
 

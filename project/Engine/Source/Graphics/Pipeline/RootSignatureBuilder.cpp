@@ -57,7 +57,6 @@ void RootSignatureBuilder::AddDescriptorTableRange(
     D3D12_SHADER_VISIBILITY visibility,
     uint32_t registerSpace)
 {
-    // 単一のデスクリプタレンジを作成してテーブルに追加
     D3D12_DESCRIPTOR_RANGE range = {};
     range.RangeType = type;
     range.NumDescriptors = numDescriptors;
@@ -70,10 +69,9 @@ void RootSignatureBuilder::AddDescriptorTableRange(
 
 void RootSignatureBuilder::AddDescriptorTable(const std::vector<D3D12_DESCRIPTOR_RANGE>& ranges, D3D12_SHADER_VISIBILITY visibility)
 {
-    // レンジを内部ストレージに保持（Build時に参照するため）
+    // Buildまでparamがこの中を指し続ける
     descriptorRangeStorage_.push_back(ranges);
 
-    // ルートパラメータとして登録
     D3D12_ROOT_PARAMETER param = {};
     param.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     param.ShaderVisibility = visibility;
@@ -100,20 +98,18 @@ void RootSignatureBuilder::AddStaticSampler(
     sampler.MaxLOD = maxLod;
     sampler.ShaderRegister = shaderRegister;
     sampler.ShaderVisibility = visibility;
-    // 異方性フィルタは MaxAnisotropy が 1 だと線形と変わらないので、異方性のときだけ上げる
+    // 異方性フィルタはMaxAnisotropyが1だと線形と変わらないので、異方性のときだけ上げる
     const bool isAnisotropic = (filter == D3D12_FILTER_ANISOTROPIC || filter == D3D12_FILTER_COMPARISON_ANISOTROPIC);
     sampler.MaxAnisotropy = isAnisotropic ? kMaxAnisotropy : 1;
 
-    // シャドウマップの場合、枠外は白（影なし）にしないと、マップ外が全部影になる可能性がある
+    // 影は枠外を白(一番奥)にしないと、マップの外が全部影になる
     if (filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR ||
         filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT)
     {
-        // 影用設定：枠外は白（1.0 = 奥）
         sampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
     }
     else
     {
-        // 通常テクスチャ：枠外は透明黒（0.0）
         sampler.BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
     }
 
@@ -132,7 +128,6 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
     desc.NumStaticSamplers = static_cast<uint32_t>(staticSamplers_.size());
     desc.pStaticSamplers = staticSamplers_.data();
 
-    // シリアライズ
     ComPtr<ID3DBlob> signatureBlob = nullptr;
     ComPtr<ID3DBlob> errorBlob = nullptr;
     HRESULT hr = D3D12SerializeRootSignature(&desc,
@@ -140,16 +135,15 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
 
     if (FAILED(hr))
     {
-        std::string errorMsg = "ルートシグネチャ \"" + nameForLogging + "\" をシリアライズできなかった";
+        std::string errorMessage = "ルートシグネチャ \"" + nameForLogging + "\" をシリアライズできなかった";
         if (errorBlob)
         {
-            errorMsg += "\n" + std::string(reinterpret_cast<const char*>(errorBlob->GetBufferPointer()));
+            errorMessage += "\n" + std::string(reinterpret_cast<const char*>(errorBlob->GetBufferPointer()));
         }
-        LOG_ERROR("{}", errorMsg);
+        LOG_ERROR("{}", errorMessage);
         return nullptr;
     }
 
-    // 生成
     ComPtr<ID3D12RootSignature> rootSignature = nullptr;
     hr = device->CreateRootSignature(0,
         signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
@@ -161,7 +155,6 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(
         return nullptr;
     }
 
-    // 成功
     return rootSignature;
 }
 

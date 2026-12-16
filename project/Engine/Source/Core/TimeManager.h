@@ -13,7 +13,7 @@ public:
     void Update();
 
     float GetDeltaTime() const { return deltaTime_ * timeScale_; }
-    /// ポーズ中はこれも 0
+    /// ポーズ中はこれも0
     float GetUnscaledDeltaTime() const { return deltaTime_; }
     float GetTotalTime() const { return totalTime_; }
     float GetFPS() const { return fps_; }
@@ -32,12 +32,12 @@ private:
     TimeManager(const TimeManager&) = delete;
     TimeManager& operator=(const TimeManager&) = delete;
 
-    /// ブレークポイントや読み込みで止まったあとに、1 フレームで大きく進まないようにする上限
+    /// ブレークポイントや読み込みで止まったあとに、1フレームで大きく進まないようにする上限
     static constexpr float kMaxDeltaTime = 0.1f;
 
     using Clock = std::chrono::steady_clock;
     Clock::time_point startTime_;
-    Clock::time_point prevTime_;
+    Clock::time_point previousTime_;
     Clock::duration pausedDuration_ = Clock::duration::zero(); 
     Clock::time_point pauseStartTime_;
 
@@ -48,7 +48,7 @@ private:
     float timeScale_ = 1.0f;
     bool isPaused_ = false;
 
-    // 平均 FPS 用
+    // 平均FPS用
     float averageFps_ = 0.0f;
     int frameCount_ = 0;
     float timeElapsedForFps_ = 0.0f;

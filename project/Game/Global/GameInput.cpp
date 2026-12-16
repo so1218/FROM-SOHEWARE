@@ -13,7 +13,7 @@ InputBinding Key(BYTE key) { return InputBinding::Key(key); }
 InputBinding Mouse(Input::MouseButton button) { return InputBinding::Mouse(button); }
 InputBinding Pad(PadButton button) { return InputBinding::Pad(button); }
 
-// 割り当て
+// 操作ごとの、キーとマウスとパッドの割り当て
 const std::vector<InputBinding>& GetBindings(GameAction action)
 {
     static const std::unordered_map<GameAction, std::vector<InputBinding>> kBindings =
@@ -56,7 +56,7 @@ struct DirectionKeys
 constexpr DirectionKeys kMoveKeys = { DIK_W, DIK_S, DIK_A, DIK_D };
 constexpr DirectionKeys kLookKeys = { DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT };
 
-// デッドゾーン
+// 移動のスティックで、これより小さい傾きは0にする
 constexpr float kMoveDeadzone = 0.2f;
 
 Vector2 GetKeyDirection(const DirectionKeys& keys)
@@ -100,7 +100,7 @@ Vector2 GetMoveAxis()
 {
     Vector2 move = Input::GetInstance().GetStick(Input::Stick::Left, kMoveDeadzone) + GetKeyDirection(kMoveKeys);
 
-    // キーの斜めやスティックとの同時入力で 1 を超えないようにする
+    // キーの斜めやスティックとの同時入力で1を超えないようにする
     const float length = std::sqrt(move.x * move.x + move.y * move.y);
     return (length > 1.0f) ? move / length : move;
 }

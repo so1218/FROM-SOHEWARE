@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "BrightExtractPass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "PSOManager.h"
@@ -9,45 +9,42 @@
 namespace FS
 {
 
-void BrightExtractPass::Initialize(Engine* engine, uint32_t w, uint32_t h, PSOManager* pso)
+void BrightExtractPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager)
 {
-    InitializeBase(engine, w, h); 
-    psoManager_ = pso;
+    InitializeBase(engine, width, height); 
+    psoManager_ = psoManager;
 
-    // 定数バッファ作成
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<BrightExtractSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<BrightExtractSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );
 
-    // 初期値設定
     cbData_->threshold = 1.0f;
     cbData_->intensity = 0.80f;
 }
 
-void BrightExtractPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void BrightExtractPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Bright Extract Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Bright Extract Pass");
 
     D3D12_GPU_DESCRIPTOR_HANDLE sceneSrvGPU = context.GetGPUHandle(context.sceneColorSrvIndex);
 
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    ID3D12DescriptorHeap* heaps[] = { context.srvManager->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(1, heaps);
+    ID3D12DescriptorHeap* heaps[] = { context.shaderDescriptorHeap->GetHeap() };
+    commandList->SetDescriptorHeaps(1, heaps);
 
-    cmdList->SetGraphicsRootSignature(context.rootSigManager->GetRootSignature("PostProcess"));
+    commandList->SetGraphicsRootSignature(context.rootSignatureManager->GetRootSignature("PostProcess"));
 
-    cmdList->SetPipelineState(psoManager_->GetPSO("BrightnessExtract"));
-    cmdList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
-    cmdList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress()); 
+    commandList->SetPipelineState(psoManager_->GetPSO("BrightnessExtract"));
+    commandList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
+    commandList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress()); 
 
-    // フルスクリーン描画
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

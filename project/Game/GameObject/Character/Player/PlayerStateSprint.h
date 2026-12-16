@@ -1,7 +1,7 @@
 #pragma once
 #include "Player.h"
 
-/// ダッシュ
+/// スタミナを使って走り、少しずつ速くなる
 class PlayerStateSprint : public State<Player>
 {
 public:

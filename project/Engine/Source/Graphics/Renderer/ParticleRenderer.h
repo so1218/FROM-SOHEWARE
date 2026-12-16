@@ -6,7 +6,7 @@
 namespace FS
 {
 
-/// 1つのパーティクルの描画に必要な情報をまとめたもの
+/// パーティクル1つの描画に要るもの
 struct ParticleRequest 
 {
     ParticleInstanceData data;
@@ -20,6 +20,7 @@ struct ParticleRequest
     }
 };
 
+/// パーティクルをブレンドの方法ごとにまとめて、インスタンス描画する
 class ParticleRenderer
 {
 public:
@@ -31,7 +32,7 @@ public:
 
     void Draw(const RenderEnvironment& env);
 
-    uint32_t GetCount() const { return prevCount_; }
+    uint32_t GetLastFrameCount() const { return lastFrameCount_; }
     uint32_t GetMaxCount() const { return kMaxCount; }
 
 private:
@@ -47,7 +48,7 @@ private:
 
     std::vector<ParticleRequest> requests_;
 
-    uint32_t prevCount_ = 0;
+    uint32_t lastFrameCount_ = 0;
 };
 
 }

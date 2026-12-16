@@ -39,7 +39,7 @@ void SceneManager::Finalize()
 
 void SceneManager::Update()
 {
-    // 前のフレームの描画は GPU が終えているので、前のシーンをここで捨てる
+    // 前のフレームの描画はGPUが終えているので、前のシーンをここで捨てる
     retiredScene_.reset();
 
     if (currentScene_)

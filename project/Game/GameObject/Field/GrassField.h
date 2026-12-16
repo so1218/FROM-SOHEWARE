@@ -5,6 +5,7 @@
 #include "GrassSystem.h"
 #include "Terrain.h"
 
+/// 地形の上に草を生やし、延焼の設定を渡して、その位置に草があるかを答える
 class GrassField : public FS::GameObject
 {
 public:
@@ -20,7 +21,7 @@ public:
 
 private:
     void GenerateGrass();
-    /// 密度マップを CPU でも読めるように持っておく
+    /// 密度マップをCPUでも読めるように持っておく
     void LoadDensityMapForQuery();
     float SampleQueryDensity(float u, float v) const;
 

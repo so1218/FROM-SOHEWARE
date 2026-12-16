@@ -65,7 +65,6 @@ void EnvironmentProp::SetupProperties()
         parameterStore->SetValue(groupPath, "CustomName", propCustomName_);
     }
 
-    // 保存する値の登録
     binder_->Bind("Position", &model_->GetTransform().translation_, { 0.0f, 0.0f, 0.0f });
     binder_->BindRotation("Rotation", &model_->GetTransform().rotation_, 0.01f);
     binder_->Bind("Scale", &model_->GetTransform().scale_, { 1.0f, 1.0f, 1.0f });
@@ -85,7 +84,7 @@ void EnvironmentProp::SetupProperties()
     binder_->Bind("LightRadius", &lightRadius_, 10.0f);
     binder_->Bind("LightVolumetricScatteringIntensity", &lightVolumetricScatteringIntensity_, 1.0f);
 
-    // パーティクル 1 つ目
+    // パーティクル1つ目
     binder_->Bind("HasParticle", &hasParticle_, false);
     binder_->Bind("IsParticleFollowing", &isParticleFollowing_, true);
     std::string loadedParticle = parameterStore->GetStringValue(groupPath, "ParticleName");
@@ -98,7 +97,7 @@ void EnvironmentProp::SetupProperties()
         parameterStore->SetValue(groupPath, "ParticleName", particleName_);
     }
 
-    // パーティクル 2 つ目
+    // パーティクル2つ目
     binder_->Bind("HasParticle2", &hasParticle2_, false);
     binder_->Bind("IsParticleFollowing2", &isParticleFollowing2_, true);
     std::string loadedParticle2 = parameterStore->GetStringValue(groupPath, "ParticleName2");
@@ -116,8 +115,7 @@ void EnvironmentProp::SetupProperties()
 
 void EnvironmentProp::ApplySettings()
 {
-    // コライダーの生成・破棄
-    // 形を変えたときは作り直す
+    // 形を変えたときは、コライダーを作り直す
     const FS::CollisionShapeType shape = (GetColliderType() == PropColliderType::Sphere) ? FS::CollisionShapeType::Sphere : FS::CollisionShapeType::Box;
     if (collider_ && (!hasCollider_ || collider_->GetType() != shape))
     {
@@ -139,7 +137,7 @@ void EnvironmentProp::ApplySettings()
 void EnvironmentProp::ResetState()
 {
     SetActive(true);
-    // 消えたときに外したパーティクルは、ApplySettings で作り直される
+    // 消えたときに外したパーティクルは、ApplySettingsで作り直される
     ApplySettings();
 }
 
@@ -178,7 +176,7 @@ void EnvironmentProp::Update()
 {
     if (!IsActive()) return;
 
-    // GameObject の位置をモデルに合わせる
+    // GameObjectの位置をモデルに合わせる
     SetTransform(model_->GetTransform());
 
     // 調整中に変えた色をすぐ反映する
@@ -225,7 +223,6 @@ void EnvironmentProp::DebugGui()
 {
     ImGui::PushID(id_);
 
-    // 位置と見た目
     if (ImGui::TreeNodeEx("トランスフォーム & 外観", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("Position", "位置");
@@ -237,7 +234,6 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // 振る舞い
     if (ImGui::TreeNodeEx("振る舞い", ImGuiTreeNodeFlags_DefaultOpen))
     {
         const char* behaviorNames[] = { "なし", "回収時消滅", "押し戻し" };
@@ -253,7 +249,6 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // 当たり判定
     if (ImGui::TreeNodeEx("コライダー", ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (binder_->Draw("HasCollider", "コライダーを有効化"))
@@ -287,7 +282,6 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // 点光源
     if (ImGui::TreeNodeEx("ポイントライト", ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (binder_->Draw("HasLight", "ポイントライトを有効化"))
@@ -309,10 +303,8 @@ void EnvironmentProp::DebugGui()
 
     ImGui::Spacing();
 
-    // パーティクル
     if (ImGui::TreeNodeEx("パーティクルエミッター", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        // 選べるパーティクルの一覧
         std::vector<std::string> presetNames = engine_->GetParticleSystem()->GetPresetNames();
 
         auto drawParticleUI = [&](
@@ -346,7 +338,6 @@ void EnvironmentProp::DebugGui()
                         ApplySettings();
                     }
 
-                    // どのパーティクルを出すか
                     std::string comboLabel = "アセット名##" + std::string(idSuffix);
                     ImGui::SetNextItemWidth(200.0f);
 
@@ -363,7 +354,6 @@ void EnvironmentProp::DebugGui()
                                 partName = preset;
                                 FS::ParameterStore::GetInstance().SetValue(binder_->GetGroupPath(), jsonKey, partName);
 
-                                // 古いエミッターを消して、新しいものを作る
                                 if (activeEmit)
                                 {
                                     activeEmit->Destroy();
@@ -405,8 +395,8 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
 {
     if (!IsActive()) return;
 
-    FS::GameObject* hitObj = other->GetOwner();
-    if (!hitObj || !hitObj->CompareTag(ObjectTag::Player)) return;
+    FS::GameObject* hitObject = other->GetOwner();
+    if (!hitObject || !hitObject->CompareTag(ObjectTag::Player)) return;
 
     // 拾ったら消える
     if (GetBehavior() == PropBehavior::Disappear)
@@ -422,10 +412,10 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
         FS::Vector3 pushVector;
         if (mine->CalculatePushBackVector(other, pushVector))
         {
-            hitObj->GetTransform().translation_ += pushVector;
+            hitObject->GetTransform().translation_ += pushVector;
 
             // 上に押し戻され、かつ落ちているときだけ、プロップの上に立っている
-            Player* player = static_cast<Player*>(hitObj);
+            Player* player = static_cast<Player*>(hitObject);
             if (pushVector.y > 0.0f && player->GetVelocityY() <= 0.0f)
             {
                 player->SetVelocityY(0.0f);
@@ -440,7 +430,7 @@ void EnvironmentProp::ReassignID(int newID)
     id_ = newID;
     const std::string childGroupName = "Prop_" + std::to_string(id_);
 
-    // 番号が変わったので、PropertyBinder を新しい保存先で作り直す
+    // 番号が変わったので、PropertyBinderを新しい保存先で作り直す
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, parentGroupName_, childGroupName);
 
     SetupProperties();

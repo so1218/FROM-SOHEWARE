@@ -8,8 +8,7 @@ using namespace FS;
 
 namespace
 {
-    // 配置の乱数の種の初期値
-    // 保存した値が無いステージは、今までと同じ配置になる
+    // 配置の乱数の種の初期値で、保存した値が無いステージは今までと同じ配置になる
     constexpr int kDefaultPlacementSeed = 1337;
     // 弾が当たる高さ
     constexpr float kHitHeightRate = 1.5f;
@@ -26,12 +25,12 @@ TreeField::TreeField(Engine* engine, Terrain* terrain, const std::string& groupN
 
 void TreeField::Initialize()
 {
-    // メッシュ 0 が幹、1 が葉
+    // メッシュ0が幹、1が葉
     if (model_)
     {
         if (model_->GetMaterialCount() > 0)
         {
-            if (auto* trunkHandle = model_->GetMaterialHandle(0))
+            if (auto* trunkHandle = model_->GetMaterial(0))
             {
                 trunkTextureName_ = trunkHandle->textureName;
                 trunkNormalName_ = trunkHandle->normalMapName;
@@ -39,7 +38,7 @@ void TreeField::Initialize()
         }
         if (model_->GetMaterialCount() > 1)
         {
-            if (auto* leafHandle = model_->GetMaterialHandle(1))
+            if (auto* leafHandle = model_->GetMaterial(1))
             {
                 leafTextureName_ = leafHandle->textureName;
             }
@@ -109,23 +108,23 @@ void TreeField::Update()
 
 void TreeField::ApplyMaterials()
 {
-    if (!treeMaterialHandle_.leafMaterialBuffer) return;
+    if (!treeMaterial_.leafMaterialBuffer) return;
 
     trunkMaterial_.nearFadeMinDist = leafMaterial_.nearFadeMinDist;
     trunkMaterial_.nearFadeMaxDist = leafMaterial_.nearFadeMaxDist;
 
-    treeSystem_->UpdateLeafMaterial(treeMaterialHandle_, leafMaterial_);
-    treeSystem_->UpdateTrunkMaterial(treeMaterialHandle_, trunkMaterial_);
+    treeSystem_->UpdateLeafMaterial(treeMaterial_, leafMaterial_);
+    treeSystem_->UpdateTrunkMaterial(treeMaterial_, trunkMaterial_);
     treeSystem_->SetCullingParameters(maxDrawDistance_, leafMaterial_.treeHeight, treeRadius_);
 }
 
 void TreeField::ApplyTextures()
 {
-    if (!treeMaterialHandle_.leafMaterialBuffer) return;
+    if (!treeMaterial_.leafMaterialBuffer) return;
 
-    treeMaterialHandle_.leafTextureHandle = leafTextureHandle_;
-    treeMaterialHandle_.trunkTextureHandle = trunkTextureHandle_;
-    treeMaterialHandle_.trunkNormalMapHandle = trunkNormalHandle_;
+    treeMaterial_.leafTextureHandle = leafTextureHandle_;
+    treeMaterial_.trunkTextureHandle = trunkTextureHandle_;
+    treeMaterial_.trunkNormalMapHandle = trunkNormalHandle_;
 }
 
 void TreeField::GenerateTrees()
@@ -138,14 +137,14 @@ void TreeField::GenerateTrees()
     const ModelData* modelData = model_->GetModelData();
     if (!modelData) return;
 
-    // マテリアルは全部の木で 1 つを共有
-    if (!treeMaterialHandle_.leafMaterialBuffer)
+    // マテリアルは全部の木で1つを共有
+    if (!treeMaterial_.leafMaterialBuffer)
     {
-        treeMaterialHandle_ = treeSystem_->CreateTreeMaterial(
+        treeMaterial_ = treeSystem_->CreateTreeMaterial(
             leafMaterial_, trunkMaterial_, leafTextureHandle_, trunkTextureHandle_, trunkNormalHandle_);
     }
     // 木ごとにマテリアルの写しを持つので、置く前に決める
-    treeMaterialHandle_.isLeafVisible = isLeafVisible_;
+    treeMaterial_.isLeafVisible = isLeafVisible_;
 
     std::mt19937 random(static_cast<uint32_t>(placementSeed_));
     std::uniform_real_distribution<float> offsetX(-areaWidth_ * 0.5f, areaWidth_ * 0.5f);
@@ -165,21 +164,21 @@ void TreeField::GenerateTrees()
         const float rotationY = rotationRange(random);
 
         WorldTransform treeTransform(Vector3(scale, scale, scale), Vector3(0.0f, rotationY, 0.0f), position);
-        treeSystem_->AddInstance(treeTransform, *modelData, treeMaterialHandle_);
+        treeSystem_->AddInstance(treeTransform, *modelData, treeMaterial_);
 
         colliders_.push_back({ position, trunkColliderRadius_ * scale });
     }
 }
 
-bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
+bool TreeField::ResolveCollision(Vector3& playerPosition, float playerRadius) const
 {
     bool isHit = false;
 
     for (const TreeCollider& tree : colliders_)
     {
-        // 幹は縦に長いので XZ 平面の円で押し戻す
-        const float offsetX = playerPos.x - tree.position.x;
-        const float offsetZ = playerPos.z - tree.position.z;
+        // 幹は縦に長いのでXZ平面の円で押し戻す
+        const float offsetX = playerPosition.x - tree.position.x;
+        const float offsetZ = playerPosition.z - tree.position.z;
         const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
         const float minDistance = playerRadius + tree.radius;
 
@@ -187,8 +186,8 @@ bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
         {
             const float distance = std::sqrt(distanceSq);
             const float overlap = minDistance - distance;
-            playerPos.x += offsetX / distance * overlap;
-            playerPos.z += offsetZ / distance * overlap;
+            playerPosition.x += offsetX / distance * overlap;
+            playerPosition.z += offsetZ / distance * overlap;
             isHit = true;
         }
     }
@@ -196,22 +195,22 @@ bool TreeField::ResolveCollision(Vector3& playerPos, float playerRadius) const
     return isHit;
 }
 
-bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDir, float maxDistance, TreeRaycastHit* outHit) const
+bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDirection, float maxDistance, TreeRaycastHit* outHit) const
 {
     bool isHit = false;
     float closestDistance = maxDistance;
     TreeRaycastHit closestHit{};
 
     const Vector2 rayStartXZ = { rayStart.x, rayStart.z };
-    const Vector2 rayDirXZ = { rayDir.x, rayDir.z };
+    const Vector2 rayDirectionXZ = { rayDirection.x, rayDirection.z };
     const float hitHeight = leafMaterial_.treeHeight * kHitHeightRate;
 
     for (const TreeCollider& tree : colliders_)
     {
-        // XZ 平面でレイと幹の円が交わるか
+        // XZ平面でレイと幹の円が交わるか
         const Vector2 fromCenter = rayStartXZ - Vector2(tree.position.x, tree.position.z);
-        const float a = rayDirXZ.Dot(rayDirXZ);
-        const float b = 2.0f * fromCenter.Dot(rayDirXZ);
+        const float a = rayDirectionXZ.Dot(rayDirectionXZ);
+        const float b = 2.0f * fromCenter.Dot(rayDirectionXZ);
         const float c = fromCenter.Dot(fromCenter) - tree.radius * tree.radius;
         const float discriminant = b * b - 4.0f * a * c;
         if (discriminant < 0.0f) continue;
@@ -220,7 +219,7 @@ bool TreeField::Raycast(const Vector3& rayStart, const Vector3& rayDir, float ma
         const float distance = (-b - std::sqrt(discriminant)) / (2.0f * a);
         if (distance <= 0.0f || distance >= closestDistance) continue;
 
-        const Vector3 hitPoint = rayStart + rayDir * distance;
+        const Vector3 hitPoint = rayStart + rayDirection * distance;
         if (hitPoint.y < tree.position.y || hitPoint.y > tree.position.y + hitHeight) continue;
 
         const Vector3 normalXZ = Vector3(hitPoint.x - tree.position.x, 0.0f, hitPoint.z - tree.position.z);
@@ -242,7 +241,7 @@ void TreeField::DebugGui()
 {
     ImGui::Begin("森林");
 
-    // 配置を変えたら木を作り直し、マテリアルを変えたら GPU に送り直す
+    // 配置を変えたら木を作り直し、マテリアルを変えたらGPUに送り直す
     bool isPlacementChanged = false;
     bool isMaterialChanged = false;
 

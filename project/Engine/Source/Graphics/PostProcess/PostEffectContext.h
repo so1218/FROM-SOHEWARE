@@ -1,5 +1,5 @@
 #pragma once
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "RootSignatureManager.h"
 
 #include <cstdint>
@@ -8,23 +8,22 @@
 namespace FS
 { 
 
+/// どのパスにも渡す、共通のマネージャーと入力
 struct PostEffectContext
 {
-    // 各種マネージャー
-    SRVManager* srvManager = nullptr;
-    RootSignatureManager* rootSigManager = nullptr;
+    ShaderDescriptorHeap* shaderDescriptorHeap = nullptr;
+    RootSignatureManager* rootSignatureManager = nullptr;
 
-    /// G-Buffer等のSRVインデックス
     uint32_t sceneColorSrvIndex = 0;
     uint32_t sceneDepthSrvIndex = 0;
     uint32_t normalSrvIndex = 0;
 
-    /// CPUハンドルの取得
-    D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(uint32_t index) const {
-        return srvManager->GetSRVHandleCPU_ForCopying(index);
+    /// コピー元用のヒープの位置を返す
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCopySourceHandleCPU(uint32_t index) const {
+        return shaderDescriptorHeap->GetCopySourceHandleCPU(index);
     }
     D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(uint32_t index) const {
-        return srvManager->GetSRVHandleGPU(index);
+        return shaderDescriptorHeap->GetGPUHandle(index);
     }
 };
 

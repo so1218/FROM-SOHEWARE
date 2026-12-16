@@ -6,7 +6,7 @@
 namespace FS
 {
 
-/// 空と太陽の光
+/// シーンの時刻と天候と霧の設定を読み、EnvironmentManagerを動かして、空を描く
 class Environment : public GameObject
 {
 public:

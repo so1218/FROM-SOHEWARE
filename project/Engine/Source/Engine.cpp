@@ -8,7 +8,7 @@
 #include "SwapChain.h"
 #include "DescriptorHeapManager.h"
 #include "RTVManager.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "RenderContext.h"
 #include "ShaderManager.h"
 #include "RootSignatureManager.h"
@@ -29,7 +29,7 @@
 #include "AnimationManager.h"
 #include "ParameterStore.h"
 #include "DebugDraw.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "EnvironmentManager.h"
 #include "AudioPlayer.h"
 #include "FontManager.h"
@@ -60,7 +60,7 @@ void Engine::Finalize()
 	isFinalized_ = true;
 	LOG_INFO("エンジンを終了する");
 
-	// GPU が使い終わるのを待ってから片付ける
+	// GPUが使い終わるのを待ってから片付ける
 	commandManager_->WaitForGPU();
 
 	ModelManager::GetInstance().Clear();
@@ -73,7 +73,7 @@ void Engine::Finalize()
 	frameLimiter_->Finalize();
 	rendererManager_->Finalize();
 
-	// CloseWindow は最小化するだけなので、DestroyWindow で閉じる
+	// CloseWindowは最小化するだけなので、DestroyWindowで閉じる
 	if (IsWindow(window_->GetHwnd()))
 	{
 		DestroyWindow(window_->GetHwnd());
@@ -109,8 +109,7 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 	};
 
 #ifdef ENABLE_DEBUG_CAMERA
-	// デバッグカメラはエディター表示のときだけ使う
-	// ゲーム画面では必ずシーンのカメラ
+	// デバッグカメラはエディターを出しているときだけ使い、ゲーム画面では必ずシーンのカメラで描く
 	if (!ImGuiManager::IsGuiVisible())
 	{
 		debugCamera_->SetEnabled(false);
@@ -124,7 +123,7 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 	{
 		camera.view = debugCamera_->GetViewMatrix();
 		camera.projection = debugCamera_->GetProjectionMatrix();
-		camera.eyePos = debugCamera_->GetCameraWorldPosition();
+		camera.eyePosition = debugCamera_->GetCameraWorldPosition();
 
 #ifdef ENABLE_DEBUG_DRAW
 		// シーンのカメラが映している範囲
@@ -146,13 +145,13 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 {
 	camera_ = camera;
 
-	globalConstants_->Update(camera.view, camera.projection, camera.eyePos,
+	frameConstants_->Update(camera.view, camera.projection, camera.eyePosition,
 		camera.nearClip, camera.farClip,
 		lightManager_->GetDirectionalLightData()[0]);
 
-	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePos);
-	// GPU カリングもカリングを止めた時のカメラで行う
-	globalConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
+	rendererManager_->SetCameraState(camera.view, camera.projection, camera.eyePosition);
+	// GPUカリングもカリングを止めた時のカメラで行う
+	frameConstants_->SetCullingView(rendererManager_->GetCullingViewProjection(), rendererManager_->GetCullingCameraPosition());
 
 #ifdef ENABLE_DEBUG_DRAW
 	if (rendererManager_->IsCullingFrozen())
@@ -163,7 +162,7 @@ void Engine::SetCameraState(const RenderCameraState& camera)
 
 	Vector3 camUp = { camera.view.m[0][1], camera.view.m[1][1], camera.view.m[2][1] };
 	Vector3 camFront = { camera.view.m[0][2], camera.view.m[1][2], camera.view.m[2][2] };
-	AudioPlayer::GetInstance().SetListener(camera.eyePos, camFront, camUp);
+	AudioPlayer::GetInstance().SetListener(camera.eyePosition, camFront, camUp);
 }
 
 void Engine::BeginFrame()
@@ -171,27 +170,22 @@ void Engine::BeginFrame()
 	TimeManager::GetInstance().Update();
 	Input::GetInstance().Update();
 
-	// ImGuiのフレーム開始
 	ImGuiManager::BeginFrame();
 
 #ifdef ENABLE_IMGUI
 	ParameterStore::GetInstance().Update();
 #endif
 
-	// ライトのカウントをリセット
 	lightManager_->BeginFrame();
 
-	// デバッグカメラ更新
 	debugCamera_->Update();
 
-	// 全3D音源の音量と左右バランスを自動計算
 	AudioPlayer::GetInstance().Update();
 
-	// ポストエフェクトのパラメータ更新など
-	GetPostEffectManager()->Update(camera_.view, camera_.projection, camera_.eyePos);
+	GetPostEffectManager()->Update(camera_.view, camera_.projection, camera_.eyePosition);
 
 #ifdef ENABLE_IMGUI
-	debugGuiManager_->BeginSceneView(srvManager_.get(), GetPostEffectManager()->GetFinalPassSRVIndex());
+	debugGuiManager_->BeginSceneView(shaderDescriptorHeap_.get(), GetPostEffectManager()->GetFinalPassSRVIndex());
 #endif
 	rendererManager_->BeginFrame();
 }
@@ -201,13 +195,11 @@ void Engine::EndFrame()
 	// このフレームに登録されたライトがそろってから、位置を表示する
 	lightManager_->DrawDebugLights();
 
-	// パイプラインに描画を丸投げ
 	renderPipeline_->Render(this, rendererManager_.get(), commandManager_.get(), camera_);
 
-	// フレーム待機（システム処理）
 	frameLimiter_->WaitNextFrame();
 
-	// アップロードリソース管理
+	// GPUが使い終わったアップロード用のバッファを捨てる
 	textureLoader_->OnFrameEnd(
 		commandManager_->GetLastSignaledFenceValue(),
 		commandManager_->GetCompletedFenceValue());
@@ -219,8 +211,7 @@ void Engine::InitializePlatform(const ProjectConfig& config)
 	Logger::GetInstance().Initialize();
 	ParameterStore::GetInstance().LoadFiles();
 
-	// DPI を自分で扱う
-	// Windows の拡大表示でウィンドウ全体が引き伸ばされてしまうため
+	// 自分でDPIを扱わないと、Windowsの拡大表示でウィンドウ全体が引き伸ばされてぼやける
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	DecideClientSize(config);
 
@@ -247,7 +238,7 @@ void Engine::DecideClientSize(const ProjectConfig& config)
 	}
 	else
 	{
-		// 窓は Windows の拡大率に合わせて大きくし、そのまま描く解像度にする
+		// 窓はWindowsの拡大率に合わせて大きくし、そのまま描く解像度にする
 		const float dpiScale = static_cast<float>(GetDpiForSystem()) / USER_DEFAULT_SCREEN_DPI;
 		sClientWidth = static_cast<uint32_t>(static_cast<float>(config.width) * dpiScale);
 		sClientHeight = static_cast<uint32_t>(static_cast<float>(config.height) * dpiScale);
@@ -256,69 +247,54 @@ void Engine::DecideClientSize(const ProjectConfig& config)
 
 void Engine::InitializeGraphics()
 {
-	// デバッグレイヤーの初期化（デバッグビルド時のみ有効）
 #ifdef _DEBUG
 	DebugLayerManager::GetInstance().Initialize();
 #endif
 
-	// GPUアダプタの選択とD3D12デバイスの作成
 	graphicsDevice_ = std::make_unique<GraphicsDevice>();
 	graphicsDevice_->Initialize();
 
-	// コマンド関連の初期化
 	commandManager_ = std::make_unique<CommandManager>();
 	commandManager_->Initialize(graphicsDevice_->GetDevice());
 
-	// スワップチェーンの初期化（画面表示用のバッファ管理）
 	swapChain_ = std::make_unique<SwapChain>();
-	// スワップチェーンは実際のウィンドウの大きさ (フルスクリーンならモニターの解像度) で作る
+	// スワップチェーンは実際のウィンドウの大きさで作り、フルスクリーンならモニターの解像度になる
 	swapChain_->Initialize(window_->GetHwnd(), commandManager_->GetCommandQueue(),
 		window_->GetClientWidth(), window_->GetClientHeight(), graphicsDevice_->GetDXGIFactory());
 	swapChain_->SetSyncInterval(frameLimiter_->GetSyncInterval());
 
-	// ディスクリプタヒープマネージャの作成
 	descriptorManager_ = std::make_unique<DescriptorHeapManager>();
 
-	// SRVマネージャの初期化
-	srvManager_ = std::make_unique<SRVManager>();
-	srvManager_->Initialize(graphicsDevice_->GetDevice());
+	shaderDescriptorHeap_ = std::make_unique<ShaderDescriptorHeap>();
+	shaderDescriptorHeap_->Initialize(graphicsDevice_->GetDevice());
 
-	// DSVマネージャの初期化
 	dsvManager_ = std::make_unique<DSVManager>();
-	dsvManager_->Initialize(graphicsDevice_->GetDevice(), descriptorManager_.get(), srvManager_.get());
+	dsvManager_->Initialize(graphicsDevice_->GetDevice(), descriptorManager_.get(), shaderDescriptorHeap_.get());
 
-	// RTVマネージャの初期化
 	rtvManager_ = std::make_unique<RTVManager>();
 	rtvManager_->Initialize(graphicsDevice_->GetDevice(), swapChain_->GetSwapChain(), descriptorManager_.get());
 
-	// オフスクリーンレンダーターゲットの初期化
 	offscreenRTVManager_ = std::make_unique<OffscreenRTVManager>();
-	offscreenRTVManager_->Initialize(graphicsDevice_->GetDevice(), srvManager_.get(), descriptorManager_.get());
+	offscreenRTVManager_->Initialize(graphicsDevice_->GetDevice(), shaderDescriptorHeap_.get(), descriptorManager_.get());
 
-	// ライトマネージャの初期化
 	lightManager_ = std::make_unique<LightManager>();
 	lightManager_->Initialize(graphicsDevice_->GetDevice());
 
-	// 全シェーダーで共通の定数の初期化
-	globalConstants_ = std::make_unique<GlobalConstants>();
-	globalConstants_->Initialize(graphicsDevice_->GetDevice());
+	frameConstants_ = std::make_unique<FrameConstants>();
+	frameConstants_->Initialize(graphicsDevice_->GetDevice());
 }
 
 void Engine::InitializeRenderer()
 {
-	// レンダリング制御クラス初期化
 	renderContext_ = std::make_unique<RenderContext>(GetClientWidth(), GetClientHeight(),
 		window_->GetClientWidth(), window_->GetClientHeight());
 
-	// シェーダ管理
 	shaderManager_ = std::make_unique<ShaderManager>();
 	shaderManager_->Initialize();
 
-	// ルートシグネチャ
 	rootSignatureManager_ = std::make_unique<RootSignatureManager>();
 	rootSignatureManager_->Initialize(graphicsDevice_->GetDevice());
 
-	// PSO
 	psoManager_ = std::make_unique<PSOManager>();
 	psoManager_->Initialize(
 		graphicsDevice_->GetDevice(),
@@ -326,22 +302,19 @@ void Engine::InitializeRenderer()
 		rootSignatureManager_.get()
 	);
 
-	// RenderPipelineを作成、初期化
 	renderPipeline_ = std::make_unique<RenderPipeline>();
 	renderPipeline_->Initialize(this);
 }
 
 void Engine::InitializeResources()
 {
-	// テクスチャ管理
 	textureLoader_ = std::make_unique<TextureLoader>();
 	textureLoader_->Initialize(
 		graphicsDevice_->GetDevice(),
 		commandManager_->GetCommandList(),
-		srvManager_.get()
+		shaderDescriptorHeap_.get()
 	);
 
-	// レンダラー
 	rendererManager_ = std::make_unique<RendererManager>();
 	rendererManager_->Initialize(
 		graphicsDevice_.get(),
@@ -349,9 +322,9 @@ void Engine::InitializeResources()
 		psoManager_.get(),
 		rootSignatureManager_.get(),
 		textureLoader_.get(),
-		srvManager_.get(),
+		shaderDescriptorHeap_.get(),
 		lightManager_.get(),
-		globalConstants_.get(),
+		frameConstants_.get(),
 		GetPostEffectManager(),
 		renderPipeline_->GetRenderCoordinator(),
 		GetClientWidth(),
@@ -361,7 +334,7 @@ void Engine::InitializeResources()
 	rendererManager_->SetRenderStatistics(renderPipeline_->GetRenderStatistics());
 	rendererManager_->SetGpuProfiler(renderPipeline_->GetGpuProfiler());
 
-	// 共通ハンドル初期化
+	// モデルは読むときにテクスチャを名前で引くので、テクスチャを先に読む
 	TextureManager::GetInstance().LoadAllTextures(this);
 	ModelManager::GetInstance().LoadAllModels(this);
 	AnimationManager::GetInstance().LoadAllAnimations();
@@ -374,10 +347,10 @@ void Engine::InitializeResources()
 
 void Engine::InitializeDevelopmentTools()
 {
-	// ImGui は SRV のヒープを使い、デバッグ描画は RendererManager に線を送るので、描画の準備ができてから
-	ID3D12DescriptorHeap* srvHeap = srvManager_->GetSRVHeap();
+	// ImGuiはSRVのヒープを使い、デバッグ描画はRendererManagerに線を送るので、描画の準備ができてから
+	ID3D12DescriptorHeap* srvHeap = shaderDescriptorHeap_->GetHeap();
 	ImGuiManager::Initialize(window_->GetHwnd(), graphicsDevice_->GetDevice(),
-		rtvManager_->rtvDesc, swapChain_->GetSwapChainDesc(), srvHeap,
+		rtvManager_->GetRTVDesc(), swapChain_->GetSwapChainDesc(), srvHeap,
 		srvHeap->GetCPUDescriptorHandleForHeapStart(),
 		srvHeap->GetGPUDescriptorHandleForHeapStart()
 	);
@@ -395,7 +368,6 @@ void Engine::InitializeDevelopmentTools()
 
 void Engine::InitializeAudio()
 {
-	// XAudioエンジン
 	AudioDevice::GetInstance().Initialize();
 	AudioManager::Initialize();
 }

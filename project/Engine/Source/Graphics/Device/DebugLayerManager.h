@@ -3,6 +3,8 @@
 namespace FS
 {
 
+/// Debugビルドで、D3D12のデバッグレイヤーとGPUでの検証を有効にする
+/// デバイスを作る前に呼ぶ
 class DebugLayerManager
 {
 public:

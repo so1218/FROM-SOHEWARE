@@ -5,9 +5,9 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
-#include "BufferManager.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "ShapeGenerator.h"
 #include "Material.h"
@@ -21,15 +21,12 @@ void SkyboxRenderer::Initialize(const RenderEnvironment& env)
     std::vector<VertexData> vertices;
     std::vector<uint32_t> indices;
 
-    // ShapeGeneratorを使ってメッシュデータを生成
-    ShapeGenerator::SkyBoxGenerator(vertices, indices);
+    ShapeGenerator::CreateSkyboxMesh(vertices, indices);
     skyboxMesh_.Initialize(env.device->GetDevice(), vertices, indices);
 
-    // WVP行列用のバッファを作成
-    skyboxWvpResource_ = BufferManager::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
+    skyboxWvpResource_ = GpuBufferFactory::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
     skyboxWvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedSkyboxWvp_));
 
-    // マテリアルバッファを作成
     skyboxMaterialHandle_ = CreateMaterial(env.device->GetDevice());
     skyboxMaterialHandle_.materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 }
@@ -51,11 +48,11 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
 {
     if (!isSubmitted_) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Skybox Pass");
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Skybox Pass");
 
-    // WVP行列の計算（カメラの平行移動を除去して回転のみ反映）
+    // 空がカメラについてくるよう、ビュー行列から平行移動を除く
     Matrix4x4 view = viewMatrix;
     view.m[3][0] = 0.0f;
     view.m[3][1] = 0.0f;
@@ -64,22 +61,20 @@ void SkyboxRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewMat
     Matrix4x4 wvpMatrix = currentTransform_.GetWorldMatrix() * view * projectionMatrix;
     memcpy(mappedSkyboxWvp_, &wvpMatrix, sizeof(TransformationMatrix));
 
-    // マテリアルカラー設定
     skyboxMaterialHandle_.materialData->color = Math::Uint32ToColorVector(currentColor_);
 
-    // パイプライン設定
-    cmdList->SetPipelineState(env.psoManager->GetPSO("Skybox"));
-    cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skybox"));
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->SetPipelineState(env.psoManager->GetPSO("Skybox"));
+    commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skybox"));
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    cmdList->IASetVertexBuffers(0, 1, &skyboxMesh_.GetVertexBufferView());
-    cmdList->IASetIndexBuffer(&skyboxMesh_.GetIndexBufferView());
+    commandList->IASetVertexBuffers(0, 1, &skyboxMesh_.GetVertexBufferView());
+    commandList->IASetIndexBuffer(&skyboxMesh_.GetIndexBufferView());
 
-    cmdList->SetGraphicsRootConstantBufferView(0, skyboxMaterialHandle_.resource->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(1, skyboxWvpResource_->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootDescriptorTable(2, env.srvManager->GetSRVHandleGPU(currentTextureIndex_));
+    commandList->SetGraphicsRootConstantBufferView(0, skyboxMaterialHandle_.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, skyboxWvpResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(2, env.shaderDescriptorHeap->GetGPUHandle(currentTextureIndex_));
 
-    cmdList->DrawIndexedInstanced(static_cast<uint32_t>(skyboxMesh_.GetIndexCount()), 1, 0, 0, 0);
+    commandList->DrawIndexedInstanced(static_cast<uint32_t>(skyboxMesh_.GetIndexCount()), 1, 0, 0, 0);
 }
 
 }

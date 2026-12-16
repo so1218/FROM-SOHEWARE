@@ -8,6 +8,7 @@
 namespace FS
 {
 
+/// モデルを視錐台で選び、同じ描き方のものをまとめてインスタンス描画する
 class ModelRenderer
 {
 public:
@@ -16,21 +17,19 @@ public:
 
     void BeginFrame();
 
-    /// カメラ情報の受け取り
     void SetCameraState(const Matrix4x4& view, const Matrix4x4& viewProjection);
 
-    /// モデル描画登録
+    /// カメラと影のカスケードの視錐台で調べ、どこにも映らなければ積まない
     void Submit(const WorldTransform& worldTransform, const ModelData& modelData,
-        const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+        const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
         DepthMode depthMode, RenderGroup group, const Vector4& instanceColor,
         const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums);
 
-    /// アニメーションモデル描画登録
     void SubmitAnimation(
         const WorldTransform& worldTransform,
         const AnimatedModelData& instance,
         const SkinCluster& skinCluster,
-        const std::vector<MaterialHandle>& materials,
+        const std::vector<MaterialInstance>& materials,
         BlendMode blendMode,
         RenderGroup group,
         const Vector4& instanceColor,
@@ -39,13 +38,12 @@ public:
 
     void Draw(const RenderEnvironment& env, RenderGroup group, ShadowMap* shadowMap);
 
-    /// 影用パスの描画
     void DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex);
 
-    /// 描画前のバッチ準備（インスタンシングのためのデータ転送など）
+    /// 積んだものを並べかえ、インスタンス描画のバッチとバッファを作る
     void PrepareBatches();
 
-    uint32_t GetCount() const { return prevCount_; }
+    uint32_t GetLastFrameCount() const { return lastFrameCount_; }
     /// このフレームに送られたメッシュのうち、カメラの視錐台で調べた数と通った数
     uint32_t GetCameraCandidateCount() const { return cameraCandidateCount_; }
     uint32_t GetCameraVisibleCount() const { return cameraVisibleCount_; }
@@ -71,15 +69,12 @@ private:
         uint32_t srvIndex = 0; 
     };
 
-    /// キャッシュ取得
     const std::vector<Mesh>& GetOrCreateBatch(const ModelData& modelData);
 
-    /// 実際の描画コマンド
-    void DrawCore(const RenderEnvironment& env, const ModelSubmission& sub, ShadowMap* shadowMap,
+    void DrawCore(const RenderEnvironment& env, const ModelSubmission& submission, ShadowMap* shadowMap,
         uint32_t instanceCount, uint32_t startInstanceLocation);
 
-    /// アドレス取得用ヘルパー関数
-    TransformationMatrix* GetPerObjectMappedPtr(size_t index) const {
+    TransformationMatrix* GetPerObjectMappedPointer(size_t index) const {
         return reinterpret_cast<TransformationMatrix*>(perObjectMappedData_ + (index * kAlignedPerObjectSize));
     }
     D3D12_GPU_VIRTUAL_ADDRESS GetPerObjectGPUAddress(size_t index) const {
@@ -87,7 +82,7 @@ private:
     }
 
 private:
-    static const int32_t kMaxCount = 10000; // Submitの最大数
+    static constexpr uint32_t kMaxCount = 10000; // Submitの最大数
     static constexpr uint32_t kMaxInstances = 10000; // インスタンシングの最大数
     InstanceBuffer instanceBuffer_;
 
@@ -97,8 +92,8 @@ private:
     std::map<const ModelData*, ModelBatch> meshCache_;
     std::vector<ModelSubmission> modelSubmissions_;
 
-    uint32_t indexModel_ = 0;
-    uint32_t prevCount_ = 0;
+    uint32_t submittedCount_ = 0;
+    uint32_t lastFrameCount_ = 0;
 
     Matrix4x4 viewMatrix_;
     Matrix4x4 viewProjectionMatrix_;
@@ -107,15 +102,13 @@ private:
 
     std::vector<RenderBatch> batches_;
 
-    int totalDrawCalls = 0;
     uint32_t cameraCandidateCount_ = 0;
     uint32_t cameraVisibleCount_ = 0;
 
-    // 1本のバッファをまとめる
+    // 1つずつの行列を、1本のバッファに256バイトずつ並べる
     Microsoft::WRL::ComPtr<ID3D12Resource> perObjectBatchResource_;
-    uint8_t* perObjectMappedData_ = nullptr; // 256バイトアライメントアクセス用
+    uint8_t* perObjectMappedData_ = nullptr;
 
-    /// 256バイト境界に切り上げたアライメントサイズ
     static constexpr uint32_t kAlignedPerObjectSize = (sizeof(TransformationMatrix) + 255) & ~255;
 };
 

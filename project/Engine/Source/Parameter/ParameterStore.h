@@ -6,18 +6,16 @@ namespace FS
 
 using json = nlohmann::json;
 
-/// 調整値をグループごとに持ち、Assets/Data/ParameterStore の JSON に読み書きする
+/// 調整値をグループごとに持ち、Assets/Data/ParameterStoreのJSONに読み書きする
 class ParameterStore
 {
 public:
-	/// 項目
 	struct Item
 	{
-		/// 項目の値
 		std::variant<int32_t, float, bool, Vector2, Vector3, Vector4> value;
 	};
 
-	/// グループ
+	/// JSONのオブジェクト1つに当たり、値と子のグループを持つ
 	struct Group
 	{
 		std::unordered_map<std::string, std::any> items;
@@ -26,13 +24,12 @@ public:
 		Group() = default;
 	};
 
-	/// シングルトンのインスタンスを取得
 	static ParameterStore& GetInstance();
 
-	/// グループの作成
 	void CreateGroup(const std::vector<std::string>& groupPath);
 
-	// 値の取得
+	// 無いときと型が違うときは、開発用のエラーを出して0を返す
+	// GetStringValueだけは、エラーを出さずに空の文字列を返す
 	int32_t GetIntValue(const std::vector<std::string>& groupPath, const std::string& key);
 	float GetFloatValue(const std::vector<std::string>& groupPath, const std::string& key);
 	bool GetBoolValue(const std::vector<std::string>& groupPath, const std::string& key);
@@ -41,83 +38,73 @@ public:
 	Vector4 GetVector4Value(const std::vector<std::string>& groupPath, const std::string& key);
 	std::string GetStringValue(const std::vector<std::string>& groupPath, const std::string& key);
 
-	/// グループ階層をたどる関数
+	/// 見つからないときはnullptrを返す
 	const Group* FindGroup(const std::vector<std::string>& groupPath) const;
 
 	// 型を問わずに値を読み書き
 	std::any GetAnyValue(const std::vector<std::string>& groupPath, const std::string& key) const;
 	void SetAnyValue(const std::vector<std::string>& groupPath, const std::string& key, const std::any& value);
-	/// ファイルに保存されている値を読む
+	/// 今の値ではなく、JSONファイルに保存されている値を読む
 	std::optional<std::any> LoadSavedValue(const std::vector<std::string>& groupPath, const std::string& key) const;
 	/// そのグループに保存されている値を全部読む
 	std::unordered_map<std::string, std::any> LoadSavedGroup(const std::vector<std::string>& groupPath) const;
 
-	/// 値のセット
+	/// 項目が無ければ作り、あれば上書きする
 	template <typename T>
 	void SetValue(const std::vector<std::string>& groupPath, const std::string& key, const T& value);
 
-	/// 項目の追加
+	/// 項目が無いときだけ足し、読み込んだ値は上書きしない
 	template <typename T>
 	void AddItem(const std::vector<std::string>& groupPath, const std::string& key, const T& value);
 
-	/// 毎フレーム処理
+	/// パラメータの保存ウィンドウを出す
 	void Update();
 
-	/// ファイルに書き出し
-	/// 階層パスを受け取り、JSONファイルの一部だけを更新する
+	/// 先頭のグループ名のJSONファイルのうち、groupPathの階層だけを書きかえる
 	void SaveFile(const std::vector<std::string>& groupPath);
 	void SaveAllFiles();
 
-	/// ディレクトリの全ファイル読み込み
+	/// 保存先のフォルダのJSONを、中のフォルダも含めてすべて読む
 	void LoadFiles();
 
 	void RemoveGroup(const std::string& groupName);
 
-	/// グループの内容をすべてクリアする関数
+	/// 値と子のグループを消し、グループそのものは残す
 	void ClearGroup(const std::vector<std::string>& groupPath);
 
 private:
-	/// ネスとしたグループに対して値をセットさせる関数
+	/// 途中のグループが無ければ作る
 	Group& FindOrCreateGroup(const std::vector<std::string>& groupPath);
 
-	/// 再帰描画関数
 	void DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group);
 
-	/// GroupをJSON に変換する再帰関数を作る
 	json GroupToJson(const Group& group);
 
-	/// ファイルから読み込む
+	/// groupNameは保存先のフォルダからのパスで、拡張子は付けない
 	void LoadFile(const std::string& groupName);
 
-	/// 再帰的にグループを読み込む関数
 	void LoadGroupRecursive(const std::vector<std::string>& groupPath, const json& jGroup);
 
-	/// JSON の 1 つの値を、読み込みと同じ型の std::any にする
-	/// 対応していない形なら std::nullopt
+	/// JSONの1つの値を読み込みと同じ型のstd::anyにし、対応していない形ならstd::nulloptを返す
 	static std::optional<std::any> JsonToAny(const json& value);
 
-	/// コンストラクタをprivateにし、外部からの直接生成を禁止
 	ParameterStore() = default;
-	/// デストラクタをprivateにし、外部からの直接削除を禁止
 	~ParameterStore() = default;
 
-	/// コピーコンストラクタを禁止
 	ParameterStore(const ParameterStore&) = delete;
-	/// コピー代入演算子を禁止
 	ParameterStore& operator=(const ParameterStore&) = delete;
 
-	/// 全データ
-	std::map<std::string, Group> datas_;
+	/// キーはJSONのファイル名
+	std::map<std::string, Group> topLevelGroups_;
 
-	/// グローバル変数の保存先ファイルパス
-	const std::string kDirectoryPath_ = "Assets/Data/ParameterStore/";
+	static constexpr const char* kDirectoryPath = "Assets/Data/ParameterStore/";
 
 	// ドラッグの感度
 	int dragSensitivityInt_ = 1;
 	float dragSensitivity_ = 0.1f;
 	float dragSensitivityVector3_ = 0.1f;
 
-	/// 画面表示用のステータスメッセージ
+	/// 保存したあとにウィンドウに出す文
 	std::string statusMessage_;
 };
 
@@ -133,7 +120,7 @@ void ParameterStore::AddItem(const std::vector<std::string>& groupPath, const st
 {
 	if (groupPath.empty()) return;
 
-	Group* current = &datas_[groupPath[0]];
+	Group* current = &topLevelGroups_[groupPath[0]];
 
 	for (size_t i = 1; i < groupPath.size(); ++i) {
 		current = &current->subGroups[groupPath[i]];

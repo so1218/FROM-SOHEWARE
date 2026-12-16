@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RenderStatistics.h"
+#include "EditorTable.h"
 #include <numeric>
 #include <cstdio>
 
@@ -8,9 +9,9 @@ namespace FS
 
 namespace
 {
-constexpr const char* kCategoryNames[] = { "モデル (メッシュ)", "木 (幹と葉のメッシュ)", "草", "植物 (Foliage)" };
+constexpr const char* kCategoryNames[] = { "モデル", "木", "草", "植物" };
 
-// 桁が多いので 3 桁ごとに区切る
+// 桁が多いので3桁ごとに区切る
 std::string FormatCount(uint64_t count)
 {
     std::string digits = std::to_string(count);
@@ -66,8 +67,7 @@ uint64_t RenderStatistics::CalculateCounterOffset(uint32_t slotIndex) const
 
 uint64_t RenderStatistics::CalculatePipelineStatisticsOffset(uint32_t slotIndex) const
 {
-    // 数を写す所のあとに、枠ごとの統計を並べる
-    // どちらも 8 の倍数になる
+    // 数を写す所のあとに枠ごとの統計を並べ、どちらも8の倍数になる
     return CalculateCounterOffset(kFrameSlotCount) + static_cast<uint64_t>(slotIndex) * sizeof(D3D12_QUERY_DATA_PIPELINE_STATISTICS);
 }
 
@@ -98,7 +98,7 @@ void RenderStatistics::BeginFrame(uint64_t completedFenceValue)
 
     currentSlot_ = static_cast<uint32_t>(frameNumber_ % kFrameSlotCount);
     FrameSlot& slot = slots_[currentSlot_];
-    // GPU がまだ使っている枠には書けないので、このフレームは数えない
+    // GPUがまだ使っている枠には書けないので、このフレームは数えない
     isRecording_ = slot.state == SlotState::Free;
     if (isRecording_)
     {
@@ -229,16 +229,17 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
 {
     if (!readbackBuffer_)
     {
-        ImGui::TextWrapped("読み返し用のバッファを作れなかった");
+        ImGui::TextWrapped("統計を読み取るバッファを作れなかったので、表示できない");
         return;
     }
 
-    if (ImGui::BeginTable("CullingCounts", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp))
+    if (ImGui::BeginTable("CullingCounts", 4, EditorTable::kFlags))
     {
-        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("カリング前", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("描いた数", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("カリングで減らした割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        const float countWidth = EditorTable::NumberColumnWidth("0,000,000");
+        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("候補", ImGuiTableColumnFlags_WidthFixed, countWidth);
+        ImGui::TableSetupColumn("描画", ImGuiTableColumnFlags_WidthFixed, countWidth);
+        ImGui::TableSetupColumn("削減", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableHeadersRow();
 
         const uint32_t candidateIndex = static_cast<uint32_t>(CountKind::Candidate);
@@ -255,48 +256,60 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
             ImGui::TextUnformatted(kCategoryNames[categoryIndex]);
 
             ImGui::TableSetColumnIndex(1);
-            ImGui::TextUnformatted(hasCandidate ? FormatCount(candidateCount).c_str() : "-");
+            EditorTable::TextRight(hasCandidate ? FormatCount(candidateCount).c_str() : "-");
 
             ImGui::TableSetColumnIndex(2);
-            ImGui::TextUnformatted(hasDrawn ? FormatCount(drawnCount).c_str() : "-");
+            EditorTable::TextRight(hasDrawn ? FormatCount(drawnCount).c_str() : "-");
 
             ImGui::TableSetColumnIndex(3);
+            char removedText[16] = "-";
+            float removedRatio = 0.0f;
             if (hasCandidate && hasDrawn && candidateCount > 0)
             {
-                const float removedRatio = std::clamp(1.0f - static_cast<float>(static_cast<double>(drawnCount) / static_cast<double>(candidateCount)), 0.0f, 1.0f);
-                char overlay[16];
-                std::snprintf(overlay, sizeof(overlay), "%.0f%%", removedRatio * 100.0f);
-                ImGui::ProgressBar(removedRatio, ImVec2(-FLT_MIN, 0.0f), overlay);
+                removedRatio = static_cast<float>(std::clamp(1.0 - static_cast<double>(drawnCount) / static_cast<double>(candidateCount), 0.0, 1.0));
+                std::snprintf(removedText, sizeof(removedText), "%.0f%%", removedRatio * 100.0f);
             }
-            else
-            {
-                ImGui::TextDisabled("-");
-            }
+            EditorTable::RatioCell(removedRatio, removedText, EditorTable::BarColor());
         }
         ImGui::EndTable();
     }
-    ImGui::TextDisabled("モデルはカメラの視錐台だけで数える。影にだけ写るものは描いた数に入れない");
+    ImGui::TextUnformatted("影にだけ映るモデルは数えない");
 
-    ImGui::SeparatorText("シーンを描いた間の GPU の統計");
+    ImGui::SeparatorText("GPU の統計");
+    ImGui::SetItemTooltip("シーンを描いた間だけを数え、影とポストエフェクトの分は含まない\n数フレーム前の値");
     if (!pipelineQueryHeap_ || !hasLatestPipelineStatistics_)
     {
-        ImGui::TextDisabled("まだ値が無い");
+        ImGui::TextUnformatted("計測中");
         return;
     }
 
     const D3D12_QUERY_DATA_PIPELINE_STATISTICS& statistics = latestPipelineStatistics_;
-    ImGui::Text("入力した三角形: %s", FormatCount(statistics.IAPrimitives).c_str());
-    ImGui::Text("クリップ後に描いた三角形: %s", FormatCount(statistics.CPrimitives).c_str());
-    ImGui::Text("頂点シェーダーの実行: %s", FormatCount(statistics.VSInvocations).c_str());
-    ImGui::Text("ピクセルシェーダーの実行: %s", FormatCount(statistics.PSInvocations).c_str());
-
-    // 1 ピクセルを何回塗ったか
+    // 1ピクセルを何回塗ったか
     const double pixelCount = static_cast<double>(screenWidth) * static_cast<double>(screenHeight);
+    char overdrawText[32] = "-";
     if (pixelCount > 0.0)
     {
-        ImGui::Text("1 ピクセルあたりのピクセルシェーダー: %.2f 回", static_cast<double>(statistics.PSInvocations) / pixelCount);
+        std::snprintf(overdrawText, sizeof(overdrawText), "%.2f", static_cast<double>(statistics.PSInvocations) / pixelCount);
     }
-    ImGui::TextDisabled("影とポストエフェクトは含まない。数フレーム前の値");
+    const std::pair<const char*, std::string> rows[] = {
+        { "入力した三角形", FormatCount(statistics.IAPrimitives) },
+        { "クリップ後の三角形", FormatCount(statistics.CPrimitives) },
+        { "頂点シェーダーの実行", FormatCount(statistics.VSInvocations) },
+        { "ピクセルシェーダーの実行", FormatCount(statistics.PSInvocations) },
+        { "1ピクセルあたりの塗り回数", overdrawText },
+    };
+    if (ImGui::BeginTable("PipelineStatistics", 2, EditorTable::kFlags))
+    {
+        for (const auto& [label, value] : rows)
+        {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextUnformatted(label);
+            ImGui::TableSetColumnIndex(1);
+            EditorTable::TextRight(value.c_str());
+        }
+        ImGui::EndTable();
+    }
 }
 
 }

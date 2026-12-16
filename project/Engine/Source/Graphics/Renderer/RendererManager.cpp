@@ -5,9 +5,9 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
-#include "BufferManager.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
+#include "GpuBufferFactory.h"
 #include "ShapeGenerator.h"
 #include "Camera.h"
 #include "PostEffectManager.h"
@@ -37,20 +37,19 @@ RendererManager::~RendererManager() {}
 void RendererManager::Initialize(
 	GraphicsDevice* device, CommandManager* commandManager,
 	PSOManager* psoManager, RootSignatureManager* rootSignatureManager,
-	TextureLoader* textureLoader, SRVManager* srvManager, LightManager* lightManager,
-	GlobalConstants* globalConstants,
+	TextureLoader* textureLoader, ShaderDescriptorHeap* shaderDescriptorHeap, LightManager* lightManager,
+	FrameConstants* frameConstants,
 	PostEffectManager* postEffectManager, RenderCoordinator* renderCoordinator,
 	int clientWidth, int clientHeight, ShadowMap* shadowMap)
 {
-	// ポインタをメンバ変数に保存
 	device_ = device;
 	commandManager_ = commandManager;
 	psoManager_ = psoManager;
 	rootSignatureManager_ = rootSignatureManager;
 	textureLoader_ = textureLoader;
-	srvManager_ = srvManager;
+	shaderDescriptorHeap_ = shaderDescriptorHeap;
 	lightManager_ = lightManager;
-	globalConstants_ = globalConstants;
+	frameConstants_ = frameConstants;
 	postEffectManager_ = postEffectManager;
 	renderCoordinator_ = renderCoordinator;
 
@@ -59,9 +58,9 @@ void RendererManager::Initialize(
 	env_.psoManager = psoManager_;
 	env_.rootSignatureManager = rootSignatureManager_;
 	env_.textureLoader = textureLoader_;
-	env_.srvManager = srvManager_;
+	env_.shaderDescriptorHeap = shaderDescriptorHeap_;
 	env_.lightManager = lightManager_;
-	env_.globalConstants = globalConstants_;
+	env_.frameConstants = frameConstants_;
 	env_.postEffectManager = postEffectManager_;
 
 	modelRenderer_ = std::make_unique<ModelRenderer>();
@@ -126,7 +125,7 @@ void RendererManager::BeginFrame()
 	if (terrainRenderer_) { terrainRenderer_->BeginFrame(); }
 	if (lightningRenderer_) { lightningRenderer_->BeginFrame(); }
 
-	interactionEntities_.clear(); // フレーム開始時にリストをクリア
+	interactionEntities_.clear();
 }
 
 void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& projection, const Vector3& cameraPosition)
@@ -146,7 +145,7 @@ void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& pro
 		modelRenderer_->SetCameraState(viewMatrix_, viewProjectionMatrix_);
 	}
 
-	// 木は行列を GPU カリングの視錐台にだけ使う
+	// 木は行列をGPUカリングの視錐台にだけ使う
 	if (treeRenderer_)
 	{
 		treeRenderer_->SetCameraState(viewMatrix_, cullingViewProjection_);
@@ -155,10 +154,8 @@ void RendererManager::SetCameraState(const Matrix4x4& view, const Matrix4x4& pro
 
 void RendererManager::UpdateCullingFrustums()
 {
-	// カメラのフラスタムを更新
 	cameraFrustum_.ExtractFromMatrix(cullingViewProjection_);
 
-	// 影用のフラスタム (カスケードの段の数だけ) を更新
 	shadowFrustums_.resize(MAX_CASCADE_COUNT);
 	if (lightManager_)
 	{
@@ -172,26 +169,22 @@ void RendererManager::UpdateCullingFrustums()
 
 void RendererManager::DrawPostEffectsProcess(uint32_t inputSrvIndex)
 {
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 
-	PIXScopedEvent(cmdList, FS::PIXColors::PostProcess, "Post Effects Pass");
+	PIXScopedEvent(commandList, FS::PIXColors::PostProcess, "Post Effects Pass");
 
-	// SRVヒープをセット（ポストプロセス入力用）
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	// フルスクリーン用PSO / ルートシグネチャ
-	cmdList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
-	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostEffects"));
+	commandList->SetPipelineState(psoManager_->GetPSO("PostEffects"));
+	commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("PostEffects"));
 
-	// ポストエフェクト定数バッファ
-	cmdList->SetGraphicsRootConstantBufferView(0, postEffectManager_->GetPostEffectDataAddress());
+	commandList->SetGraphicsRootConstantBufferView(0, postEffectManager_->GetPostEffectDataAddress());
 
-	// 最終入力テクスチャ（Bloom合成結果）
-	cmdList->SetGraphicsRootDescriptorTable(1, srvManager_->GetSRVHandleGPU(inputSrvIndex));
+	commandList->SetGraphicsRootDescriptorTable(1, shaderDescriptorHeap_->GetGPUHandle(inputSrvIndex));
 
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	cmdList->DrawInstanced(3, 1, 0, 0);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->DrawInstanced(3, 1, 0, 0);
 }
 
 void RendererManager::DrawFullScreenQuadWithOffscreenTexture()
@@ -199,26 +192,22 @@ void RendererManager::DrawFullScreenQuadWithOffscreenTexture()
 	DrawPostEffectsProcess(postEffectManager_->GetFinalCompositeSRVIndex());
 }
 
-// 単純にテクスチャをそのまま画面に出すメソッド
 void RendererManager::DrawFinalResult(uint32_t srvIndex)
 {
-	auto cmdList = commandManager_->GetCommandList();
+	auto commandList = commandManager_->GetCommandList();
 
-	PIXScopedEvent(cmdList, FS::PIXColors::PostProcess, "Draw Final Result To BackBuffer");
+	PIXScopedEvent(commandList, FS::PIXColors::PostProcess, "Draw Final Result To BackBuffer");
 
-	// SRVヒープをセット
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 
-	// バックバッファ用の FinalCopy PSO / ルートシグネチャをセット
-	cmdList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
-	cmdList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
+	commandList->SetPipelineState(psoManager_->GetPSO("FinalCopy"));
+	commandList->SetGraphicsRootSignature(rootSignatureManager_->GetRootSignature("FinalCopy"));
 
-	// 転送元の最終合成テクスチャを t0 にバインド
-	cmdList->SetGraphicsRootDescriptorTable(0, srvManager_->GetSRVHandleGPU(srvIndex));
+	commandList->SetGraphicsRootDescriptorTable(0, shaderDescriptorHeap_->GetGPUHandle(srvIndex));
 
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	cmdList->DrawInstanced(3, 1, 0, 0);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->DrawInstanced(3, 1, 0, 0);
 }
 
 void RendererManager::PrepareShadowBatches()
@@ -232,9 +221,9 @@ void RendererManager::PrepareShadowBatches()
 		treeRenderer_->PrepareBatches();
 	}
 
-	auto* cmdList = commandManager_->GetCommandList();
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
+	auto* commandList = commandManager_->GetCommandList();
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
 }
 
 void RendererManager::DrawSceneForShadow(uint32_t cascadeIndex)
@@ -257,42 +246,40 @@ void RendererManager::DrawSceneForShadow(uint32_t cascadeIndex)
 
 void RendererManager::Draw3D()
 {
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 
-	// 共通設定
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	// 不透明モデルをまとめて描画
-	// 不透明オブジェクトの最序盤にTerrainを描画 (Early-Z最適化)
+	// 地形を不透明の最初に描き、後ろの物を深度で早く省く
 	if (terrainRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "地形");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "地形");
 		terrainRenderer_->Draw(env_, shadowMap_, grassFireMapSrvIndex_, grassFireCBAddress_);
 	}
 
 	if (foliageRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "植物 (Foliage)");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "植物 (Foliage)");
 		foliageRenderer_->Draw(
 			env_,
 			shadowMap_,
 			foliageCullingData_,
 			interactionData_.cbAddress,
-			srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex())
+			shaderDescriptorHeap_->GetGPUHandle(GetWorldInteractionSRVIndex())
 		);
 	}
 
 	if (treeRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "木");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "木");
 		treeRenderer_->Draw(env_, shadowMap_, windMapSrvIndex_);
 	}
 
 	if (modelRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "モデル (不透明)");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "モデル (不透明)");
 		modelRenderer_->Draw(env_, RenderGroup::Opaque, shadowMap_);
 
 		if (env_.statistics)
@@ -304,14 +291,14 @@ void RendererManager::Draw3D()
 
 	if (grassRenderer_)
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "草");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "草");
 		grassRenderer_->Draw(env_, grassTextureHandle_, shadowMap_, grassMaterialData_, grassCullingData_,
-			interactionData_.cbAddress, srvManager_->GetSRVHandleGPU(GetWorldInteractionSRVIndex()),
-			grassFireCBAddress_, srvManager_->GetSRVHandleGPU(grassFireMapSrvIndex_));
+			interactionData_.cbAddress, shaderDescriptorHeap_->GetGPUHandle(GetWorldInteractionSRVIndex()),
+			grassFireCBAddress_, shaderDescriptorHeap_->GetGPUHandle(grassFireMapSrvIndex_));
 	}
 
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "空とデバッグ表示");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "空とデバッグ表示");
 
 		if (modelRenderer_) 
 		{
@@ -334,9 +321,8 @@ void RendererManager::Draw3D()
 		}
 	}
 
-	// 半透明モデルをまとめて描画
 	{
-		GpuProfileScope profileScope(env_.gpuProfiler, cmdList, "半透明 (モデル・パーティクル・トレイル・雷)");
+		GpuProfileScope profileScope(env_.gpuProfiler, commandList, "半透明 (モデル・パーティクル・トレイル・雷)");
 
 		if (modelRenderer_)
 		{
@@ -362,11 +348,11 @@ void RendererManager::Draw3D()
 
 void RendererManager::DrawUI()
 {
-	auto* cmdList = commandManager_->GetCommandList();
+	auto* commandList = commandManager_->GetCommandList();
 
-	ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSRVHeap() };
-	cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	ID3D12DescriptorHeap* heaps[] = { shaderDescriptorHeap_->GetHeap() };
+	commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	if (spriteRenderer_)
 	{
@@ -375,12 +361,11 @@ void RendererManager::DrawUI()
 }
 
 void RendererManager::SubmitModel(const WorldTransform& worldTransform, const ModelData& modelData,
-	const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+	const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
 	DepthMode depthMode, RenderGroup group, const Vector4& instanceColor)
 {
 	if (modelRenderer_)
 	{
-		// キャッシュされたフラスタム情報を渡す
 		modelRenderer_->Submit(
 			worldTransform, modelData, materials, blendMode, cullMode, depthMode, group, instanceColor,
 			cameraFrustum_, shadowFrustums_ 
@@ -399,7 +384,7 @@ void RendererManager::SubmitAnimationModel(
 	const WorldTransform& worldTransform,
 	const AnimatedModelData& instance,
 	const SkinCluster& skinCluster,
-	const std::vector<MaterialHandle>& materials,
+	const std::vector<MaterialInstance>& materials,
 	BlendMode blendMode,
 	RenderGroup group,
 	const Vector4& instanceColor)
@@ -417,7 +402,7 @@ void RendererManager::SubmitSprite(const SpriteInstance& instance, int layerOrde
 {
 	if (spriteRenderer_ && isSpriteDrawEnabled_)
 	{
-		// UI は高さ 720 の画面を基準に置いているので、実際の解像度に合わせて拡大する
+		// UIは高さ720の画面を基準に置いているので、実際の解像度に合わせて拡大する
 		SpriteInstance scaledInstance = instance;
 		const float uiScale = Engine::GetUIScale();
 		scaledInstance.position = instance.position * uiScale;
@@ -474,7 +459,6 @@ void RendererManager::SetGrassRenderingParams(uint32_t windMapHandle, const Gras
 
 void RendererManager::GenerateGrass(const GrassGenerationData& genData, uint32_t heightMapSrvHandle, uint32_t densityMapSrvHandle)
 {
-	// 両方のレンダラーが存在しているか確認
 	if (grassRenderer_ && terrainRenderer_)
 	{
 		// TerrainRendererから地形設定のアドレスをもらい、GrassRendererに渡す
@@ -516,7 +500,7 @@ float RendererManager::SampleGrassReadback(const std::vector<float>& readback, f
 		return 0.0f;
 	}
 
-	// 地図の向きは、燃え具合の地図と同じく u が X、v が Z
+	// 地図の向きは、燃え具合の地図と同じくuがX、vがZ
 	const float u = (worldX - grassFireSettings_.areaCenter.x) / grassFireSettings_.areaSize.x + 0.5f;
 	const float v = (worldZ - grassFireSettings_.areaCenter.y) / grassFireSettings_.areaSize.y + 0.5f;
 	if (u < 0.0f || u >= 1.0f || v < 0.0f || v >= 1.0f)
@@ -539,7 +523,7 @@ void RendererManager::SubmitGrassIgnition(const Vector3& position, float radius,
 }
 
 void RendererManager::SubmitTree(const WorldTransform& worldTransform, const ModelData& modelData,
-	const TreeMaterialHandle& treeMaterial)
+	const TreeMaterial& treeMaterial)
 {
 	if (treeRenderer_)
 	{
@@ -628,7 +612,7 @@ void RendererManager::SetLightningConfig(const LightningConfig& config)
 
 uint32_t RendererManager::GetModelCount() const 
 {
-	return modelRenderer_ ? modelRenderer_->GetCount() : 0;
+	return modelRenderer_ ? modelRenderer_->GetLastFrameCount() : 0;
 }
 uint32_t RendererManager::GetSpriteCount() const 
 {
@@ -636,15 +620,15 @@ uint32_t RendererManager::GetSpriteCount() const
 }
 uint32_t RendererManager::GetLineCount() const 
 {
-	return lineRenderer_ ? lineRenderer_->GetCount() : 0;
+	return lineRenderer_ ? lineRenderer_->GetLastFrameCount() : 0;
 }
 uint32_t RendererManager::GetParticleCount() const
 { 
-	return particleRenderer_ ? particleRenderer_->GetCount() : 0;
+	return particleRenderer_ ? particleRenderer_->GetLastFrameCount() : 0;
 }
 uint32_t RendererManager::GetTrailCount() const
 {
-	return trailRenderer_ ? trailRenderer_->GetCount() : 0;
+	return trailRenderer_ ? trailRenderer_->GetLastFrameCount() : 0;
 }
 
 uint32_t RendererManager::GetMaxModelCount() const 

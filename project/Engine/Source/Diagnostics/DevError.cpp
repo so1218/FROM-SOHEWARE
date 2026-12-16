@@ -20,7 +20,7 @@ struct Entry
 std::vector<Entry> entries;
 // 一度ログに出したもので、一覧をクリアしても残す
 std::unordered_set<std::string> reportedKeys;
-// ScopedContext で積まれた場所
+// ScopedContextで積まれた場所
 std::vector<std::string> contexts;
 
 std::string MakePlace(const std::source_location& location)
@@ -84,7 +84,8 @@ void DrawGui()
 #if defined(ENABLE_IMGUI) && defined(ENABLE_DEV_TOOLS)
     if (entries.empty()) return;
 
-    const ImVec4 titleColor = { 0.6f, 0.1f, 0.1f, 1.0f };
+    // ほかのウィンドウと見分けられる程度に、タイトルバーだけを暗い赤茶にする
+    const ImVec4 titleColor = { 0.36f, 0.12f, 0.10f, 1.0f };
     ImGui::PushStyleColor(ImGuiCol_TitleBg, titleColor);
     ImGui::PushStyleColor(ImGuiCol_TitleBgActive, titleColor);
     ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, titleColor);
@@ -101,8 +102,8 @@ void DrawGui()
         {
             ImGui::Separator();
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%s", entry.message.c_str());
-            ImGui::TextDisabled("場所: %s (%d 回)", entry.place.c_str(), entry.count);
+            ImGui::TextUnformatted(entry.message.c_str());
+            ImGui::Text("場所: %s (%d 回)", entry.place.c_str(), entry.count);
             ImGui::PopTextWrapPos();
         }
     }

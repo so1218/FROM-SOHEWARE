@@ -3,7 +3,7 @@
 namespace FS
 {
 
-/// エディターのウィンドウ名
+/// ImGui::Beginとドッキングの配置で同じ名前を使うので、ここにまとめる
 namespace EditorWindowName
 {
 inline constexpr const char* kGlobalDebug = "全体のデバッグ情報・設定";

@@ -4,6 +4,7 @@
 #include "PropertyBinder.h"
 #include "Terrain.h"
 
+/// 夜にプレイヤーのまわりへ蛍を出し、集まりごとに明滅させて光を置く
 class FireflyField : public FS::GameObject
 {
 public:
@@ -23,7 +24,7 @@ private:
         float blinkPhase = 0.0f;
     };
 
-    /// 夜ほど 1、昼と雨では 0
+    /// 夜ほど1、昼と雨では0
     float CalculateActivity() const;
     void CollectClusters(const FS::Vector3& playerPosition);
     void SubmitFireflies(const FS::Vector3& playerPosition, float activity);

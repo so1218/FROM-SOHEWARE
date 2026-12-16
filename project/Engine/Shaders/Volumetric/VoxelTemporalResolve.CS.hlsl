@@ -21,7 +21,7 @@ static const float kColorDifferenceForMaxWeight = 2.0f;
 // 毎フレームのずらしによるゆれは残す
 static const float kClipStandardDeviationScale = 2.2f;
 
-// 霧が押しのけられている所ほど 1
+// 霧が押しのけられている所ほど1
 float CalculateInteractionActivity(float3 worldPosition)
 {
     if (gFogInteraction.hasTrailMap == 0)
@@ -59,7 +59,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     int3 maxCoord = int3(froxelWidth, froxelHeight, froxelDepth) - 1;
     float4 current = gVoxelInjectFiltered.Load(int4(dispatchThreadId, 0));
 
-    // 周り 3x3x3 の平均とばらつきから外れた履歴は、古いとみなして切り詰める
+    // 周り3x3x3の平均とばらつきから外れた履歴は、古いとみなして切り詰める
     float4 sum = 0.0f;
     float4 sumSquared = 0.0f;
     for (int z = -1; z <= 1; ++z)

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "DescriptorHeapManager.h"
 #include "Logger.h"
 #include "DevError.h"
@@ -7,12 +7,11 @@
 namespace FS
 {
 
-void SRVManager::Initialize(ID3D12Device* device)
+void ShaderDescriptorHeap::Initialize(ID3D12Device* device)
 {
     device_ = device;
     srvDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-    // Shader Visibleヒープ（GPUから見える）を作成
     D3D12_DESCRIPTOR_HEAP_DESC heapDescVisible = {};
     heapDescVisible.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDescVisible.NumDescriptors = kMaxDescriptorCount;
@@ -20,7 +19,6 @@ void SRVManager::Initialize(ID3D12Device* device)
     HRESULT hr = device_->CreateDescriptorHeap(&heapDescVisible, IID_PPV_ARGS(&srvHeap_));
     assert(SUCCEEDED(hr));
 
-    // CPU専用ヒープ（コピー用）を作成
     D3D12_DESCRIPTOR_HEAP_DESC heapDescCPU = {};
     heapDescCPU.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDescCPU.NumDescriptors = kMaxDescriptorCount;
@@ -28,21 +26,18 @@ void SRVManager::Initialize(ID3D12Device* device)
     hr = device_->CreateDescriptorHeap(&heapDescCPU, IID_PPV_ARGS(&srvHeapCPU_));
     assert(SUCCEEDED(hr));
 
-    // SRVの割り当て管理用アロケータを作成
-    allocator_ = std::make_unique<SRVAllocator>(kMaxDescriptorCount);
+    allocator_ = std::make_unique<DescriptorIndexAllocator>(kMaxDescriptorCount);
 }
 
-uint32_t SRVManager::CreateSRV(ID3D12Resource* resource, const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
+uint32_t ShaderDescriptorHeap::CreateSRV(ID3D12Resource* resource, const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
 {
-    // 空きインデックスを取得
     uint32_t index = AllocateIndex();
 
-    // 表側（GPU可視）ヒープにSRVを作成
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = srvHeap_->GetCPUDescriptorHandleForHeapStart();
     cpuHandleVisible.ptr += (SIZE_T)index * srvDescriptorSize_;
     device_->CreateShaderResourceView(resource, &srvDesc, cpuHandleVisible);
 
-    // 裏側（CPU専用）ヒープにも同じSRVを作成
+    // コピー元にするヒープにも同じものを作る
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleCopy = srvHeapCPU_->GetCPUDescriptorHandleForHeapStart();
     cpuHandleCopy.ptr += (SIZE_T)index * srvDescriptorSize_;
     device_->CreateShaderResourceView(resource, &srvDesc, cpuHandleCopy);
@@ -50,7 +45,7 @@ uint32_t SRVManager::CreateSRV(ID3D12Resource* resource, const D3D12_SHADER_RESO
     return index;
 }
 
-uint32_t SRVManager::CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride)
+uint32_t ShaderDescriptorHeap::CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride)
 {
     uint32_t index = AllocateIndex();
 
@@ -63,15 +58,13 @@ uint32_t SRVManager::CreateStructuredBufferSRV(ID3D12Resource* resource, uint32_
     srvDesc.Buffer.StructureByteStride = stride;
     srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
 
-    // 表と裏の両方に作成
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetCPUHandle(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
 
-// 構造化バッファ専用のUAV作成
-uint32_t SRVManager::CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride)
+uint32_t ShaderDescriptorHeap::CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_t numElements, uint32_t stride)
 {
     uint32_t index = AllocateIndex();
 
@@ -82,14 +75,13 @@ uint32_t SRVManager::CreateStructuredBufferUAV(ID3D12Resource* resource, uint32_
     uavDesc.Buffer.NumElements = numElements;
     uavDesc.Buffer.StructureByteStride = stride;
 
-    // 表と裏の両方に作成！
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetCPUHandle(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
 
-uint32_t SRVManager::CreateAppendStructuredBufferUAV(ID3D12Resource* resource, ID3D12Resource* counterResource, uint32_t numElements, uint32_t stride)
+uint32_t ShaderDescriptorHeap::CreateAppendStructuredBufferUAV(ID3D12Resource* resource, ID3D12Resource* counterResource, uint32_t numElements, uint32_t stride)
 {
     uint32_t index = AllocateIndex();
 
@@ -102,14 +94,13 @@ uint32_t SRVManager::CreateAppendStructuredBufferUAV(ID3D12Resource* resource, I
     uavDesc.Buffer.CounterOffsetInBytes = 0;
     uavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_NONE;
 
-    // 表と裏の両方に作成
-    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetCPUHandle(index));
+    device_->CreateUnorderedAccessView(resource, counterResource, &uavDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
 
-uint32_t SRVManager::CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeInBytes)
+uint32_t ShaderDescriptorHeap::CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeInBytes)
 {
     uint32_t index = AllocateIndex();
 
@@ -122,15 +113,13 @@ uint32_t SRVManager::CreateRawBufferSRV(ID3D12Resource* resource, uint32_t sizeI
     srvDesc.Buffer.StructureByteStride = 0;           
     srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;  
 
-    // 表と裏の両方に作成
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateShaderResourceView(resource, &srvDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetCPUHandle(index));
+    device_->CreateShaderResourceView(resource, &srvDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
 
-// ExecuteIndirect用など、Rawバッファ専用のUAV作成
-uint32_t SRVManager::CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeInBytes)
+uint32_t ShaderDescriptorHeap::CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeInBytes)
 {
     uint32_t index = AllocateIndex();
 
@@ -140,29 +129,26 @@ uint32_t SRVManager::CreateRawBufferUAV(ID3D12Resource* resource, uint32_t sizeI
     uavDesc.Buffer.NumElements = sizeInBytes / 4;
     uavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_RAW;
 
-    // 表と裏の両方に作成！
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_Visible(index));
-    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetSRVHandleCPU_ForCopying(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetCPUHandle(index));
+    device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, GetCopySourceHandleCPU(index));
 
     return index;
 }
 
-uint32_t SRVManager::CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_ACCESS_VIEW_DESC& uavDesc)
+uint32_t ShaderDescriptorHeap::CreateUAV(ID3D12Resource* resource, const D3D12_UNORDERED_ACCESS_VIEW_DESC& uavDesc)
 {
     uint32_t index = AllocateIndex();
 
-    // 可視ヒープ
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = GetSRVHandleCPU_Visible(index);
+    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleVisible = GetCPUHandle(index);
     device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, cpuHandleVisible);
 
-    // コピー用ヒープ
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleCopy = GetSRVHandleCPU_ForCopying(index);
+    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandleCopy = GetCopySourceHandleCPU(index);
     device_->CreateUnorderedAccessView(resource, nullptr, &uavDesc, cpuHandleCopy);
 
     return index;
 }
 
-uint32_t SRVManager::AllocateIndex()
+uint32_t ShaderDescriptorHeap::AllocateIndex()
 {
     std::optional<uint32_t> index = allocator_->Allocate();
     if (!index)
@@ -172,39 +158,27 @@ uint32_t SRVManager::AllocateIndex()
     return *index;
 }
 
-void SRVManager::FreeSRV(uint32_t index)
+void ShaderDescriptorHeap::Free(uint32_t index)
 {
-    // インデックスをアロケータに返却
     allocator_->Free(index);
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleGPU(uint32_t index) const
+D3D12_GPU_DESCRIPTOR_HANDLE ShaderDescriptorHeap::GetGPUHandle(uint32_t index) const
 {
-    // インデックスからGPUハンドルを計算して返す
     D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = srvHeap_->GetGPUDescriptorHandleForHeapStart();
     gpuHandle.ptr += (SIZE_T)index * srvDescriptorSize_;
     return gpuHandle;
 }
 
-D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleCPU_Visible(uint32_t index) const
+D3D12_CPU_DESCRIPTOR_HANDLE ShaderDescriptorHeap::GetCopySourceHandleCPU(uint32_t index) const
 {
-    // 表側ヒープからCPUハンドルを取得（ImGuiなどのデバッグ用）
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = srvHeap_->GetCPUDescriptorHandleForHeapStart();
-    cpuHandle.ptr += (SIZE_T)index * srvDescriptorSize_;
-    return cpuHandle;
-}
-
-D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleCPU_ForCopying(uint32_t index) const
-{
-    // 裏側ヒープからCPUハンドルを取得（コピー元用）
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = srvHeapCPU_->GetCPUDescriptorHandleForHeapStart();
     cpuHandle.ptr += (SIZE_T)index * srvDescriptorSize_;
     return cpuHandle;
 }
 
-D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetSRVHandleCPU(uint32_t index) const
+D3D12_CPU_DESCRIPTOR_HANDLE ShaderDescriptorHeap::GetCPUHandle(uint32_t index) const
 {
-    // 汎用CPUハンドルを取得
     D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = srvHeap_->GetCPUDescriptorHandleForHeapStart();
     cpuHandle.ptr += (SIZE_T)index * srvDescriptorSize_;
     return cpuHandle;

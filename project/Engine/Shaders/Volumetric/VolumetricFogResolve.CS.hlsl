@@ -6,7 +6,7 @@ Texture2D<float> gDepthTexture : register(t0);
 Texture3D<float4> gVoxelAccumulate : register(t1);
 SamplerState gLinearSampler : register(s0);
 
-// rgb: 霧の光, a: 奥の景色がどれだけ残るか
+// rgb:霧の光, a:奥の景色がどれだけ残るか
 RWTexture2D<float4> gOutput : register(u0);
 
 ConstantBuffer<FrameData> gFrameData : register(b0);

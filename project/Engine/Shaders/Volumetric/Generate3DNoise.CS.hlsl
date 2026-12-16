@@ -6,7 +6,7 @@ static const uint kOctaveCount = 4;
 static const float kBaseFrequency = 2.0f; 
 static const float kWarpStrength = 0.15f;
 
-// period ごとに繰り返すパーリン
+// periodごとに繰り返すパーリン
 float PeriodicPerlinNoise(float3 p, float period)
 {
     float3 cell = floor(p);
@@ -28,7 +28,7 @@ float PeriodicPerlinNoise(float3 p, float period)
     return lerp(lerp(x00, x10, weight.y), lerp(x01, x11, weight.y), weight.z);
 }
 
-// period ごとに繰り返すウォーリー
+// periodごとに繰り返すウォーリー
 float PeriodicWorleyNoise(float3 p, float period)
 {
     float3 cell = floor(p);

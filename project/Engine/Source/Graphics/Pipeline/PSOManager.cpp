@@ -17,7 +17,6 @@ void PSOManager::Initialize(
     shaderManager_ = shaderManager;
     rootSignatureManager_ = rootSignatureManager;
 
-    // Default3D
     inputElementsDefault_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -28,7 +27,6 @@ void PSOManager::Initialize(
     };
     inputLayoutDescDefault_ = { inputElementsDefault_.data(), (uint32_t)inputElementsDefault_.size() };
 
-    // Skinning 
     inputElementsSkinning_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -41,17 +39,14 @@ void PSOManager::Initialize(
     };
     inputLayoutDescSkinning_ = { inputElementsSkinning_.data(), (uint32_t)inputElementsSkinning_.size() };
 
-    // Depth 
     inputLayoutDescDepth_ = inputLayoutDescDefault_;
 
-    // Skybox
     inputElementsSkybox_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
     inputLayoutDescSkybox_ = { inputElementsSkybox_.data(), (uint32_t)inputElementsSkybox_.size() };
 
-    // Trail
     inputElementsTrail_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -60,7 +55,6 @@ void PSOManager::Initialize(
     };
     inputLayoutDescTrail_ = { inputElementsTrail_.data(), (uint32_t)inputElementsTrail_.size() };
 
-    // Line
     inputElementsLine_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0,  D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -68,7 +62,6 @@ void PSOManager::Initialize(
     };
     inputLayoutDescLine_ = { inputElementsLine_.data(), (uint32_t)inputElementsLine_.size() };
 
-    // Grass
     inputElementsGrass_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -86,7 +79,6 @@ void PSOManager::Initialize(
     };
     inputLayoutDescTree_ = { inputElementsTree_.data(), (uint32_t)inputElementsTree_.size() };
 
-    // Skydome
     inputElementsSkydome_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -94,7 +86,6 @@ void PSOManager::Initialize(
     };
     inputLayoutDescSkydome_ = { inputElementsSkydome_.data(), (uint32_t)inputElementsSkydome_.size() };
 
-    // Terrain
     inputElementsTerrain_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32_UINT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -112,13 +103,11 @@ void PSOManager::Initialize(
 
 ID3D12PipelineState* PSOManager::GetPSO(const std::string& psoName)
 {
-    // キャッシュにあれば返す
     if (auto it = psoCache_.find(psoName); it != psoCache_.end())
     {
         return it->second.Get();
     }
 
-    // なければ生成してキャッシュ
     LOG_INFO("PSO を作る: {}", psoName);
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pso = CreatePSO(psoName);
     assert(pso != nullptr);
@@ -129,27 +118,25 @@ ID3D12PipelineState* PSOManager::GetPSO(const std::string& psoName)
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::string& psoName)
 {
-    // 間違いを知らせるときに、どの PSO の定義かを出す
+    // 間違いを知らせるときに、どのPSOの定義かを出す
     DevError::ScopedContext context(std::format("PSO の定義 {}.json", psoName));
 
-    // JSON 読み込み
     PSODescription desc = LoadPSODefinition(psoName);
-    ID3D12RootSignature* rootSig = rootSignatureManager_->GetRootSignature(desc.RootSignature);
+    ID3D12RootSignature* rootSignature = rootSignatureManager_->GetRootSignature(desc.RootSignature);
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
 
-    // コンピュートPSO（ComputeShaderが指定されている場合）
     if (!desc.ComputeShader.empty())
     {
         std::wstring csPath(desc.ComputeShader.begin(), desc.ComputeShader.end());
-        IDxcBlob* csBlob = shaderManager_->GetShader(csPath, L"cs_6_0"); // プロファイルは cs_6_0
+        IDxcBlob* csBlob = shaderManager_->GetShader(csPath, L"cs_6_0");
         if (!csBlob)
         {
             DevError::Fatal(std::format("シェーダーを読めなかった: {}\nログにコンパイルエラーが出ている", desc.ComputeShader));
         }
 
         D3D12_COMPUTE_PIPELINE_STATE_DESC computeDesc{};
-        computeDesc.pRootSignature = rootSig;
+        computeDesc.pRootSignature = rootSignature;
         computeDesc.CS = { csBlob->GetBufferPointer(), csBlob->GetBufferSize() };
         computeDesc.Flags = D3D12_PIPELINE_STATE_FLAG_NONE;
 
@@ -162,7 +149,6 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
         return pso; 
     }
 
-    // グラフィックスPSO
     std::wstring vsPath(desc.VertexShader.begin(), desc.VertexShader.end());
     std::wstring psPath(desc.PixelShader.begin(), desc.PixelShader.end());
     IDxcBlob* vsBlob = shaderManager_->GetShader(vsPath, L"vs_6_0");
@@ -177,7 +163,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     }
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-    psoDesc.pRootSignature = rootSig;
+    psoDesc.pRootSignature = rootSignature;
     psoDesc.VS = { vsBlob->GetBufferPointer(), vsBlob->GetBufferSize() };
     psoDesc.PS = psBlob ? D3D12_SHADER_BYTECODE{ psBlob->GetBufferPointer(), psBlob->GetBufferSize() } : D3D12_SHADER_BYTECODE{};
 
@@ -187,19 +173,16 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     psoDesc.DepthStencilState = GetDepthStencilState(desc.DepthStencilState);
     psoDesc.PrimitiveTopologyType = GetTopologyType(desc.Topology);
 
-    // RTV / DSV 設定
     psoDesc.DSVFormat = GetDSVFormat(desc.DSVFormat);
 
     if (desc.RTVFormats.empty() ||
         (desc.RTVFormats.size() == 1 && GetRTVFormat(desc.RTVFormats[0]) == DXGI_FORMAT_UNKNOWN))
     {
-        // RTVなし（Depthのみのパスなど）
         psoDesc.NumRenderTargets = 0;
         psoDesc.RTVFormats[0] = DXGI_FORMAT_UNKNOWN;
     }
     else
     {
-        // RTV複数枚（G-Bufferなど）または1枚
         psoDesc.NumRenderTargets = static_cast<uint32_t>(desc.RTVFormats.size());
         for (uint32_t i = 0; i < psoDesc.NumRenderTargets; ++i)
         {
@@ -210,7 +193,6 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
     psoDesc.SampleDesc.Count = 1;
     psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
-    // PSO 生成
     HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso));
     if (FAILED(hr))
     {
@@ -223,7 +205,6 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
 {
     std::string filePath = "Engine/Assets/Data/PSODefinitions/" + psoName + ".json";
 
-    // JSON読み込み
     std::ifstream file(filePath);
     if (!file.is_open())
     {
@@ -236,36 +217,31 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
         DevError::Fatal(std::format("PSO の定義を JSON として読めなかった: {}\nカンマや括弧の抜けが無いか確認する", filePath));
     }
 
-    PSODescription desc;   // 既定値入り
+    PSODescription desc;
 
-    // 共通の必須キーを処理
     if (!json.contains("RootSignature"))
     {
         DevError::Fatal(std::format("PSO の定義に RootSignature が無い: {}\n\"RootSignature\" に RootSignatureManager にある名前を書く", filePath));
     }
     desc.RootSignature = json["RootSignature"];
 
-    // ComputeShaderがあるかどうか
     desc.ComputeShader = json.value("ComputeShader", "");
 
-    // 必須キー
     if (desc.ComputeShader.empty())
     {
-        // グラフィックスPSO用の必須チェック
         if (!json.contains("VertexShader"))
         {
             DevError::Fatal(std::format("PSO の定義に VertexShader が無い: {}\n\"VertexShader\" に Engine/Shaders からのパスを書く。コンピュートなら \"ComputeShader\" を書く", filePath));
         }
         desc.VertexShader = json["VertexShader"];
 
-        // PixelShaderは任意（null許容）
+        // PixelShaderを書かないかnullなら、深度だけ描く
         if (json.contains("PixelShader") && !json["PixelShader"].is_null())
         {
             desc.PixelShader = json["PixelShader"].get<std::string>();
         }
     }
 
-    // 任意キー（無ければ既定値）
     desc.InputLayout = json.value("InputLayout", desc.InputLayout);
     desc.BlendState = json.value("BlendState", desc.BlendState);
     desc.RasterizerState = json.value("RasterizerState", desc.RasterizerState);
@@ -273,7 +249,6 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
     desc.Topology = json.value("Topology", desc.Topology);
     if (json.contains("RTVFormats") && json["RTVFormats"].is_array())
     {
-        // "RTVFormats" : 配列で指定された場合
         for (const auto& fmt : json["RTVFormats"])
         {
             desc.RTVFormats.push_back(fmt.get<std::string>());
@@ -286,7 +261,6 @@ PSODescription PSOManager::LoadPSODefinition(const std::string& psoName)
 
 D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
 {
-    // 透明合成
     if (name == "AlphaBlend")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -301,7 +275,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // 加算
     if (name == "Additive" || name == "Add")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -316,7 +289,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // 減算
     if (name == "Subtract")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -331,7 +303,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // 乗算
     if (name == "Multiply")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -346,7 +317,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // スクリーン
     if (name == "Screen")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -361,7 +331,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // 除外
     if (name == "Exclusion")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -376,7 +345,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // 最終合成
     if (name == "FinalComposite")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -391,7 +359,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         rtBlendDesc.DestBlendAlpha = D3D12_BLEND_ZERO;
         rtBlendDesc.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 
-        // アルファを無視して RGB のみ書き込む
         rtBlendDesc.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_RED |
             D3D12_COLOR_WRITE_ENABLE_GREEN |
             D3D12_COLOR_WRITE_ENABLE_BLUE;
@@ -399,7 +366,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // UI用
     if (name == "AlphaBlendUI")
     {
         D3D12_BLEND_DESC blendDesc{};
@@ -413,7 +379,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
         blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 
-        // 書き込みマスクをRGBのみに制限する（Alphaを除外）
         blendDesc.RenderTarget[0].RenderTargetWriteMask =
             D3D12_COLOR_WRITE_ENABLE_RED |
             D3D12_COLOR_WRITE_ENABLE_GREEN |
@@ -422,23 +387,21 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
         return blendDesc;
     }
 
-    // 不透明（ブレンドなし）
     if (name == "Opaque")
     {
         D3D12_BLEND_DESC blendDesc{};
-        blendDesc.RenderTarget[0].BlendEnable = FALSE; // ブレンドしない
+        blendDesc.RenderTarget[0].BlendEnable = FALSE;
         blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
         return blendDesc;
     }
 
-    // 葉っぱ用（不透明だが、アルファ値を使って輪郭を滑らかにする）
+    // 葉は並べかえずに描けるよう、ブレンドせずにアルファトゥカバレッジで縁を抜く
     if (name == "OpaqueA2C")
     {
         D3D12_BLEND_DESC blendDesc{};
         blendDesc.AlphaToCoverageEnable = TRUE; 
         blendDesc.IndependentBlendEnable = FALSE;
 
-        // RenderTarget[0] はブレンドしない (FALSEのまま = Zソート不要)
         blendDesc.RenderTarget[0].BlendEnable = FALSE;
         blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
@@ -458,7 +421,6 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
 
 D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
 {
-    // 裏面カリング
     if (name == "BackCullSolid")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};
@@ -467,7 +429,6 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
         return rasterizerDesc;
     }
 
-    // ワイヤーフレーム
     if (name == "Wireframe")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};
@@ -476,7 +437,6 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
         return rasterizerDesc;
     }
 
-    // カリングなし
     if (name == "NoCullSolid")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};
@@ -485,7 +445,6 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
         return rasterizerDesc;
     }
 
-    // 前面カリング
     if (name == "FrontCullSolid")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};
@@ -494,14 +453,14 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
         return rasterizerDesc;
     }
 
-    // アウトライン用 (前面カリング + 深度バイアス)
+    // 裏返して描くアウトラインに使う
     if (name == "FrontCullBias")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};
         rasterizerDesc.CullMode = D3D12_CULL_MODE_FRONT;
         rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
 
-        // Zファイティング対策
+        // 本体と深度が重なってちらつかないよう、少し奥へずらす
         rasterizerDesc.DepthBias = 100;
         rasterizerDesc.SlopeScaledDepthBias = 1.0f;
         rasterizerDesc.DepthBiasClamp = 0.0f;
@@ -509,7 +468,6 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
         return rasterizerDesc;
     }
 
-    // 線のAA
     if (name == "LineAA")
     {
         D3D12_RASTERIZER_DESC rasterizerDesc{};
@@ -532,7 +490,6 @@ D3D12_RASTERIZER_DESC PSOManager::GetRasterizerState(const std::string& name)
 
 D3D12_DEPTH_STENCIL_DESC PSOManager::GetDepthStencilState(const std::string& name)
 {
-    // 深度テスト+書き込み
     if (name == "Default")
     {
         D3D12_DEPTH_STENCIL_DESC desc{};
@@ -542,7 +499,6 @@ D3D12_DEPTH_STENCIL_DESC PSOManager::GetDepthStencilState(const std::string& nam
         return desc;
     }
 
-    // 深度読み取りのみ
     if (name == "ReadOnly")
     {
         D3D12_DEPTH_STENCIL_DESC desc{};
@@ -552,7 +508,6 @@ D3D12_DEPTH_STENCIL_DESC PSOManager::GetDepthStencilState(const std::string& nam
         return desc;
     }
 
-    // デプス前処理用
     if (name == "DepthOnly")
     {
         D3D12_DEPTH_STENCIL_DESC desc{};
@@ -562,7 +517,6 @@ D3D12_DEPTH_STENCIL_DESC PSOManager::GetDepthStencilState(const std::string& nam
         return desc;
     }
 
-    // 深度テストなし
     if (name == "Off")
     {
         D3D12_DEPTH_STENCIL_DESC desc{};

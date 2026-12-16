@@ -1,9 +1,9 @@
 #include "pch.h"
 #include "DoFPass.h"
-#include "BufferManager.h"
+#include "GpuBufferFactory.h"
 #include "Engine.h" 
 #include "GraphicsDevice.h"
-#include "GlobalConstants.h"
+#include "FrameConstants.h"
 #include "RootSignatureManager.h"
 #include "PSOManager.h"
 #include "PIXColors.h"
@@ -19,8 +19,7 @@ void DoFPass::Initialize(Engine* engine,
     InitializeBase(engine, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
     psoManager_ = psoManager;
 
-    // DoF設定用定数バッファ
-    constantBuffer_ = BufferManager::CreateMappedConstantBuffer<DoFSettings>(
+    constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<DoFSettings>(
         engine->GetGraphicsDevice()->GetDevice(),
         &cbData_
     );
@@ -33,39 +32,34 @@ void DoFPass::Initialize(Engine* engine,
     cbData_->bokehHighlightIntensity = 50.0f;
 }
 
-void DoFPass::Execute(ID3D12GraphicsCommandList* cmdList, const PostEffectContext& context,
+void DoFPass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
     D3D12_GPU_DESCRIPTOR_HANDLE overrideInput)
 {
-    PIXScopedEvent(cmdList, PIXColors::PostProcess, "Depth Of Field Pass");
+    PIXScopedEvent(commandList, PIXColors::PostProcess, "Depth Of Field Pass");
 
     D3D12_GPU_DESCRIPTOR_HANDLE sceneSrvGPU = context.GetGPUHandle(context.sceneColorSrvIndex);
     D3D12_GPU_DESCRIPTOR_HANDLE depthSrvGPU = context.GetGPUHandle(context.sceneDepthSrvIndex);
 
-    // RTを描画状態へ
-    PreDraw(cmdList);
+    PreDraw(commandList);
 
-    // PSO / RootSignature
-    cmdList->SetGraphicsRootSignature(
+    commandList->SetGraphicsRootSignature(
         engine_->GetRootSignatureManager()->GetRootSignature("DoF"));
-    cmdList->SetPipelineState(
+    commandList->SetPipelineState(
         psoManager_->GetPSO("DoF"));
 
-    // 定数バッファ
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         0, constantBuffer_->GetGPUVirtualAddress());
 
-    cmdList->SetGraphicsRootConstantBufferView(
+    commandList->SetGraphicsRootConstantBufferView(
         1,
-        engine_->GetGlobalConstants()->GetResource()->GetGPUVirtualAddress());
+        engine_->GetFrameConstants()->GetResource()->GetGPUVirtualAddress());
 
-    // SRV
-    cmdList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
-    cmdList->SetGraphicsRootDescriptorTable(3, depthSrvGPU);
+    commandList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
+    commandList->SetGraphicsRootDescriptorTable(3, depthSrvGPU);
 
-    cmdList->DrawInstanced(3, 1, 0, 0);
+    commandList->DrawInstanced(3, 1, 0, 0);
 
-    // RTをSRVに戻す
-    PostDraw(cmdList);
+    PostDraw(commandList);
 }
 
 }

@@ -6,6 +6,7 @@
 namespace FieldPoint
 {
 
+/// originの周りのランダムな点のうち、地形の端からedgeMargin以上内側のものを探す
 inline bool PickAround(const FS::Terrain* terrain, const FS::Vector3& origin, float minDistance, float maxDistance,
     float edgeMargin, int attemptCount, FS::Vector3& outPoint)
 {

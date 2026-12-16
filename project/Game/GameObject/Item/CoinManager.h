@@ -7,6 +7,7 @@
 namespace FS { class Terrain; }
 class Player;
 
+/// 倒した敵からコインを散らばらせ、プレイヤーが近づくと吸い寄せて拾わせる
 class CoinManager : public FS::GameObject
 {
 public:
@@ -67,7 +68,7 @@ private:
         float blinkTime = 3.0f;        
         FS::Vector3 scale = { 0.35f, 0.06f, 0.35f };
 
-        /// 地面に落ちている 1 回分ごとに、上へ昇るきらめきを出す
+        /// 地面に落ちている1回分ごとに、上へ昇るきらめきを出す
         int maxSparkleBursts = 4;    
         float sparkleHeight = 0.1f;    
     };
@@ -83,7 +84,7 @@ private:
     bool IsInsidePlayer(const FS::Vector3& position, const PlayerArea& playerArea) const;
     void UpdateFlying(Coin& coin, float deltaTime);
     void Collect(Coin& coin);
-    /// 地面に落ちているコインの 1 回分ごとに、その中心からきらめきを出す
+    /// 地面に落ちているコインの1回分ごとに、その中心からきらめきを出す
     void UpdateSparkles(const FS::Vector3& playerCenter);
     void StopSparkles();
     bool IsHiddenByBlink(const Coin& coin) const;
@@ -92,7 +93,7 @@ private:
     Player* player_ = nullptr;
     const FS::Terrain* terrain_ = nullptr;
 
-    // マテリアルの共有元
+    /// コインのマテリアルの共有元
     std::unique_ptr<FS::Model> sourceModel_;
     std::unique_ptr<FS::PropertyBinder> binder_;
     Config config_;

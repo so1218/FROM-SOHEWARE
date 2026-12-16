@@ -1,12 +1,13 @@
 #include "pch.h"
 #include "DebugGuiManager.h"
 #include "EditorWindowName.h"
+#include "EditorTable.h"
 #include "Engine.h"
 #include "TimeManager.h"
 #include "ImGuiManager.h"
 #include "LightManager.h"
 #include "DebugCamera.h"
-#include "SRVManager.h"
+#include "ShaderDescriptorHeap.h"
 #include "DebugDraw.h"
 #include "PropertyBinder.h"
 #include "DevError.h"
@@ -37,23 +38,12 @@ void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, Deb
 void DebugGuiManager::Update()
 {
 #ifdef ENABLE_IMGUI
-    // メインのデバッグウィンドウ
     ImGui::Begin(EditorWindowName::kGlobalDebug);
 
     DrawPerformanceSummary();
 
+    // 絵の見せ方はSceneのメニューバーに置き、ここには全体の状態とツールだけを置く
     TimeManager* time = &TimeManager::GetInstance();
-    RendererManager* rendererManager = engine_->GetRendererManager();
-    DebugCamera* debugCamera = engine_->GetDebugCamera();
-
-    ImGui::SeparatorText("表示");
-    const ToggleItem displayToggles[] = {
-        { "デバッグカメラ", debugCamera->IsEnabled(), [debugCamera](bool isOn) { debugCamera->SetEnabled(isOn); }, "エディターの表示のときだけ、自由に動かせるカメラで見る (Y キーでも切り替わる)" },
-        { "デバッグ描画", DebugDraw::IsEnabled(), [](bool isOn) { DebugDraw::SetEnabled(isOn); }, "当たり判定や視錐台などの線を出す" },
-        { "スプライト", rendererManager->IsSpriteDrawEnabled(), [rendererManager](bool isOn) { rendererManager->SetSpriteDrawEnabled(isOn); }, "UI のスプライトを描く" },
-        { "Scene に性能", isPerformanceOverlayVisible_, [this](bool isOn) { isPerformanceOverlayVisible_ = isOn; }, "Scene の右上に FPS と GPU の時間を重ねる" },
-    };
-    DrawToggleGrid(displayToggles);
 
     ImGui::SeparatorText("時間");
     bool isPaused = time->IsPaused();
@@ -84,19 +74,6 @@ void DebugGuiManager::Update()
     };
     DrawToggleGrid(toolToggles);
 
-    ImGui::Spacing();
-    if (ImGui::CollapsingHeader("デバッグカメラの設定"))
-    {
-        if (debugCamera_)
-        {
-            debugCamera_->DebugGui(*engineBinder_);
-        }
-    }
-    if (ImGui::CollapsingHeader("時間の詳細"))
-    {
-        DrawTimeSettings();
-    }
-
     ImGui::End();
 
     Logger::GetInstance().DrawGui(&isLogOpen_);
@@ -125,11 +102,11 @@ void DebugGuiManager::DrawPerformanceSummary()
 
     ImGui::Text("%.1f FPS", averageFps);
     ImGui::SameLine();
-    ImGui::TextDisabled("|");
+    ImGui::Text("|");
     ImGui::SameLine();
     ImGui::Text("フレーム %.2f ms", frameMilliseconds);
     ImGui::SameLine();
-    ImGui::TextDisabled("|");
+    ImGui::Text("|");
     ImGui::SameLine();
     if (gpuMilliseconds > 0.0f)
     {
@@ -137,7 +114,7 @@ void DebugGuiManager::DrawPerformanceSummary()
     }
     else
     {
-        ImGui::TextDisabled("GPU -");
+        ImGui::Text("GPU -");
     }
 }
 
@@ -171,16 +148,6 @@ void DebugGuiManager::DrawToggleGrid(std::span<const ToggleItem> items)
     ImGui::PopID();
 }
 
-void DebugGuiManager::DrawTimeSettings()
-{
-    TimeManager* time = &TimeManager::GetInstance();
-
-    ImGui::Text("瞬間 FPS            : %.1f", time->GetFPS());
-    ImGui::Text("DeltaTime (Scaled)  : %.2f ms", time->GetDeltaTime() * 1000.0f);
-    ImGui::Text("DeltaTime (Unscaled): %.2f ms", time->GetUnscaledDeltaTime() * 1000.0f);
-    ImGui::Text("総実行時間 (Total)  : %.2f s", time->GetTotalTime());
-}
-
 void DebugGuiManager::DrawRenderStatisticsWindow()
 {
     if (!isRenderStatisticsOpen_) return;
@@ -199,6 +166,7 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
     {
         rendererManager->SetCullingFrozen(isCullingFrozen);
     }
+    ImGui::SetItemTooltip("止めたときのカメラの位置で、モデル、木、草、植物のカリングを続ける");
     ImGui::SameLine();
     if (ImGui::Button("止めて外から見る"))
     {
@@ -206,58 +174,55 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
         engine_->GetDebugCamera()->SetEnabled(true);
         DebugDraw::SetEnabled(true);
     }
-    ImGui::TextWrapped("止めた時のカメラで、モデル・木・草・植物のカリングを続ける。デバッグカメラ (Y) で動くと、描いている範囲を外から見られる。止めた視錐台は水色の線で出る (デバッグ描画をオンにする)");
+    ImGui::SetItemTooltip("デバッグカメラ (Yキー) に切りかえ、止めた視錐台を水色の線で外から見る");
 
-    ImGui::SeparatorText("カリングの前と後の数");
+    ImGui::SeparatorText("描いた数");
     engine_->GetRenderStatistics()->DrawGui(Engine::GetClientWidth(), Engine::GetClientHeight());
 
     // カリングしないものは、上限までどれだけ余裕があるかを見る
-    ImGui::SeparatorText("カリングしない描画の数と上限");
+    ImGui::SeparatorText("上限のある描画");
     struct CapacityRow
     {
         const char* name;
         uint32_t count;
         uint32_t maxCount;
+        const char* tooltip = nullptr;
     };
     const CapacityRow capacityRows[] = {
         { "スプライト", rendererManager->GetSpriteCount(), rendererManager->GetMaxSpriteCount() },
         { "パーティクル", rendererManager->GetParticleCount(), rendererManager->GetMaxParticleCount() },
         { "トレイル", rendererManager->GetTrailCount(), rendererManager->GetMaxTrailCount() },
-        { "線 (デバッグ描画)", rendererManager->GetLineCount(), rendererManager->GetMaxLineCount() },
-        { "モデルの描画枠 (影を含む)", rendererManager->GetModelCount(), rendererManager->GetMaxModelCount() },
+        { "デバッグ線", rendererManager->GetLineCount(), rendererManager->GetMaxLineCount() },
+        { "モデルの描画枠", rendererManager->GetModelCount(), rendererManager->GetMaxModelCount(), "影を描く分も含む" },
     };
-    if (ImGui::BeginTable("CapacityCounts", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp))
+    if (ImGui::BeginTable("CapacityCounts", 3, EditorTable::kFlags))
     {
-        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("数 / 上限", ImGuiTableColumnFlags_WidthStretch, 1.6f);
-        ImGui::TableSetupColumn("使っている割合", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("数 / 上限", ImGuiTableColumnFlags_WidthFixed, EditorTable::NumberColumnWidth("00000 / 00000"));
+        ImGui::TableSetupColumn("使用率", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableHeadersRow();
 
-        // 8 割を超えたら上限が近いので色を変える
+        // 8割を超えたら上限が近いので赤くする
         constexpr float kWarningRatio = 0.8f;
+        char text[32];
         for (const CapacityRow& row : capacityRows)
         {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             ImGui::TextUnformatted(row.name);
+            if (row.tooltip)
+            {
+                ImGui::SetItemTooltip("%s", row.tooltip);
+            }
 
             ImGui::TableSetColumnIndex(1);
-            ImGui::Text("%u / %u", row.count, row.maxCount);
+            std::snprintf(text, sizeof(text), "%u / %u", row.count, row.maxCount);
+            EditorTable::TextRight(text);
 
             ImGui::TableSetColumnIndex(2);
             const float usageRatio = row.maxCount > 0 ? std::clamp(static_cast<float>(row.count) / static_cast<float>(row.maxCount), 0.0f, 1.0f) : 0.0f;
-            const bool isNearLimit = usageRatio >= kWarningRatio;
-            if (isNearLimit)
-            {
-                ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.9f, 0.35f, 0.3f, 1.0f));
-            }
-            char overlay[16];
-            std::snprintf(overlay, sizeof(overlay), "%.0f%%", usageRatio * 100.0f);
-            ImGui::ProgressBar(usageRatio, ImVec2(-FLT_MIN, 0.0f), overlay);
-            if (isNearLimit)
-            {
-                ImGui::PopStyleColor();
-            }
+            std::snprintf(text, sizeof(text), "%.0f%%", usageRatio * 100.0f);
+            EditorTable::RatioCell(usageRatio, text, usageRatio >= kWarningRatio ? EditorTable::kWarningBarColor : EditorTable::BarColor());
         }
         ImGui::EndTable();
     }
@@ -290,43 +255,143 @@ void DebugGuiManager::DrawPerformanceOverlay(const ImVec2& sceneMin, const ImVec
     const ImVec2 boxMax(sceneMax.x - kMargin, boxMin.y + textSize.y + kPadding * 2.0f);
 
     ImDrawList* drawList = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(boxMin, boxMax, IM_COL32(0, 0, 0, 150), 4.0f);
+    drawList->AddRectFilled(boxMin, boxMax, IM_COL32(0, 0, 0, 150), 0.0f);
     drawList->AddText(ImVec2(boxMin.x + kPadding, boxMin.y + kPadding), IM_COL32(255, 255, 255, 230), text);
 }
 
+void DebugGuiManager::DrawSceneMenuBar()
+{
+    if (!ImGui::BeginMenuBar()) return;
+
+    // ほかのエンジンのビューポートと同じく、絵の見せ方と絵の上での操作は絵のすぐ上に置く
+    // ショートカットの文字は既定で灰色なので、普通の文字と同じ色にして読みやすくする
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImGui::GetStyleColorVec4(ImGuiCol_Text));
+
+    DrawGizmoOperationButtons();
+    ImGui::Separator();
+    DrawDisplayMenu();
+    DrawDebugCameraMenu();
+
+    ImGui::PopStyleColor();
+    ImGui::EndMenuBar();
+}
+
+void DebugGuiManager::DrawGizmoOperationButtons()
+{
+    struct GizmoOperationItem
+    {
+        const char* label;
+        const char* tooltip;
+        int operation;
+    };
+    const GizmoOperationItem items[] = {
+        { "移動", "選んだ物を動かす (1キー)", ImGuizmo::TRANSLATE },
+        { "回転", "選んだ物を回す (2キー)", ImGuizmo::ROTATE },
+        { "拡大", "選んだ物の大きさを変える (3キー)", ImGuizmo::SCALE },
+    };
+
+    // 何を切り替えるボタンかが分かるよう、前に名前を出す
+    ImGui::TextUnformatted("ギズモ");
+    for (const GizmoOperationItem& item : items)
+    {
+        // 選んでいるものは背景の色を変えて、今どれかが分かるようにする
+        const bool isSelected = ImGuiManager::GetGizmoOperation() == item.operation;
+        if (ImGui::MenuItem(item.label, nullptr, isSelected))
+        {
+            ImGuiManager::SetGizmoOperation(item.operation);
+        }
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("%s", item.tooltip);
+        }
+    }
+}
+
+void DebugGuiManager::DrawDisplayMenu()
+{
+    if (!ImGui::BeginMenu("表示")) return;
+
+    bool isDebugDrawEnabled = DebugDraw::IsEnabled();
+    if (ImGui::MenuItem("デバッグ描画", nullptr, &isDebugDrawEnabled))
+    {
+        DebugDraw::SetEnabled(isDebugDrawEnabled);
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("当たり判定や視錐台などの線を出す");
+    }
+
+    RendererManager* rendererManager = engine_->GetRendererManager();
+    bool isSpriteDrawEnabled = rendererManager->IsSpriteDrawEnabled();
+    if (ImGui::MenuItem("スプライト", nullptr, &isSpriteDrawEnabled))
+    {
+        rendererManager->SetSpriteDrawEnabled(isSpriteDrawEnabled);
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("UI のスプライトを描く");
+    }
+
+    ImGui::MenuItem("FPS と GPU の時間", nullptr, &isPerformanceOverlayVisible_);
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("Scene の右上に重ねて出す");
+    }
+
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawDebugCameraMenu()
+{
+    if (!debugCamera_) return;
+
+    if (ImGui::BeginMenu("デバッグカメラ"))
+    {
+        // メニューは中身で幅が決まるので、幅を決めておかないと残りの幅に伸ばす入力欄が0になって触れない
+        ImGui::Dummy(ImVec2(ImGui::GetFontSize() * 20.0f, 0.0f));
+
+        bool isEnabled = debugCamera_->IsEnabled();
+        if (ImGui::MenuItem("使う", "Yキー", &isEnabled))
+        {
+            debugCamera_->SetEnabled(isEnabled);
+        }
+        ImGui::Separator();
+        debugCamera_->DebugGui(*engineBinder_);
+        ImGui::EndMenu();
+    }
+}
+
 void DebugGuiManager::BeginSceneView(
-    SRVManager* srvManager,
+    ShaderDescriptorHeap* shaderDescriptorHeap,
     uint32_t srvIndexToShow)
 {
 #ifdef ENABLE_IMGUI
-    // GUIがオフの時は SceneView ウィンドウを生成しない
     if (!ImGuiManager::IsGuiVisible()) return;
 
-    // GPUハンドル取得
-    D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = srvManager->GetSRVHandleGPU(srvIndexToShow);
+    D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = shaderDescriptorHeap->GetGPUHandle(srvIndexToShow);
 
-    // リセット要求などのロジック
+    // 「レイアウトの初期化」のあとは、位置と大きさを戻す
     ImGuiCond cond = ImGuiCond_FirstUseEver;
-    if (ImGuiManager::GetSceneResetRequested())
+    if (ImGuiManager::IsSceneResetRequested())
     {
         cond = ImGuiCond_Always;
         ImGuiManager::ClearSceneResetRequested();
     }
 
-    // ウィンドウ設定
     ImGui::SetNextWindowSize(ImVec2(800, 450), cond);
     ImGui::SetNextWindowPos(ImVec2(0, 0), cond);
 
-    // パディングなしで開始
+    // 絵をウィンドウの端まで出すため、余白を0にする
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::Begin(EditorWindowName::kScene);
+    ImGui::Begin(EditorWindowName::kScene, nullptr, ImGuiWindowFlags_MenuBar);
     ImGui::PopStyleVar();
+
+    DrawSceneMenuBar();
     isSceneViewBegun_ = true;
 
-    // ウィンドウの利用可能なサイズを取得
     ImVec2 windowSize = ImGui::GetContentRegionAvail();
 
-    // アスペクト比計算
+    // 画面と同じ比率のまま、ウィンドウに収める
     float targetAspect = static_cast<float>(Engine::GetClientWidth()) / static_cast<float>(Engine::GetClientHeight());
     float windowAspect = windowSize.x / windowSize.y;
 
@@ -340,7 +405,7 @@ void DebugGuiManager::BeginSceneView(
         finalSize.y = windowSize.x / targetAspect;
     }
 
-    // 画像描画位置のオフセット計算
+    // 余った分の真ん中に置く
     ImVec2 cursorStart = ImGui::GetCursorPos();
     ImVec2 offset;
     offset.x = (windowSize.x - finalSize.x) * 0.5f;
@@ -350,16 +415,14 @@ void DebugGuiManager::BeginSceneView(
 
     ImGui::Image(reinterpret_cast<ImTextureID>(reinterpret_cast<void*>(gpuHandle.ptr)), finalSize);
 
-    // 座標計算
     ImVec2 vMin = ImGui::GetItemRectMin();
     ImVec2 vMax = ImGui::GetItemRectMax();
     bool isHovered = ImGui::IsItemHovered();
 
-    // ImGuizmoのセットアップ 
+    // Gizmoは絵の範囲に重ねて描く
     ImGuizmo::SetRect(vMin.x, vMin.y, vMax.x - vMin.x, vMax.y - vMin.y);
     ImGuizmo::SetDrawlist();
 
-    // 計算結果をImGuiManagerへ
     ImGuiManager::SetSceneViewRect(
         Vector2(vMin.x, vMin.y),
         Vector2(vMax.x - vMin.x, vMax.y - vMin.y),

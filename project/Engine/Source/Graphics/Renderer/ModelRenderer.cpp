@@ -5,9 +5,9 @@
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
 #include "LightManager.h"
-#include "SRVManager.h"
-#include "GlobalConstants.h"
-#include "BufferManager.h"
+#include "ShaderDescriptorHeap.h"
+#include "FrameConstants.h"
+#include "GpuBufferFactory.h"
 #include "PostEffectManager.h"
 #include "PIXColors.h"
 #include "EnvironmentManager.h"
@@ -19,23 +19,20 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
 {
     device_ = env.device;
 
-    // 定数バッファ一括確保
     const size_t totalPerObjectSize = static_cast<size_t>(kAlignedPerObjectSize) * kMaxCount;
-    perObjectBatchResource_ = BufferManager::CreateMappedBuffer(
+    perObjectBatchResource_ = GpuBufferFactory::CreateMappedBuffer(
         device_->GetDevice(),
         totalPerObjectSize,
         &perObjectMappedData_
     );
 
-    // StructuredBuffer 一括確保
-    instanceBuffer_.resource = BufferManager::CreateMappedBuffer(
+    instanceBuffer_.resource = GpuBufferFactory::CreateMappedBuffer(
         device_->GetDevice(),
         kMaxInstances, 
         &instanceBuffer_.mapped 
     );
 
-    // SRVの作成
-    instanceBuffer_.srvIndex = env.srvManager->CreateStructuredBufferSRV(
+    instanceBuffer_.srvIndex = env.shaderDescriptorHeap->CreateStructuredBufferSRV(
         instanceBuffer_.resource.Get(),
         kMaxInstances,
         sizeof(Object3DInstanceData)
@@ -49,8 +46,8 @@ void ModelRenderer::Finalize()
 
 void ModelRenderer::BeginFrame()
 {
-    prevCount_ = indexModel_;
-    indexModel_ = 0;
+    lastFrameCount_ = submittedCount_;
+    submittedCount_ = 0;
     cameraCandidateCount_ = 0;
     cameraVisibleCount_ = 0;
     modelSubmissions_.clear();
@@ -84,27 +81,24 @@ const std::vector<Mesh>& ModelRenderer::GetOrCreateBatch(const ModelData& modelD
 }
 
 void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData& modelData,
-    const std::vector<MaterialHandle>& materials, BlendMode blendMode, CullMode cullMode,
+    const std::vector<MaterialInstance>& materials, BlendMode blendMode, CullMode cullMode,
     DepthMode depthMode, RenderGroup group, const Vector4& instanceColor,
     const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums)
 {
-    // モデルに対応するGPUメッシュリストを取得
     const auto& meshes = GetOrCreateBatch(modelData);
 
-    // 再帰的にノードを巡回するラムダ関数
     std::function<void(const Node&, const Matrix4x4&, const Matrix4x4&)> Traverse =
-        [&](const Node& node, const Matrix4x4& parentMatrix, const Matrix4x4& parentPrevMatrix)
+        [&](const Node& node, const Matrix4x4& parentMatrix, const Matrix4x4& parentPreviousMatrix)
         {
             Matrix4x4 currentWorldMatrix = node.localMatrix * parentMatrix;
-            Matrix4x4 currentPrevWorldMatrix = node.localMatrix * parentPrevMatrix;
+            Matrix4x4 currentPreviousWorldMatrix = node.localMatrix * parentPreviousMatrix;
 
             for (unsigned int meshIndex : node.meshIndices)
             {
-                if (indexModel_ >= kMaxCount) return; // 安全対策
+                if (submittedCount_ >= kMaxCount) return; // 上限を超えた分は描かない
 
                 const auto& meshPart = modelData.meshes[meshIndex];
 
-                // カリング判定（AABBのワールド変換と交差判定）
                 Vector3 localCenter = {
                     (meshPart.localAABB.min.x + meshPart.localAABB.max.x) * 0.5f,
                     (meshPart.localAABB.min.y + meshPart.localAABB.max.y) * 0.5f,
@@ -118,7 +112,7 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
 
                 Vector3 worldCenter = currentWorldMatrix.TransformPoint(localCenter);
 
-                // 行列のスケール・回転を適用した広がりを計算
+                // 回したAABBを囲む箱の、半分の大きさ
                 Vector3 worldExtents;
                 worldExtents.x = std::abs(currentWorldMatrix.m[0][0]) * localExtents.x + std::abs(currentWorldMatrix.m[1][0]) * localExtents.y + std::abs(currentWorldMatrix.m[2][0]) * localExtents.z;
                 worldExtents.y = std::abs(currentWorldMatrix.m[0][1]) * localExtents.x + std::abs(currentWorldMatrix.m[1][1]) * localExtents.y + std::abs(currentWorldMatrix.m[2][1]) * localExtents.z;
@@ -127,10 +121,8 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                 Vector3 worldMin = { worldCenter.x - worldExtents.x, worldCenter.y - worldExtents.y, worldCenter.z - worldExtents.z };
                 Vector3 worldMax = { worldCenter.x + worldExtents.x, worldCenter.y + worldExtents.y, worldCenter.z + worldExtents.z };
 
-                // カメラ・影フラスタムとの判定
                 uint8_t viewMask = 0;
 
-                // カメラフラスタム判定
                 ++cameraCandidateCount_;
                 if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
                 {
@@ -138,7 +130,6 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     ++cameraVisibleCount_;
                 }
 
-                // 影カスケード判定
                 for (uint32_t i = 0; i < shadowFrustums.size(); ++i)
                 {
                     if (shadowFrustums[i].IntersectsAABB(worldMin, worldMax))
@@ -147,72 +138,69 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     }
                 }
 
-                // どこからも見えない場合は描画対象から除外
                 if (viewMask == 0)
                 {
                     continue;
                 }
 
-                MaterialHandle actualMaterialHandle;
+                MaterialInstance actualMaterial;
                 if (meshIndex < materials.size())
                 {
-                    actualMaterialHandle = materials[meshIndex];
+                    actualMaterial = materials[meshIndex];
                 }
                 else
                 {
-                    actualMaterialHandle = materials.empty() ? meshPart.materialHandle : materials[0];
+                    actualMaterial = materials.empty() ? meshPart.material : materials[0];
                 }
 
-                uint32_t actualTextureHandle = actualMaterialHandle.textureHandle;
+                uint32_t actualTextureHandle = actualMaterial.textureHandle;
                 if (actualTextureHandle == 0)
                 {
                     actualTextureHandle = meshPart.textureData.textureHandle;
                 }
 
-                TransformationMatrix* wvpMapped = GetPerObjectMappedPtr(indexModel_);
+                TransformationMatrix* wvpMapped = GetPerObjectMappedPointer(submittedCount_);
 
-                // 行列計算
                 Matrix4x4 wvp = currentWorldMatrix * viewProjectionMatrix_;
                 wvpMapped->WVP = wvp;
                 wvpMapped->World = currentWorldMatrix;
                 wvpMapped->WorldInverseTranspose = Matrix4x4::Inverse(currentWorldMatrix.Transpose());
                 wvpMapped->WorldColor = instanceColor;
-                wvpMapped->PrevWorld = currentPrevWorldMatrix;
+                wvpMapped->PrevWorld = currentPreviousWorldMatrix;
 
                 ModelSubmission submission{};
                 submission.type = RenderType::Model;
                 submission.group = group;
                 submission.modelData = &modelData;
                 submission.meshIndex = meshIndex;
-                submission.materialHandle = actualMaterialHandle;
+                submission.material = actualMaterial;
                 submission.textureHandle = actualTextureHandle;
-                submission.envMapSrvHandle = actualMaterialHandle.envMapHandle;
-                submission.toonRampHandle = actualMaterialHandle.toonRampHandle;
-                submission.dissolveTextureHandle = actualMaterialHandle.dissolveMapHandle;
-                submission.normalMapHandle = actualMaterialHandle.normalMapHandle;
+                submission.envMapSrvHandle = actualMaterial.envMapHandle;
+                submission.toonRampHandle = actualMaterial.toonRampHandle;
+                submission.dissolveTextureHandle = actualMaterial.dissolveMapHandle;
+                submission.normalMapHandle = actualMaterial.normalMapHandle;
                 submission.worldMatrix = currentWorldMatrix;
                 submission.worldInverseTranspose = Matrix4x4::Inverse(currentWorldMatrix.Transpose());
                 submission.instancingColor = instanceColor;
                 submission.wvpMatrix = wvp;
-                submission.prevWorldMatrix = currentPrevWorldMatrix;
+                submission.previousWorldMatrix = currentPreviousWorldMatrix;
 
-                if (actualMaterialHandle.materialData)
+                if (actualMaterial.materialData)
                 {
-                    submission.enableOutline = (actualMaterialHandle.materialData->enableOutline != 0);
+                    submission.enableOutline = (actualMaterial.materialData->enableOutline != 0);
                 }
                 else
                 {
                     submission.enableOutline = false;
                 }
 
-                submission.instanceIndex = indexModel_;
+                submission.instanceIndex = submittedCount_;
                 submission.blendMode = blendMode;
                 submission.cullMode = cullMode;
                 submission.depthMode = depthMode;
                 submission.viewMask = viewMask;
 
-                // アルファ判定
-                bool hasAlpha = (Math::ColorVectorToUint32(submission.materialHandle.materialData->color) & 0xFF) < 255;
+                bool hasAlpha = (Math::ColorVectorToUint32(submission.material.materialData->color) & 0xFF) < 255;
                 bool isBlend = submission.blendMode != BlendMode::kBlendModeNone;
 
                 if (hasAlpha || isBlend)
@@ -228,28 +216,27 @@ void ModelRenderer::Submit(const WorldTransform& worldTransform, const ModelData
                     submission.group = group;
                 }
 
-                // 深度設定
                 Matrix4x4 worldView = currentWorldMatrix * viewMatrix_;
                 submission.depth = worldView.m[3][2];
 
                 modelSubmissions_.push_back(submission);
-                indexModel_++;
+                submittedCount_++;
             }
 
             for (const auto& child : node.children)
             {
-                Traverse(child, currentWorldMatrix, currentPrevWorldMatrix);
+                Traverse(child, currentWorldMatrix, currentPreviousWorldMatrix);
             }
         };
 
-        Traverse(modelData.rootNode, worldTransform.GetWorldMatrix(), worldTransform.GetPrevWorldMatrix());
+        Traverse(modelData.rootNode, worldTransform.GetWorldMatrix(), worldTransform.GetPreviousWorldMatrix());
 }
 
 void ModelRenderer::SubmitAnimation(
     const WorldTransform& worldTransform,
     const AnimatedModelData& instance,
     const SkinCluster& skinCluster,
-    const std::vector<MaterialHandle>& materials,
+    const std::vector<MaterialInstance>& materials,
     BlendMode blendMode,
     RenderGroup group,
     const Vector4& instanceColor,
@@ -257,18 +244,16 @@ void ModelRenderer::SubmitAnimation(
     const std::vector<Frustum>& shadowFrustums)  
 {
     const ModelData* modelData = instance.modelData;
-    // GPUメッシュ生成済みか確認
     GetOrCreateBatch(*modelData);
 
     for (size_t i = 0; i < modelData->meshes.size(); ++i)
     {
-        if (indexModel_ >= kMaxCount) return; // 安全対策
+        if (submittedCount_ >= kMaxCount) return; // 上限を超えた分は描かない
 
         const auto& meshPart = modelData->meshes[i];
         Matrix4x4 world = worldTransform.GetWorldMatrix();
-        Matrix4x4 prevWorld = worldTransform.GetPrevWorldMatrix();
+        Matrix4x4 previousWorld = worldTransform.GetPreviousWorldMatrix();
 
-        // AABB ワールド変換と viewMask の算出（カリング処理）
         Vector3 localCenter = {
             (meshPart.localAABB.min.x + meshPart.localAABB.max.x) * 0.5f,
             (meshPart.localAABB.min.y + meshPart.localAABB.max.y) * 0.5f,
@@ -292,7 +277,7 @@ void ModelRenderer::SubmitAnimation(
 
         uint8_t viewMask = 0;
 
-        // メインカメラ判定 (Bit 0)
+        // ビット0がカメラ、ビット1から先が影のカスケードに映っているか
         ++cameraCandidateCount_;
         if (cameraFrustum.IntersectsAABB(worldMin, worldMax))
         {
@@ -300,82 +285,76 @@ void ModelRenderer::SubmitAnimation(
             ++cameraVisibleCount_;
         }
 
-        // 影カスケード判定 
-        for (uint32_t s = 0; s < shadowFrustums.size(); ++s)
+        for (uint32_t cascadeIndex = 0; cascadeIndex < shadowFrustums.size(); ++cascadeIndex)
         {
-            if (shadowFrustums[s].IntersectsAABB(worldMin, worldMax))
+            if (shadowFrustums[cascadeIndex].IntersectsAABB(worldMin, worldMax))
             {
-                viewMask |= (1 << (s + 1));
+                viewMask |= (1 << (cascadeIndex + 1));
             }
         }
 
-        // どこからも見えない場合は描画スキップ
         if (viewMask == 0)
         {
             continue;
         }
 
-        TransformationMatrix* wvpMapped = GetPerObjectMappedPtr(indexModel_);
+        TransformationMatrix* wvpMapped = GetPerObjectMappedPointer(submittedCount_);
 
-        // 各パーツのWorld行列はモデル全体のWorldで統一
+        // どのメッシュもモデル全体のワールド行列を使う
         Matrix4x4 wvp = world * viewProjectionMatrix_;
         wvpMapped->WVP = wvp;
         wvpMapped->World = world;
         wvpMapped->WorldInverseTranspose = Matrix4x4::Inverse(world.Transpose());
         wvpMapped->WorldColor = instanceColor;
-        wvpMapped->PrevWorld = prevWorld;
+        wvpMapped->PrevWorld = previousWorld;
 
-        // マテリアル決定
-        MaterialHandle actualMaterialHandle;
+        MaterialInstance actualMaterial;
         if (i < materials.size())
         {
-            actualMaterialHandle = materials[i];
+            actualMaterial = materials[i];
         }
         else
         {
-            actualMaterialHandle = materials.empty() ? meshPart.materialHandle : materials[0];
+            actualMaterial = materials.empty() ? meshPart.material : materials[0];
         }
 
-        // マテリアルからテクスチャ情報を取得
-        uint32_t actualTextureHandle = actualMaterialHandle.textureHandle;
+        uint32_t actualTextureHandle = actualMaterial.textureHandle;
         if (actualTextureHandle == 0)
         {
             actualTextureHandle = meshPart.textureData.textureHandle;
         }
 
-        // 描画キュー登録
         ModelSubmission submission{};
         submission.type = RenderType::Skinning;
         submission.group = group;
         submission.modelData = modelData;
         submission.meshIndex = static_cast<uint32_t>(i);
-        submission.materialHandle = actualMaterialHandle;
+        submission.material = actualMaterial;
         submission.textureHandle = actualTextureHandle;
-        submission.envMapSrvHandle = actualMaterialHandle.envMapHandle;
-        submission.toonRampHandle = actualMaterialHandle.toonRampHandle;
-        submission.dissolveTextureHandle = actualMaterialHandle.dissolveMapHandle;
-        submission.normalMapHandle = actualMaterialHandle.normalMapHandle;
+        submission.envMapSrvHandle = actualMaterial.envMapHandle;
+        submission.toonRampHandle = actualMaterial.toonRampHandle;
+        submission.dissolveTextureHandle = actualMaterial.dissolveMapHandle;
+        submission.normalMapHandle = actualMaterial.normalMapHandle;
         submission.worldMatrix = world;
         submission.wvpMatrix = wvp;
         submission.worldInverseTranspose = Matrix4x4::Inverse(world.Transpose());
         submission.instancingColor = instanceColor;
-        submission.prevWorldMatrix = prevWorld;
+        submission.previousWorldMatrix = previousWorld;
 
-        if (actualMaterialHandle.materialData)
+        if (actualMaterial.materialData)
         {
-            submission.enableOutline = (actualMaterialHandle.materialData->enableOutline != 0);
+            submission.enableOutline = (actualMaterial.materialData->enableOutline != 0);
         }
         else
         {
             submission.enableOutline = false;
         }
-        submission.instanceIndex = indexModel_;
+        submission.instanceIndex = submittedCount_;
         submission.skinCluster = &skinCluster;
         submission.blendMode = blendMode;
         submission.viewMask = viewMask; 
 
-        // アルファ判定
-        bool hasAlpha = (Math::ColorVectorToUint32(submission.materialHandle.materialData->color) & 0xFF) < 255;
+        bool hasAlpha = (Math::ColorVectorToUint32(submission.material.materialData->color) & 0xFF) < 255;
         bool isBlend = submission.blendMode != BlendMode::kBlendModeNone;
 
         if (hasAlpha || isBlend)
@@ -391,12 +370,11 @@ void ModelRenderer::SubmitAnimation(
             submission.group = group;
         }
 
-        // 深度設定
         Matrix4x4 worldView = world * viewMatrix_;
         submission.depth = worldView.m[3][2];
 
         modelSubmissions_.push_back(submission);
-        indexModel_++;
+        submittedCount_++;
     }
 }
 
@@ -404,41 +382,38 @@ void ModelRenderer::Draw(const RenderEnvironment& env, RenderGroup targetGroup, 
 {
     if (batches_.empty()) return;
 
-    auto* cmdList = env.commandManager->GetCommandList();
-    ID3D12DescriptorHeap* heaps[] = { env.srvManager->GetSRVHeap() };
-    cmdList->SetDescriptorHeaps(_countof(heaps), heaps);
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    auto* commandList = env.commandManager->GetCommandList();
+    ID3D12DescriptorHeap* heaps[] = { env.shaderDescriptorHeap->GetHeap() };
+    commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // バッチ単位で回す
     for (const auto& batch : batches_)
     {
-        const auto& sub = *batch.baseSubmission;
+        const auto& submission = *batch.baseSubmission;
 
-        // メインカメラに映っていないバッチはメイン描画からスキップ
-        if ((sub.viewMask & (1 << 0)) == 0) continue;
+        // カメラに映っていないバッチは描かない
+        if ((submission.viewMask & (1 << 0)) == 0) continue;
 
-        // 指定のグループじゃなければスキップ
-        if (sub.group != targetGroup) continue;
+        if (submission.group != targetGroup) continue;
 
-        // バッチの情報を渡して描画コアを呼ぶ
-        DrawCore(env, sub, shadowMap, batch.instanceCount, batch.startInstanceLocation);
+        DrawCore(env, submission, shadowMap, batch.instanceCount, batch.startInstanceLocation);
     }
 }
 
-void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission& sub, ShadowMap* shadowMap,
+void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission& submission, ShadowMap* shadowMap,
     uint32_t instanceCount, uint32_t startInstanceLocation)
 {
-    const std::vector<Mesh>& meshes = GetOrCreateBatch(*sub.modelData);
-    assert(sub.meshIndex < meshes.size());
-    const Mesh* mesh = &meshes[sub.meshIndex];
+    const std::vector<Mesh>& meshes = GetOrCreateBatch(*submission.modelData);
+    assert(submission.meshIndex < meshes.size());
+    const Mesh* mesh = &meshes[submission.meshIndex];
 
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
     uint32_t indexCount = static_cast<uint32_t>(mesh->GetIndexCount());
 
-    bool isSkinning = (sub.skinCluster != nullptr);
+    bool isSkinning = (submission.skinCluster != nullptr);
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Model DrawCore [%s] (Mesh: %u, Instances: %u)",
-        isSkinning ? "Skinning" : "Static", sub.meshIndex, isSkinning ? 1 : instanceCount);
+    PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Model DrawCore [%s] (Mesh: %u, Instances: %u)",
+        isSkinning ? "Skinning" : "Static", submission.meshIndex, isSkinning ? 1 : instanceCount);
 
     std::string psoName;
     if (isSkinning)
@@ -447,7 +422,7 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
     }
     else
     {
-        switch (sub.blendMode)
+        switch (submission.blendMode)
         {
         case BlendMode::kBlendModeAdd:      psoName = "Object3D_Add";         break;
         case BlendMode::kBlendModeNormal:   psoName = "Object3D_Transparent"; break;
@@ -456,234 +431,217 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
         }
     }
 
-    if (sub.cullMode == CullMode::None || sub.cullMode == CullMode::Front) psoName += "_NoCull";
-    if (sub.depthMode == DepthMode::ReadOnly) psoName += "_DepthRead";
-    else if (sub.depthMode == DepthMode::None) psoName += "_DepthOff";
+    if (submission.cullMode == CullMode::None || submission.cullMode == CullMode::Front) psoName += "_NoCull";
+    if (submission.depthMode == DepthMode::ReadOnly) psoName += "_DepthRead";
+    else if (submission.depthMode == DepthMode::None) psoName += "_DepthOff";
 
-    // アウトライン描画
-    if (sub.enableOutline)
+    if (submission.enableOutline)
     {
-        PIXScopedEvent(cmdList, FS::PIXColors::Geometry, "Outline Pass (%s)", isSkinning ? "Skinning" : "Static");
+        PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Outline Pass (%s)", isSkinning ? "Skinning" : "Static");
 
         if (isSkinning)
         {
-            cmdList->SetPipelineState(env.psoManager->GetPSO("OutlineSkinning"));
-            cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("OutlineSkinning"));
+            commandList->SetPipelineState(env.psoManager->GetPSO("OutlineSkinning"));
+            commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("OutlineSkinning"));
 
-            cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-            cmdList->SetGraphicsRootDescriptorTable(1, env.srvManager->GetSRVHandleGPU(sub.skinCluster->paletteSrvIndex));
-            cmdList->SetGraphicsRootConstantBufferView(2, sub.materialHandle.resource->GetGPUVirtualAddress());
-            cmdList->SetGraphicsRootConstantBufferView(3, GetPerObjectGPUAddress(sub.instanceIndex));
+            commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
+            commandList->SetGraphicsRootDescriptorTable(1, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
+            commandList->SetGraphicsRootConstantBufferView(2, submission.material.resource->GetGPUVirtualAddress());
+            commandList->SetGraphicsRootConstantBufferView(3, GetPerObjectGPUAddress(submission.instanceIndex));
 
-            const auto& influence = sub.skinCluster->meshInfluences[sub.meshIndex];
+            const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
             D3D12_VERTEX_BUFFER_VIEW vbvs[2] = { mesh->GetVertexBufferView(), influence.influenceBufferView };
-            cmdList->IASetVertexBuffers(0, 2, vbvs);
+            commandList->IASetVertexBuffers(0, 2, vbvs);
 
-            cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
-            cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+            commandList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
         }
         else
         {
-            // 静的モデルをインスタンシング描画
-            cmdList->SetPipelineState(env.psoManager->GetPSO("OutlineInstanced"));
-            cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Instancing3D"));
+            commandList->SetPipelineState(env.psoManager->GetPSO("OutlineInstanced"));
+            commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Instancing3D"));
 
-            cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
-            cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+            commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
+            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
-            // インスタンシング用の共通定数とリソースをセット
-            cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
-            cmdList->SetGraphicsRootConstantBufferView(4, sub.materialHandle.resource->GetGPUVirtualAddress());
-            cmdList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
-            cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
+            commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress()); 
+            commandList->SetGraphicsRootConstantBufferView(4, submission.material.resource->GetGPUVirtualAddress());
+            commandList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
+            commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex));
 
-            cmdList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, startInstanceLocation);
+            commandList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, startInstanceLocation);
         }
     }
 
     if (isSkinning)
     {
-        // スキニング用設定
         ID3D12PipelineState* pso = env.psoManager->GetPSO(psoName);
         if (!pso) { pso = env.psoManager->GetPSO("Skinning"); }
-        cmdList->SetPipelineState(pso);
-        cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skinning"));
+        commandList->SetPipelineState(pso);
+        commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Skinning"));
 
-        const auto& influence = sub.skinCluster->meshInfluences[sub.meshIndex];
+        const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
         D3D12_VERTEX_BUFFER_VIEW vbvs[2] = { mesh->GetVertexBufferView(), influence.influenceBufferView };
-        cmdList->IASetVertexBuffers(0, 2, vbvs);
+        commandList->IASetVertexBuffers(0, 2, vbvs);
     }
     else
     {
         ID3D12PipelineState* pso = env.psoManager->GetPSO(psoName);
         if (!pso) { pso = env.psoManager->GetPSO("Object3D_Opaque"); } 
-        cmdList->SetPipelineState(pso);
-        cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Instancing3D"));
+        commandList->SetPipelineState(pso);
+        commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("Instancing3D"));
 
-        cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
+        commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
     }
 
-    cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+    commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
 
-    // 定数バッファ
-    cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(4, sub.materialHandle.resource->GetGPUVirtualAddress());
-    cmdList->SetGraphicsRootConstantBufferView(6, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetPointLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(3, env.lightManager->GetSpotLightResource()->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(4, submission.material.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(6, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
 
-    // テクスチャ
-    cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(sub.textureHandle));
-    cmdList->SetGraphicsRootDescriptorTable(8, env.srvManager->GetSRVHandleGPU(sub.envMapSrvHandle));
-    cmdList->SetGraphicsRootDescriptorTable(9, shadowMap->GetSRVHandle());
-    cmdList->SetGraphicsRootDescriptorTable(10, env.srvManager->GetSRVHandleGPU(sub.toonRampHandle));
-    cmdList->SetGraphicsRootDescriptorTable(11, env.srvManager->GetSRVHandleGPU(sub.dissolveTextureHandle));
-    cmdList->SetGraphicsRootDescriptorTable(12, env.srvManager->GetSRVHandleGPU(sub.normalMapHandle));
+    commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(submission.textureHandle));
+    commandList->SetGraphicsRootDescriptorTable(8, env.shaderDescriptorHeap->GetGPUHandle(submission.envMapSrvHandle));
+    commandList->SetGraphicsRootDescriptorTable(9, shadowMap->GetSRVHandle());
+    commandList->SetGraphicsRootDescriptorTable(10, env.shaderDescriptorHeap->GetGPUHandle(submission.toonRampHandle));
+    commandList->SetGraphicsRootDescriptorTable(11, env.shaderDescriptorHeap->GetGPUHandle(submission.dissolveTextureHandle));
+    commandList->SetGraphicsRootDescriptorTable(12, env.shaderDescriptorHeap->GetGPUHandle(submission.normalMapHandle));
 
     const D3D12_GPU_VIRTUAL_ADDRESS environmentAddress = EnvironmentManager::GetInstance().GetGlobalEnvironmentResource()->GetGPUVirtualAddress();
 
     if (isSkinning)
     {
-        cmdList->SetGraphicsRootConstantBufferView(5, GetPerObjectGPUAddress(sub.instanceIndex));
-        cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(sub.skinCluster->paletteSrvIndex));
-        cmdList->SetGraphicsRootDescriptorTable(14, env.srvManager->GetSRVHandleGPU(sub.skinCluster->prevPaletteSrvIndex));
-        cmdList->SetGraphicsRootConstantBufferView(15, environmentAddress);
-        cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+        commandList->SetGraphicsRootConstantBufferView(5, GetPerObjectGPUAddress(submission.instanceIndex));
+        commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
+        commandList->SetGraphicsRootDescriptorTable(14, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->previousPaletteSrvIndex));
+        commandList->SetGraphicsRootConstantBufferView(15, environmentAddress);
+        commandList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
     }
     else
     {
-        // 静的モデルはインスタンシング描画
-        cmdList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
-        cmdList->SetGraphicsRootDescriptorTable(13, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex));
-        cmdList->SetGraphicsRootConstantBufferView(14, environmentAddress);
-        cmdList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, 0);
+        commandList->SetGraphicsRoot32BitConstant(5, startInstanceLocation, 0);
+        commandList->SetGraphicsRootDescriptorTable(13, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex));
+        commandList->SetGraphicsRootConstantBufferView(14, environmentAddress);
+        commandList->DrawIndexedInstanced(indexCount, instanceCount, 0, 0, 0);
     }
 }
 
 void ModelRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex)
 {
-    auto* cmdList = env.commandManager->GetCommandList();
+    auto* commandList = env.commandManager->GetCommandList();
 
-    PIXScopedEvent(cmdList, FS::PIXColors::Shadow, "Model Shadow Pass (Cascade %u)", cascadeIndex);
+    PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Model Shadow Pass (Cascade %u)", cascadeIndex);
 
-    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // 作成済みのbatches_を回す
     for (const auto& batch : batches_)
     {
-        // バッチの基準となるデータを取得
-        const auto& sub = *batch.baseSubmission;
+        const auto& submission = *batch.baseSubmission;
 
-        // このカスケードに映らないバッチはスキップ
         uint8_t targetMask = (1 << (cascadeIndex + 1));
-        if ((sub.viewMask & targetMask) == 0) continue;
+        if ((submission.viewMask & targetMask) == 0) continue;
 
-        // フィルタリング処理
-        if (sub.type != RenderType::Model && sub.type != RenderType::Skinning) continue;
-        if (sub.group == RenderGroup::Background || sub.group == RenderGroup::UI) continue;
-        if (sub.materialHandle.materialData->color.w <= 0.0f) continue; // 透明度0なら影を描かない
+        if (submission.type != RenderType::Model && submission.type != RenderType::Skinning) continue;
+        if (submission.group == RenderGroup::Background || submission.group == RenderGroup::UI) continue;
+        if (submission.material.materialData->color.w <= 0.0f) continue; // 透明度0なら影を描かない
 
-        const std::vector<Mesh>& meshes = GetOrCreateBatch(*sub.modelData);
-        assert(sub.meshIndex < meshes.size());
-        const Mesh* mesh = &meshes[sub.meshIndex];
+        const std::vector<Mesh>& meshes = GetOrCreateBatch(*submission.modelData);
+        assert(submission.meshIndex < meshes.size());
+        const Mesh* mesh = &meshes[submission.meshIndex];
 
-        bool isSkinning = (sub.skinCluster != nullptr);
-        bool needDissolve = (sub.materialHandle.materialData->enableDissolve != 0) ||
-            (sub.materialHandle.materialData->color.w < 1.0f);
+        bool isSkinning = (submission.skinCluster != nullptr);
+        bool usesDissolve = (submission.material.materialData->enableDissolve != 0) ||
+            (submission.material.materialData->color.w < 1.0f);
 
-        PIXScopedEvent(cmdList, FS::PIXColors::Shadow, "Shadow Batch [%s%s] (Mesh: %u, Instances: %u)",
-            isSkinning ? "Skinning" : "Static", needDissolve ? " + Dissolve" : "",
-            sub.meshIndex, isSkinning ? 1 : batch.instanceCount);
+        PIXScopedEvent(commandList, FS::PIXColors::Shadow, "Shadow Batch [%s%s] (Mesh: %u, Instances: %u)",
+            isSkinning ? "Skinning" : "Static", usesDissolve ? " + Dissolve" : "",
+            submission.meshIndex, isSkinning ? 1 : batch.instanceCount);
 
         uint32_t indexCount = static_cast<uint32_t>(mesh->GetIndexCount());
 
-        // ディゾルブ
-        if (needDissolve)
+        if (usesDissolve)
         {
             if (isSkinning)
             {
-                // スキニング・ディゾルブ影
-                cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapSkinningDissolve"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapSkinningDissolve"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapSkinningDissolve"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapSkinningDissolve"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(1, GetPerObjectGPUAddress(sub.instanceIndex));
+                commandList->SetGraphicsRootConstantBufferView(0, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(1, GetPerObjectGPUAddress(submission.instanceIndex));
 
-                cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRoot32BitConstant(3, cascadeIndex, 0);
+                commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRoot32BitConstant(3, cascadeIndex, 0);
 
-                cmdList->SetGraphicsRootConstantBufferView(4, sub.materialHandle.resource->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootDescriptorTable(5, env.srvManager->GetSRVHandleGPU(sub.skinCluster->paletteSrvIndex));
-                cmdList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(sub.dissolveTextureHandle));
+                commandList->SetGraphicsRootConstantBufferView(4, submission.material.resource->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootDescriptorTable(5, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(submission.dissolveTextureHandle));
 
-                const auto& influence = sub.skinCluster->meshInfluences[sub.meshIndex];
+                const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
                 D3D12_VERTEX_BUFFER_VIEW vbvs[2] = { mesh->GetVertexBufferView(), influence.influenceBufferView };
-                cmdList->IASetVertexBuffers(0, 2, vbvs);
-                cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
-                cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+                commandList->IASetVertexBuffers(0, 2, vbvs);
+                commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+                commandList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
             }
             else
             {
-                // 静的モデル・ディゾルブ影 
-                cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapDissolveInstanced"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapDissolveInstanced"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapDissolveInstanced"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapDissolveInstanced"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRootConstantBufferView(2, sub.materialHandle.resource->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRoot32BitConstant(3, batch.startInstanceLocation, 0); 
-                cmdList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0);
-                cmdList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex)); 
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(2, submission.material.resource->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRoot32BitConstant(3, batch.startInstanceLocation, 0); 
+                commandList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0);
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex)); 
 
-                // ディゾルブテクスチャ
-                cmdList->SetGraphicsRootDescriptorTable(7, env.srvManager->GetSRVHandleGPU(sub.dissolveTextureHandle)); 
+                commandList->SetGraphicsRootDescriptorTable(7, env.shaderDescriptorHeap->GetGPUHandle(submission.dissolveTextureHandle)); 
 
-                cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
-                cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
-                cmdList->DrawIndexedInstanced(indexCount, batch.instanceCount, 0, 0, 0);
+                commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
+                commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+                commandList->DrawIndexedInstanced(indexCount, batch.instanceCount, 0, 0, 0);
             }
         }
         else
         {
             if (isSkinning)
             {
-                // スキニング・通常影
-                cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapSkinning"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapSkinning"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapSkinning"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapSkinning"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRootConstantBufferView(1, GetPerObjectGPUAddress(sub.instanceIndex));
+                commandList->SetGraphicsRootConstantBufferView(0, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRootConstantBufferView(1, GetPerObjectGPUAddress(submission.instanceIndex));
 
-                cmdList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
-                cmdList->SetGraphicsRoot32BitConstant(3, cascadeIndex, 0);
+                commandList->SetGraphicsRootConstantBufferView(2, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress());
+                commandList->SetGraphicsRoot32BitConstant(3, cascadeIndex, 0);
 
-                cmdList->SetGraphicsRootDescriptorTable(4, env.srvManager->GetSRVHandleGPU(sub.skinCluster->paletteSrvIndex));
+                commandList->SetGraphicsRootDescriptorTable(4, env.shaderDescriptorHeap->GetGPUHandle(submission.skinCluster->paletteSrvIndex));
 
-                const auto& influence = sub.skinCluster->meshInfluences[sub.meshIndex];
+                const auto& influence = submission.skinCluster->meshInfluences[submission.meshIndex];
                 D3D12_VERTEX_BUFFER_VIEW vbvs[2] = { mesh->GetVertexBufferView(),  influence.influenceBufferView };
-                cmdList->IASetVertexBuffers(0, 2, vbvs);
-                cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
-                cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+                commandList->IASetVertexBuffers(0, 2, vbvs);
+                commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+                commandList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
             }
             else
             {
-                // 静的モデル・通常影
-                cmdList->SetPipelineState(env.psoManager->GetPSO("ShadowMapInstanced"));
-                cmdList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapInstanced"));
+                commandList->SetPipelineState(env.psoManager->GetPSO("ShadowMapInstanced"));
+                commandList->SetGraphicsRootSignature(env.rootSignatureManager->GetRootSignature("ShadowMapInstanced"));
 
-                cmdList->SetGraphicsRootConstantBufferView(0, env.globalConstants->GetResource()->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRootConstantBufferView(2, sub.materialHandle.resource->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRoot32BitConstant(3, batch.startInstanceLocation, 0); 
-                cmdList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress()); 
-                cmdList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0); 
-                cmdList->SetGraphicsRootDescriptorTable(6, env.srvManager->GetSRVHandleGPU(instanceBuffer_.srvIndex)); 
+                commandList->SetGraphicsRootConstantBufferView(0, env.frameConstants->GetResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(1, env.lightManager->GetDirectionalLightResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRootConstantBufferView(2, submission.material.resource->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRoot32BitConstant(3, batch.startInstanceLocation, 0); 
+                commandList->SetGraphicsRootConstantBufferView(4, env.lightManager->GetShadowDataResource()->GetGPUVirtualAddress()); 
+                commandList->SetGraphicsRoot32BitConstant(5, cascadeIndex, 0); 
+                commandList->SetGraphicsRootDescriptorTable(6, env.shaderDescriptorHeap->GetGPUHandle(instanceBuffer_.srvIndex)); 
 
-                cmdList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
-                cmdList->IASetIndexBuffer(&mesh->GetIndexBufferView());
-                cmdList->DrawIndexedInstanced(indexCount, batch.instanceCount, 0, 0, 0);
+                commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
+                commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+                commandList->DrawIndexedInstanced(indexCount, batch.instanceCount, 0, 0, 0);
             }
         }
     }
@@ -694,7 +652,6 @@ void ModelRenderer::PrepareBatches()
     batches_.clear();
     if (modelSubmissions_.empty()) return;
 
-    // 全Submissionをソート
     std::sort(modelSubmissions_.begin(), modelSubmissions_.end(),
         [](const ModelSubmission& a, const ModelSubmission& b) {
             if (a.viewMask != b.viewMask) return a.viewMask < b.viewMask;
@@ -703,22 +660,20 @@ void ModelRenderer::PrepareBatches()
             if (a.type != b.type) return a.type < b.type;
             if (a.modelData != b.modelData) return a.modelData < b.modelData;
             if (a.meshIndex != b.meshIndex) return a.meshIndex < b.meshIndex;
-            return a.materialHandle.materialData < b.materialHandle.materialData;
+            return a.material.materialData < b.material.materialData;
         });
 
-    // バッチの作成とインスタンスバッファの構築
     uint32_t instanceCount = 0;
 
     for (size_t i = 0; i < modelSubmissions_.size(); ++i)
     {
-        const auto& sub = modelSubmissions_[i];
+        const auto& submission = modelSubmissions_[i];
 
-        // インスタンスデータをバッファに書き込む
         auto& instanceData = instanceBuffer_.mapped[currentInstanceLocation_ + instanceCount];
-        instanceData.World = sub.worldMatrix;
-        instanceData.WorldInverseTranspose = sub.worldInverseTranspose;
-        instanceData.WorldColor = sub.instancingColor;
-        instanceData.PrevWorld = sub.prevWorldMatrix;
+        instanceData.World = submission.worldMatrix;
+        instanceData.WorldInverseTranspose = submission.worldInverseTranspose;
+        instanceData.WorldColor = submission.instancingColor;
+        instanceData.PrevWorld = submission.previousWorldMatrix;
 
         instanceCount++;
 
@@ -727,15 +682,14 @@ void ModelRenderer::PrepareBatches()
 
         if (!isLast)
         {
-            const auto& nextSub = modelSubmissions_[i + 1];
-            // 描画条件が変わったらバッチを区切る
-            if (sub.viewMask != nextSub.viewMask ||
-                sub.modelData != nextSub.modelData ||
-                sub.meshIndex != nextSub.meshIndex ||
-                sub.materialHandle.materialData != nextSub.materialHandle.materialData ||
-                sub.type != nextSub.type ||
-                sub.type == RenderType::Skinning ||
-                sub.group != nextSub.group) // グループが変わっても区切る
+            const auto& nextSubmission = modelSubmissions_[i + 1];
+            if (submission.viewMask != nextSubmission.viewMask ||
+                submission.modelData != nextSubmission.modelData ||
+                submission.meshIndex != nextSubmission.meshIndex ||
+                submission.material.materialData != nextSubmission.material.materialData ||
+                submission.type != nextSubmission.type ||
+                submission.type == RenderType::Skinning ||
+                submission.group != nextSubmission.group)
             {
                 shouldFlush = true;
             }
@@ -743,9 +697,8 @@ void ModelRenderer::PrepareBatches()
 
         if (shouldFlush)
         {
-            // バッチを登録
             RenderBatch batch;
-            batch.baseSubmission = &sub;
+            batch.baseSubmission = &submission;
             batch.instanceCount = instanceCount;
             batch.startInstanceLocation = currentInstanceLocation_;
             batches_.push_back(batch);

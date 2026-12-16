@@ -59,24 +59,24 @@ void FloatingBehavior::Initialize(Enemy* owner)
     RepairThrusters();
 
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
-    moveFireEmitterPtr_ = particleSystem->SpawnEmitter("floatingEnemyMoveFire");
-    moveFireEmitterPtr_->SetTargetToFollow(&owner->GetModel()->GetTransform());
-    explosionEmitterPtr_ = particleSystem->SpawnEmitter("floatingEnemyExplosion");
-    deathSparkEmitterPtr_ = particleSystem->SpawnEmitter("enemyDeathSpark");
+    moveFireEmitter_ = particleSystem->SpawnEmitter("floatingEnemyMoveFire");
+    moveFireEmitter_->SetTargetToFollow(&owner->GetModel()->GetTransform());
+    explosionEmitter_ = particleSystem->SpawnEmitter("floatingEnemyExplosion");
+    deathSparkEmitter_ = particleSystem->SpawnEmitter("enemyDeathSpark");
     for (int thrusterIndex = 0; thrusterIndex < kThrusterCount; ++thrusterIndex)
     {
-        thrusterFireEmitterPtrs_[thrusterIndex] = particleSystem->SpawnEmitter("floatingThrusterFire");
-        if (thrusterFireEmitterPtrs_[thrusterIndex])
+        thrusterFireEmitters_[thrusterIndex] = particleSystem->SpawnEmitter("floatingThrusterFire");
+        if (thrusterFireEmitters_[thrusterIndex])
         {
-            thrusterFireEmitterPtrs_[thrusterIndex]->SetTargetToFollow(&thrusterModels_[thrusterIndex]->GetTransform());
+            thrusterFireEmitters_[thrusterIndex]->SetTargetToFollow(&thrusterModels_[thrusterIndex]->GetTransform());
         }
     }
-    tracerEmitterPtr_ = particleSystem->SpawnEmitter("floatingTracer");
-    chargeEmitterPtr_ = particleSystem->SpawnEmitter("floatingCharge");
-    thrusterHitZapEmitterPtr_ = particleSystem->SpawnEmitter("zombieHeadshotZap");
-    if (chargeEmitterPtr_)
+    tracerEmitter_ = particleSystem->SpawnEmitter("floatingTracer");
+    chargeEmitter_ = particleSystem->SpawnEmitter("floatingCharge");
+    thrusterHitZapEmitter_ = particleSystem->SpawnEmitter("zombieHeadshotZap");
+    if (chargeEmitter_)
     {
-        chargeEmitterPtr_->SetAttractionTarget(&chargeTarget_);
+        chargeEmitter_->SetAttractionTarget(&chargeTarget_);
     }
 
     // 最初の目的地の方を向いて出てくる
@@ -132,7 +132,7 @@ void FloatingBehavior::Update(Enemy* owner)
     case State::Crash:  UpdateCrash(owner, deltaTime);  break;
     }
 
-    // Crash の中で Die() されたときはここで終わる
+    // Crashの中でDie()されたときはここで終わる
     if (!owner->IsActive())
     {
         return;
@@ -147,8 +147,7 @@ void FloatingBehavior::Update(Enemy* owner)
         AudioPlayer::GetInstance().SetEmitterPosition(soundHandleID_, position);
     }
 
-    // ライトの色で状態を伝える
-    // 巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
+    // ライトの色で状態を伝え、巡回は普段の色、見つけたら警戒の色、狙っている間は絞って狙いの先へ当てる
     const bool isAiming = state_ == State::LockOn || state_ == State::Fire;
     Vector4 targetSpotColor = config_.spotColor;
     if (isAiming)
@@ -182,7 +181,7 @@ void FloatingBehavior::Update(Enemy* owner)
     // 銃口の位置を合わせるときの印
     if (config_.showMuzzleMarker)
     {
-        // 3 本の軸の交わる所が銃口
+        // 3本の軸の交わる所が銃口
         constexpr float kMarkerSize = 0.5f;
         const Vector3 muzzle = GetMuzzlePosition(owner);
         const uint32_t markerColor = Math::ColorVectorToUint32({ 0.2f, 1.0f, 0.2f, 1.0f });
@@ -205,8 +204,7 @@ void FloatingBehavior::UpdatePatrol(Enemy* owner, float deltaTime)
         ChooseWanderTarget(position);
     }
 
-    // 地形の起伏に沿って、今いる所の地面から一定の高さを飛ぶ
-    // 上空から入ってきたときは、ここへ降りてくる
+    // 地形の起伏に沿って地面から一定の高さを飛び、上空から入ってきたときはここへ降りてくる
     const float cruiseHeight = GetGroundHeight(position.x, position.z) + config_.wanderHeight;
 
     if (wanderPauseTimer_ > 0.0f)
@@ -341,11 +339,11 @@ void FloatingBehavior::UpdateLockOn(Enemy* owner, float deltaTime)
     const Vector3 muzzle = GetMuzzlePosition(owner);
 
     chargeTarget_.translation_ = muzzle;
-    if (chargeEmitterPtr_)
+    if (chargeEmitter_)
     {
         const float chargeRatio = std::min(stateTimer_ / lockOnTime, 1.0f);
-        chargeEmitterPtr_->SetPosition(muzzle);
-        chargeEmitterPtr_->SetEmissionRateMultiplier(config_.chargeRateStart + (config_.chargeRateEnd - config_.chargeRateStart) * chargeRatio);
+        chargeEmitter_->SetPosition(muzzle);
+        chargeEmitter_->SetEmissionRateMultiplier(config_.chargeRateStart + (config_.chargeRateEnd - config_.chargeRateStart) * chargeRatio);
     }
 
     // 少し遅れて追いかけるので、横へ動き続ければ狙いをずらせる
@@ -378,11 +376,11 @@ void FloatingBehavior::StartLockOn(Enemy* owner)
     ChangeState(State::LockOn);
 
     chargeTarget_.translation_ = muzzle;
-    if (chargeEmitterPtr_)
+    if (chargeEmitter_)
     {
-        chargeEmitterPtr_->SetPosition(muzzle);
-        chargeEmitterPtr_->SetEmissionRateMultiplier(config_.chargeRateStart);
-        chargeEmitterPtr_->Play();
+        chargeEmitter_->SetPosition(muzzle);
+        chargeEmitter_->SetEmissionRateMultiplier(config_.chargeRateStart);
+        chargeEmitter_->Play();
     }
 }
 
@@ -446,9 +444,9 @@ void FloatingBehavior::ChangeState(State state)
     shotsFired_ = 0;
 
     // ためるのは狙っている間だけ
-    if (state != State::LockOn && chargeEmitterPtr_)
+    if (state != State::LockOn && chargeEmitter_)
     {
-        chargeEmitterPtr_->Stop();
+        chargeEmitter_->Stop();
     }
 
     // 見失ったら、その場所から徘徊し直す
@@ -485,12 +483,12 @@ bool FloatingBehavior::CanDetectPlayer(const Vector3& position)
     const float distance = (player_->GetTransform().translation_ - position).Length();
 
     const int playerShotCount = player_->GetShotCount();
-    const bool heardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
+    const bool hasHeardShot = playerShotCount != lastPlayerShotCount_ && distance <= config_.hearingRange;
     lastPlayerShotCount_ = playerShotCount;
 
     // 隠れていると、近くまで来ないと気づかない
     const float sightRange = player_->IsHidden() ? std::min(config_.hiddenSightRange, config_.sightRange) : config_.sightRange;
-    return distance <= sightRange || heardShot;
+    return distance <= sightRange || hasHeardShot;
 }
 
 bool FloatingBehavior::IsPlayerHiddenFrom(float distance) const
@@ -523,7 +521,7 @@ void FloatingBehavior::FaceDirection(Enemy* owner, const Vector3& direction, flo
         return;
     }
 
-    // 真上や真下を向くと LookRotation が崩れるので水平に寄せる
+    // 真上や真下を向くとLookRotationが崩れるので水平に寄せる
     Vector3 forward = direction.Normalize();
     if (std::abs(forward.y) > 0.95f)
     {
@@ -535,7 +533,7 @@ void FloatingBehavior::FaceDirection(Enemy* owner, const Vector3& direction, flo
         forward = forward.Normalize();
     }
 
-    // モデルは -Z が正面
+    // モデルは-Zが正面
     WorldTransform& transform = owner->GetTransform();
     const Quaternion targetRotation = Quaternion::LookRotation(-forward, { 0.0f, 1.0f, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
@@ -561,7 +559,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
     Vector3 shotEnd = muzzle + shotDirection * shotDistance;
     bool hasHitPlayer = false;
 
-    // プレイヤーの当たり判定 (箱) を、縦は高さ、横は円として扱う
+    // プレイヤーの当たり判定の箱を、縦は高さ、横は円として扱う
     const Vector3 playerCenter = player_->GetColliderCenter();
     const Vector3 playerHalfSize = player_->GetColliderHalfSize();
     const float distanceAlongShot = (playerCenter - muzzle).Dot(shotDirection);
@@ -589,20 +587,19 @@ void FloatingBehavior::FireShot(Enemy* owner)
         shotEnd = groundHit;
     }
 
-    // 光る弾の筋
-    // 弾が止まる所で消えるよう寿命を決める
+    // 光る弾の筋は、弾が止まる所で消えるよう寿命を決める
     const Quaternion shotRotation = Quaternion::LookRotation(shotDirection, { 0.0f, 1.0f, 0.0f });
-    if (tracerEmitterPtr_)
+    if (tracerEmitter_)
     {
         const float tracerDistance = (shotEnd - muzzle).Length();
         const float tracerSpeed = engine_->GetParticleSystem()->GetConfig("floatingTracer").velocity.speed;
         if (tracerSpeed > 0.0f)
         {
-            tracerEmitterPtr_->lifetime_ = tracerDistance / tracerSpeed;
+            tracerEmitter_->SetLifetime(tracerDistance / tracerSpeed);
         }
-        tracerEmitterPtr_->SetPosition(muzzle);
-        tracerEmitterPtr_->SetRotation(shotRotation);
-        tracerEmitterPtr_->Play();
+        tracerEmitter_->SetPosition(muzzle);
+        tracerEmitter_->SetRotation(shotRotation);
+        tracerEmitter_->Play();
     }
 }
 
@@ -631,10 +628,10 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         wasThrusterHit_ = true;
 
         // スラスターの真ん中で、電撃を一瞬だけ走らせる
-        if (thrusterHitZapEmitterPtr_)
+        if (thrusterHitZapEmitter_)
         {
-            thrusterHitZapEmitterPtr_->SetPosition(thrusterModels_[thrusterIndex]->GetTransform().translation_);
-            thrusterHitZapEmitterPtr_->Play();
+            thrusterHitZapEmitter_->SetPosition(thrusterModels_[thrusterIndex]->GetTransform().translation_);
+            thrusterHitZapEmitter_->Play();
         }
 
         thrusterHP_[thrusterIndex] -= damage;
@@ -642,8 +639,7 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
         {
             DestroyThruster(owner, thrusterIndex);
         }
-        // スラスターへのダメージは本体の HP には入れない
-        // 落とすにはスラスターを壊す
+        // 落とすにはスラスターを壊すので、スラスターへのダメージは本体のHPには入れない
         return 0;
     }
 
@@ -653,12 +649,12 @@ int FloatingBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hit
 void FloatingBehavior::DestroyThruster(Enemy* owner, int thrusterIndex)
 {
     thrusterHP_[thrusterIndex] = 0;
-    thrusterColliders_[thrusterIndex]->SetEnable(false);   // 同じフレームの次の弾が当たらないよう、すぐ外す
+    thrusterColliders_[thrusterIndex]->SetEnable(false); // 同じフレームの次の弾が当たらないよう、すぐ外す
     ++destroyedThrusterCount_;
 
-    if (thrusterFireEmitterPtrs_[thrusterIndex])
+    if (thrusterFireEmitters_[thrusterIndex])
     {
-        thrusterFireEmitterPtrs_[thrusterIndex]->Play();
+        thrusterFireEmitters_[thrusterIndex]->Play();
     }
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
     const Vector3& thrusterPosition = thrusterModels_[thrusterIndex]->GetTransform().translation_;
@@ -703,7 +699,7 @@ Vector3 FloatingBehavior::GetThrusterLocalPosition(int thrusterIndex) const
     return { config_.thrusterOffset.x * signX, config_.thrusterOffset.y, config_.thrusterOffset.z * signZ };
 }
 
-// 調整中に ImGui で位置や大きさを変えても、すぐ当たり判定と見た目に反映されるよう毎フレーム設定する
+// 調整中にImGuiで位置や大きさを変えても、すぐ当たり判定と見た目に反映されるよう毎フレーム設定する
 void FloatingBehavior::UpdateThrusters(Enemy* owner)
 {
     const WorldTransform& body = owner->GetTransform();
@@ -752,21 +748,21 @@ void FloatingBehavior::OnDeath(Enemy* owner)
     AudioPlayer::GetInstance().Play("floatingEnemyExplosion", 0.4f);
     ReleaseEffects();
 
-    if (explosionEmitterPtr_)
+    if (explosionEmitter_)
     {
-        explosionEmitterPtr_->SetPosition(owner->GetTransform().translation_);
-        explosionEmitterPtr_->Play();
+        explosionEmitter_->SetPosition(owner->GetTransform().translation_);
+        explosionEmitter_->Play();
     }
 
     // 爆発と一緒に火花を降らせる
-    if (deathSparkEmitterPtr_)
+    if (deathSparkEmitter_)
     {
-        deathSparkEmitterPtr_->SetPosition(owner->GetTransform().translation_);
-        deathSparkEmitterPtr_->Play();
+        deathSparkEmitter_->SetPosition(owner->GetTransform().translation_);
+        deathSparkEmitter_->Play();
     }
 
     // 敵はこのあと消えるので、出し終わったら消えるようにして手放す
-    for (ParticleEmitter** emitter : { &explosionEmitterPtr_, &deathSparkEmitterPtr_, &tracerEmitterPtr_, &thrusterHitZapEmitterPtr_ })
+    for (ParticleEmitter** emitter : { &explosionEmitter_, &deathSparkEmitter_, &tracerEmitter_, &thrusterHitZapEmitter_ })
     {
         if (*emitter)
         {
@@ -775,10 +771,10 @@ void FloatingBehavior::OnDeath(Enemy* owner)
         }
     }
     // 溜めの粒は銃口へ吸い寄せられるので、銃口がなくなる前にすぐ消す
-    if (chargeEmitterPtr_)
+    if (chargeEmitter_)
     {
-        chargeEmitterPtr_->Destroy();
-        chargeEmitterPtr_ = nullptr;
+        chargeEmitter_->Destroy();
+        chargeEmitter_ = nullptr;
     }
 
     // 地面の近くで爆発したら草に火がつく
@@ -822,20 +818,20 @@ void FloatingBehavior::OnDespawn(Enemy* owner)
 {
     ReleaseEffects();
 
-    if (explosionEmitterPtr_)
+    if (explosionEmitter_)
     {
-        explosionEmitterPtr_->Destroy();
-        explosionEmitterPtr_ = nullptr;
+        explosionEmitter_->Destroy();
+        explosionEmitter_ = nullptr;
     }
 
-    if (deathSparkEmitterPtr_)
+    if (deathSparkEmitter_)
     {
-        deathSparkEmitterPtr_->Destroy();
-        deathSparkEmitterPtr_ = nullptr;
+        deathSparkEmitter_->Destroy();
+        deathSparkEmitter_ = nullptr;
     }
 
     // 撃った演出は倒れたときではなく片付けるときに消す
-    for (ParticleEmitter** emitter : { &tracerEmitterPtr_, &chargeEmitterPtr_, &thrusterHitZapEmitterPtr_ })
+    for (ParticleEmitter** emitter : { &tracerEmitter_, &chargeEmitter_, &thrusterHitZapEmitter_ })
     {
         if (*emitter)
         {
@@ -853,15 +849,15 @@ void FloatingBehavior::ReleaseEffects()
         soundHandleID_ = -1;
     }
 
-    if (moveFireEmitterPtr_)
+    if (moveFireEmitter_)
     {
-        moveFireEmitterPtr_->Stop();
-        moveFireEmitterPtr_->Destroy();
-        moveFireEmitterPtr_ = nullptr;
+        moveFireEmitter_->Stop();
+        moveFireEmitter_->Destroy();
+        moveFireEmitter_ = nullptr;
     }
 
     // 倒れたら火も消す
-    for (ParticleEmitter*& emitter : thrusterFireEmitterPtrs_)
+    for (ParticleEmitter*& emitter : thrusterFireEmitters_)
     {
         if (emitter)
         {
@@ -879,7 +875,7 @@ void FloatingBehavior::RepairThrusters()
     }
     destroyedThrusterCount_ = 0;
 
-    for (ParticleEmitter* emitter : thrusterFireEmitterPtrs_)
+    for (ParticleEmitter* emitter : thrusterFireEmitters_)
     {
         if (emitter)
         {

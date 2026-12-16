@@ -36,6 +36,6 @@ struct Vector4Int
     int x, y, z, w;
 };
 
-Vector4 operator*(const Matrix4x4& mat, const Vector4& vec);
+Vector4 operator*(const Matrix4x4& matrix, const Vector4& vec);
 
 }

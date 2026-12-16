@@ -19,13 +19,13 @@ public:
     ModelManager(const ModelManager&) = delete;
     ModelManager& operator=(const ModelManager&) = delete;
 
-    /// Engine/Assets/Models と Assets/Models の .gltf と .obj をすべて読む
+    /// Engine/Assets/ModelsとAssets/Modelsの.gltfと.objをすべて読む
     void LoadAllModels(Engine* engine);
 
     /// 同じ名前がもうあるときは、読まずにエラーを出す
     void Load(const std::string& name, const std::string& path);
 
-    /// 見つからないときは、エラーを出して nullptr を返す
+    /// 見つからないときは、エラーを出してnullptrを返す
     const ModelData* Get(const std::string& name, std::source_location location = std::source_location::current()) const;
 
     /// 並び順は決まっていない
