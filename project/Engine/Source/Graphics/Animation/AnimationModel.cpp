@@ -91,7 +91,10 @@ void AnimationModel::Update()
             if (isLoop_)
             {
                 animationTime_ = std::fmod(animationTime_, duration);
-                if (animationTime_ < 0.0f) animationTime_ += duration;
+                if (animationTime_ < 0.0f)
+                {
+                    animationTime_ += duration;
+                }
             }
             else if (animationTime_ >= duration)
             {
@@ -331,38 +334,56 @@ void AnimationModel::SetTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
 
-    for (auto& material : materials_) material.textureHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.textureHandle = handle;
+    }
 }
 
 void AnimationModel::SetEnvironmentMapTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.envMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.envMapHandle = handle;
+    }
 }
 
 void AnimationModel::SetToonRampTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.toonRampHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.toonRampHandle = handle;
+    }
 }
 
 void AnimationModel::SetDissolveTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.dissolveMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.dissolveMapHandle = handle;
+    }
 }
 
 void AnimationModel::SetNormalMapTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.normalMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.normalMapHandle = handle;
+    }
 }
 
 void AnimationModel::SetColor(const Vector4& color)
 {
     for (auto& material : materials_)
     {
-        if (material.materialData) material.materialData->color = color;
+        if (material.materialData)
+        {
+            material.materialData->color = color;
+        }
     }
 }
 
@@ -377,7 +398,10 @@ void AnimationModel::SetEmissiveIntensity(float intensity)
 {
     for (auto& material : materials_)
     {
-        if (material.materialData) material.materialData->emissiveIntensity = intensity;
+        if (material.materialData)
+        {
+            material.materialData->emissiveIntensity = intensity;
+        }
     }
 }
 
@@ -386,7 +410,10 @@ void AnimationModel::SetEnableOutline(bool enable)
     int flag = enable ? 1 : 0;
     for (auto& material : materials_)
     {
-        if (material.materialData) material.materialData->enableOutline = flag;
+        if (material.materialData)
+        {
+            material.materialData->enableOutline = flag;
+        }
     }
 }
 
@@ -394,7 +421,10 @@ void AnimationModel::SetOutlineWidth(float width)
 {
     for (auto& material : materials_)
     {
-        if (material.materialData) material.materialData->outlineWidth = width;
+        if (material.materialData)
+        {
+            material.materialData->outlineWidth = width;
+        }
     }
 }
 
@@ -402,7 +432,10 @@ void AnimationModel::SetOutlineColor(const Vector4& color)
 {
     for (auto& material : materials_)
     {
-        if (material.materialData) material.materialData->outlineColor = color;
+        if (material.materialData)
+        {
+            material.materialData->outlineColor = color;
+        }
     }
 }
 
@@ -416,7 +449,10 @@ void AnimationModel::SetEnableDissolve(bool enable)
     int flag = enable ? 1 : 0;
     for (auto& material : materials_)
     {
-        if (material.materialData) material.materialData->enableDissolve = flag;
+        if (material.materialData)
+        {
+            material.materialData->enableDissolve = flag;
+        }
     }
 }
 

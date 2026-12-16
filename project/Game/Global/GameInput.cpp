@@ -63,10 +63,22 @@ Vector2 GetKeyDirection(const DirectionKeys& keys)
 {
     const Input& input = Input::GetInstance();
     Vector2 direction = { 0.0f, 0.0f };
-    if (input.IsKeyPressed(keys.up))    direction.y += 1.0f;
-    if (input.IsKeyPressed(keys.down))  direction.y -= 1.0f;
-    if (input.IsKeyPressed(keys.right)) direction.x += 1.0f;
-    if (input.IsKeyPressed(keys.left))  direction.x -= 1.0f;
+    if (input.IsKeyPressed(keys.up))
+    {
+        direction.y += 1.0f;
+    }
+    if (input.IsKeyPressed(keys.down))
+    {
+        direction.y -= 1.0f;
+    }
+    if (input.IsKeyPressed(keys.right))
+    {
+        direction.x += 1.0f;
+    }
+    if (input.IsKeyPressed(keys.left))
+    {
+        direction.x -= 1.0f;
+    }
     return direction;
 }
 
@@ -131,8 +143,14 @@ float GetMenuVertical()
 {
     const Input& input = Input::GetInstance();
     float value = GetKeyDirection(kMoveKeys).y + GetKeyDirection(kLookKeys).y;
-    if (input.IsPadButtonPressed(PadButton::Up))   value += 1.0f;
-    if (input.IsPadButtonPressed(PadButton::Down)) value -= 1.0f;
+    if (input.IsPadButtonPressed(PadButton::Up))
+    {
+        value += 1.0f;
+    }
+    if (input.IsPadButtonPressed(PadButton::Down))
+    {
+        value -= 1.0f;
+    }
     value += input.GetStick(Input::Stick::Left, 0.0f).y;
     return std::clamp(value, -1.0f, 1.0f);
 }
@@ -141,8 +159,14 @@ float GetMenuHorizontal()
 {
     const Input& input = Input::GetInstance();
     float value = GetKeyDirection(kMoveKeys).x + GetKeyDirection(kLookKeys).x;
-    if (input.IsPadButtonPressed(PadButton::Right)) value += 1.0f;
-    if (input.IsPadButtonPressed(PadButton::Left))  value -= 1.0f;
+    if (input.IsPadButtonPressed(PadButton::Right))
+    {
+        value += 1.0f;
+    }
+    if (input.IsPadButtonPressed(PadButton::Left))
+    {
+        value -= 1.0f;
+    }
     value += input.GetStick(Input::Stick::Left, 0.0f).x;
     return std::clamp(value, -1.0f, 1.0f);
 }

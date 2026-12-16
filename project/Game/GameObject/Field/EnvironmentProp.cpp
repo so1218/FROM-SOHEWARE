@@ -269,14 +269,23 @@ void EnvironmentProp::DebugGui()
 
             if (GetColliderType() == PropColliderType::Sphere)
             {
-                if (binder_->Draw("ColliderRadius", "球半径")) ApplySettings();
+                if (binder_->Draw("ColliderRadius", "球半径"))
+                {
+                    ApplySettings();
+                }
             }
             else
             {
-                if (binder_->Draw("ColliderSize", "ボックスの大きさ")) ApplySettings();
+                if (binder_->Draw("ColliderSize", "ボックスの大きさ"))
+                {
+                    ApplySettings();
+                }
             }
 
-            if (binder_->Draw("ColliderOffset", "中心オフセット")) ApplySettings();
+            if (binder_->Draw("ColliderOffset", "中心オフセット"))
+            {
+                ApplySettings();
+            }
             ImGui::Unindent();
         }
         ImGui::TreePop();

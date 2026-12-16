@@ -77,8 +77,14 @@ void Logger::DrawGui(bool* isOpen)
 
     // ほかのタブを前に出していても気づけるよう、警告とエラーの数をタブの名前に出す
     std::string title = "ログ";
-    if (levelCounts[1] > 0) title += std::format(" 警告{}", levelCounts[1]);
-    if (levelCounts[2] > 0) title += std::format(" エラー{}", levelCounts[2]);
+    if (levelCounts[1] > 0)
+    {
+        title += std::format(" 警告{}", levelCounts[1]);
+    }
+    if (levelCounts[2] > 0)
+    {
+        title += std::format(" エラー{}", levelCounts[2]);
+    }
     title += "###Log";
 
     // 初めて出すときは、全体のデバッグ情報と同じ場所にタブで並べる
@@ -101,7 +107,10 @@ void Logger::DrawGui(bool* isOpen)
     const ImVec4 levelColors[] = { ImGui::GetStyleColorVec4(ImGuiCol_Text), ImVec4(0.92f, 0.74f, 0.40f, 1.0f), ImVec4(0.93f, 0.48f, 0.40f, 1.0f) };
     for (size_t levelIndex = 0; levelIndex < isLevelShown_.size(); ++levelIndex)
     {
-        if (levelIndex > 0) ImGui::SameLine();
+        if (levelIndex > 0)
+        {
+            ImGui::SameLine();
+        }
         const std::string label = std::format("{} {}", kLevelNames[levelIndex], levelCounts[levelIndex]);
         ImGui::Checkbox(label.c_str(), &isLevelShown_[levelIndex]);
     }

@@ -196,7 +196,10 @@ void LightManager::UpdateCascadedShadows(
         radius = std::ceil(radius * 1.1f);
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (std::abs(normalizedLightDirection.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
+        if (std::abs(normalizedLightDirection.y) > 0.99f)
+        {
+            up = { 1.0f, 0.0f, 0.0f };
+        }
 
         Vector3 lightPosition = center - (normalizedLightDirection * radius);
         Matrix4x4 lightView = Matrix4x4::MakeLookAt(lightPosition, center, up);
@@ -239,7 +242,10 @@ void LightManager::DrawDebugLights()
         Vector3 direction = directionalLightData_[i].direction.Normalize();
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (fabsf(direction.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
+        if (fabsf(direction.y) > 0.99f)
+        {
+            up = { 1.0f, 0.0f, 0.0f };
+        }
         Vector3 right = up.Cross(direction);
         up = direction.Cross(right).Normalize();
 
@@ -302,7 +308,10 @@ void LightManager::DrawDebugLights()
         DebugDraw::DrawLine(startPosition, baseCenter, color);
 
         Vector3 up = { 0, 1, 0 };
-        if (fabsf(direction.y) > 0.99f) up = { 1, 0, 0 }; 
+        if (fabsf(direction.y) > 0.99f)
+        {
+            up = { 1, 0, 0 };
+        }
         Vector3 right = up.Cross(direction); 
         up = direction.Cross(right).Normalize();
 
@@ -437,12 +446,18 @@ void LightManager::DebugGui(PropertyBinder& binder)
         ImGui::Spacing();
 
         bool hasSelection = (selectedLightType_ != SelectedLightType::None);
-        if (!hasSelection) ImGui::BeginDisabled();
+        if (!hasSelection)
+        {
+            ImGui::BeginDisabled();
+        }
         if (ImGui::Button("Gizmo選択を解除", ImVec2(-1, 0)))
         {
             SetSelectedLight(SelectedLightType::None, -1);
         }
-        if (!hasSelection) ImGui::EndDisabled();
+        if (!hasSelection)
+        {
+            ImGui::EndDisabled();
+        }
 
         ImGui::Spacing();
 
@@ -455,7 +470,10 @@ void LightManager::DebugGui(PropertyBinder& binder)
 
                 bool isSelected = (selectedLightType_ == SelectedLightType::Directional && selectedLightIndex_ == i);
                 ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
-                if (isSelected) flags |= ImGuiTreeNodeFlags_Selected;
+                if (isSelected)
+                {
+                    flags |= ImGuiTreeNodeFlags_Selected;
+                }
 
                 bool isOpen = ImGui::TreeNodeEx(nodeLabel.c_str(), flags);
                 if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())

@@ -288,10 +288,14 @@ void ParticleSystem::Update()
             }
 
             if (config.colorOverLifetime.enabled)
+            {
                 particleState.color = config.colorOverLifetime.Evaluate(lifeRatio);
+            }
 
             if (config.sizeOverLifetime.enabled)
+            {
                 particleState.transform.scale_ = config.sizeOverLifetime.Evaluate(lifeRatio);
+            }
         }
 
         if (config.trail.enabled)
@@ -306,7 +310,9 @@ void ParticleSystem::Update()
                     Vector3 lastPosition = particleState.trailHistory.back().position;
                     float distanceSquared = (currentPosition - lastPosition).LengthSq();
                     if (distanceSquared >= config.trail.minVertexDistance * config.trail.minVertexDistance)
+                    {
                         shouldAdd = true;
+                    }
                 }
 
                 if (shouldAdd)
@@ -323,9 +329,13 @@ void ParticleSystem::Update()
             {
                 float timeAlive = particleState.age - particleState.trailHistory.front().time;
                 if (timeAlive > config.trail.lifetime)
+                {
                     particleState.trailHistory.pop_front();
+                }
                 else
+                {
                     break;
+                }
             }
         }
 
@@ -370,11 +380,15 @@ void ParticleSystem::Draw()
         drawPoints.reserve(particle.trailHistory.size() + 1);
 
         for (const auto& tp : particle.trailHistory)
+        {
             drawPoints.push_back(tp);
+        }
 
         // 跡の点は少し動いてから足すので、今の位置もつないで先端を粒に合わせる
         if (particle.age < particle.lifetime)
+        {
             drawPoints.push_back({ particle.transform.translation_, particle.transform.rotation_, particle.age });
+        }
 
         engine_->GetRendererManager()->SubmitTrail(drawPoints, particle.config->trail, particle.trailSeed);
     }

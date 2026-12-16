@@ -23,8 +23,7 @@ void PlayerStateAiming::Update(Player* player)
         return;
     }
 
-    if (player->TryStartDodge())
-        return;
+    if (player->TryStartDodge()) return;
 
     player->UpdateAimRotation();
 

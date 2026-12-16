@@ -74,7 +74,10 @@ void DebugDraw::DrawOBB(const Vector3& center, const Vector3& size, const Matrix
         {-half.x, half.y,-half.z},{ half.x, half.y,-half.z},
         { half.x, half.y, half.z},{-half.x, half.y, half.z}
     };
-    for (int i = 0; i < 8; ++i) corners[i] = rotationMatrix.TransformVector(corners[i]) + center;
+    for (int i = 0; i < 8; ++i)
+    {
+        corners[i] = rotationMatrix.TransformVector(corners[i]) + center;
+    }
 
     DrawLine(corners[0], corners[1], color);
     DrawLine(corners[1], corners[2], color);
@@ -124,7 +127,10 @@ void DebugDraw::DrawFrustum(const Matrix4x4& viewProj, const Vector4& color)
     for (auto& p : ndc)
     {
         Vector4 t = invVP.Transform({ p.x,p.y,p.z,1 });
-        if (t.w != 0) t /= t.w;
+        if (t.w != 0)
+        {
+            t /= t.w;
+        }
         wpts.push_back({ t.x,t.y,t.z });
     }
 

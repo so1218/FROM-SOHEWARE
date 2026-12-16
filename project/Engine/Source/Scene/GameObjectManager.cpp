@@ -38,7 +38,10 @@ void GameObjectManager::Update()
 
     for (size_t i = 0; i < objects_.size(); ++i)
     {
-        if (IsAlive(objects_[i].get())) objects_[i]->Update();
+        if (IsAlive(objects_[i].get()))
+        {
+            objects_[i]->Update();
+        }
     }
 
     for (size_t i = 0; i < objects_.size(); ++i)

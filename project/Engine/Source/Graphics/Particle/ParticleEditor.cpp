@@ -296,7 +296,9 @@ void ParticleEditor::DrawVelocityModule(VelocityModule& velocity)
         ImGui::Checkbox(LeftLabel("ランダム方向").c_str(), &velocity.randomDirection);
 
         if (velocity.randomDirection)
+        {
             ImGui::SliderFloat(LeftLabel("拡散角度").c_str(), &velocity.angleRange, 0.0f, 360.0f, "%.0f 度");
+        }
 
         ImGui::DragFloat3(LeftLabel("方向").c_str(), &velocity.direction.x, 0.01f);
 
@@ -361,7 +363,9 @@ void ParticleEditor::DrawShapeModule(ShapeModule& shape)
         int currentShapeType = (int)shape.type;
 
         if (ImGui::Combo(LeftLabel("形状タイプ").c_str(), &currentShapeType, shapeTypes, IM_ARRAYSIZE(shapeTypes)))
+        {
             shape.type = (ShapeModule::Type)currentShapeType;
+        }
 
         ImGui::Separator();
 
@@ -390,11 +394,15 @@ void ParticleEditor::DrawColorModule(ColorOverLifetimeModule& color)
 
         Vector4 startColorVector = Math::Uint32ToColorVector(color.startColor);
         if (ImGui::ColorEdit4(LeftLabel("開始色").c_str(), &startColorVector.x))
+        {
             color.startColor = Math::ColorVectorToUint32(startColorVector);
+        }
 
         Vector4 endColorVector = Math::Uint32ToColorVector(color.endColor);
         if (ImGui::ColorEdit4(LeftLabel("終了色").c_str(), &endColorVector.x))
+        {
             color.endColor = Math::ColorVectorToUint32(endColorVector);
+        }
 
         ImGui::Separator();
 
@@ -413,7 +421,9 @@ void ParticleEditor::DrawSizeModule(SizeOverLifetimeModule& size)
         ImGui::Separator();
         ImGui::Checkbox(LeftLabel("振動").c_str(), &size.oscillate);
         if (size.oscillate)
+        {
             ImGui::DragFloat(LeftLabel("周波数").c_str(), &size.frequency, 0.1f, 0.0f, 100.0f);
+        }
 
         ImGui::TreePop();
     }
@@ -553,7 +563,9 @@ void ParticleEditor::ApplyEmitterConfigToLiveEmitters(const std::string& presetN
             bool wasStopped = !emitter->isPlaying_;
             emitter->isLooping_ = emitterConfig.looping;
             if (wasStopped && emitter->isLooping_)
+            {
                 emitter->Play();
+            }
         }
     }
 }

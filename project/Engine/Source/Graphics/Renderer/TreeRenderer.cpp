@@ -146,7 +146,9 @@ void TreeRenderer::PrepareBatches()
             if (a.meshIndex != b.meshIndex) return a.meshIndex < b.meshIndex;
 
             if (a.treeMaterial.leafMaterialBuffer.Get() != b.treeMaterial.leafMaterialBuffer.Get())
+            {
                 return a.treeMaterial.leafMaterialBuffer.Get() < b.treeMaterial.leafMaterialBuffer.Get();
+            }
 
             return a.treeMaterial.trunkMaterialBuffer.Get() < b.treeMaterial.trunkMaterialBuffer.Get();
         });

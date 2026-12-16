@@ -382,9 +382,18 @@ void ImGuiManager::Finalize()
 void ImGuiManager::UpdateGizmoOperation()
 {
 #ifdef ENABLE_IMGUI
-    if (ImGui::IsKeyPressed(ImGuiKey_1)) gizmoOperation_ = ImGuizmo::TRANSLATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_2)) gizmoOperation_ = ImGuizmo::ROTATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_3)) gizmoOperation_ = ImGuizmo::SCALE;
+    if (ImGui::IsKeyPressed(ImGuiKey_1))
+    {
+        gizmoOperation_ = ImGuizmo::TRANSLATE;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_2))
+    {
+        gizmoOperation_ = ImGuizmo::ROTATE;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_3))
+    {
+        gizmoOperation_ = ImGuizmo::SCALE;
+    }
 #endif
 }
 

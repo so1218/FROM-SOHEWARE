@@ -20,7 +20,10 @@ void Enemy::Initialize()
 {
     SetTag(ObjectTag::Enemy);
 
-    if (behavior_) behavior_->Initialize(this);
+    if (behavior_)
+    {
+        behavior_->Initialize(this);
+    }
 
     // HPと被弾の粒は、敵の種類ごとに決まっている
     if (behavior_)
@@ -37,7 +40,10 @@ void Enemy::Update()
 {
     if (IsDead() || !IsActive()) return;
 
-    if (behavior_) behavior_->Update(this);
+    if (behavior_)
+    {
+        behavior_->Update(this);
+    }
 
     // 同じ種類の敵で共有している値なので、調整中の変更がすぐ反映されるよう毎フレーム読む
     const EnemyBodyConfig& body = behavior_->GetBodyConfig();
@@ -93,7 +99,10 @@ void Enemy::TakeDamageOverTime(int damage)
 void Enemy::Die()
 {
     isDefeated_ = true;
-    if (behavior_) behavior_->OnDeath(this);
+    if (behavior_)
+    {
+        behavior_->OnDeath(this);
+    }
     // 敵はこのあと消えるので、被弾のパーティクルは出し終わったら消えるようにする
     if (damageParticleEmitter_)
     {
@@ -105,7 +114,10 @@ void Enemy::Die()
 
 void Enemy::Despawn()
 {
-    if (behavior_) behavior_->OnDespawn(this);
+    if (behavior_)
+    {
+        behavior_->OnDespawn(this);
+    }
     if (damageParticleEmitter_)
     {
         damageParticleEmitter_->Destroy();
@@ -127,8 +139,14 @@ void Enemy::Draw()
 {
     if (!IsActive()) return;
 
-    if (model_ && behavior_ && behavior_->DrawsBodyModel()) model_->Draw();
-    if (behavior_) behavior_->Draw(this);
+    if (model_ && behavior_ && behavior_->DrawsBodyModel())
+    {
+        model_->Draw();
+    }
+    if (behavior_)
+    {
+        behavior_->Draw(this);
+    }
 }
 
 void Enemy::DebugGui()

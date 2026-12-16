@@ -431,9 +431,18 @@ void ModelRenderer::DrawCore(const RenderEnvironment& env, const ModelSubmission
         }
     }
 
-    if (submission.cullMode == CullMode::None || submission.cullMode == CullMode::Front) psoName += "_NoCull";
-    if (submission.depthMode == DepthMode::ReadOnly) psoName += "_DepthRead";
-    else if (submission.depthMode == DepthMode::None) psoName += "_DepthOff";
+    if (submission.cullMode == CullMode::None || submission.cullMode == CullMode::Front)
+    {
+        psoName += "_NoCull";
+    }
+    if (submission.depthMode == DepthMode::ReadOnly)
+    {
+        psoName += "_DepthRead";
+    }
+    else if (submission.depthMode == DepthMode::None)
+    {
+        psoName += "_DepthOff";
+    }
 
     if (submission.enableOutline)
     {

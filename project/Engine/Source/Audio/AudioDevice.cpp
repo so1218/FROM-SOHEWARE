@@ -59,7 +59,10 @@ void AudioDevice::Initialize()
     // 3Dの音の左右の振り分けは、スピーカーの並びに合わせて計算する
     DWORD channelMask;
     hr = masterVoice_->GetChannelMask(&channelMask);
-    if (FAILED(hr)) channelMask = SPEAKER_STEREO; 
+    if (FAILED(hr))
+    {
+        channelMask = SPEAKER_STEREO;
+    }
 
     X3DAudioInitialize(channelMask, X3DAUDIO_SPEED_OF_SOUND, x3dInstance_);
 }

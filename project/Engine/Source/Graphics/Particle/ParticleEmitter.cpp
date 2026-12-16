@@ -66,9 +66,18 @@ void ParticleEmitter::Update(ParticleSystem& particleSystem)
 
         Vector3 targetPosition = targetToFollow_->translation_ + rotatedOffset;
 
-        if (isFollowingX_) position_.x = targetPosition.x;
-        if (isFollowingY_) position_.y = targetPosition.y;
-        if (isFollowingZ_) position_.z = targetPosition.z;
+        if (isFollowingX_)
+        {
+            position_.x = targetPosition.x;
+        }
+        if (isFollowingY_)
+        {
+            position_.y = targetPosition.y;
+        }
+        if (isFollowingZ_)
+        {
+            position_.z = targetPosition.z;
+        }
 
     }
 

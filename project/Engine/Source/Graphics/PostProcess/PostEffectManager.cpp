@@ -290,11 +290,26 @@ void PostEffectManager::ComposeScreenEffects()
     data.overlayVignetteEnd = overlayVignetteEnd_;
 
     data.flag = 0;
-    if (settings.isVignetteEnabled)            data.flag |= VIGNETTE;
-    if (settings.isChromaticAberrationEnabled) data.flag |= CHROM_ABERRATION;
-    if (settings.isPixelationEnabled)          data.flag |= PIXELATION;
-    if (settings.isRadialBlurEnabled)          data.flag |= RADIAL_BLUR;
-    if (settings.isScreenNoiseEnabled)         data.flag |= SCREEN_NOISE;
+    if (settings.isVignetteEnabled)
+    {
+        data.flag |= VIGNETTE;
+    }
+    if (settings.isChromaticAberrationEnabled)
+    {
+        data.flag |= CHROM_ABERRATION;
+    }
+    if (settings.isPixelationEnabled)
+    {
+        data.flag |= PIXELATION;
+    }
+    if (settings.isRadialBlurEnabled)
+    {
+        data.flag |= RADIAL_BLUR;
+    }
+    if (settings.isScreenNoiseEnabled)
+    {
+        data.flag |= SCREEN_NOISE;
+    }
 
     // 重ねる演出は、効果ごとに土台より強いときだけ上書き
     for (const ActiveScreenEffect& effect : activeScreenEffects_)
@@ -603,8 +618,14 @@ void PostEffectManager::BindFogVolumes(PropertyBinder& binder)
 
     binder.Bind(p + "FogVolumes/Count", &fogVolumeCount_, fogVolumeCount_, 1.0f, 0, static_cast<int>(MAX_FOG_VOLUMES));
 
-    if (fogVolumeCount_ < 0) fogVolumeCount_ = 0;
-    if (fogVolumeCount_ > static_cast<int>(MAX_FOG_VOLUMES)) fogVolumeCount_ = static_cast<int>(MAX_FOG_VOLUMES);
+    if (fogVolumeCount_ < 0)
+    {
+        fogVolumeCount_ = 0;
+    }
+    if (fogVolumeCount_ > static_cast<int>(MAX_FOG_VOLUMES))
+    {
+        fogVolumeCount_ = static_cast<int>(MAX_FOG_VOLUMES);
+    }
 
     volumes.resize(fogVolumeCount_);
 
@@ -824,7 +845,10 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                         ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
                         isErased = true;
                         ImGui::PopStyleColor(2);
-                        if (isNodeOpen) ImGui::TreePop();
+                        if (isNodeOpen)
+                        {
+                            ImGui::TreePop();
+                        }
                         ImGui::PopID();
                         break;
                     }

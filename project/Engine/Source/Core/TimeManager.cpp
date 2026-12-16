@@ -31,7 +31,9 @@ void TimeManager::Update()
     if (isPaused_)
     {
         if (pauseStartTime_ == Clock::time_point{})
+        {
             pauseStartTime_ = currentTime;
+        }
 
         deltaTime_ = 0.0f;
         fps_ = 0.0f;

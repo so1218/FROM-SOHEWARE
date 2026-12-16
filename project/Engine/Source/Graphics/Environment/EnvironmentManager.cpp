@@ -341,8 +341,14 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     // 遠回りせず、近いほうへ回す
     float deltaAngle = targetAngle - currentAngle;
-    while (deltaAngle > Math::PI)  deltaAngle -= Math::PI * 2.0f;
-    while (deltaAngle < -Math::PI) deltaAngle += Math::PI * 2.0f;
+    while (deltaAngle > Math::PI)
+    {
+        deltaAngle -= Math::PI * 2.0f;
+    }
+    while (deltaAngle < -Math::PI)
+    {
+        deltaAngle += Math::PI * 2.0f;
+    }
 
     float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 

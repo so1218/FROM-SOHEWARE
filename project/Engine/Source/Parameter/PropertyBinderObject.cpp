@@ -78,7 +78,10 @@ void PropertyBinder::BindModelName(
     RegisterRevert(key, std::any(defaultName), [this, key, currentModelName, onChange]()
         {
             *currentModelName = ParameterStore::GetInstance().GetStringValue(groupPath_, key);
-            if (onChange) onChange(*currentModelName);
+            if (onChange)
+            {
+                onChange(*currentModelName);
+            }
         });
 
 #ifdef ENABLE_IMGUI
@@ -436,7 +439,10 @@ void PropertyBinder::BindTexture(
     }
     RegisterRevert(key, std::any(valueToSave), [this, key, onValueChanged]()
         {
-            if (onValueChanged) onValueChanged(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            if (onValueChanged)
+            {
+                onValueChanged(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            }
         });
 
 #ifdef ENABLE_IMGUI
@@ -468,15 +474,24 @@ void PropertyBinder::BindTexture(
 
         if (isCubeMap)
         {
-            if (ImGui::Button("CUBE\nMAP", previewSize)) shouldOpenPopup = true;
+            if (ImGui::Button("CUBE\nMAP", previewSize))
+            {
+                shouldOpenPopup = true;
+            }
         }
         else if (currentGpuHandle.ptr != 0)
         {
-            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize)) shouldOpenPopup = true;
+            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize))
+            {
+                shouldOpenPopup = true;
+            }
         }
         else 
         {
-            if (ImGui::Button("Null", previewSize)) shouldOpenPopup = true;
+            if (ImGui::Button("Null", previewSize))
+            {
+                shouldOpenPopup = true;
+            }
         }
         ImGui::PopStyleColor();
 
@@ -534,11 +549,17 @@ void PropertyBinder::BindTexture(
                 bool isClicked = false;
                 if (isItemCube) 
                 {
-                    if (ImGui::Button("CUBE", btnSize)) isClicked = true;
+                    if (ImGui::Button("CUBE", btnSize))
+                    {
+                        isClicked = true;
+                    }
                 }
                 else 
                 {
-                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize)) isClicked = true;
+                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize))
+                    {
+                        isClicked = true;
+                    }
                 }
                 ImGui::PopStyleColor();
 
@@ -571,7 +592,10 @@ void PropertyBinder::BindTexture(
                 displayedCount++;
             }
 
-            if (displayedCount == 0) ImGui::TextDisabled("No textures found.");
+            if (displayedCount == 0)
+            {
+                ImGui::TextDisabled("No textures found.");
+            }
             ImGui::EndPopup();
         }
 
@@ -885,7 +909,10 @@ void PropertyBinder::BindString(
     }
     RegisterRevert(key, std::any(defaultValue), [this, key, onChange]()
         {
-            if (onChange) onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            if (onChange)
+            {
+                onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            }
         });
 
 #ifdef ENABLE_IMGUI
@@ -944,7 +971,10 @@ void PropertyBinder::BindFontName(
     }
     RegisterRevert(key, std::any(defaultName), [this, key, onChange]()
         {
-            if (onChange) onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            if (onChange)
+            {
+                onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            }
         });
 
 #ifdef ENABLE_IMGUI

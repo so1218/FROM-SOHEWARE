@@ -88,8 +88,14 @@ void CollisionManager::CheckAllCollisions()
             {
                 // 前のフレームの組と比べられるよう、アドレスの小さい方を先にする
                 CollisionPair pair;
-                if (colliderA < colliderB) pair = { colliderA, colliderB };
-                else                       pair = { colliderB, colliderA };
+                if (colliderA < colliderB)
+                {
+                    pair = { colliderA, colliderB };
+                }
+                else
+                {
+                    pair = { colliderB, colliderA };
+                }
                 currentCollisionPairs.insert(pair);
             }
         }
@@ -152,20 +158,29 @@ void CollisionManager::RemoveCollider(Collider* collider)
 void CollisionManager::NotifyEnter(Collider* mine, Collider* other)
 {
     if (!IsOwnerAlive(mine) || !IsOwnerAlive(other)) return;
-    if (GameObject* owner = mine->GetOwner()) owner->OnCollisionEnter(mine, other);
+    if (GameObject* owner = mine->GetOwner())
+    {
+        owner->OnCollisionEnter(mine, other);
+    }
 }
 
 void CollisionManager::NotifyStay(Collider* mine, Collider* other)
 {
     if (!IsOwnerAlive(mine) || !IsOwnerAlive(other)) return;
-    if (GameObject* owner = mine->GetOwner()) owner->OnCollisionStay(mine, other);
+    if (GameObject* owner = mine->GetOwner())
+    {
+        owner->OnCollisionStay(mine, other);
+    }
 }
 
 // 相手が消えても、離れたことは知らせる
 void CollisionManager::NotifyExit(Collider* mine, Collider* other)
 {
     if (!IsOwnerAlive(mine)) return;
-    if (GameObject* owner = mine->GetOwner()) owner->OnCollisionExit(mine, other);
+    if (GameObject* owner = mine->GetOwner())
+    {
+        owner->OnCollisionExit(mine, other);
+    }
 }
 
 void CollisionManager::DrawColliders() const
@@ -250,7 +265,10 @@ bool CollisionManager::RaycastBox(const Vector3& rayOrigin, const Vector3& rayDi
                 tMin = t0;
                 hitNormal = n0;
             }
-            if (t1 < tMax) tMax = t1;
+            if (t1 < tMax)
+            {
+                tMax = t1;
+            }
 
             if (tMax < tMin) return false;
         }

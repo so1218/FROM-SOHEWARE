@@ -49,8 +49,14 @@ void DebugGuiManager::Update()
     bool isPaused = time->IsPaused();
     if (ImGui::Checkbox("一時停止", &isPaused))
     {
-        if (isPaused) time->Pause();
-        else time->Resume();
+        if (isPaused)
+        {
+            time->Pause();
+        }
+        else
+        {
+            time->Resume();
+        }
     }
     ImGui::SameLine();
     float timeScale = time->GetTimeScale();

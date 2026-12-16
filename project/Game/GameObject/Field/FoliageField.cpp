@@ -159,11 +159,17 @@ void FoliageField::Update()
     for (size_t i = 0; i < layers_.size(); ++i)
     {
         auto* materialData = foliageSystem_->GetMaterialData(i);
-        if (materialData) *materialData = layers_[i].material;
+        if (materialData)
+        {
+            *materialData = layers_[i].material;
+        }
     }
 
     auto* cullingData = foliageSystem_->GetCullingData();
-    if (cullingData) *cullingData = cullingData_;
+    if (cullingData)
+    {
+        *cullingData = cullingData_;
+    }
 
     foliageSystem_->UpdateConfigs(layers_);
     foliageSystem_->Update();

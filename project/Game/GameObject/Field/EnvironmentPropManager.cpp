@@ -51,7 +51,10 @@ void EnvironmentPropManager::Initialize()
         if (prefabName.empty())
         {
             prefabName = parameterStore->GetStringValue({ managerGroupName_, childGroupName }, "ModelName");
-            if (prefabName.empty()) prefabName = "cube";
+            if (prefabName.empty())
+            {
+                prefabName = "cube";
+            }
             fallbackModel = prefabName;
         }
 
@@ -292,7 +295,10 @@ void EnvironmentPropManager::DebugGui()
                 ImGui::PushID(prop->GetID());
 
                 ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-                if (selectedProp_ == prop.get()) flags |= ImGuiTreeNodeFlags_Selected;
+                if (selectedProp_ == prop.get())
+                {
+                    flags |= ImGuiTreeNodeFlags_Selected;
+                }
 
                 const std::string instName = "[" + std::to_string(prop->GetID()) + "] " + prop->GetDisplayName();
                 const bool isOpen = ImGui::TreeNodeEx(instName.c_str(), flags);

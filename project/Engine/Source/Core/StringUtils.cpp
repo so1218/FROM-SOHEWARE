@@ -42,7 +42,10 @@ std::string StringUtils::Trim(const std::string& text)
 {
     std::string s = text;
     // Windowsの改行のファイルをgetlineで読むと、行の末尾に\rが残る
-    if (!s.empty() && s.back() == '\r') s.pop_back();
+    if (!s.empty() && s.back() == '\r')
+    {
+        s.pop_back();
+    }
 
     size_t first = s.find_first_not_of(" \t\"");
     if (std::string::npos == first) return "";

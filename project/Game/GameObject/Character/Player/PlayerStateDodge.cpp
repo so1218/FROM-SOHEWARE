@@ -45,8 +45,7 @@ void PlayerStateDodge::Update(Player* player)
     player->ApplyGravity();
     player->SnapToGround();
 
-    if (progress < 1.0f)
-        return;
+    if (progress < 1.0f) return;
 
     if (!player->IsGrounded())
     {
