@@ -114,8 +114,9 @@ void FloatingStateChase::Update(FloatingBehavior* floating)
     floating->MoveToward(owner, target, floating->config_.moveSpeed, deltaTime);
     floating->FaceDirection(owner, playerCenter - position, deltaTime);
 
-    // 見えていない相手は狙わない
-    if (floating->stateTimer_ >= floating->config_.attackInterval && distance <= floating->config_.maxFireDistance && !floating->IsPlayerHiddenFrom(distance))
+    // 見えていない相手と、ダメージを受けない間の相手は狙わない
+    if (floating->stateTimer_ >= floating->config_.attackInterval && distance <= floating->config_.maxFireDistance
+        && !floating->IsPlayerHiddenFrom(distance) && floating->player_->IsDamageEnabled())
     {
         floating->ChangeState<FloatingStateLockOn>();
     }

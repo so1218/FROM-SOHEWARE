@@ -41,6 +41,10 @@ struct ZombieConfig
     float wanderSpeed = 0.8f;
     float wanderRadius = 8.0f;
     float separationRadius = 1.2f;
+    /// プレイヤーと重ならないように保つ間隔
+    float playerSeparationRadius = 0.8f;
+    /// チュートリアルで攻撃しない間、プレイヤーの手前で立ち止まる距離
+    float holdDistance = 2.5f;
 
     // 草と霧を押しのける
     float interactionRadius = 1.5f;

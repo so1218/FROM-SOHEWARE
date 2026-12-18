@@ -189,6 +189,8 @@ public:
     void SetWorldSoundSilenced(bool isSilenced);
     /// falseの間は、攻撃や炎でダメージを受けない
     void SetDamageEnabled(bool isEnabled) { isDamageEnabled_ = isEnabled; }
+    /// チュートリアルの間はfalseで、敵は攻撃を始めない
+    bool IsDamageEnabled() const { return isDamageEnabled_; }
     bool IsControllable() const { return isControllable_; }
 
     /// trueの間は敵に気づかれず、狙われていても見失われる

@@ -60,12 +60,13 @@ PlayScene::PlayScene(Engine* engine)
     player->SetFollowCamera(followCamera_.get());
     titleCamera_ = std::make_unique<TitleCamera>(engine_, followCamera_.get(), stage.GetGroupName("TitleCamera"));
 
-    objectManager_.Create<WeatherEffectManager>(engine_, camera_.get(), cameraManager_.get(), player, terrain);
+    WeatherEffectManager* weatherEffect = objectManager_.Create<WeatherEffectManager>(engine_, camera_.get(), cameraManager_.get(), player, terrain);
     coinManager_ = objectManager_.Create<CoinManager>(engine_, player, terrain);
     enemyManager_ = objectManager_.Create<EnemyManager>(engine_, "GameEnemy", terrain, treeField, coinManager_);
     environmentPropManager_ = objectManager_.Create<EnvironmentPropManager>(engine_, stage.GetGroupName("EnvironmentProps"));
     objectManager_.Create<FoliageField>(engine_, terrain, stage.GetGroupName("FoliageField"));
     gameUI_ = objectManager_.Create<GameUI>(engine_);
+    gameUI_->SetWeatherEffect(weatherEffect);
     tutorial_ = objectManager_.Create<Tutorial>(engine_, player);
     tutorial_->SetEnemyManager(enemyManager_);
     titleMenu_ = objectManager_.Create<TitleMenu>(engine_);

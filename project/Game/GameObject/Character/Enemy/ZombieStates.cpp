@@ -86,11 +86,23 @@ void ZombieStateChase::Update(ZombieBehavior* zombie)
         return;
     }
 
-    if (canSee && ZombieBehavior::HorizontalDistance(position, zombie->player_->GetTransform().translation_) <= zombie->config_.attackRange)
+    // ダメージを受けない間は、近づいても飛びかからない
+    if (canSee && zombie->player_->IsDamageEnabled()
+        && ZombieBehavior::HorizontalDistance(position, zombie->player_->GetTransform().translation_) <= zombie->config_.attackRange)
     {
         // 前の飛びかかりが終わったままだと、最後の時間から始まってすぐ着地してしまう
         zombie->RestartAnimation(ZombieBehavior::kAttackAnimation, false, zombie->config_.attackAnimSpeed);
         zombie->ChangeState<ZombieStateAttack>();
+        return;
+    }
+
+    // 攻撃しない間は、手前で立ち止まってこちらを向く
+    const Vector3& playerPosition = zombie->player_->GetTransform().translation_;
+    if (canSee && !zombie->player_->IsDamageEnabled()
+        && ZombieBehavior::HorizontalDistance(position, playerPosition) <= zombie->config_.holdDistance)
+    {
+        zombie->PlayAnimation(ZombieBehavior::kIdleAnimation, true, 1.0f);
+        zombie->FaceDirection(owner, playerPosition - position, deltaTime);
         return;
     }
 

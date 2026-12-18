@@ -267,8 +267,47 @@ void EnemyManager::Update()
     }
 
     SeparateZombies();
+    SeparateZombiesFromPlayer();
     UpdateZombieSpawning();
     UpdateFloatingSpawning();
+}
+
+void EnemyManager::SeparateZombiesFromPlayer()
+{
+    const float minDistance = zombieConfig_.playerSeparationRadius;
+    if (minDistance <= 0.0f)
+    {
+        return;
+    }
+    Player* player = GetManager()->FindObjectWithTag<Player>(ObjectTag::Player);
+    if (!player)
+    {
+        return;
+    }
+
+    const Vector3& playerPosition = player->GetTransform().translation_;
+    for (auto& enemy : enemies_)
+    {
+        if (!enemy->IsActive() || enemy->GetType() != EnemyType::Zombie)
+        {
+            continue;
+        }
+
+        Vector3& position = enemy->GetTransform().translation_;
+        const float offsetX = position.x - playerPosition.x;
+        const float offsetZ = position.z - playerPosition.z;
+        const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
+        if (distanceSq >= minDistance * minDistance || distanceSq < 0.000001f)
+        {
+            continue;
+        }
+
+        const float distance = std::sqrt(distanceSq);
+        const float push = (minDistance - distance) / distance;
+        position.x += offsetX * push;
+        position.z += offsetZ * push;
+        enemy->SyncTransform();
+    }
 }
 
 int EnemyManager::CountAliveZombies() const

@@ -154,7 +154,24 @@
             327.0,
             6.0
         ],
+        "Health_HitFlashColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "Health_HitReactDuration": 0.20000000298023224,
+        "Health_HitShakeAmount": 4.0,
+        "Health_HitShakeSpeed": 70.0,
         "Health_Max": 100,
+        "Health_TrailColor": [
+            1.0,
+            0.9200000166893005,
+            0.8500000238418579,
+            0.8999999761581421
+        ],
+        "Health_TrailDelay": 0.4000000059604645,
+        "Health_TrailShrinkSpeed": 8.0,
         "HiddenBurntThreshold": 0.30000001192092896,
         "HiddenFadeInTime": 0.28999999165534973,
         "HiddenFadeOutTime": 0.5,

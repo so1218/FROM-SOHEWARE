@@ -705,6 +705,8 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("WanderSpeed", &wanderSpeed, 0.8f, 0.05f, 0.0f, 20.0f);
     binder.Bind("WanderRadius", &wanderRadius, 8.0f, 0.1f, 0.0f, 100.0f);
     binder.Bind("SeparationRadius", &separationRadius, 1.2f, 0.05f, 0.0f, 10.0f);
+    binder.Bind("PlayerSeparationRadius", &playerSeparationRadius, 0.8f, 0.05f, 0.0f, 10.0f);
+    binder.Bind("HoldDistance", &holdDistance, 2.5f, 0.05f, 0.0f, 30.0f);
 
     binder.Bind("InteractionRadius", &interactionRadius, 1.5f, 0.1f, 0.0f, 10.0f);
     binder.Bind("InteractionForce", &interactionForce, 1.0f, 0.1f, 0.0f, 10.0f);
@@ -802,6 +804,8 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("WanderSpeed", "うろつく速さ (m/秒)");
         binder.Draw("WanderRadius", "うろつく範囲");
         binder.Draw("SeparationRadius", "ゾンビどうしの間隔");
+        binder.Draw("PlayerSeparationRadius", "プレイヤーとの間隔");
+        binder.Draw("HoldDistance", "チュートリアルで立ち止まる距離");
         ImGui::TreePop();
     }
 

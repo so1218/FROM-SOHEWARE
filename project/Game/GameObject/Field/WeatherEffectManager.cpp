@@ -198,6 +198,7 @@ void WeatherEffectManager::Update()
                 Vector3 endPosition(targetX, groundY, targetZ);
 
                 lightningSystem_->SpawnStrike(startPosition, endPosition);
+                ++thunderStrikeCount_;
 
                 AudioPlayer::GetInstance().Play3D("lightningStrike", endPosition, { .volume = 0.2f, .maxDistance = 500.0f });
 
