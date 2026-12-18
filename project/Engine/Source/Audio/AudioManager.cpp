@@ -33,7 +33,10 @@ void AudioManager::Initialize()
 
         LOG_INFO("音を読む: {}", path.generic_string());
         AudioPlayer::GetInstance().Load(name, StringUtils::ConvertString(path.generic_string()));
-        if (AudioPlayer::GetInstance().HasSound(name)) ++loadedCount;
+        if (AudioPlayer::GetInstance().HasSound(name))
+        {
+            ++loadedCount;
+        }
     }
 
     LOG_INFO("音を {} 個読んだ: {:.2f} 秒", loadedCount, SecondsSince(startTime));

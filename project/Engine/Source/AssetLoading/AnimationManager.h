@@ -1,5 +1,5 @@
 #pragma once
-#include "AnimationLoader.h" 
+#include "AnimationLoader.h"
 
 namespace FS
 {

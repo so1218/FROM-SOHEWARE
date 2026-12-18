@@ -19,6 +19,9 @@ public:
     void Update() override;
     void DebugGui() override;
 
+    /// 落ちた雷の数で、増えたことで雷の瞬間を知るために使う
+    int GetThunderStrikeCount() const { return thunderStrikeCount_; }
+
 private:
     /// 同時に落ちる雷の数だけ、落雷のパーティクルのエミッターを用意
     void PrepareThunderStrikeEmitters(int count);
@@ -42,6 +45,7 @@ private:
     float thunderMaxInterval_ = 8.0f;  
 
     std::unique_ptr<FS::LightningSystem> lightningSystem_;
+    int thunderStrikeCount_ = 0;
 
     // 落雷の発生範囲
     float strikeRadiusMin_ = 30.0f;

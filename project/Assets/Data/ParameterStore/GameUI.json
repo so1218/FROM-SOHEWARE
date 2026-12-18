@@ -1,6 +1,11 @@
 {
     "GameUI": {
+        "Clock_HourPopTime": 0.44999998807907104,
+        "Clock_HourTickSound": "clockTick",
+        "Clock_HourTickSoundVolume": 0.5,
         "IsVisible": true,
+        "Lightning_FlashStrength": 0.800000011920929,
+        "Lightning_FlashTime": 0.3499999940395355,
         "MessageText_Align": 0,
         "MessageText_CharSpacing": 1.0,
         "MessageText_Color": [
@@ -65,7 +70,7 @@
             1.0,
             1.0,
             1.0,
-            0.8500000238418579
+            1.0
         ],
         "ObjectiveSubText_Direction": 0,
         "ObjectiveSubText_Font": "Maru",
@@ -89,7 +94,7 @@
         ],
         "ObjectiveSubText_ScreenAnchor": [
             0.029999999329447746,
-            0.17000000178813934
+            0.14000000059604645
         ],
         "ObjectiveSubText_ShadowColor": [
             0.0,
@@ -115,7 +120,7 @@
         ],
         "ObjectiveTitleText_Direction": 0,
         "ObjectiveTitleText_Font": "Maru",
-        "ObjectiveTitleText_FontSize": 40.0,
+        "ObjectiveTitleText_FontSize": 30.0,
         "ObjectiveTitleText_Layer": 0,
         "ObjectiveTitleText_LineSpacing": 1.0,
         "ObjectiveTitleText_OutlineColor": [
@@ -135,7 +140,7 @@
         ],
         "ObjectiveTitleText_ScreenAnchor": [
             0.029999999329447746,
-            0.17000000178813934
+            0.14000000059604645
         ],
         "ObjectiveTitleText_ShadowColor": [
             0.0,
@@ -151,6 +156,29 @@
         "ObjectiveTitleText_ShadowSpread": 1.7999999523162842,
         "ObjectiveTitleText_Visible": true,
         "ObjectiveTitleText_WrapLength": 0.0,
+        "Objective_BulletGap": 16.0,
+        "Objective_HeaderColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.6000000238418579
+        ],
+        "Objective_HeaderFontSize": 18.0,
+        "Objective_HeaderGap": 36.0,
+        "Objective_MainBulletColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.949999988079071
+        ],
+        "Objective_MainBulletSize": 10.0,
+        "Objective_SubBulletColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "Objective_SubBulletSize": 8.0,
         "SpriteCameraSwitch_Anchor": [
             0.0,
             0.0
@@ -692,6 +720,77 @@
         "TimeText_ShadowSoftness": 1.7999999523162842,
         "TimeText_ShadowSpread": 0.5,
         "TimeText_Visible": true,
-        "TimeText_WrapLength": 0.0
+        "TimeText_WrapLength": 0.0,
+        "Timeline_DayColor": [
+            0.550000011920929,
+            0.800000011920929,
+            1.0,
+            1.0
+        ],
+        "Timeline_EveningColor": [
+            0.949999988079071,
+            0.550000011920929,
+            0.20000000298023224,
+            1.0
+        ],
+        "Timeline_FutureAlpha": 0.3499999940395355,
+        "Timeline_HourLabelColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.6000000238418579
+        ],
+        "Timeline_HourLabelFontSize": 24.0,
+        "Timeline_HourLabelOffsetY": 20.0,
+        "Timeline_MarkerColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.949999988079071
+        ],
+        "Timeline_MarkerLineSize": [
+            2.0,
+            14.0
+        ],
+        "Timeline_NightColor": [
+            0.20000000298023224,
+            0.30000001192092896,
+            0.75,
+            1.0
+        ],
+        "Timeline_NightHour": 18.0,
+        "Timeline_PassedAlpha": 0.8999999761581421,
+        "Timeline_Position": [
+            0.0,
+            44.0
+        ],
+        "Timeline_SegmentLabelColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.8999999761581421
+        ],
+        "Timeline_SegmentLabelFontSize": 20.0,
+        "Timeline_SegmentLabelOffsetY": -16.0,
+        "Timeline_Size": [
+            360.0,
+            3.0
+        ],
+        "Timeline_StormSegmentColor": [
+            0.949999988079071,
+            0.8500000238418579,
+            0.20000000298023224,
+            1.0
+        ],
+        "Timeline_TickColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.3499999940395355
+        ],
+        "Timeline_TickSize": [
+            1.0,
+            8.0
+        ]
     }
 }

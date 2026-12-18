@@ -15,7 +15,7 @@
 #include "FollowCamera.h"
 #include "CollisionMath.h"
 #include "DebugDraw.h"
-#include "FieldPoint.h"
+#include "ZombieStates.h"
 
 using namespace FS;
 
@@ -24,26 +24,19 @@ namespace
 
 // 目的地に着いたとみなす距離
 constexpr float kArriveDistance = 0.3f;
-// うろついて目的地に着いたら、ここまで立ち止まる
-constexpr float kWanderPauseTime = 3.0f;
-// 攻撃や倒れるアニメーションが無いときに次へ進むまで
-constexpr float kAnimationFallbackTime = 3.0f;
-// うろつく先は、地形の端からこれより内側で選ぶ
-constexpr float kWanderEdgeMargin = 10.0f;
-constexpr int kWanderAttemptCount = 8;
 
-bool HasAnimation(const char* name)
+}
+
+bool ZombieBehavior::HasAnimation(const char* name)
 {
     return AnimationManager::GetInstance().Get(name) != nullptr;
 }
 
-float HorizontalDistance(const Vector3& from, const Vector3& to)
+float ZombieBehavior::HorizontalDistance(const Vector3& from, const Vector3& to)
 {
     const float x = to.x - from.x;
     const float z = to.z - from.z;
     return std::sqrt(x * x + z * z);
-}
-
 }
 
 ZombieBehavior::ZombieBehavior(const ZombieConfig& config, const Terrain* terrain, const AnimationModel* materialSource, const Vector3& spawnPosition, float spawnYaw)
@@ -53,6 +46,9 @@ ZombieBehavior::ZombieBehavior(const ZombieConfig& config, const Terrain* terrai
 
 void ZombieBehavior::Initialize(Enemy* owner)
 {
+    owner_ = owner;
+    stateMachine_ = std::make_unique<StateMachine<ZombieBehavior>>(this);
+
     const char* firstAnimation = HasAnimation(kIdleAnimation) ? kIdleAnimation : kWalkAnimation;
     animationModel_ = std::make_unique<AnimationModel>(owner->GetEngine(), kMeshName, firstAnimation);
 
@@ -108,7 +104,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     jumpSparkEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpSparkParticle);
 
     PlayAnimation(kIdleAnimation, true, 1.0f);
-    ChangeState(State::Emerge);
+    ChangeState<ZombieStateEmerge>();
 
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
     if (audioPlayer.HasSound(kEmergeSound))
@@ -146,6 +142,8 @@ float ZombieBehavior::MeasureHeadHeight()
 void ZombieBehavior::Update(Enemy* owner)
 {
     const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    owner_ = owner;
+    deltaTime_ = deltaTime;
     stateTimer_ += deltaTime;
 
     if (!player_)
@@ -155,16 +153,7 @@ void ZombieBehavior::Update(Enemy* owner)
         lastPlayerShotCount_ = player_ ? player_->GetShotCount() : 0;
     }
 
-    switch (state_)
-    {
-    case State::Emerge: UpdateEmerge(owner, deltaTime); break;
-    case State::Chase:  UpdateChase(owner, deltaTime);  break;
-    case State::Attack: UpdateAttack(owner, deltaTime); break;
-    case State::Search: UpdateSearch(owner, deltaTime); break;
-    case State::Wander: UpdateWander(owner, deltaTime); break;
-    case State::Dying:  UpdateDying(owner, deltaTime);  break;
-    case State::Flinch: UpdateFlinch(owner, deltaTime); break;
-    }
+    stateMachine_->Update();
 
     // Dyingの中でDie()されたときはここで終わる
     if (!owner->IsActive())
@@ -206,7 +195,7 @@ void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
     previousPosition_ = position;
 
     // 現れている途中と倒れていく途中は、草も霧も動かさない
-    if (state_ == State::Emerge || state_ == State::Dying)
+    if (IsInState<ZombieStateEmerge>() || IsInState<ZombieStateDying>())
     {
         return;
     }
@@ -218,180 +207,6 @@ void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
     entity.maxVerticalDist = config_.interactionMaxVerticalDistance;
     entity.forceMultiplier = config_.interactionForce;
     owner->GetEngine()->GetRendererManager()->SubmitInteractionEntity(entity);
-}
-
-void ZombieBehavior::UpdateEmerge(Enemy* owner, float deltaTime)
-{
-    // 足元から組み上がる間はその場で立って待ち、見た目はApplyDissolveで変える
-    Vector3& position = owner->GetTransform().translation_;
-    position.y = GetGroundHeight(position.x, position.z);
-    PlayAnimation(kIdleAnimation, true, 1.0f);
-
-    // 光の粒は、組み上がっている境目の高さから出す
-    if (teleportEmitter_)
-    {
-        const float edgeRate = std::clamp(1.0f - GetEmergeThreshold(), 0.0f, 1.0f);
-        teleportEmitter_->SetPosition({ position.x, position.y + bodyHeight_ * edgeRate, position.z });
-    }
-
-    if (stateTimer_ < config_.emergeTime)
-    {
-        return;
-    }
-
-    // 現れきった合図の音
-    AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound(kEmergeEndSound))
-    {
-        audioPlayer.Play3D(kEmergeEndSound, position,
-            { .volume = config_.emergeEndSoundVolume, .maxDistance = config_.emergeSoundMaxDistance });
-    }
-
-    // 現れきったら光の粒を止め、オーラを出す
-    if (teleportEmitter_)
-    {
-        teleportEmitter_->Stop();
-    }
-    if (auraEmitter_)
-    {
-        auraEmitter_->Play();
-    }
-
-    // 現れたら、見えていれば追いかけ、隠れていればうろつく
-    if (TryNoticePlayer(position))
-    {
-        ChangeState(State::Chase);
-    }
-    else
-    {
-        wanderTarget_ = position;
-        ChangeState(State::Wander);
-    }
-}
-
-void ZombieBehavior::UpdateChase(Enemy* owner, float deltaTime)
-{
-    const Vector3& position = owner->GetTransform().translation_;
-
-    // 少しの間見えなくても、すぐには見失わない
-    const bool canSee = TryNoticePlayer(position);
-    lostTimer_ = canSee ? 0.0f : lostTimer_ + deltaTime;
-    if (lostTimer_ >= config_.loseTime)
-    {
-        ChangeState(State::Search);
-        return;
-    }
-
-    if (canSee && HorizontalDistance(position, player_->GetTransform().translation_) <= config_.attackRange)
-    {
-        // 前の飛びかかりが終わったままだと、最後の時間から始まってすぐ着地してしまう
-        RestartAnimation(kAttackAnimation, false, config_.attackAnimSpeed);
-        ChangeState(State::Attack);
-        return;
-    }
-
-    PlayAnimation(kWalkAnimation, true, config_.walkAnimSpeed);
-    MoveToward(owner, lastKnownPlayerPosition_, config_.chaseSpeed, deltaTime);
-}
-
-void ZombieBehavior::UpdateAttack(Enemy* owner, float deltaTime)
-{
-    Vector3& position = owner->GetTransform().translation_;
-    const Vector3 playerPosition = player_->GetTransform().translation_;
-    const bool hasAttackAnimation = HasAnimation(kAttackAnimation);
-    const float attackProgress = hasAttackAnimation ? animationModel_->GetNormalizedTime() : (stateTimer_ - jumpHoldTimer_) / kAnimationFallbackTime;
-
-    // 跳ぶ直前で踏ん張っている間は、アニメーションを止める
-    const bool isHolding = !hasTakenOff_ && attackProgress >= config_.jumpTakeoffTime;
-    const float animationSpeed = isHolding ? 0.0f : (hasLanded_ ? config_.attackRecoverAnimSpeed : config_.attackAnimSpeed);
-    PlayAnimation(kAttackAnimation, false, animationSpeed);
-
-    // 溜めている間はプレイヤーへ向き直る
-    if (!hasTakenOff_)
-    {
-        position.y = GetGroundHeight(position.x, position.z);
-        FaceDirection(owner, playerPosition - position, deltaTime);
-
-        if (!isHolding)
-        {
-            return;
-        }
-
-        // 踏ん張っている間にプレイヤーの速さを測る
-        if (jumpHoldTimer_ <= 0.0f)
-        {
-            trackedPlayerPosition_ = playerPosition;
-            playerVelocity_ = { 0.0f, 0.0f, 0.0f };
-        }
-        else if (deltaTime > 0.0f)
-        {
-            Vector3 frameVelocity = (playerPosition - trackedPlayerPosition_) * (1.0f / deltaTime);
-            frameVelocity.y = 0.0f;
-            const float smoothRate = 1.0f - std::exp(-10.0f * deltaTime);
-            playerVelocity_ = playerVelocity_ + (frameVelocity - playerVelocity_) * smoothRate;
-            trackedPlayerPosition_ = playerPosition;
-        }
-
-        // 着地するころにプレイヤーがいる所を先読みし、その手前へ着地点を合わせ続ける
-        const Vector3 aimPosition = playerPosition + playerVelocity_ * (GetJumpAirTime() * config_.jumpLeadRate);
-        Vector3 toPlayer = { aimPosition.x - position.x, 0.0f, aimPosition.z - position.z };
-        const float distance = toPlayer.Length();
-        const float jumpDistance = std::clamp(distance - config_.jumpLandingGap, 0.0f, config_.jumpMaxDistance);
-        const Vector3 direction = (distance > 0.001f) ? toPlayer * (1.0f / distance) : owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
-        jumpLandingPosition_ = { position.x + direction.x * jumpDistance, 0.0f, position.z + direction.z * jumpDistance };
-        jumpLandingPosition_.y = GetGroundHeight(jumpLandingPosition_.x, jumpLandingPosition_.z);
-
-        // 着地点の地面に予告の輪を出し、着地点についていかせる
-        if (jumpWarningEmitter_)
-        {
-            jumpWarningEmitter_->SetPosition({ jumpLandingPosition_.x, jumpLandingPosition_.y + 0.1f, jumpLandingPosition_.z });
-            if (jumpHoldTimer_ <= 0.0f)
-            {
-                jumpWarningEmitter_->Play();
-            }
-        }
-
-        if (jumpHoldTimer_ < config_.jumpHoldTime)
-        {
-            jumpHoldTimer_ += deltaTime;
-            return;
-        }
-
-        // 跳ぶ瞬間に着地点が決まる
-        hasTakenOff_ = true;
-        jumpStartPosition_ = position;
-        owner->GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, std::atan2(direction.x, direction.z), 0.0f }));
-        PlayAnimation(kAttackAnimation, false, config_.attackAnimSpeed);
-    }
-
-    // 空中は着地点へ放物線を描いて進む
-    if (!hasLanded_)
-    {
-        const float airTime = std::max(config_.jumpLandTime - config_.jumpTakeoffTime, 0.01f);
-        const float t = std::clamp((attackProgress - config_.jumpTakeoffTime) / airTime, 0.0f, 1.0f);
-        position.x = jumpStartPosition_.x + (jumpLandingPosition_.x - jumpStartPosition_.x) * t;
-        position.z = jumpStartPosition_.z + (jumpLandingPosition_.z - jumpStartPosition_.z) * t;
-        const float baseHeight = jumpStartPosition_.y + (jumpLandingPosition_.y - jumpStartPosition_.y) * t;
-        position.y = baseHeight + config_.jumpHeight * 4.0f * t * (1.0f - t);
-
-        if (attackProgress < config_.jumpLandTime)
-        {
-            return;
-        }
-
-        hasLanded_ = true;
-        position = jumpLandingPosition_;
-        LandJumpAttack(owner);
-    }
-
-    position.y = GetGroundHeight(position.x, position.z);
-
-    // 起き上がるまでの間が、撃ち返すチャンス
-    const bool isFinished = hasAttackAnimation ? animationModel_->IsFinished() : attackProgress >= 1.0f;
-    if (isFinished)
-    {
-        ChangeState(State::Chase);
-    }
 }
 
 void ZombieBehavior::LandJumpAttack(Enemy* owner)
@@ -443,74 +258,6 @@ void ZombieBehavior::LandJumpAttack(Enemy* owner)
     player_->TakeHit(config_.attackDamage, knockbackDirection);
 }
 
-void ZombieBehavior::UpdateSearch(Enemy* owner, float deltaTime)
-{
-    const Vector3& position = owner->GetTransform().translation_;
-    if (TryNoticePlayer(position))
-    {
-        ChangeState(State::Chase);
-        return;
-    }
-
-    // 最後に見た場所まで行き、そこで探す
-    if (MoveToward(owner, lastKnownPlayerPosition_, config_.chaseSpeed * 0.7f, deltaTime))
-    {
-        PlayAnimation(kIdleAnimation, true, 1.0f);
-    }
-    else
-    {
-        PlayAnimation(kWalkAnimation, true, config_.walkAnimSpeed);
-    }
-
-    if (stateTimer_ >= config_.searchTime)
-    {
-        wanderTarget_ = position;
-        ChangeState(State::Wander);
-    }
-}
-
-void ZombieBehavior::UpdateWander(Enemy* owner, float deltaTime)
-{
-    const Vector3& position = owner->GetTransform().translation_;
-    if (TryNoticePlayer(position))
-    {
-        ChangeState(State::Chase);
-        return;
-    }
-
-    if (!MoveToward(owner, wanderTarget_, config_.wanderSpeed, deltaTime))
-    {
-        PlayAnimation(kWalkAnimation, true, config_.walkAnimSpeed * 0.6f);
-        return;
-    }
-
-    // 着いたら少し立ち止まってから、近くの別の場所へ向かう
-    PlayAnimation(kIdleAnimation, true, 1.0f);
-    if (stateTimer_ >= kWanderPauseTime)
-    {
-        // 地形の外へは歩いていかない
-        if (!FieldPoint::PickAround(terrain_, position, config_.wanderRadius * 0.3f, config_.wanderRadius, kWanderEdgeMargin, kWanderAttemptCount, wanderTarget_))
-        {
-            wanderTarget_ = position;
-        }
-        stateTimer_ = 0.0f;
-    }
-}
-
-void ZombieBehavior::UpdateDying(Enemy* owner, float deltaTime)
-{
-    // 飛びかかりの空中で倒されても、地面で倒れる
-    Vector3& position = owner->GetTransform().translation_;
-    position.y = GetGroundHeight(position.x, position.z);
-    PlayAnimation(kDeathAnimation, false, 1.0f);
-
-    const bool isFinished = HasAnimation(kDeathAnimation) ? animationModel_->IsFinished() : true;
-    if (isFinished || stateTimer_ >= kAnimationFallbackTime)
-    {
-        owner->Die();
-    }
-}
-
 float ZombieBehavior::GetEmergeThreshold() const
 {
     // 最後は光る縁が頭の上へ抜けきるまで下げる
@@ -520,7 +267,7 @@ float ZombieBehavior::GetEmergeThreshold() const
 
 void ZombieBehavior::ApplyDissolve(Enemy* owner)
 {
-    if (state_ != State::Emerge)
+    if (!IsInState<ZombieStateEmerge>())
     {
         return;
     }
@@ -547,27 +294,6 @@ void ZombieBehavior::ApplyDissolve(Enemy* owner)
     }
 }
 
-void ZombieBehavior::UpdateFlinch(Enemy* owner, float deltaTime)
-{
-    // ひるむアニメーションが無いときは、その場で立ち止まる
-    const bool hasFlinchAnimation = HasAnimation(kFlinchAnimation);
-    PlayAnimation(hasFlinchAnimation ? kFlinchAnimation : kIdleAnimation, false, config_.flinchAnimSpeed);
-
-    // 一番のけぞった所まで流したら、止めずにそのまま追いかけに戻す
-    constexpr float kFlinchFallbackTime = 0.5f;
-    const bool isFinished = hasFlinchAnimation
-        ? animationModel_->IsFinished() || animationModel_->GetNormalizedTime() >= config_.flinchEndTime
-        : stateTimer_ >= kFlinchFallbackTime;
-    if (isFinished || stateTimer_ >= kAnimationFallbackTime)
-    {
-        if (player_)
-        {
-            lastKnownPlayerPosition_ = player_->GetTransform().translation_;
-        }
-        ChangeState(State::Chase);
-    }
-}
-
 void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
 {
     if (!headCollider_)
@@ -575,7 +301,7 @@ void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
         return;
     }
 
-    const bool isEnabled = !headJointName_.empty() && state_ != State::Dying;
+    const bool isEnabled = !headJointName_.empty() && !IsInState<ZombieStateDying>();
     headCollider_->SetEnable(isEnabled);
     if (!isEnabled)
     {
@@ -586,22 +312,6 @@ void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
     const Vector3 headPosition = Vector3(headMatrix.m[3][0], headMatrix.m[3][1], headMatrix.m[3][2]) + config_.headOffset;
     headCollider_->SetCenterOffset(headPosition - owner->GetTransform().GetWorldPosition());
     headCollider_->SetRadius(config_.headRadius);
-}
-
-void ZombieBehavior::ChangeState(State state)
-{
-    // 飛びかかりの途中でやめたら、予告の輪を消す
-    if (state_ == State::Attack && jumpWarningEmitter_)
-    {
-        jumpWarningEmitter_->Stop();
-    }
-
-    state_ = state;
-    stateTimer_ = 0.0f;
-    lostTimer_ = 0.0f;
-    hasTakenOff_ = false;
-    hasLanded_ = false;
-    jumpHoldTimer_ = 0.0f;
 }
 
 bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
@@ -695,7 +405,7 @@ void ZombieBehavior::RestartAnimation(const char* name, bool isLoop, float speed
 void ZombieBehavior::UpdateRoar(Enemy* owner, float deltaTime)
 {
     // 現れている間と倒れていく間は吠えない
-    if (state_ == State::Emerge || state_ == State::Dying)
+    if (IsInState<ZombieStateEmerge>() || IsInState<ZombieStateDying>())
     {
         return;
     }
@@ -784,7 +494,7 @@ void ZombieBehavior::OnDespawn(Enemy* owner)
 void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
 {
     // 倒れている最中は燃えない
-    if (state_ == State::Dying)
+    if (IsInState<ZombieStateDying>())
     {
         return;
     }
@@ -870,9 +580,9 @@ void ZombieBehavior::ReleaseEffects()
 
 bool ZombieBehavior::OnHealthDepleted(Enemy* owner)
 {
-    if (state_ != State::Dying)
+    if (!IsInState<ZombieStateDying>())
     {
-        ChangeState(State::Dying);
+        ChangeState<ZombieStateDying>();
     }
 
     // 倒れていく間は当たらず、オーラも炎も出さない
@@ -893,7 +603,7 @@ bool ZombieBehavior::OnHealthDepleted(Enemy* owner)
 
 int ZombieBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hitCollider)
 {
-    if (state_ == State::Dying)
+    if (IsInState<ZombieStateDying>())
     {
         return 0;
     }
@@ -905,10 +615,10 @@ int ZombieBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hitCo
     }
 
     // 撃たれたら、隠れていてもそちらへ向かう
-    if (player_ && player_->CanBeNoticed() && (state_ == State::Search || state_ == State::Wander))
+    if (player_ && player_->CanBeNoticed() && (IsInState<ZombieStateSearch>() || IsInState<ZombieStateWander>()))
     {
         lastKnownPlayerPosition_ = player_->GetTransform().translation_;
-        ChangeState(State::Chase);
+        ChangeState<ZombieStateChase>();
     }
     return damage;
 }
@@ -946,11 +656,10 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
     }
 
     // 現れている途中と、飛びかかって空中にいる間はひるませない
-    const bool isJumping = state_ == State::Attack && hasTakenOff_ && !hasLanded_;
-    if (state_ != State::Emerge && !isJumping)
+    if (!IsInState<ZombieStateEmerge>() && !isJumping_)
     {
         RestartAnimation(HasAnimation(kFlinchAnimation) ? kFlinchAnimation : kIdleAnimation, false, config_.flinchAnimSpeed);
-        ChangeState(State::Flinch);
+        ChangeState<ZombieStateFlinch>();
     }
 }
 
@@ -967,8 +676,7 @@ void ZombieBehavior::Draw(Enemy* owner)
 
 void ZombieBehavior::DebugGui(Enemy* owner)
 {
-    constexpr const char* kStateNames[] = { "転送", "追跡", "攻撃", "捜索", "うろつく", "倒れる", "ひるむ" };
-    ImGui::Text("状態: %s", kStateNames[static_cast<int>(state_)]);
+    ImGui::Text("状態: %s", stateMachine_->GetCurrentStateName());
 }
 
 void ZombieConfig::Bind(PropertyBinder& binder)
@@ -997,6 +705,8 @@ void ZombieConfig::Bind(PropertyBinder& binder)
     binder.Bind("WanderSpeed", &wanderSpeed, 0.8f, 0.05f, 0.0f, 20.0f);
     binder.Bind("WanderRadius", &wanderRadius, 8.0f, 0.1f, 0.0f, 100.0f);
     binder.Bind("SeparationRadius", &separationRadius, 1.2f, 0.05f, 0.0f, 10.0f);
+    binder.Bind("PlayerSeparationRadius", &playerSeparationRadius, 0.8f, 0.05f, 0.0f, 10.0f);
+    binder.Bind("HoldDistance", &holdDistance, 2.5f, 0.05f, 0.0f, 30.0f);
 
     binder.Bind("InteractionRadius", &interactionRadius, 1.5f, 0.1f, 0.0f, 10.0f);
     binder.Bind("InteractionForce", &interactionForce, 1.0f, 0.1f, 0.0f, 10.0f);
@@ -1094,6 +804,8 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("WanderSpeed", "うろつく速さ (m/秒)");
         binder.Draw("WanderRadius", "うろつく範囲");
         binder.Draw("SeparationRadius", "ゾンビどうしの間隔");
+        binder.Draw("PlayerSeparationRadius", "プレイヤーとの間隔");
+        binder.Draw("HoldDistance", "チュートリアルで立ち止まる距離");
         ImGui::TreePop();
     }
 

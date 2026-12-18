@@ -76,6 +76,23 @@ Player* player2 = manager->FindObject<Player>();   // 型で 1 つ
 | `SetActive(false)` | 更新・描画・当たり判定が止まる。`SetActive(true)` で戻る | 一時的に隠す。シーンをやり直したときに戻したいもの |
 | `Destroy()` | そのフレームの更新が終わったあとで、シーンから完全に取り除かれる | 弾・倒した敵など、二度と使わないもの |
 
+## 子のオブジェクト
+
+あるオブジェクトの一部として動くもの (プレイヤーが持つ武器の表示など) は、マネージャーに置かずに、持ち主が自分で `Update()` や `Draw()` を呼ぶこともできます。
+そのときは、持ち主をマネージャーに足したあとで `AttachAsChild` を呼びます。子からも `GetManager()` や `GetEngine()` が使えるようになります。
+
+```cpp
+// Player::Initialize の中で
+weaponView_ = std::make_unique<WeaponView>(engine_);
+weaponView_->AttachAsChild(*this);
+
+// Player::Update / Draw の中で
+weaponView_->Update();
+weaponView_->Draw();
+```
+
+上の `WeaponView` は説明のための例で、エンジンには入っていません。
+
 ## 更新の順番
 
 `SetUpdatePriority()` の値が小さいものから順に `Update()` が呼ばれます。値は `Game/Global/GameDefine.h` の `ObjectUpdateOrder` にまとめます。何も設定しないものは `Default` (50) です。

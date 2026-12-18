@@ -44,7 +44,7 @@ void CameraManager::DebugGui()
 
 void CameraManager::Draw()
 {
-    if (currentController_) 
+    if (currentController_)
     {
         currentController_->Draw();
     }

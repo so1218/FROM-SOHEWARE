@@ -12,7 +12,6 @@ Texture2D<float> gWindMap : register(t11);
 
 SamplerState gLinearWrapSampler : register(s2);
 
-
 struct TreeVSInput
 {
     float4 position : POSITION0;
@@ -40,7 +39,7 @@ TreePSInput main(TreeVSInput input, uint instanceID : SV_InstanceID)
     float3 worldPosition = mul(float4(localPosition, 1.0f), instance.worldMatrix).xyz;
     float3 rootPosition = instance.worldMatrix[3].xyz;
 
-    // 根元 〜 てっぺん
+    // 根元が0、てっぺんが1
     float heightRatio = saturate((worldPosition.y - rootPosition.y) / max(gMaterial.treeHeight, 0.1f));
 
     float3 worldNormal = normalize(mul(input.normal, (float3x3) instance.worldMatrix));

@@ -32,9 +32,18 @@ Vector3 ShapeModule::GetInitialPositionOffset() const
         };
 
         // 半径0の軸を消し、円や線の上に出す
-        if (radius.x == 0.0f) unitSpherePoint.x = 0.0f;
-        if (radius.y == 0.0f) unitSpherePoint.y = 0.0f;
-        if (radius.z == 0.0f) unitSpherePoint.z = 0.0f;
+        if (radius.x == 0.0f)
+        {
+            unitSpherePoint.x = 0.0f;
+        }
+        if (radius.y == 0.0f)
+        {
+            unitSpherePoint.y = 0.0f;
+        }
+        if (radius.z == 0.0f)
+        {
+            unitSpherePoint.z = 0.0f;
+        }
 
         unitSpherePoint = unitSpherePoint.Normalize();
 
@@ -46,7 +55,9 @@ Vector3 ShapeModule::GetInitialPositionOffset() const
 
         // 立方根で縮めると、中まで均一に埋まる
         if (!emitFromEdge)
+        {
             ellipsoidPoint = ellipsoidPoint * cbrtf(Math::RandomFloat(0.0f, 1.0f));
+        }
 
         return ellipsoidPoint;
     }

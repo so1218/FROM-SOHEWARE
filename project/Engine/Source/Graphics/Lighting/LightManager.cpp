@@ -196,7 +196,10 @@ void LightManager::UpdateCascadedShadows(
         radius = std::ceil(radius * 1.1f);
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (std::abs(normalizedLightDirection.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
+        if (std::abs(normalizedLightDirection.y) > 0.99f)
+        {
+            up = { 1.0f, 0.0f, 0.0f };
+        }
 
         Vector3 lightPosition = center - (normalizedLightDirection * radius);
         Matrix4x4 lightView = Matrix4x4::MakeLookAt(lightPosition, center, up);
@@ -239,7 +242,10 @@ void LightManager::DrawDebugLights()
         Vector3 direction = directionalLightData_[i].direction.Normalize();
 
         Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (fabsf(direction.y) > 0.99f) up = { 1.0f, 0.0f, 0.0f };
+        if (fabsf(direction.y) > 0.99f)
+        {
+            up = { 1.0f, 0.0f, 0.0f };
+        }
         Vector3 right = up.Cross(direction);
         up = direction.Cross(right).Normalize();
 
@@ -302,7 +308,10 @@ void LightManager::DrawDebugLights()
         DebugDraw::DrawLine(startPosition, baseCenter, color);
 
         Vector3 up = { 0, 1, 0 };
-        if (fabsf(direction.y) > 0.99f) up = { 1, 0, 0 }; 
+        if (fabsf(direction.y) > 0.99f)
+        {
+            up = { 1, 0, 0 };
+        }
         Vector3 right = up.Cross(direction); 
         up = direction.Cross(right).Normalize();
 
@@ -318,7 +327,8 @@ void LightManager::DrawDebugLights()
 
             DebugDraw::DrawLine(p1, p2, color);
             // 4本おきに始点から円まで線を引き、円錐に見せる
-            if (j % 4 == 0) {
+            if (j % 4 == 0)
+            {
                 DebugDraw::DrawLine(startPosition, p1, color);
             }
         }
@@ -338,18 +348,21 @@ void LightManager::DrawSelectedLightGizmo()
     Vector3 position = { 0, 0, 0 };
 
     // ギズモはライトを直接扱えないので、ライトの値から行列を作る
-    if (selectedLightType_ == SelectedLightType::Point) {
+    if (selectedLightType_ == SelectedLightType::Point)
+    {
         PointLight& light = pointLightData_[selectedLightIndex_];
         position = light.position;
         scale = { light.radius, light.radius, light.radius };
         lightMatrix = Matrix4x4::MakeAffine(scale, rotation, position);
     }
-    else if (selectedLightType_ == SelectedLightType::Spot) {
+    else if (selectedLightType_ == SelectedLightType::Spot)
+    {
         SpotLight& light = spotLightData_[selectedLightIndex_];
         position = light.position;
         lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
     }
-    else if (selectedLightType_ == SelectedLightType::Directional) {
+    else if (selectedLightType_ == SelectedLightType::Directional)
+    {
         DirectionalLight& light = directionalLightData_[selectedLightIndex_];
         Vector3 position = directionalLightPositions_[selectedLightIndex_];
         lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
@@ -360,13 +373,15 @@ void LightManager::DrawSelectedLightGizmo()
         Vector3 outPosition, outRotDeg, outScale;
         ImGuizmo::DecomposeMatrixToComponents(&lightMatrix.m[0][0], &outPosition.x, &outRotDeg.x, &outScale.x);
 
-        if (selectedLightType_ == SelectedLightType::Point) {
+        if (selectedLightType_ == SelectedLightType::Point)
+        {
             PointLight& light = pointLightData_[selectedLightIndex_];
             light.position = outPosition;
             // 拡大の3軸の平均を半径にする
             light.radius = std::max(0.1f, (outScale.x + outScale.y + outScale.z) / 3.0f);
         }
-        else if (selectedLightType_ == SelectedLightType::Spot) {
+        else if (selectedLightType_ == SelectedLightType::Spot)
+        {
             SpotLight& light = spotLightData_[selectedLightIndex_];
             light.position = outPosition;
 
@@ -374,7 +389,8 @@ void LightManager::DrawSelectedLightGizmo()
             Vector3 newDirection = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
             light.direction = newDirection.Normalize();
         }
-        else if (selectedLightType_ == SelectedLightType::Directional) {
+        else if (selectedLightType_ == SelectedLightType::Directional)
+        {
             DirectionalLight& light = directionalLightData_[selectedLightIndex_];
 
             directionalLightPositions_[selectedLightIndex_] = outPosition;
@@ -430,12 +446,18 @@ void LightManager::DebugGui(PropertyBinder& binder)
         ImGui::Spacing();
 
         bool hasSelection = (selectedLightType_ != SelectedLightType::None);
-        if (!hasSelection) ImGui::BeginDisabled();
+        if (!hasSelection)
+        {
+            ImGui::BeginDisabled();
+        }
         if (ImGui::Button("Gizmo選択を解除", ImVec2(-1, 0)))
         {
             SetSelectedLight(SelectedLightType::None, -1);
         }
-        if (!hasSelection) ImGui::EndDisabled();
+        if (!hasSelection)
+        {
+            ImGui::EndDisabled();
+        }
 
         ImGui::Spacing();
 
@@ -448,7 +470,10 @@ void LightManager::DebugGui(PropertyBinder& binder)
 
                 bool isSelected = (selectedLightType_ == SelectedLightType::Directional && selectedLightIndex_ == i);
                 ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
-                if (isSelected) flags |= ImGuiTreeNodeFlags_Selected;
+                if (isSelected)
+                {
+                    flags |= ImGuiTreeNodeFlags_Selected;
+                }
 
                 bool isOpen = ImGui::TreeNodeEx(nodeLabel.c_str(), flags);
                 if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())

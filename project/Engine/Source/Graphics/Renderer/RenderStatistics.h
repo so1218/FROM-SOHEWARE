@@ -29,6 +29,8 @@ public:
     ~RenderStatistics();
 
     void Initialize(ID3D12Device* device);
+    /// falseの間は数えず、GPUへの読み返しのコマンドも積まない
+    void SetEnabled(bool isEnabled) { isEnabled_ = isEnabled; }
 
     /// GPUが終えたフレームの値を取り込み、このフレームの集計を始める
     void BeginFrame(uint64_t completedFenceValue);
@@ -108,6 +110,7 @@ private:
     std::array<FrameSlot, kFrameSlotCount> slots_{};
     uint32_t currentSlot_ = 0;
     uint64_t frameNumber_ = 0;
+    bool isEnabled_ = false;
     bool isRecording_ = false;
     bool isPipelineQueryActive_ = false;
 

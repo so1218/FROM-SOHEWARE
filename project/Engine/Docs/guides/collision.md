@@ -94,6 +94,25 @@ if (collisionManager->Raycast(origin, direction, 100.0f, &hit, CollisionLayer::E
 
 レイは最後の引数に入っているレイヤーのコライダーだけを調べます (マスクは見ません)。
 
+## コライダーを使わずに重なりを調べる
+
+攻撃の届く範囲など、一瞬だけ重なりを調べたいときは、コライダーを作らずに `CollisionMath.h` の関数を使えます。
+
+```cpp
+#include "CollisionMath.h"
+
+// 球と球。爆発の範囲に敵が入っているか
+if (IsSphereOverlap(explosionCenter, 3.0f, enemyCenter, enemyRadius)) { }
+
+// 箱と箱 (向きのない箱。中心と、各軸の半分の大きさ)
+if (IsBoxOverlap(centerA, halfSizeA, centerB, halfSizeB)) { }
+
+// 箱と球
+if (IsBoxSphereOverlap(boxCenter, halfSize, sphereCenter, radius)) { }
+```
+
+地面との当たりは、コライダーではなく `Terrain` で調べます ([地形・草・天気をゲームから使う](environment.md#地面の高さを調べる))。
+
 ## 押し戻す
 
 壁にめり込まないようにするには、`OnCollisionStay` で押し戻す量を計算して位置を動かします。

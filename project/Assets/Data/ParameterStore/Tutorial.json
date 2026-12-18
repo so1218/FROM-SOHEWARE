@@ -19,7 +19,7 @@
         "PanelEdgeFade": 0.3499999940395355,
         "PanelOffset": [
             0.0,
-            -164.0
+            -230.0
         ],
         "PanelSize": [
             487.0,
@@ -39,7 +39,7 @@
             0.8999999761581421
         ],
         "SkipBarHeight": 4.0,
-        "SkipBarOffsetY": 26.0,
+        "SkipBarOffsetY": 21.0,
         "SkipHintColor": [
             1.0,
             1.0,
@@ -50,9 +50,9 @@
         "SkipHintIconSize": 36.0,
         "SkipHintMargin": [
             560.0,
-            639.0
+            693.0
         ],
-        "SkipHintSpacing": 8.0,
+        "SkipHintSpacing": 9.5,
         "SkipHoldTime": 1.0,
         "StartDelay": 1.0,
         "Step0_Message": "移動",

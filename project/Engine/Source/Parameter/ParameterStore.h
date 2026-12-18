@@ -122,7 +122,8 @@ void ParameterStore::AddItem(const std::vector<std::string>& groupPath, const st
 
 	Group* current = &topLevelGroups_[groupPath[0]];
 
-	for (size_t i = 1; i < groupPath.size(); ++i) {
+	for (size_t i = 1; i < groupPath.size(); ++i)
+	{
 		current = &current->subGroups[groupPath[i]];
 	}
 

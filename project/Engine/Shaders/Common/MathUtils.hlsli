@@ -1,12 +1,10 @@
 #ifndef MATH_HLSLI
 #define MATH_HLSLI
 
-static const float PI = 3.1415926535f;
+static const float kPi = 3.1415926535f;
 static const float kEpsilon = 1e-5f;
 
-// 汎用数学ヘルパー関数
-
-// 高速な5乗計算(Schlick Approximation / SSS用)
+// 5乗を掛け算だけで求め、Schlickの近似などで使う
 float Pow5(float x)
 {
     float x2 = x * x;
@@ -19,73 +17,71 @@ float3 Pow5(float3 x)
     return x2 * x2 * x;
 }
 
-// 擬似乱数/ハッシュ関数(Dave_Hoskins氏のHash without Sineアルゴリズム)
+// Dave HoskinsのHash without Sineによる、入力から決まる乱数
 
-// 1Dスカラー-> 1Dスカラー[0.0, 1.0]
-float Hash11(float p)
+// 1つの値から、0~1を1つ
+float Hash11(float seed)
 {
-    p = frac(p * 0.1031f);
-    p *= p + 33.33f;
-    p *= p + p;
-    return frac(p);
+    seed = frac(seed * 0.1031f);
+    seed *= seed + 33.33f;
+    seed *= seed + seed;
+    return frac(seed);
 }
 
-// 2D座標-> 1Dスカラー[0.0, 1.0]
-float Hash12(float2 p)
+// 2次元の座標から、0~1を1つ
+float Hash12(float2 seed)
 {
-    float3 p3 = frac(float3(p.xyx) * 0.1031f);
-    p3 += dot(p3, p3.yzx + 33.33f);
-    return frac((p3.x + p3.y) * p3.z);
+    float3 mixed = frac(float3(seed.xyx) * 0.1031f);
+    mixed += dot(mixed, mixed.yzx + 33.33f);
+    return frac((mixed.x + mixed.y) * mixed.z);
 }
 
-// 2D座標-> 2Dベクトル[0.0, 1.0]
-float2 Hash22(float2 p)
+// 2次元の座標から、0~1を2つ
+float2 Hash22(float2 seed)
 {
-    float3 p3 = frac(float3(p.xyx) * float3(0.1031f, 0.1030f, 0.0973f));
-    p3 += dot(p3, p3.yzx + 33.33f);
-    return frac((p3.xx + p3.yz) * p3.zy);
+    float3 mixed = frac(float3(seed.xyx) * float3(0.1031f, 0.1030f, 0.0973f));
+    mixed += dot(mixed, mixed.yzx + 33.33f);
+    return frac((mixed.xx + mixed.yz) * mixed.zy);
 }
 
-// 1Dスカラー-> 3D方向ベクトル[-1.0, 1.0]
-float3 Hash31(float p)
+// 1つの値から、-1~1を3つ
+float3 Hash31(float seed)
 {
-    float3 p3 = frac(float3(p, p, p) * float3(0.1031f, 0.1030f, 0.0973f));
-    p3 += dot(p3, p3.yzx + 33.33f);
-    return frac((p3.xxy + p3.yzz) * p3.zyx) * 2.0f - 1.0f;
+    float3 mixed = frac(float3(seed, seed, seed) * float3(0.1031f, 0.1030f, 0.0973f));
+    mixed += dot(mixed, mixed.yzx + 33.33f);
+    return frac((mixed.xxy + mixed.yzz) * mixed.zyx) * 2.0f - 1.0f;
 }
 
-// 3D座標-> 3D方向ベクトル[-1.0, 1.0]
-float3 Hash33(float3 p3)
+// 3次元の座標から、-1~1を3つ
+float3 Hash33(float3 mixed)
 {
-    p3 = frac(p3 * float3(0.1031f, 0.1030f, 0.0973f));
-    p3 += dot(p3, p3.yxz + 33.33f);
-    return -1.0f + 2.0f * frac((p3.xxy + p3.yxx) * p3.zyx);
+    mixed = frac(mixed * float3(0.1031f, 0.1030f, 0.0973f));
+    mixed += dot(mixed, mixed.yxz + 33.33f);
+    return -1.0f + 2.0f * frac((mixed.xxy + mixed.yxx) * mixed.zyx);
 }
 
-// 明るさ(Rec.709)
+// Rec.709の重みで求めた明るさ
 float CalculateLuminance(float3 color)
 {
     return dot(color, float3(0.2126f, 0.7152f, 0.0722f));
 }
 
-// スクリーン空間グラディエントノイズ(SSAO/SSR/ディザリング用) [0.0, 1.0]
-float InterleavedGradientNoise(float2 pixelPos)
+// 画面の位置から決まる0~1のノイズで、ディザやSSAOの回転のずらしに使う
+float InterleavedGradientNoise(float2 pixelPosition)
 {
     float3 magic = float3(0.06711056f, 0.00583715f, 52.9829189f);
-    return frac(magic.z * frac(dot(pixelPos, magic.xy)));
+    return frac(magic.z * frac(dot(pixelPosition, magic.xy)));
 }
 
-// プロシージャルノイズ関数
-
-// 1D入力(時間等) -> 3D空間の連続的で滑らかなノイズ[-1.0, 1.0]
-float3 ValueNoise31(float p)
+// 時間などの1つの値から、なめらかに変わる-1~1を3つ
+float3 ValueNoise31(float value)
 {
-    float i = floor(p);
-    float f = frac(p);
-    
-    // エルミート補間(Smoothstep)による滑らかな繋ぎ合わせ
-    f = f * f * (3.0f - 2.0f * f);
-    return lerp(Hash31(i), Hash31(i + 1.0f), f);
+    float cell = floor(value);
+    float blend = frac(value);
+
+    // 区切りの間を、smoothstepと同じ曲線でつなぐ
+    blend = blend * blend * (3.0f - 2.0f * blend);
+    return lerp(Hash31(cell), Hash31(cell + 1.0f), blend);
 }
 
 #endif

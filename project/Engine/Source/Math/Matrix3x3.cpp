@@ -69,7 +69,8 @@ Matrix3x3 Matrix3x3::Transpose() const
     return result;
 }
 
-Vector3 Matrix3x3::TransformVector(const Vector3& v) const {
+Vector3 Matrix3x3::TransformVector(const Vector3& v) const
+{
     return {
         m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z,
         m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z,

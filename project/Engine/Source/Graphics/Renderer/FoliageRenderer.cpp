@@ -69,7 +69,8 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
         for (size_t typeIndex = 0; typeIndex < numTypes; ++typeIndex)
         {
             auto& typeResource = types_[typeIndex];
-            if (i == 0) {
+            if (i == 0)
+            {
                 typeResource.config = configs[typeIndex];
             }
 
@@ -146,8 +147,10 @@ void FoliageRenderer::GenerateFoliage(
     std::vector<D3D12_RESOURCE_BARRIER> barriers;
     barriers.reserve(numTypes * 2);
 
-    for (size_t i = 0; i < numTypes; ++i) {
-        if (isGenerated_) {
+    for (size_t i = 0; i < numTypes; ++i)
+    {
+        if (isGenerated_)
+        {
             barriers.push_back(CD3DX12_RESOURCE_BARRIER::Transition(
                 types_[i].generatedBuffer.Get(), beforeState, D3D12_RESOURCE_STATE_UNORDERED_ACCESS));
         }
@@ -155,17 +158,20 @@ void FoliageRenderer::GenerateFoliage(
             types_[i].appendCounterBuffer.Get(), beforeState, D3D12_RESOURCE_STATE_COPY_DEST));
     }
 
-    if (!barriers.empty()) {
+    if (!barriers.empty())
+    {
         commandList->ResourceBarrier(static_cast<uint32_t>(barriers.size()), barriers.data());
     }
 
     // Appendのカウンターを、アップロードバッファから写して0にする
-    for (size_t i = 0; i < numTypes; ++i) {
+    for (size_t i = 0; i < numTypes; ++i)
+    {
         commandList->CopyBufferRegion(types_[i].appendCounterBuffer.Get(), 0, counterResetUploadBuffer_.Get(), 0, sizeof(uint32_t));
     }
 
     std::vector<D3D12_RESOURCE_BARRIER> counterBarriers2(numTypes);
-    for (size_t i = 0; i < numTypes; ++i) {
+    for (size_t i = 0; i < numTypes; ++i)
+    {
         counterBarriers2[i] = CD3DX12_RESOURCE_BARRIER::Transition(
             types_[i].appendCounterBuffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
     }
@@ -201,7 +207,8 @@ void FoliageRenderer::GenerateFoliage(
     }
 
     std::vector<D3D12_RESOURCE_BARRIER> readBarriers(numTypes * 2);
-    for (size_t i = 0; i < numTypes; ++i) {
+    for (size_t i = 0; i < numTypes; ++i)
+    {
         readBarriers[i * 2 + 0] = CD3DX12_RESOURCE_BARRIER::Transition(
             types_[i].generatedBuffer.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         readBarriers[i * 2 + 1] = CD3DX12_RESOURCE_BARRIER::Transition(

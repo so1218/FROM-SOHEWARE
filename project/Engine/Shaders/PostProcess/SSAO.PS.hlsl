@@ -14,8 +14,7 @@ static const float kSpiralTurns = 7.0f;
 // 深度バッファは遠いほど粗くなるので、遮っているとみなす高さを距離に比例して増やす
 static const float kDistanceBiasScale = 0.001f;
 
-// 4x4のピクセルで回転をずらす
-// 後のぼかしで平均されて模様が消える
+// 4x4のピクセルで回転をずらし、後のぼかしで平均されて模様が消える
 static const float kRotationPattern[16] =
 {
      0.0f,  8.0f,  2.0f, 10.0f,
@@ -38,20 +37,19 @@ float4 main(VSOutput input) : SV_TARGET
         return float4(1.0f, 1.0f, 1.0f, 1.0f);
 
     float2 centerUV = (float2(centerCoord) + 0.5f) / depthSize;
-    float3 viewPosition = GetViewPos(centerUV, depth, gFrameData.invProjMatrix);
+    float3 viewPosition = GetViewPosition(centerUV, depth, gFrameData.invProjMatrix);
     float3 worldNormal = gNormalTexture.Load(int3(centerCoord, 0)).xyz;
     float3 viewNormal = normalize(mul(worldNormal, (float3x3) gFrameData.viewMatrix));
     float heightBias = gSSAOSettings.bias + viewPosition.z * kDistanceBiasScale;
 
-    // 法線をZにした半球の向き
-    // 法線がZとほぼ同じ向きのときはcrossが0になるのでXを使う
+    // 法線をZにした半球の向きで、法線がZとほぼ同じ向きのときはcrossが0になるのでXを使う
     float3 reference = abs(viewNormal.z) < 0.999f ? float3(0.0f, 0.0f, 1.0f) : float3(1.0f, 0.0f, 0.0f);
     float3 tangent = normalize(cross(reference, viewNormal));
     float3 bitangent = cross(viewNormal, tangent);
     float3x3 tangentToView = float3x3(tangent, bitangent, viewNormal);
 
     uint2 patternCoord = uint2(input.position.xy) % 4;
-    float randomAngle = (kRotationPattern[patternCoord.y * 4 + patternCoord.x] + 0.5f) / 16.0f * 2.0f * PI;
+    float randomAngle = (kRotationPattern[patternCoord.y * 4 + patternCoord.x] + 0.5f) / 16.0f * 2.0f * kPi;
 
     int sampleCount = max(gSSAOSettings.sampleCount, 1);
     float occlusion = 0.0f;
@@ -60,7 +58,7 @@ float4 main(VSOutput input) : SV_TARGET
     for (int i = 0; i < sampleCount; ++i)
     {
         float ratio = (float(i) + 0.5f) / float(sampleCount);
-        float theta = ratio * 2.0f * PI * kSpiralTurns + randomAngle;
+        float theta = ratio * 2.0f * kPi * kSpiralTurns + randomAngle;
         float radius = sqrt(ratio);
         float3 hemisphereDirection = float3(radius * cos(theta), radius * sin(theta), sqrt(1.0f - ratio));
 
@@ -76,7 +74,7 @@ float4 main(VSOutput input) : SV_TARGET
         // サンプルが映るピクセルにある物の位置
         int2 sampleCoord = min(int2(sampleUV * depthSize), maxCoord);
         float sceneDepth = gDepthTexture.Load(int3(sampleCoord, 0));
-        float3 scenePosition = GetViewPos((float2(sampleCoord) + 0.5f) / depthSize, sceneDepth, gFrameData.invProjMatrix);
+        float3 scenePosition = GetViewPosition((float2(sampleCoord) + 0.5f) / depthSize, sceneDepth, gFrameData.invProjMatrix);
 
         // 中心の面より上に出ている物だけが光を遮る
         float3 toScene = scenePosition - viewPosition;

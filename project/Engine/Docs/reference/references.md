@@ -63,7 +63,7 @@
 - **参考資料**: [Volumetric Fog: Unified compute shader based solution to atmospheric scattering](https://www.bartwronski.com/publications/)
   - 著者: Bart Wronski (EA Frostbite / SIGGRAPH 2014)
 - **該当ソースコード**: `Engine/Shaders/Volumetric/VoxelTemporalResolve.CS.hlsl`
-- **概要**: 前フレームのカメラビュープロジェクション行列（`prevViewProj`）を用いて、現在のボクセル位置（ワールド座標）に対する過去フレームの参照位置（`prevUVW`）を逆算（Reprojection）し、時間軸上でフレーム間フリッカーを平滑化。
+- **概要**: 前フレームのカメラビュープロジェクション行列（`prevViewProj`）を用いて、現在のボクセル位置（ワールド座標）に対する過去フレームの参照位置（`previousUVW`）を逆算（Reprojection）し、時間軸上でフレーム間フリッカーを平滑化。
 
 ### Variance Clipping によるゴースト抑制
 - **参考資料**: [An Area-Efficient Temporal Anti-Aliasing Algorithm](https://developer.download.nvidia.com/GTC/GTC_2016/S6540_Marco_Salvi_Temporal_Antialiasing.pdf)
@@ -83,7 +83,7 @@
   - 著者: Bart Wronski (EA Frostbite / SIGGRAPH 2014)
   - 輝度規格: [ITU-R Recommendation BT.709](https://www.itu.int/rec/R-REC-BT.709)
 - **該当ソースコード**: `Engine/Shaders/Volumetric/VoxelSpatialFilter.CS.hlsl`
-- **概要**: Froxel格子へのライト注入直後（TAA前段）に生じる高周波ノイズ（IGNや点光源サンプリングの粗）を除去する3D空間フィルタ。Rec.709規格の輝度重み付け（`0.2126, 0.7152, 0.0722`）に基づく6近傍差分評価に加え、奥のボクセルほど対数分割で世界空間上のサイズが大きくなる特性に合わせてエッジ感度（`bilateralSensitivity`）を距離に応じて緩和（`smoothstep`）し、遠景の輪郭チラつきを防止。
+- **概要**: Froxel格子へのライト注入直後（TAA前段）に生じる高周波ノイズ（IGNや点光源サンプリングの粗）を除去する3D空間フィルタ。Rec.709規格の輝度重み付け（`0.2126, 0.7152, 0.0722`）に基づく6近傍差分評価に加え、奥のボクセルほど対数分割で世界空間上のサイズが大きくなる特性に合わせてエッジ感度（`kEdgeSensitivityNear`・`kEdgeSensitivityFar`）を距離に応じて緩和（`smoothstep`）し、遠景の輪郭チラつきを防止。
 
 ## 草木・植生システム (Grass & Foliage System)
 

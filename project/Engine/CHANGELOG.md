@@ -5,6 +5,7 @@
 ## 未リリース
 
 ### 変更
+- ドキュメントに「地形・草・天気をゲームから使う」のガイドを足した。地面の高さとレイ、草に火をつけて炎と燃え跡を調べる方法、草や霧を押しのける方法、雷、時刻と天気をコードから変える方法を書いた。あわせて、デバッグのガイドに「GPU 時間」「描画の統計」「バッファビューアー」と PIX の測り方の違い、当たり判定のガイドに `CollisionMath.h`、モデルのガイドに `FindJointName`・`SetInPlaceJoint`・`ShareMaterialsFrom`・`CopyMaterialsFrom`、GameObject のガイドに `AttachAsChild` を足した
 - GPU時間と描画の統計の表を見やすくした。数は右に寄せ、割合はセルの中の帯で表す。表の見た目をそろえる `Editor/EditorTable.h` を足した
 - エディターの表とグラフの色を、ImGuiの既定の灰色と青から、ほかの画面と同じ紺と生成りにそろえた
 - ログのウィンドウを、時刻、種類、内容を並べた線のない一覧にし、場所は選んだときの下の欄に出す。色を付けるのは種類の列だけにした。表には改行の前の1行目だけを出し、行を選ぶと下に全文を出す。開発用のエラーのウィンドウも、文を地の色にし、タイトルバーの赤を落ち着かせた
@@ -184,6 +185,11 @@
 - 変数の名前を、略さない名前にそろえた。`cmdList` を `commandList` に、`pos`・`dir`・`rot`・`mat` などの略称と、長い関数の中の 1 文字の変数を、何の値か分かる名前にした。snake_case の変数を camelCase にした。決まりは `Docs/concepts/naming.md` に書いた
 - Scene ウィンドウにメニューバーを付け、Gizmo の移動・回転・拡大のボタンと、「表示」(デバッグ描画、スプライト、FPS と GPU の時間) と「デバッグカメラ」(オンとオフ、速さ) のメニューを置いた。全体のデバッグ情報の「表示」の段と「デバッグカメラの設定」「時間の詳細」は消した。デバッグカメラの注視点と距離と向きは画面に出さず、速さだけを出す。`ImGuiManager::GetGizmoOperation`・`SetGizmoOperation` を足した
 - エディターを出したときに、下のタブで「全体のデバッグ情報・設定」が選ばれた状態で始まるようにした。あとから出たウィンドウのタブ (フェード設定など) が選ばれていた
+- ログのウィンドウを最初から開き、下のタブに並べるようにした。タブの名前に警告とエラーの数を出す。描画の統計は、ウィンドウを開いている間だけ数えるようにした (`RenderStatistics::SetEnabled`)
+- 720行あった `RootSignatureManager::CreateRootSignature` を、ルートシグネチャ1つにつき1つの関数と、名前からその関数を引く表に分けた。ルートパラメーターの順番は変えていない。足すときは `Define〜` の関数を書き、`kRootSignatureDefinitions` に登録する。440行あった `ParticleEditor::ShowEditor` も、プリセットの選択、基本設定、エミッター設定、モジュールごとの関数に分けた
+- `StateMachine::IsCurrentOrNextState` を足した。状態のUpdateの外から切り替えを頼んだ直後でも、頼んだ状態にいるとみなして調べられる
+- `ModelRenderer` の、動かないモデルと骨で動かすモデルの分かれ道を整理した。`Submit` と `SubmitAnimation` の共通部分を `ComputeViewMask` と `PushMeshSubmission` にまとめ、パイプラインの名前を表に、頂点バッファを渡す処理を `BindGeometry` にまとめた。`RenderType` と `ModelSubmission::type` を消し、`skinCluster` があるかどうかで見分けるようにした
+- シェーダーの変数と関数の名前を、名前の規則にそろえた。`PI` → `kPi`、`D_GGX`・`G_Smith`・`F_SchlickRoughness` → `DistributionGGX`・`GeometrySmith`・`FresnelSchlickRoughness`、`GetViewPos` → `GetViewPosition`、`samLinear` → `gLinearSampler`、`InstanceOffset::gBaseInstanceIndex` → `baseInstanceIndex` など。C++ と同じ並びで使う `ShaderConstants.hlsli` の構造体のメンバーの名前は変えていない。使われていなかった `SkinningObject3d.VS` の前のフレームの位置の計算、`FinalComposite.PS` の `LinearizeDepth` と使っていない入力、`Upsample.PS` の `gCurrentTexture`、`GridUtils` の使っていない変数を消した
 
 ### 対応が必要
 - 名前を変えた関数と型を直す

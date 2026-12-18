@@ -58,7 +58,10 @@ public:
         for (auto& object : objects_)
         {
             if (!IsAlive(object.get())) continue;
-            if (auto* p = dynamic_cast<T*>(object.get())) result.push_back(p);
+            if (auto* p = dynamic_cast<T*>(object.get()))
+            {
+                result.push_back(p);
+            }
         }
         return result;
     }

@@ -22,21 +22,24 @@ public:
     /// 書き換えると行列が古いまま残るので、読むだけにする
     const WorldTransform& GetWorldTransform() const { return worldTransform_; }
 
-    void SetWorldTransform(const WorldTransform& wt) {
-        worldTransform_ = wt;
+    void SetWorldTransform(const WorldTransform& worldTransform)
+    {
+        worldTransform_ = worldTransform;
         UpdateViewProjectionMatrix();
     }
 
     Vector3 GetTranslation() const { return worldTransform_.translation_; }
 
-    void SetTranslation(const Vector3& translation) {
+    void SetTranslation(const Vector3& translation)
+    {
         worldTransform_.translation_ = translation;
         UpdateViewProjectionMatrix();
     }
 
     Quaternion GetRotation() const { return worldTransform_.rotation_; }
 
-    void SetRotation(const Quaternion& rotation) {
+    void SetRotation(const Quaternion& rotation)
+    {
         worldTransform_.SetRotation(rotation);
         UpdateViewProjectionMatrix();
     }
@@ -45,25 +48,29 @@ public:
 
     /// 縦の視野角(ラジアン)
     float GetFov() const { return fovY_; }
-    void SetFov(float fovY) {
+    void SetFov(float fovY)
+    {
         fovY_ = fovY;
         UpdateViewProjectionMatrix();
     }
 
     float GetAspectRatio() const { return aspectRatio_; }
-    void SetAspectRatio(float aspectRatio) {
+    void SetAspectRatio(float aspectRatio)
+    {
         aspectRatio_ = aspectRatio;
         UpdateViewProjectionMatrix();
     }
 
     float GetNearClip() const { return nearClip_; }
-    void SetNearClip(float nearClip) {
+    void SetNearClip(float nearClip)
+    {
         nearClip_ = nearClip;
         UpdateViewProjectionMatrix();
     }
 
     float GetFarClip() const { return farClip_; }
-    void SetFarClip(float farClip) {
+    void SetFarClip(float farClip)
+    {
         farClip_ = farClip;
         UpdateViewProjectionMatrix();
     }
@@ -73,7 +80,8 @@ public:
     const Matrix4x4& GetViewProjectionMatrix() const { return viewProjectionMatrix_; }
 
     /// Setの付く関数が中で呼ぶので、ふつうは自分で呼ばなくてよい
-    void UpdateViewProjectionMatrix() {
+    void UpdateViewProjectionMatrix()
+    {
         viewMatrix_ = Matrix4x4::Inverse(worldTransform_.GetWorldMatrix());
         projectionMatrix_ = Matrix4x4::MakePerspectiveFov(fovY_, aspectRatio_, nearClip_, farClip_);
         viewProjectionMatrix_ = viewMatrix_ * projectionMatrix_;

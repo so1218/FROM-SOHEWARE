@@ -48,7 +48,8 @@ void Model::SetUVTransform(const UVTransform& uvTransform)
     for (auto& material : materials_)
     {
         material.uvTransformData = uvTransform;
-        if (material.materialData) {
+        if (material.materialData)
+        {
             material.materialData->uvTransform = uvTransform.MakeMatrix();
         }
     }
@@ -60,7 +61,10 @@ void Model::SetTexture(const std::string& textureName)
 
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
 
-    for (auto& material : materials_) material.textureHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.textureHandle = handle;
+    }
 }
 
 void Model::SetEnvironmentMapTexture(const std::string& textureName)
@@ -68,7 +72,10 @@ void Model::SetEnvironmentMapTexture(const std::string& textureName)
     MakeMaterialUnique();
 
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.envMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.envMapHandle = handle;
+    }
 }
 
 void Model::SetToonRampTexture(const std::string& textureName)
@@ -76,7 +83,10 @@ void Model::SetToonRampTexture(const std::string& textureName)
     MakeMaterialUnique();
 
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.toonRampHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.toonRampHandle = handle;
+    }
 }
 
 void Model::SetDissolveTexture(const std::string& textureName)
@@ -84,7 +94,10 @@ void Model::SetDissolveTexture(const std::string& textureName)
     MakeMaterialUnique();
 
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.dissolveMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.dissolveMapHandle = handle;
+    }
 }
 
 void Model::SetNormalMapTexture(const std::string& textureName)
@@ -92,7 +105,10 @@ void Model::SetNormalMapTexture(const std::string& textureName)
     MakeMaterialUnique();
 
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.normalMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.normalMapHandle = handle;
+    }
 }
 
 void Model::ShareMaterialsFrom(const Model* sourceModel)
@@ -145,8 +161,12 @@ void Model::SetColor(const Vector4& color)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->color = color;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->color = color;
+        }
     }
 }
 
@@ -161,8 +181,12 @@ void Model::SetEmissiveIntensity(float intensity)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->emissiveIntensity = intensity;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->emissiveIntensity = intensity;
+        }
     }
 }
 
@@ -171,8 +195,12 @@ void Model::SetEnableOutline(bool enable)
     MakeMaterialUnique();
 
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->enableOutline = flag;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->enableOutline = flag;
+        }
     }
 }
 
@@ -180,8 +208,12 @@ void Model::SetOutlineWidth(float width)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->outlineWidth = width;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->outlineWidth = width;
+        }
     }
 }
 
@@ -189,8 +221,12 @@ void Model::SetOutlineColor(const Vector4& color)
 {
     MakeMaterialUnique();
 
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->outlineColor = color;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->outlineColor = color;
+        }
     }
 }
 
@@ -204,8 +240,12 @@ void Model::SetEnableDissolve(bool enable)
     MakeMaterialUnique();
 
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->enableDissolve = flag;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->enableDissolve = flag;
+        }
     }
 }
 
@@ -214,7 +254,8 @@ void Model::SetMaterialColor(size_t index, const Vector4& color)
 {
     MakeMaterialUnique();
 
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
+    if (IsValidMaterialIndex(index) && materials_[index].materialData)
+    {
         materials_[index].materialData->color = color;
     }
 }

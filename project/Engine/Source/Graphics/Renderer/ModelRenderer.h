@@ -62,6 +62,23 @@ private:
         Microsoft::WRL::ComPtr<ID3D12Resource> outlineResource;
     };
 
+    /// SubmitとSubmitAnimationで共通の、メッシュ1つを積むときの値
+    struct MeshSubmitParameters
+    {
+        const ModelData* modelData = nullptr;
+        uint32_t meshIndex = 0;
+        Matrix4x4 worldMatrix;
+        Matrix4x4 previousWorldMatrix;
+        const std::vector<MaterialInstance>* materials = nullptr;
+        BlendMode blendMode = BlendMode::kBlendModeNone;
+        CullMode cullMode = CullMode::Back;
+        DepthMode depthMode = DepthMode::Write;
+        RenderGroup group = RenderGroup::Opaque;
+        Vector4 instanceColor;
+        /// nullptrなら動かないモデル
+        const SkinCluster* skinCluster = nullptr;
+    };
+
     struct InstanceBuffer
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -71,13 +88,26 @@ private:
 
     const std::vector<Mesh>& GetOrCreateBatch(const ModelData& modelData);
 
+    /// カメラと影のカスケードの視錐台で調べ、映っている所のビットを立てる
+    uint8_t ComputeViewMask(const MeshData& meshPart, const Matrix4x4& worldMatrix,
+        const Frustum& cameraFrustum, const std::vector<Frustum>& shadowFrustums);
+    /// マテリアルを決め、行列を書きこんで積む
+    void PushMeshSubmission(const MeshSubmitParameters& parameters, uint8_t viewMask);
+
     void DrawCore(const RenderEnvironment& env, const ModelSubmission& submission, ShadowMap* shadowMap,
         uint32_t instanceCount, uint32_t startInstanceLocation);
+    void DrawOutline(const RenderEnvironment& env, const ModelSubmission& submission, const Mesh& mesh,
+        uint32_t instanceCount, uint32_t startInstanceLocation);
+    /// 影のPSOごとに違うルート引数を渡す
+    void BindShadowParameters(const RenderEnvironment& env, const ModelSubmission& submission,
+        uint32_t startInstanceLocation, uint32_t cascadeIndex, bool usesDissolve) const;
 
-    TransformationMatrix* GetPerObjectMappedPointer(size_t index) const {
+    TransformationMatrix* GetPerObjectMappedPointer(size_t index) const
+    {
         return reinterpret_cast<TransformationMatrix*>(perObjectMappedData_ + (index * kAlignedPerObjectSize));
     }
-    D3D12_GPU_VIRTUAL_ADDRESS GetPerObjectGPUAddress(size_t index) const {
+    D3D12_GPU_VIRTUAL_ADDRESS GetPerObjectGPUAddress(size_t index) const
+    {
         return perObjectBatchResource_->GetGPUVirtualAddress() + static_cast<uint64_t>(index * kAlignedPerObjectSize);
     }
 

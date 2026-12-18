@@ -14,7 +14,7 @@ inline constexpr const char* kSceneSelect = "シーンの選択";
 inline constexpr const char* kGpuProfiler = "GPU 時間";
 inline constexpr const char* kBufferViewer = "バッファビューアー";
 inline constexpr const char* kRenderStatistics = "描画の統計";
-inline constexpr const char* kLog = "ログ";
+inline constexpr const char* kLog = "ログ###Log"; // タブの名前に数を足しても同じウィンドウになるよう、###でIDを決める
 }
 
 }

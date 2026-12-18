@@ -62,8 +62,8 @@ private:
     FS::Vector3 aimShoulderOffset_ = { 1.8f, 0.1f, 0.0f };
     float aimFov_ = 0.35f;
     float aimTransitionSmoothTime_ = 0.12f;
-    float aimDeadzone_ = 0.08f;                 
-    float aimRotateSpeedMultiplier_ = 0.6f;      
+    float aimDeadzone_ = 0.08f;
+    float aimRotateSpeedMultiplier_ = 0.6f;
 
     // エイムアシスト
     bool isAimAssistEnabled_ = true;
@@ -103,13 +103,13 @@ private:
     float currentPitch_ = kDefaultPitch;
     float distance_ = 45.0f;
 
-    // 今の回転の速さ
+    // 今の回転の速さと、距離を変える速さ
     float yawRate_ = 0.0f;
     float pitchRate_ = 0.0f;
     float distanceVelocity_ = 0.0f;
 
-    float rotationAccelerationTime_ = 0.1f;   
-    float rotationDecelerationTime_ = 0.04f;   
+    float rotationAccelerationTime_ = 0.1f;
+    float rotationDecelerationTime_ = 0.04f;
     float positionLerpSpeed_ = 8.0f;
 
     FS::Vector3 smoothedTargetPosition_;
@@ -146,5 +146,5 @@ private:
     // 撃った反動で足している角度
     float recoilPitch_ = 0.0f;
     float recoilYaw_ = 0.0f;
-    float recoilRecoverySpeed_ = 12.0f; 
+    float recoilRecoverySpeed_ = 12.0f;
 };

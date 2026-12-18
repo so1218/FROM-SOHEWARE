@@ -253,7 +253,8 @@ void ImGuiManager::BeginFrame()
     bool hasIniFile = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
 
     // 保存したレイアウトが無いときだけ、最初の並びを作る
-    if (!isDockInitialized_ && !hasIniFile) {
+    if (!isDockInitialized_ && !hasIniFile)
+    {
         isDockInitialized_ = true;
 
         ImGui::DockBuilderRemoveNode(dockspace_id);
@@ -271,6 +272,7 @@ void ImGuiManager::BeginFrame()
         ImGui::DockBuilderDockWindow(EditorWindowName::kParticleEditor, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kParameterStore, dock_id_down);
         ImGui::DockBuilderDockWindow(EditorWindowName::kSceneSelect, dock_id_down);
+        ImGui::DockBuilderDockWindow(EditorWindowName::kLog, dock_id_down);
 
         ImGui::DockBuilderFinish(dockspace_id);
     }
@@ -380,9 +382,18 @@ void ImGuiManager::Finalize()
 void ImGuiManager::UpdateGizmoOperation()
 {
 #ifdef ENABLE_IMGUI
-    if (ImGui::IsKeyPressed(ImGuiKey_1)) gizmoOperation_ = ImGuizmo::TRANSLATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_2)) gizmoOperation_ = ImGuizmo::ROTATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_3)) gizmoOperation_ = ImGuizmo::SCALE;
+    if (ImGui::IsKeyPressed(ImGuiKey_1))
+    {
+        gizmoOperation_ = ImGuizmo::TRANSLATE;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_2))
+    {
+        gizmoOperation_ = ImGuizmo::ROTATE;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_3))
+    {
+        gizmoOperation_ = ImGuizmo::SCALE;
+    }
 #endif
 }
 

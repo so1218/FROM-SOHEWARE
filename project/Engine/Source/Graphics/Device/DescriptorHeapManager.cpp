@@ -20,7 +20,8 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DescriptorHeapManager::CreateDescri
     assert(SUCCEEDED(hr));
 
     std::wstring heapName = L"DescriptorHeap_";
-    switch (heapType) {
+    switch (heapType)
+    {
     case D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV: heapName += L"CBV_SRV_UAV"; break;
     case D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER:     heapName += L"SAMPLER";     break;
     case D3D12_DESCRIPTOR_HEAP_TYPE_RTV:         heapName += L"RTV";         break;

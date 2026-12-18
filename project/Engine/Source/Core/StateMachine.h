@@ -43,6 +43,14 @@ public:
         return dynamic_cast<const StateType*>(currentState_.get()) != nullptr;
     }
 
+    /// 切り替えを頼んだ状態があればそれを、無ければ今の状態を調べ、状態のUpdateの外から頼んだ切り替えもすぐ反映して見る
+    template <class StateType>
+    bool IsCurrentOrNextState() const
+    {
+        const State<T>* state = nextState_ ? nextState_.get() : currentState_.get();
+        return dynamic_cast<const StateType*>(state) != nullptr;
+    }
+
     const char* GetCurrentStateName() const
     {
         return currentState_ ? currentState_->GetName() : "None";

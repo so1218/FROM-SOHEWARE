@@ -32,10 +32,25 @@ private:
 
     // 画面左下のゲージ
     std::unique_ptr<FS::Sprite> gaugeBack_;
+    std::unique_ptr<FS::Sprite> gaugeTrail_;
     std::unique_ptr<FS::Sprite> gaugeFill_;
     FS::Vector2 gaugeOffset_ = { 40.0f, -40.0f }; // 画面左下からのずれ
     FS::Vector2 gaugeSize_ = { 300.0f, 10.0f };
     FS::Vector4 gaugeColor_ = { 0.35f, 0.8f, 0.3f, 0.95f };
+
+    /// 減った分を少し残してから縮める残像
+    float trailRatio_ = 1.0f;
+    float trailDelayTimer_ = 0.0f;
+    float trailDelay_ = 0.4f;
+    float trailShrinkSpeed_ = 8.0f;
+    FS::Vector4 trailColor_ = { 1.0f, 0.92f, 0.85f, 0.9f };
+
+    /// 被弾時にゲージを光らせて揺らす
+    float hitReactTimer_ = 0.0f;
+    float hitReactDuration_ = 0.2f;
+    FS::Vector4 hitFlashColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    float hitShakeAmount_ = 4.0f;
+    float hitShakeSpeed_ = 70.0f;
 
     /// 被弾時に画面全体を赤くする
     std::unique_ptr<FS::Sprite> damageFlash_;

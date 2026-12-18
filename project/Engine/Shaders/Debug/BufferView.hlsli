@@ -7,8 +7,7 @@
 ConstantBuffer<BufferViewConstants> gBufferView : register(b0);
 RWTexture2D<float4> gOutput : register(u0);
 
-// 表示用の1ピクセルが、元のどのピクセルに当たるか
-// 拡大も縮小も最も近いピクセルを読む
+// 表示用の1ピクセルが元のどのピクセルに当たるかで、拡大も縮小も一番近いピクセルを読む
 uint2 CalculateSourceCoord(uint2 outputCoord, uint2 sourceSize)
 {
     float2 uv = (float2(outputCoord) + 0.5f) / float2(gBufferView.outputWidth, gBufferView.outputHeight);

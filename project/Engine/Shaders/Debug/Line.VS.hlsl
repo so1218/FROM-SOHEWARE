@@ -3,13 +3,13 @@
 struct LineVSInput
 {
     float4 position : POSITION;
-    float4 color : COLOR; 
+    float4 color : COLOR;
 };
 
 struct LineVSOutput
 {
     float4 position : SV_POSITION;
-    float4 color : COLOR; 
+    float4 color : COLOR;
 };
 
 ConstantBuffer<TransformationMatrix> gTransform : register(b0);

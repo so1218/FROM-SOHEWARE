@@ -7,14 +7,13 @@ Texture2DArray<float> gShadowMap : register(t1);
 Texture3D<float4> gNoiseVolume : register(t2);
 // 地形の高さの地図
 Texture2D<float> gTerrainHeightMap : register(t3);
-// プレイヤーなどの通った跡の地図
-// aが跡の強さ
+// プレイヤーなどの通った跡の地図で、aが跡の強さ
 Texture2D<float4> gTrailMap : register(t4);
 SamplerState gSampler : register(s0);
 SamplerComparisonState gShadowSampler : register(s1);
 SamplerState gClampSampler : register(s2);
 
-// rgb:散乱した光, a:減衰係数
+// rgbは散乱した光、aは減衰係数
 RWTexture3D<float4> gVoxelInject : register(u0);
 
 ConstantBuffer<FrameData> gFrameData : register(b0);
@@ -43,13 +42,13 @@ static const float kMinSafeDistance = 0.001f;
 static const float kBackScatterAnisotropy = -0.2f;
 static const float kForwardScatterRatio = 0.9f;
 
-// 自己影
+// 霧が自分に落とす影
 static const uint kSelfShadowStepCount = 4;
 static const float kSelfShadowFirstStep = 1.0f;
 
 struct FogMedia
 {
-    float density;     
+    float density;
     float3 scattering;
 };
 
@@ -57,7 +56,7 @@ float PhaseHenyeyGreenstein(float cosTheta, float anisotropy)
 {
     float anisotropySquared = anisotropy * anisotropy;
     float denominator = 1.0f + anisotropySquared - 2.0f * anisotropy * cosTheta;
-    return (1.0f - anisotropySquared) / (4.0f * PI * pow(max(denominator, 0.0001f), 1.5f));
+    return (1.0f - anisotropySquared) / (4.0f * kPi * pow(max(denominator, 0.0001f), 1.5f));
 }
 
 float PhaseDualHenyeyGreenstein(float cosTheta, float forwardAnisotropy)
@@ -74,8 +73,7 @@ float TemporalInterleavedGradientNoise(float2 pixelCoord, uint frameIndex)
     return frac(52.9829189f * frac(dot(pixelCoord, float2(0.06711056f, 0.00583715f))));
 }
 
-// 霧のむら
-// 全体の霧と置いた霧で同じ式
+// 霧のむらで、全体の霧と置いた霧で同じ式を使う
 float CalculateNoiseShape(float4 noise, float coverage, float softness, float erosion)
 {
     // パーリンをウォーリーで持ち上げて塊に
@@ -90,8 +88,7 @@ float CalculateNoiseShape(float4 noise, float coverage, float softness, float er
     return smoothstep(coverageStart, coverageStart + max(softness, kMinSafeDistance), shape) * shape;
 }
 
-// 置いた霧の内側なら1、外側なら0
-// 端はblendDistanceでぼかす
+// 置いた霧の内側なら1、外側なら0で、端はblendDistanceでぼかす
 float CalculateVolumeMask(FogVolume volume, float3 localPosition)
 {
     if (volume.type == 1) // 箱
@@ -127,9 +124,9 @@ struct FogInteraction
 
 float2 Rotate2D(float2 value, float angle)
 {
-    float s = sin(angle);
-    float c = cos(angle);
-    return float2(value.x * c - value.y * s, value.x * s + value.y * c);
+    float sine = sin(angle);
+    float cosine = cos(angle);
+    return float2(value.x * cosine - value.y * sine, value.x * sine + value.y * cosine);
 }
 
 // 跡の強さを、体の近くだけに絞った0~1にする
@@ -138,15 +135,14 @@ float SampleTrail(float2 uv)
     return NormalizeTrailStrength(gTrailMap.SampleLevel(gClampSampler, uv, 0).a, gFogInteraction.trailThreshold);
 }
 
-// isDetailedがfalse (自分の影を調べるとき)は、模様のずれを省いて安くする
+// 自分の影を調べるときのようにisDetailedがfalseなら、模様のずれを省いて安くする
 FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
 {
     FogInteraction result;
     result.groundScale = 1.0f;
     result.warp = float3(0.0f, 0.0f, 0.0f);
 
-    // 通った跡
-    // 地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
+    // 通った跡は、地面近くの霧だけを削り、跡の中心から外へ模様を押しやる
     if (gFogInteraction.hasTrailMap != 0 && gFogInteraction.trailCarve > 0.0f)
     {
         float2 uv = CalculateTrailUV(position, gFogInteraction.trailCenter, gFogInteraction.trailWorldSize);
@@ -162,8 +158,7 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
                 float3 turbulencePosition = position * gFogInteraction.turbulenceScale + float3(0.0f, gFrameData.time * gFogInteraction.turbulenceSpeed, 0.0f);
                 float2 turbulence = gNoiseVolume.SampleLevel(gSampler, turbulencePosition, 0).rg * 2.0f - 1.0f;
 
-                // 跡の強さの傾きは跡の中心を向く
-                // その向きに読む位置をずらすと、模様は外へ押しやられて見える
+                // 跡の強さの傾きは跡の中心を向くので、その向きに読む位置をずらすと、模様は外へ押しやられて見える
                 if (isDetailed)
                 {
                     uint mapWidth, mapHeight;
@@ -175,16 +170,14 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
                     float gradientLength = length(gradient);
                     if (gradientLength > 1e-4f)
                     {
-                        // 跡が薄れるほど向きを回し、押しのけた霧が巻きながら戻るように見せる
-                        // 回転角を場所ごとにばらつかせ、一様にずれるだけの見た目を崩す
+                        // 跡が薄れるほど向きを回して押しのけた霧が巻きながら戻るように見せ、回転角は場所ごとにばらつかせる
                         float swirlAngle = gFogInteraction.trailSwirl * (1.0f - trail) + turbulence.x * gFogInteraction.swirlTurbulence;
                         float2 direction = Rotate2D(gradient / gradientLength, swirlAngle);
                         result.warp.xz += direction * trail * gFogInteraction.trailWarp * heightMask;
                     }
                 }
 
-                // 中心は削り、縁は押しやられた分だけ少し濃くする
-                // 境目をノイズでずらし、溝の縁をぎざぎざにする
+                // 中心は削って縁は押しやられた分だけ少し濃くし、境目はノイズでずらして溝の縁をぎざぎざにする
                 float carveTrail = saturate(trail + turbulence.y * gFogInteraction.carveBreakup);
                 float rim = 4.0f * carveTrail * (1.0f - carveTrail) * gFogInteraction.rimBoost;
                 result.groundScale = lerp(1.0f, saturate(1.0f - carveTrail * gFogInteraction.trailCarve) + rim, heightMask);
@@ -324,12 +317,10 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float sceneDepth = gDepthTexture.SampleLevel(gSampler, screenUV, 0).r;
     float sceneDistance = CalculateSceneDistance(screenUV, sceneDepth, gFrameData.invViewProj, gFrameData.cameraWorldPosition);
 
-    // スライス内の1点だけ調べる
-    // 位置は毎フレーム変えて、TemporalResolveで平均する
+    // スライス内の1点だけ調べ、位置は毎フレーム変えてTemporalResolveで平均する
     float sampleDistance = sliceStart + sliceThickness * TemporalInterleavedGradientNoise(dispatchThreadId.xy, gFrameData.frameIndex);
 
-    // 物より奥には霧を置かない
-    // 境目はスライス1枚分でぼかす
+    // 物より奥には霧を置かず、境目はスライス1枚分でぼかす
     float edgeFadeRange = max(sliceThickness, 0.1f);
     if (sampleDistance > sceneDistance + edgeFadeRange)
     {

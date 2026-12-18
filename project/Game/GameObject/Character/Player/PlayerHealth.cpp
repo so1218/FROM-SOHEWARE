@@ -8,6 +8,7 @@ using namespace FS;
 PlayerHealth::PlayerHealth(Engine* engine)
 {
     gaugeBack_ = std::make_unique<Sprite>(engine);
+    gaugeTrail_ = std::make_unique<Sprite>(engine);
     gaugeFill_ = std::make_unique<Sprite>(engine);
     damageFlash_ = std::make_unique<Sprite>(engine);
 }
@@ -19,6 +20,14 @@ void PlayerHealth::BindProperties(PropertyBinder& binder)
     binder.Bind("Health_GaugeOffset", &gaugeOffset_, { 40.0f, -40.0f }, 1.0f);
     binder.Bind("Health_GaugeSize", &gaugeSize_, { 300.0f, 10.0f }, 1.0f, 1.0f, 1280.0f);
     binder.BindColor("Health_GaugeColor", &gaugeColor_, { 0.35f, 0.8f, 0.3f, 0.95f });
+    binder.BindColor("Health_TrailColor", &trailColor_, { 1.0f, 0.92f, 0.85f, 0.9f });
+    binder.Bind("Health_TrailDelay", &trailDelay_, 0.4f, 0.01f, 0.0f, 3.0f);
+    binder.Bind("Health_TrailShrinkSpeed", &trailShrinkSpeed_, 8.0f, 0.1f, 0.1f, 50.0f);
+
+    binder.BindColor("Health_HitFlashColor", &hitFlashColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
+    binder.Bind("Health_HitReactDuration", &hitReactDuration_, 0.2f, 0.01f, 0.01f, 2.0f);
+    binder.Bind("Health_HitShakeAmount", &hitShakeAmount_, 4.0f, 0.1f, 0.0f, 50.0f);
+    binder.Bind("Health_HitShakeSpeed", &hitShakeSpeed_, 70.0f, 1.0f, 0.0f, 300.0f);
 
     binder.BindColor("Health_FlashColor", &flashColor_, { 0.8f, 0.0f, 0.0f, 0.35f });
     binder.Bind("Health_FlashDuration", &flashDuration_, 0.35f, 0.01f, 0.01f, 3.0f);
@@ -35,10 +44,22 @@ void PlayerHealth::DrawProperties(PropertyBinder& binder)
     {
         Refill();
     }
+    ImGui::SameLine();
+    if (ImGui::Button("10ダメージを受けてみる"))
+    {
+        TakeDamage(10);
+    }
     binder.Draw("Health_Max", "最大 HP");
     binder.Draw("Health_GaugeOffset", "ゲージの位置 (画面左下から)");
     binder.Draw("Health_GaugeSize", "ゲージの大きさ");
     binder.Draw("Health_GaugeColor", "ゲージの色");
+    binder.Draw("Health_TrailColor", "減った分の残像の色");
+    binder.Draw("Health_TrailDelay", "残像が縮み始めるまで (秒)");
+    binder.Draw("Health_TrailShrinkSpeed", "残像が縮む速さ");
+    binder.Draw("Health_HitFlashColor", "被弾時にゲージが光る色");
+    binder.Draw("Health_HitReactDuration", "被弾時にゲージが光って揺れる時間 (秒)");
+    binder.Draw("Health_HitShakeAmount", "被弾時に揺れる幅");
+    binder.Draw("Health_HitShakeSpeed", "被弾時に揺れる速さ");
     binder.Draw("Health_FlashColor", "被弾時の画面の色");
     binder.Draw("Health_FlashDuration", "被弾時の色が消えるまで (秒)");
     binder.Draw("Health_BurnBlinkColor", "燃えている間に点滅する色");
@@ -50,14 +71,39 @@ void PlayerHealth::Update()
     const float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     flashTimer_ = std::max(flashTimer_ - deltaTime, 0.0f);
     burnBlinkTime_ = isBurning_ ? burnBlinkTime_ + deltaTime : 0.0f;
+    hitReactTimer_ = std::max(hitReactTimer_ - deltaTime, 0.0f);
+
+    // 回復で残像より上がったら残像も合わせ、減ったときは待ってから今のHPへ縮める
+    const float healthRatio = static_cast<float>(currentHP_) / static_cast<float>(maxHP_);
+    if (trailRatio_ <= healthRatio)
+    {
+        trailRatio_ = healthRatio;
+        trailDelayTimer_ = 0.0f;
+    }
+    else if (trailDelayTimer_ > 0.0f)
+    {
+        trailDelayTimer_ = std::max(trailDelayTimer_ - deltaTime, 0.0f);
+    }
+    else
+    {
+        // フレームレートが変わっても同じ速さで縮める
+        trailRatio_ += (healthRatio - trailRatio_) * (1.0f - std::exp(-trailShrinkSpeed_ * deltaTime));
+        if (trailRatio_ - healthRatio < 0.001f)
+        {
+            trailRatio_ = healthRatio;
+        }
+    }
 }
 
 void PlayerHealth::TakeDamage(int damage, bool showFlash)
 {
     currentHP_ = std::max(currentHP_ - damage, 0);
+    trailDelayTimer_ = trailDelay_;
+    // 燃焼のように細かく続くダメージでは揺らさない
     if (showFlash)
     {
         flashTimer_ = flashDuration_;
+        hitReactTimer_ = hitReactDuration_;
     }
 }
 
@@ -67,6 +113,9 @@ void PlayerHealth::Refill()
     flashTimer_ = 0.0f;
     isBurning_ = false;
     burnBlinkTime_ = 0.0f;
+    trailRatio_ = 1.0f;
+    trailDelayTimer_ = 0.0f;
+    hitReactTimer_ = 0.0f;
 }
 
 void PlayerHealth::DrawHUD()
@@ -86,19 +135,46 @@ void PlayerHealth::DrawHUD()
     }
 
     const float healthRatio = static_cast<float>(currentHP_) / static_cast<float>(maxHP_);
+    const float hitRatio = hitReactTimer_ / std::max(hitReactDuration_, 0.001f);
 
-    gaugeBack_->SetScreenAnchor({ 0.0f, 1.0f });
-    gaugeBack_->SetAnchorPoint({ 0.0f, 0.5f });
-    gaugeBack_->SetPosition(gaugeOffset_);
-    gaugeBack_->SetSize(gaugeSize_);
-    gaugeBack_->SetColor(Vector4(0.0f, 0.0f, 0.0f, 0.5f));
-    gaugeBack_->SetLayerOrder(10);
-    gaugeBack_->Draw();
+    // 被弾直後だけ全体を揺らし、時間とともに揺れを収める
+    float shakeX = 0.0f;
+    float shakeY = 0.0f;
+    if (hitRatio > 0.0f)
+    {
+        const float shakePhase = (hitReactDuration_ - hitReactTimer_) * hitShakeSpeed_;
+        shakeX = std::sin(shakePhase) * hitShakeAmount_ * hitRatio;
+        shakeY = std::cos(shakePhase * 1.3f) * hitShakeAmount_ * 0.5f * hitRatio;
+    }
+    const Vector2 gaugePosition = { gaugeOffset_.x + shakeX, gaugeOffset_.y + shakeY };
 
-    gaugeFill_->SetScreenAnchor({ 0.0f, 1.0f });
-    gaugeFill_->SetAnchorPoint({ 0.0f, 0.5f });
-    gaugeFill_->SetPosition(gaugeOffset_);
-    gaugeFill_->SetSize({ gaugeSize_.x * healthRatio, gaugeSize_.y });
+    // 同じ番号の中では描いた順に重なるので、下地、残像の順に描く
+    auto drawGaugePart = [](Sprite& sprite, const Vector2& position, const Vector2& size, const Vector4& color, int layerOrder)
+        {
+            sprite.SetScreenAnchor({ 0.0f, 1.0f });
+            sprite.SetAnchorPoint({ 0.0f, 0.5f });
+            sprite.SetPosition(position);
+            sprite.SetSize(size);
+            sprite.SetColor(color);
+            sprite.SetLayerOrder(layerOrder);
+            sprite.Draw();
+        };
+
+    drawGaugePart(*gaugeBack_, gaugePosition, gaugeSize_, Vector4(0.0f, 0.0f, 0.0f, 0.5f), 10);
+
+    if (trailRatio_ > healthRatio)
+    {
+        drawGaugePart(*gaugeTrail_,
+            { gaugePosition.x + gaugeSize_.x * healthRatio, gaugePosition.y },
+            { gaugeSize_.x * (trailRatio_ - healthRatio), gaugeSize_.y },
+            trailColor_, 10);
+    }
+
+    if (healthRatio <= 0.0f)
+    {
+        return;
+    }
+
     Vector4 fillColor = gaugeColor_;
     if (isBurning_)
     {
@@ -106,7 +182,6 @@ void PlayerHealth::DrawHUD()
         const float blink = std::sin(burnBlinkTime_ * burnBlinkSpeed_) * 0.5f + 0.5f;
         fillColor = fillColor + (burnBlinkColor_ - fillColor) * blink;
     }
-    gaugeFill_->SetColor(fillColor);
-    gaugeFill_->SetLayerOrder(11);
-    gaugeFill_->Draw();
+    fillColor = fillColor + (hitFlashColor_ - fillColor) * (hitRatio * hitRatio);
+    drawGaugePart(*gaugeFill_, gaugePosition, { gaugeSize_.x * healthRatio, gaugeSize_.y }, fillColor, 11);
 }

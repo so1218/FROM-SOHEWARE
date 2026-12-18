@@ -19,8 +19,7 @@ struct SkydomePSInput
     float3 viewDirection : TEXCOORD0;
 };
 
-// 3枚のノイズを大きさと速さを変えて流し、重ねて雲の濃さを作る
-// 細かい層ほど速く、少し違う向きに流して、同じ模様がそろって動いて見えないようにする
+// 3枚のノイズを大きさと速さを変えて重ねて雲の濃さを作り、細かい層ほど速く少し違う向きに流して、模様がそろって動いて見えないようにする
 float SampleCloudDensity(float2 cloudUV)
 {
     float time = gFrameData.time;
@@ -93,8 +92,7 @@ float3 CalculateStars(float3 direction, float horizonRatio)
     // 暗い星ほど多く、明るい星はまれにする
     float magnitude = lerp(0.05f, 1.0f, pow(placementRandom.y, 6.0f));
 
-    // 星ごとに速さと位相をずらして、ゆっくり瞬かせる
-    // 地平線に近いほど空気の揺らぎで強く瞬く
+    // 星ごとに速さと位相をずらしてゆっくり瞬かせ、地平線に近いほど空気の揺らぎで強く瞬く
     float phase = shapeRandom.z * 6.2831853f;
     float speed = gSky.starTwinkleSpeed * (0.7f + frac(placementRandom.y * 13.7f) * 0.6f);
     float time = gFrameData.time;
@@ -118,12 +116,11 @@ float4 main(SkydomePSInput input) : SV_Target
     float sunDot = saturate(dot(viewDirection, sunDirection));
     float moonDot = saturate(dot(viewDirection, moonDirection));
 
-    // 空:地平線から天頂へのグラデーションに、太陽の周りの明るさを足す
+    // 空は、地平線から天頂へのグラデーションに、太陽の周りの明るさを足す
     float3 skyColor = lerp(gSky.horizonColor, gSky.zenithColor, pow(saturate(viewDirection.y), gSky.skyGradientExponent));
     skyColor += gSky.horizonColor * pow(sunDot, 4.0f) * gSky.sunAtmosphereGlow * max(1.0f - viewDirection.y, 0.0f);
 
-    // 雲:空の平面に投影する
-    // 地平線付近で伸びすぎないよう、高さを少し丸めてから割る
+    // 雲は空の平面に投影し、地平線付近で伸びすぎないよう高さを少し丸めてから割る
     float viewHeight = max(viewDirection.y, 0.0f);
     float2 cloudUV = viewDirection.xz / sqrt(viewHeight * viewHeight + 0.02f) * gSky.cloudScale;
 
@@ -133,15 +130,12 @@ float4 main(SkydomePSInput input) : SV_Target
     float densityForward = SampleCloudDensity(cloudUV + float2(0.0f, 0.005f));
     float3 cloudNormal = normalize(float3(density - densityRight, gSky.cloudBumpScale, density - densityForward));
 
-    // 濃さがcloudThresholdを超えた所が雲
-    // 超えた分が多いほど厚い
-    // 地平線の近くは消す
+    // 濃さがcloudThresholdを超えた所が雲で、超えた分が多いほど厚く、地平線の近くは消す
     float cloudAlpha = smoothstep(gSky.cloudThreshold, gSky.cloudThreshold + gSky.cloudEdgeSoftness, density)
                      * smoothstep(0.05f, 0.2f, viewDirection.y);
     float thickness = saturate((density - gSky.cloudThreshold) / max(1.0f - gSky.cloudThreshold, 0.001f));
 
-    // 光の当たる側は明るく、厚い所ほど光が通らず暗い
-    // 陰の側は空の色を受ける
+    // 光の当たる側は明るく、厚い所ほど光が通らず暗く、陰の側は空の色を受ける
     float halfLambert = saturate(dot(cloudNormal, lightDirection) * 0.5f + 0.5f);
     float transmittance = exp(-thickness * gSky.cloudAbsorption * 3.0f);
     float3 cloudColor = lerp(skyColor * gSky.cloudShadowBrightness, lightColor * transmittance, halfLambert);
@@ -149,15 +143,14 @@ float4 main(SkydomePSInput input) : SV_Target
     // 薄いふちは光が透けて明るく見える
     cloudColor += lightColor * pow(1.0f - thickness, 2.0f) * cloudAlpha * 0.5f;
 
-    // 太陽:中心の円盤と、そのすぐ外側の光
-    // 低い位置ほど赤くする
+    // 太陽は中心の円盤とすぐ外側の光で、低い位置ほど赤くする
     float sunHeight = saturate(sunDirection.y);
     float3 sunsetTint = lerp(float3(1.0f, 0.3f, 0.05f), float3(1.0f, 1.0f, 1.0f), smoothstep(0.0f, 0.2f, sunHeight));
     float3 sunDiskColor = lerp(float3(1.0f, 0.8f, 0.5f), float3(1.0f, 0.99f, 0.98f), sunHeight) * 600.0f;
     float3 sunHaloColor = lerp(float3(1.0f, 0.1f, 0.0f), float3(1.0f, 0.9f, 0.7f), sunHeight) * sunsetTint * 240.0f;
     float3 sun = pow(sunDot, 10000.0f) * sunDiskColor + pow(sunDot, 5000.0f) * sunHaloColor;
 
-    // 月:太陽の反対側
+    // 月は太陽の反対側
     float moonBrightness = smoothstep(0.999f, 0.9995f, moonDot) * 2.0f + pow(moonDot, 3000.0f) * 2.0f;
     float3 moon = moonBrightness * float3(0.6f, 0.8f, 1.0f);
 

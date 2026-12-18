@@ -4,14 +4,14 @@
 // axisを軸にangleだけ回す行列
 float3x3 AngleAxisTo3x3(float3 axis, float angle)
 {
-    float s, c;
-    sincos(angle, s, c);
-    float oc = 1.0f - c;
+    float sine, cosine;
+    sincos(angle, sine, cosine);
+    float oneMinusCosine = 1.0f - cosine;
 
     return float3x3(
-        oc * axis.x * axis.x + c, oc * axis.x * axis.y - axis.z * s, oc * axis.z * axis.x + axis.y * s,
-        oc * axis.x * axis.y + axis.z * s, oc * axis.y * axis.y + c, oc * axis.y * axis.z - axis.x * s,
-        oc * axis.z * axis.x - axis.y * s, oc * axis.y * axis.z + axis.x * s, oc * axis.z * axis.z + c
+        oneMinusCosine * axis.x * axis.x + cosine, oneMinusCosine * axis.x * axis.y - axis.z * sine, oneMinusCosine * axis.z * axis.x + axis.y * sine,
+        oneMinusCosine * axis.x * axis.y + axis.z * sine, oneMinusCosine * axis.y * axis.y + cosine, oneMinusCosine * axis.y * axis.z - axis.x * sine,
+        oneMinusCosine * axis.z * axis.x - axis.y * sine, oneMinusCosine * axis.y * axis.z + axis.x * sine, oneMinusCosine * axis.z * axis.z + cosine
     );
 }
 

@@ -84,7 +84,8 @@ struct WellForGPU
 struct SkinCluster
 {
     /// メッシュごとの、頂点に効く骨と重み
-    struct MeshInfluence {
+    struct MeshInfluence
+    {
         Microsoft::WRL::ComPtr<ID3D12Resource> influenceResource;
         D3D12_VERTEX_BUFFER_VIEW influenceBufferView;
         std::span<VertexInfluence> mappedInfluence;

@@ -51,9 +51,18 @@ struct Frustum
         {
             // 法線の向きにいちばん出ている角を選ぶ
             Vector3 p = min;
-            if (planes[i].a >= 0) p.x = max.x;
-            if (planes[i].b >= 0) p.y = max.y;
-            if (planes[i].c >= 0) p.z = max.z;
+            if (planes[i].a >= 0)
+            {
+                p.x = max.x;
+            }
+            if (planes[i].b >= 0)
+            {
+                p.y = max.y;
+            }
+            if (planes[i].c >= 0)
+            {
+                p.z = max.z;
+            }
 
             // その角でも外側なら、箱全体が外側にある
             if (planes[i].a * p.x + planes[i].b * p.y + planes[i].c * p.z + planes[i].d < 0)

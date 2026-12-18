@@ -185,7 +185,8 @@ void WeatherEffectManager::Update()
                 float angle = angleDistribution(GameRandom::GetEngine());
                 float radius = radiusDistribution(GameRandom::GetEngine());
 
-                if (radius < closestRadius) {
+                if (radius < closestRadius)
+                {
                     closestRadius = radius;
                 }
 
@@ -197,6 +198,7 @@ void WeatherEffectManager::Update()
                 Vector3 endPosition(targetX, groundY, targetZ);
 
                 lightningSystem_->SpawnStrike(startPosition, endPosition);
+                ++thunderStrikeCount_;
 
                 AudioPlayer::GetInstance().Play3D("lightningStrike", endPosition, { .volume = 0.2f, .maxDistance = 500.0f });
 

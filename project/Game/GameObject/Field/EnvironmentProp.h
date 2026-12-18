@@ -52,7 +52,8 @@ public:
     FS::Model* GetModel() const { return model_.get(); }
     FS::WorldTransform& GetTransformRef() { return model_->GetTransform(); }
 
-    std::string GetDisplayName() const {
+    std::string GetDisplayName() const
+    {
         return propCustomName_.empty() ? prefabName_ : propCustomName_;
     }
 

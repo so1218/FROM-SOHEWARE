@@ -20,7 +20,8 @@ void FoliageField::Initialize()
     AddFoliageLayer("Foliage_01", "foliage_01");
     AddFoliageLayer("Foliage_02", "foliage_02");
 
-    for (size_t i = 0; i < layers_.size(); ++i) {
+    for (size_t i = 0; i < layers_.size(); ++i)
+    {
         SetupBinderForLayer(i);
     }
 
@@ -125,7 +126,8 @@ void FoliageField::GenerateFoliage()
     generatedTerrainVersion_ = terrain_->GetShapeVersion();
 
     const FS::Vector2 areaSize = terrain_->GetSizeXZ();
-    for (auto& layer : layers_) {
+    for (auto& layer : layers_)
+    {
         layer.genData.terrainCenter = terrain_->GetCenterXZ();
         layer.genData.terrainWidth = areaSize.x;
         layer.genData.terrainDepth = areaSize.y;
@@ -154,13 +156,20 @@ void FoliageField::Update()
     }
 
     // 色や風などはエディターですぐ確かめられるように、毎フレーム送る
-    for (size_t i = 0; i < layers_.size(); ++i) {
+    for (size_t i = 0; i < layers_.size(); ++i)
+    {
         auto* materialData = foliageSystem_->GetMaterialData(i);
-        if (materialData) *materialData = layers_[i].material;
+        if (materialData)
+        {
+            *materialData = layers_[i].material;
+        }
     }
 
     auto* cullingData = foliageSystem_->GetCullingData();
-    if (cullingData) *cullingData = cullingData_;
+    if (cullingData)
+    {
+        *cullingData = cullingData_;
+    }
 
     foliageSystem_->UpdateConfigs(layers_);
     foliageSystem_->Update();

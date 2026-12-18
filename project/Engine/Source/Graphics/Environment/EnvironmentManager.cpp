@@ -265,31 +265,38 @@ void EnvironmentManager::Update(LightManager* lightManager)
     Vector3 moonDirection = { -sunDirection.x, -sunDirection.y, -sunDirection.z };
     sunDirection_ = sunDirection;
 
-    if (visualTime >= 5.0f && visualTime < 6.0f) {
+    if (visualTime >= 5.0f && visualTime < 6.0f)
+    {
         float t = (visualTime - 5.0f) / 1.0f;
         currentProfile_ = BlendProfiles(profileNight_, profileSunrise_, t);
     }
-    else if (visualTime >= 6.0f && visualTime < 7.0f) {
+    else if (visualTime >= 6.0f && visualTime < 7.0f)
+    {
         float t = (visualTime - 6.0f) / 1.0f;
         currentProfile_ = BlendProfiles(profileSunrise_, profileDay_, t);
     }
-    else if (visualTime >= 7.0f && visualTime < 17.0f) {
+    else if (visualTime >= 7.0f && visualTime < 17.0f)
+    {
         currentProfile_ = profileDay_;
     }
-    else if (visualTime >= 17.0f && visualTime < 18.0f) {
+    else if (visualTime >= 17.0f && visualTime < 18.0f)
+    {
         float t = (visualTime - 17.0f) / 1.0f;
         currentProfile_ = BlendProfiles(profileDay_, profileSunset_, t);
     }
-    else if (visualTime >= 18.0f && visualTime < 19.0f) {
+    else if (visualTime >= 18.0f && visualTime < 19.0f)
+    {
         float t = (visualTime - 18.0f) / 1.0f;
         currentProfile_ = BlendProfiles(profileSunset_, profileNight_, t);
     }
-    else {
+    else
+    {
         currentProfile_ = profileNight_;
     }
 
     // 天候の遷移
-    if (weatherTransitionT_ < 1.0f) {
+    if (weatherTransitionT_ < 1.0f)
+    {
         float currentSpeed = GetCurrentTransitionSpeed();
 
         weatherTransitionT_ += deltaTime * currentSpeed;
@@ -334,8 +341,14 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     // 遠回りせず、近いほうへ回す
     float deltaAngle = targetAngle - currentAngle;
-    while (deltaAngle > Math::PI)  deltaAngle -= Math::PI * 2.0f;
-    while (deltaAngle < -Math::PI) deltaAngle += Math::PI * 2.0f;
+    while (deltaAngle > Math::PI)
+    {
+        deltaAngle -= Math::PI * 2.0f;
+    }
+    while (deltaAngle < -Math::PI)
+    {
+        deltaAngle += Math::PI * 2.0f;
+    }
 
     float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 
@@ -355,10 +368,12 @@ void EnvironmentManager::Update(LightManager* lightManager)
 
     auto lightData = lightManager->GetDirectionalLightData();
 
-    if (sunDirection.y <= 0.0f) {
+    if (sunDirection.y <= 0.0f)
+    {
         lightData[0].direction = sunDirection;
     }
-    else {
+    else
+    {
         lightData[0].direction = moonDirection;
     }
     lightData[0].intensity = finalLightIntensity;
@@ -433,7 +448,8 @@ void EnvironmentManager::DebugGui()
         if (ImGui::BeginTabBar("TimeOfDayProfiles"))
         {
             auto drawTimeTab = [&](const char* label, const char* p) {
-                if (ImGui::BeginTabItem(label)) {
+                if (ImGui::BeginTabItem(label))
+                {
                     binder_->Draw((std::string(p) + "_ZenithColor").c_str(), "天頂の色");
                     binder_->Draw((std::string(p) + "_HorizonColor").c_str(), "地平線の色");
                     binder_->Draw((std::string(p) + "_AtmoGlow").c_str(), "大気散乱強度");
@@ -459,7 +475,8 @@ void EnvironmentManager::DebugGui()
         if (ImGui::BeginTabBar("TimeOfDayFog"))
         {
             auto drawFogTab = [&](const char* label, const char* p) {
-                if (ImGui::BeginTabItem(label)) {
+                if (ImGui::BeginTabItem(label))
+                {
                     DrawFogSettings(p);
                     ImGui::EndTabItem();
                 }
@@ -482,13 +499,16 @@ void EnvironmentManager::DebugGui()
         // 目標の天候のボタンを色付けする
         auto drawWeatherButton = [&](const char* label, WeatherState state) {
             bool isActive = (targetWeather_ == state);
-            if (isActive) {
+            if (isActive)
+            {
                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.9f, 1.0f));
             }
-            if (ImGui::Button(label, ImVec2(80.0f, 0.0f))) {
+            if (ImGui::Button(label, ImVec2(80.0f, 0.0f)))
+            {
                 RequestWeatherChange(state);
             }
-            if (isActive) {
+            if (isActive)
+            {
                 ImGui::PopStyleColor();
             }
             };
@@ -621,7 +641,8 @@ void EnvironmentManager::SetWeatherImmediately(WeatherState weather)
 
 const WeatherProfile& EnvironmentManager::GetWeatherProfile(WeatherState state) const
 {
-    switch (state) {
+    switch (state)
+    {
     case WeatherState::Sunny:        return profileSunny_;
     case WeatherState::Rain:         return profileRain_;
     case WeatherState::Thunderstorm: return profileThunder_;

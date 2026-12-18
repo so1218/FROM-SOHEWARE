@@ -29,8 +29,14 @@ BufferViewer::~BufferViewer()
     ShaderDescriptorHeap* shaderDescriptorHeap = engine_ ? engine_->GetShaderDescriptorHeap() : nullptr;
     if (!shaderDescriptorHeap) return;
 
-    if (outputSrvIndex_ != 0) shaderDescriptorHeap->Free(outputSrvIndex_);
-    if (outputUavIndex_ != 0) shaderDescriptorHeap->Free(outputUavIndex_);
+    if (outputSrvIndex_ != 0)
+    {
+        shaderDescriptorHeap->Free(outputSrvIndex_);
+    }
+    if (outputUavIndex_ != 0)
+    {
+        shaderDescriptorHeap->Free(outputUavIndex_);
+    }
 }
 
 void BufferViewer::Initialize(Engine* engine)

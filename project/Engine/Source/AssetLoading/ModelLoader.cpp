@@ -76,8 +76,7 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         vertex.position.z = mesh->mVertices[i].z;
         vertex.position.w = 1.0f;
 
-        // glTFとobjは右手系なので、Xを反転して左手系にする
-        // 法線と接線、ノード、骨も同じように反転する
+        // glTFとobjは右手系なので、Xを反転して左手系にし、法線と接線、ノード、骨も同じように反転する
         vertex.position.x *= -1;
 
         minPosition.x = (std::min)(minPosition.x, vertex.position.x);
@@ -154,11 +153,11 @@ void ModelLoader::ProcessMesh(aiMesh* mesh, MeshData& outMeshData)
         JointWeightData& jointWeightData = outMeshData.skinClusterData[jointName];
 
         aiMatrix4x4 bindPoseMatrixAssimp = bone->mOffsetMatrix.Inverse();
-        aiVector3D scale, translate;
-        aiQuaternion rotate;
-        bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
+        aiVector3D scale, translation;
+        aiQuaternion rotation;
+        bindPoseMatrixAssimp.Decompose(scale, rotation, translation);
         Matrix4x4 bindPoseMatrix = Matrix4x4::MakeAffine(
-            { scale.x,scale.y,scale.z }, { rotate.x,-rotate.y,-rotate.z,rotate.w }, { -translate.x,translate.y,translate.z }
+            { scale.x,scale.y,scale.z }, { rotation.x,-rotation.y,-rotation.z,rotation.w }, { -translation.x,translation.y,translation.z }
         );
         jointWeightData.inverseBindPoseMatrix = Matrix4x4::Inverse(bindPoseMatrix);
 
@@ -200,9 +199,9 @@ void ModelLoader::LoadMaterialForMesh(const aiScene* scene, aiMesh* mesh, MeshDa
         const std::filesystem::path fullTexturePath = std::filesystem::path(directoryPath) / std::filesystem::path(pathString).filename();
         outMeshData.textureData.textureFilePath = fullTexturePath.string();
     }
-    catch (const std::system_error& e)
+    catch (const std::system_error& error)
     {
-        DevError::Report(std::format("テクスチャのパスを読めなかったので、テクスチャを付けない: {}\n{}", pathString, e.what()));
+        DevError::Report(std::format("テクスチャのパスを読めなかったので、テクスチャを付けない: {}\n{}", pathString, error.what()));
     }
 }
 
@@ -210,15 +209,15 @@ Node ModelLoader::ReadNode(aiNode* node)
 {
     Node result;
 
-    aiVector3D scale, translate;
-    aiQuaternion rotate;
-    node->mTransformation.Decompose(scale, rotate, translate);
+    aiVector3D scale, translation;
+    aiQuaternion rotation;
+    node->mTransformation.Decompose(scale, rotation, translation);
 
     result.transform.scale_ = { scale.x, scale.y, scale.z };
 
-    result.transform.rotation_ = { rotate.x, -rotate.y, -rotate.z, rotate.w };
+    result.transform.rotation_ = { rotation.x, -rotation.y, -rotation.z, rotation.w };
 
-    result.transform.translation_ = { -translate.x, translate.y, translate.z };
+    result.transform.translation_ = { -translation.x, translation.y, translation.z };
 
     result.localMatrix = Matrix4x4::MakeAffine(
         result.transform.scale_,
@@ -246,15 +245,15 @@ Node ModelLoader::ReadNode(aiNode* node)
 
 void ModelLoader::CalculateSmoothNormals(std::vector<VertexData>& vertices)
 {
-    std::map<std::tuple<float, float, float>, Vector3> normalMap;
+    std::map<std::tuple<float, float, float>, Vector3> smoothNormalByPosition;
 
     for (const auto& vertex : vertices)
     {
         auto key = std::make_tuple(vertex.position.x, vertex.position.y, vertex.position.z);
-        normalMap[key] += vertex.normal;
+        smoothNormalByPosition[key] += vertex.normal;
     }
 
-    for (auto& pair : normalMap)
+    for (auto& pair : smoothNormalByPosition)
     {
         pair.second = pair.second.Normalize();
     }
@@ -262,7 +261,7 @@ void ModelLoader::CalculateSmoothNormals(std::vector<VertexData>& vertices)
     for (auto& vertex : vertices)
     {
         auto key = std::make_tuple(vertex.position.x, vertex.position.y, vertex.position.z);
-        vertex.smoothNormal = normalMap[key];
+        vertex.smoothNormal = smoothNormalByPosition[key];
     }
 }
 

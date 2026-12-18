@@ -17,11 +17,20 @@ WorldInteractionPass::~WorldInteractionPass()
 
     for (int i = 0; i < 2; ++i)
     {
-        if (interactionSrvIndices_[i] != 0) shaderDescriptorHeap->Free(interactionSrvIndices_[i]);
-        if (interactionUavIndices_[i] != 0) shaderDescriptorHeap->Free(interactionUavIndices_[i]);
+        if (interactionSrvIndices_[i] != 0)
+        {
+            shaderDescriptorHeap->Free(interactionSrvIndices_[i]);
+        }
+        if (interactionUavIndices_[i] != 0)
+        {
+            shaderDescriptorHeap->Free(interactionUavIndices_[i]);
+        }
     }
 
-    if (entitySrvIndex_ != 0) shaderDescriptorHeap->Free(entitySrvIndex_);
+    if (entitySrvIndex_ != 0)
+    {
+        shaderDescriptorHeap->Free(entitySrvIndex_);
+    }
 }
 
 void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, uint32_t width, uint32_t height)

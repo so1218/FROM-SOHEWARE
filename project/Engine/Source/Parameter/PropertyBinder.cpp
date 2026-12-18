@@ -369,7 +369,10 @@ namespace
             [euler, rotation, onChange]()
             {
                 *rotation = Quaternion::FromEuler(*euler);
-                if (onChange) onChange();
+                if (onChange)
+                {
+                    onChange();
+                }
             }
         );
         // 保存されていたオイラー角から回転を作る
@@ -533,7 +536,10 @@ namespace
         RegisterRevert(key, std::any(defaultValue), [this, key, target, onChange]()
             {
                 *target = ParameterStore::GetInstance().GetFloatValue(groupPath_, key);
-                if (onChange) onChange();
+                if (onChange)
+                {
+                    onChange();
+                }
             });
 
 #ifdef ENABLE_IMGUI
@@ -544,7 +550,8 @@ namespace
             if (ImGui::DragFloat(label.c_str(), target, speed, min, max))
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
-                if (onChange) {
+                if (onChange)
+                {
                     onChange();
                 }
                 return true;
@@ -748,7 +755,10 @@ namespace
         RegisterRevert(key, std::any(defaultValue), [this, key, target, onChange]()
             {
                 *target = ParameterStore::GetInstance().GetVector3Value(groupPath_, key);
-                if (onChange) onChange();
+                if (onChange)
+                {
+                    onChange();
+                }
             });
 
 #ifdef ENABLE_IMGUI

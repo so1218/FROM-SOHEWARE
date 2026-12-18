@@ -14,7 +14,7 @@ ConstantBuffer<GlobalEnvironmentData> gEnvironmentData : register(b4);
 ConstantBuffer<FoliageMaterialData> gMaterial : register(b5);
 ConstantBuffer<ShadowData> gShadowData : register(b8);
 
-Texture2D<float4> gAlbedoAlphaTex : register(t0);
+Texture2D<float4> gAlbedoAlphaTexture : register(t0);
 Texture2DArray<float> gShadowMapArray : register(t1);
 
 SamplerComparisonState gShadowSampler : register(s1);
@@ -32,7 +32,7 @@ float CalculateShadow(float3 worldPosition, float3 normal, float viewDepth);
 
 PixelShaderOutput main(FoliagePSInput input, bool isFrontFace : SV_IsFrontFace)
 {
-    float4 albedoAlpha = gAlbedoAlphaTex.Sample(gAnisoSampler, input.texcoord);
+    float4 albedoAlpha = gAlbedoAlphaTexture.Sample(gAnisoSampler, input.texcoord);
     float3 albedo = albedoAlpha.rgb * gMaterial.baseColor * gMaterial.colorIntensity;
 
     // 1ピクセル分のアルファの変化量で割って、拡大しても輪郭がぼやけないように抜く
@@ -51,8 +51,7 @@ PixelShaderOutput main(FoliagePSInput input, bool isFrontFace : SV_IsFrontFace)
     // Half-Lambertで光の裏側も少し明るくする
     float3 diffuse = albedo * lightColor * saturate(dot(normal, lightDirection) * 0.5f + 0.5f);
 
-    // 空と地面の色による環境光
-    // 影の中が真っ黒にならないようにする
+    // 空と地面の色による環境光で、影の中が真っ黒にならないようにする
     float skyWeight = saturate(normal.y * 0.5f + 0.5f);
     float3 ambient = albedo * lerp(gEnvironmentData.ambientGroundColor.rgb, gEnvironmentData.ambientSkyColor.rgb, skyWeight);
 
@@ -73,7 +72,7 @@ float CalculateShadow(float3 worldPosition, float3 normal, float viewDepth)
     float NdotL = dot(normal, lightDirection);
     float minShadow = 1.0f - saturate(gMaterial.shadowDensity);
 
-    // 光の真裏だけは調べずに影にする 
+    // 光の真裏だけは調べずに影にする
     if (NdotL <= -0.3f)
     {
         return minShadow;
@@ -89,7 +88,7 @@ float CalculateShadow(float3 worldPosition, float3 normal, float viewDepth)
         }
     }
 
-    // 光に対して斜めな面ほど法線方向にずらして、縞模様の影(シャドウアクネ)を防ぐ
+    // 光に対して斜めな面ほど法線の向きにずらして、縞模様の影を防ぐ
     float3 biasedPosition = worldPosition + normal * (gMaterial.shadowNormalBias * saturate(1.0f - NdotL));
 
     float4 shadowPosition = mul(float4(biasedPosition, 1.0f), gShadowData.cascadeLightViewProj[cascadeIndex]);

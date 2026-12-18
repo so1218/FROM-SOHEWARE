@@ -429,9 +429,18 @@ void Matrix4x4::Decompose(
     outScale.y = axisY.Length();
     outScale.z = axisZ.Length();
 
-    if (outScale.x != 0.0f) axisX /= outScale.x;
-    if (outScale.y != 0.0f) axisY /= outScale.y;
-    if (outScale.z != 0.0f) axisZ /= outScale.z;
+    if (outScale.x != 0.0f)
+    {
+        axisX /= outScale.x;
+    }
+    if (outScale.y != 0.0f)
+    {
+        axisY /= outScale.y;
+    }
+    if (outScale.z != 0.0f)
+    {
+        axisZ /= outScale.z;
+    }
 
     Matrix4x4 rotationMatrix = Matrix4x4::MakeIdentity();
     rotationMatrix.m[0][0] = axisX.x; rotationMatrix.m[0][1] = axisX.y; rotationMatrix.m[0][2] = axisX.z;
@@ -493,7 +502,8 @@ Matrix4x4 Matrix4x4::MakeFromDirection(const Vector3& direction, const Vector3& 
 
     // 真上や真下を向くと上との外積が0になるので、そのときは右を仮の上にする
     Vector3 tempUp = Vector3::Up();
-    if (fabsf(forward.y) > 0.99f) {
+    if (fabsf(forward.y) > 0.99f)
+    {
         tempUp = Vector3::Right();
     }
 

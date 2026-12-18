@@ -10,13 +10,6 @@
 namespace FS
 {
 
-/// スキニングするモデルは骨の行列を使うので、まとめて描くときに分ける
-enum class RenderType
-{
-    Model,
-    Skinning,
-};
-
 /// 描く順番と、まとめて描く単位
 enum class RenderGroup
 {
@@ -61,7 +54,6 @@ struct ModelSubmission
     CullMode cullMode;
     DepthMode depthMode;
 
-    RenderType type;                 
     RenderGroup group;               
 
     int layerOrder = 0;              

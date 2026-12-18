@@ -14,13 +14,12 @@ TrailPSOutput main(TrailVSOutput input)
 {
     TrailPSOutput output;
 
-    // メインテクスチャと頂点カラーを掛け合わせ
-    float4 texColor = gTexture.Sample(gSampler, input.texcoord);
-    float4 finalColor = texColor * input.color;
+    float4 textureColor = gTexture.Sample(gSampler, input.texcoord);
+    float4 finalColor = textureColor * input.color;
 
     output.color = finalColor;
     output.color *= gTrailMaterial.emissiveIntensity;
-    
+
     // 完全に透明なら描画しない
     clip(finalColor.a - kEpsilon);
 

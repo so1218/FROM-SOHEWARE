@@ -56,8 +56,7 @@ void PlayerStateCrawl::Update(Player* player)
         return;
     }
 
-    if (player->TryStartDodge())
-        return;
+    if (player->TryStartDodge()) return;
 
     if (player->IsAimInputActive())
     {

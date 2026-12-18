@@ -329,14 +329,23 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     }
 
     muzzleFlashTimer_ = config_.muzzleFlashDuration;
-    if (muzzleFlashEmitter_) muzzleFlashEmitter_->Play();
+    if (muzzleFlashEmitter_)
+    {
+        muzzleFlashEmitter_->Play();
+    }
     if (isIncendiary && incendiaryMuzzleBurstEmitter_)
     {
         incendiaryMuzzleBurstEmitter_->SetPosition(GetMuzzleWorldPosition());
         incendiaryMuzzleBurstEmitter_->Play();
     }
-    if (shotSmokeEmitter_)   shotSmokeEmitter_->Play();
-    if (shotSparkEmitter_)   shotSparkEmitter_->Play();
+    if (shotSmokeEmitter_)
+    {
+        shotSmokeEmitter_->Play();
+    }
+    if (shotSparkEmitter_)
+    {
+        shotSparkEmitter_->Play();
+    }
     Eject(config_.casing, "bullet", casingModel_.get());
 
     // カメラから飛ばし、絞っていないほど向きをばらけさせる

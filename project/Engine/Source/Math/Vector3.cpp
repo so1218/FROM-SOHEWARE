@@ -132,7 +132,8 @@ float Vector3::DistanceSquared(const Vector3& v1, const Vector3& v2)
     return dx * dx + dy * dy + dz * dz;
 }
 
-Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t) {
+Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t)
+{
     Vector3 startN = start.Normalize();
     Vector3 endN = end.Normalize();
 

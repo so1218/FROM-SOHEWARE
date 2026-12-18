@@ -120,7 +120,7 @@ void DebugCamera::DebugGui(PropertyBinder& binder)
 Matrix4x4 DebugCamera::GetViewMatrix() const
 {
     Matrix4x4 cameraMatrix = Matrix4x4::MakeAffine(
-        Vector3{ 1, 1, 1 },          
+        Vector3{ 1, 1, 1 },
         worldTransform_.rotation_,
         cameraWorldPosition_
     );

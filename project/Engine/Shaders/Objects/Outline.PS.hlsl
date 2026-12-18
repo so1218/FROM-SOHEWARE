@@ -10,8 +10,8 @@ ConstantBuffer<MaterialData> gMaterialData : register(b5);
 PixelShaderOutput main()
 {
     PixelShaderOutput output;
-    
+
     output.color = gMaterialData.outlineColor;
-    
+
     return output;
 }

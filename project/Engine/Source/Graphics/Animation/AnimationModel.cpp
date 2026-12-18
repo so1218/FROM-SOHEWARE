@@ -91,7 +91,10 @@ void AnimationModel::Update()
             if (isLoop_)
             {
                 animationTime_ = std::fmod(animationTime_, duration);
-                if (animationTime_ < 0.0f) animationTime_ += duration;
+                if (animationTime_ < 0.0f)
+                {
+                    animationTime_ += duration;
+                }
             }
             else if (animationTime_ >= duration)
             {
@@ -331,37 +334,56 @@ void AnimationModel::SetTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
 
-    for (auto& material : materials_) material.textureHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.textureHandle = handle;
+    }
 }
 
 void AnimationModel::SetEnvironmentMapTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.envMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.envMapHandle = handle;
+    }
 }
 
 void AnimationModel::SetToonRampTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.toonRampHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.toonRampHandle = handle;
+    }
 }
 
 void AnimationModel::SetDissolveTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.dissolveMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.dissolveMapHandle = handle;
+    }
 }
 
 void AnimationModel::SetNormalMapTexture(const std::string& textureName)
 {
     uint32_t handle = TextureManager::GetInstance().Get(textureName);
-    for (auto& material : materials_) material.normalMapHandle = handle;
+    for (auto& material : materials_)
+    {
+        material.normalMapHandle = handle;
+    }
 }
 
 void AnimationModel::SetColor(const Vector4& color)
 {
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->color = color;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->color = color;
+        }
     }
 }
 
@@ -374,30 +396,46 @@ void AnimationModel::SetBaseColor(uint32_t color) { baseColor_ = Math::Uint32ToC
 
 void AnimationModel::SetEmissiveIntensity(float intensity)
 {
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->emissiveIntensity = intensity;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->emissiveIntensity = intensity;
+        }
     }
 }
 
 void AnimationModel::SetEnableOutline(bool enable)
 {
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->enableOutline = flag;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->enableOutline = flag;
+        }
     }
 }
 
 void AnimationModel::SetOutlineWidth(float width)
 {
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->outlineWidth = width;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->outlineWidth = width;
+        }
     }
 }
 
 void AnimationModel::SetOutlineColor(const Vector4& color)
 {
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->outlineColor = color;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->outlineColor = color;
+        }
     }
 }
 
@@ -409,8 +447,12 @@ void AnimationModel::SetOutlineColor(uint32_t color)
 void AnimationModel::SetEnableDissolve(bool enable)
 {
     int flag = enable ? 1 : 0;
-    for (auto& material : materials_) {
-        if (material.materialData) material.materialData->enableDissolve = flag;
+    for (auto& material : materials_)
+    {
+        if (material.materialData)
+        {
+            material.materialData->enableDissolve = flag;
+        }
     }
 }
 
@@ -463,7 +505,8 @@ void AnimationModel::CopyMaterialsFrom(const AnimationModel* sourceModel)
 
 void AnimationModel::SetMaterialColor(size_t index, const Vector4& color)
 {
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
+    if (IsValidMaterialIndex(index) && materials_[index].materialData)
+    {
         materials_[index].materialData->color = color;
     }
 }
@@ -517,7 +560,8 @@ MaterialInstance* AnimationModel::GetMaterial(size_t index)
 
 Vector4* AnimationModel::GetMaterialColorPointer(size_t index)
 {
-    if (IsValidMaterialIndex(index) && materials_[index].materialData) {
+    if (IsValidMaterialIndex(index) && materials_[index].materialData)
+    {
         return &materials_[index].materialData->color;
     }
     return nullptr;

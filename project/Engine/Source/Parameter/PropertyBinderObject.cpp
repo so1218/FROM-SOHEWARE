@@ -47,7 +47,8 @@ void PropertyBinder::BindAnimationModel(const std::string& groupName, AnimationM
     Bind(prefix + "Scale", &transform->scale_, { 1.0f, 1.0f, 1.0f }, 0.1f);
 
     size_t materialCount = model->GetMaterialCount();
-    for (size_t i = 0; i < materialCount; ++i) {
+    for (size_t i = 0; i < materialCount; ++i)
+    {
         std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
         BindMaterialProperties(materialPrefix, model->GetMaterial(i));
     }
@@ -63,11 +64,13 @@ void PropertyBinder::BindModelName(
 
     // 保存した名前が無ければ、初期値を入れておく
     std::string loadedName = parameterStore->GetStringValue(groupPath_, key);
-    if (loadedName.empty()) {
+    if (loadedName.empty())
+    {
         *currentModelName = defaultName;
         parameterStore->SetValue(groupPath_, key, defaultName);
     }
-    else {
+    else
+    {
         *currentModelName = loadedName;
     }
 
@@ -75,7 +78,10 @@ void PropertyBinder::BindModelName(
     RegisterRevert(key, std::any(defaultName), [this, key, currentModelName, onChange]()
         {
             *currentModelName = ParameterStore::GetInstance().GetStringValue(groupPath_, key);
-            if (onChange) onChange(*currentModelName);
+            if (onChange)
+            {
+                onChange(*currentModelName);
+            }
         });
 
 #ifdef ENABLE_IMGUI
@@ -84,25 +90,30 @@ void PropertyBinder::BindModelName(
         if (modelNames.empty()) return false;
 
         int currentIndex = 0;
-        for (int i = 0; i < modelNames.size(); ++i) {
-            if (modelNames[i] == *currentModelName) {
+        for (int i = 0; i < modelNames.size(); ++i)
+        {
+            if (modelNames[i] == *currentModelName)
+            {
                 currentIndex = i;
                 break;
             }
         }
 
         std::vector<const char*> items(modelNames.size());
-        for (size_t i = 0; i < modelNames.size(); ++i) {
+        for (size_t i = 0; i < modelNames.size(); ++i)
+        {
             items[i] = modelNames[i].c_str();
         }
 
         std::string label = MakeLabel(key, nameOverride);
 
-        if (ImGui::Combo(label.c_str(), &currentIndex, items.data(), static_cast<int>(items.size()))) {
+        if (ImGui::Combo(label.c_str(), &currentIndex, items.data(), static_cast<int>(items.size())))
+        {
             *currentModelName = modelNames[currentIndex];
             ParameterStore::GetInstance().SetValue(groupPath_, key, *currentModelName);
 
-            if (onChange) {
+            if (onChange)
+            {
                 onChange(*currentModelName);
             }
             return true;
@@ -150,7 +161,8 @@ void PropertyBinder::DrawAnimationModel(const std::string& groupName, const std:
     AnimationModel* targetModel = animationBindMap_.count(groupName) ? animationBindMap_[groupName].model : nullptr;
 
     ImGui::PushID(groupName.c_str());
-    if (ImGui::CollapsingHeader(displayLabel.c_str())) {
+    if (ImGui::CollapsingHeader(displayLabel.c_str()))
+    {
 
         ImGui::Spacing();
         ImGui::SeparatorText("トランスフォーム");
@@ -427,7 +439,10 @@ void PropertyBinder::BindTexture(
     }
     RegisterRevert(key, std::any(valueToSave), [this, key, onValueChanged]()
         {
-            if (onValueChanged) onValueChanged(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            if (onValueChanged)
+            {
+                onValueChanged(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            }
         });
 
 #ifdef ENABLE_IMGUI
@@ -459,15 +474,24 @@ void PropertyBinder::BindTexture(
 
         if (isCubeMap)
         {
-            if (ImGui::Button("CUBE\nMAP", previewSize)) shouldOpenPopup = true;
+            if (ImGui::Button("CUBE\nMAP", previewSize))
+            {
+                shouldOpenPopup = true;
+            }
         }
         else if (currentGpuHandle.ptr != 0)
         {
-            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize)) shouldOpenPopup = true;
+            if (ImGui::ImageButton(key.c_str(), (ImTextureID)currentGpuHandle.ptr, previewSize))
+            {
+                shouldOpenPopup = true;
+            }
         }
         else 
         {
-            if (ImGui::Button("Null", previewSize)) shouldOpenPopup = true;
+            if (ImGui::Button("Null", previewSize))
+            {
+                shouldOpenPopup = true;
+            }
         }
         ImGui::PopStyleColor();
 
@@ -525,11 +549,17 @@ void PropertyBinder::BindTexture(
                 bool isClicked = false;
                 if (isItemCube) 
                 {
-                    if (ImGui::Button("CUBE", btnSize)) isClicked = true;
+                    if (ImGui::Button("CUBE", btnSize))
+                    {
+                        isClicked = true;
+                    }
                 }
                 else 
                 {
-                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize)) isClicked = true;
+                    if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize))
+                    {
+                        isClicked = true;
+                    }
                 }
                 ImGui::PopStyleColor();
 
@@ -545,7 +575,8 @@ void PropertyBinder::BindTexture(
                     ImGui::BeginTooltip();
                     ImGui::Text("Name: %s", data.name.c_str());
                     ImGui::Separator();
-                    if (!isItemCube && hGPU.ptr != 0) {
+                    if (!isItemCube && hGPU.ptr != 0)
+                    {
                         ImGui::Image((ImTextureID)hGPU.ptr, ImVec2(128.0f, 128.0f));
                     }
                     ImGui::EndTooltip();
@@ -561,14 +592,18 @@ void PropertyBinder::BindTexture(
                 displayedCount++;
             }
 
-            if (displayedCount == 0) ImGui::TextDisabled("No textures found.");
+            if (displayedCount == 0)
+            {
+                ImGui::TextDisabled("No textures found.");
+            }
             ImGui::EndPopup();
         }
 
         if (hasValueChanged)
         {
             parameterStore->SetValue(groupPath_, key, newName);
-            if (onValueChanged) {
+            if (onValueChanged)
+            {
                 onValueChanged(newName);
             }
             return true;
@@ -594,7 +629,8 @@ void PropertyBinder::BindTexture(
             *currentTextureName = newName;
             *currentTextureHandle = TextureManager::GetInstance().Get(newName);
 
-            if (callback) {
+            if (callback)
+            {
                 callback();
             }
         },
@@ -680,7 +716,8 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
         static Vector4 batchColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         ImGui::ColorEdit4("カラー##BatchColor", &batchColor.x, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview);
         ImGui::SameLine();
-        if (ImGui::Button("適用##ApplyBatchColor", ImVec2(60, 0))) {
+        if (ImGui::Button("適用##ApplyBatchColor", ImVec2(60, 0)))
+        {
             targetModel->SetColor(batchColor);
             isChanged = true;
         }
@@ -689,13 +726,15 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
 
         static bool isBatchOutlineEnabled = false;
         static float batchOutlineWidth = 1.0f;
-        if (ImGui::Checkbox("アウトライン##BatchOutline", &isBatchOutlineEnabled)) {
+        if (ImGui::Checkbox("アウトライン##BatchOutline", &isBatchOutlineEnabled))
+        {
             targetModel->SetEnableOutline(isBatchOutlineEnabled);
             isChanged = true;
         }
         ImGui::SameLine(130.0f);
         ImGui::SetNextItemWidth(100.0f);
-        if (ImGui::DragFloat("太さ##BatchWidth", &batchOutlineWidth, 0.1f, 0.0f, 10.0f)) {
+        if (ImGui::DragFloat("太さ##BatchWidth", &batchOutlineWidth, 0.1f, 0.0f, 10.0f))
+        {
             targetModel->SetOutlineWidth(batchOutlineWidth);
             isChanged = true;
         }
@@ -870,7 +909,10 @@ void PropertyBinder::BindString(
     }
     RegisterRevert(key, std::any(defaultValue), [this, key, onChange]()
         {
-            if (onChange) onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            if (onChange)
+            {
+                onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            }
         });
 
 #ifdef ENABLE_IMGUI
@@ -929,7 +971,10 @@ void PropertyBinder::BindFontName(
     }
     RegisterRevert(key, std::any(defaultName), [this, key, onChange]()
         {
-            if (onChange) onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            if (onChange)
+            {
+                onChange(ParameterStore::GetInstance().GetStringValue(groupPath_, key));
+            }
         });
 
 #ifdef ENABLE_IMGUI

@@ -49,8 +49,14 @@ void DebugGuiManager::Update()
     bool isPaused = time->IsPaused();
     if (ImGui::Checkbox("一時停止", &isPaused))
     {
-        if (isPaused) time->Pause();
-        else time->Resume();
+        if (isPaused)
+        {
+            time->Pause();
+        }
+        else
+        {
+            time->Resume();
+        }
     }
     ImGui::SameLine();
     float timeScale = time->GetTimeScale();
@@ -150,6 +156,8 @@ void DebugGuiManager::DrawToggleGrid(std::span<const ToggleItem> items)
 
 void DebugGuiManager::DrawRenderStatisticsWindow()
 {
+    // GPUの数の読み返しとパイプラインの統計は、ウィンドウを開いている間だけ取る
+    engine_->GetRenderStatistics()->SetEnabled(isRenderStatisticsOpen_ && ImGuiManager::IsGuiVisible());
     if (!isRenderStatisticsOpen_) return;
 
     if (!ImGui::Begin(EditorWindowName::kRenderStatistics, &isRenderStatisticsOpen_))

@@ -333,11 +333,14 @@ void TextureLoader::RegisterPendingUpload(Microsoft::WRL::ComPtr<ID3D12Resource>
 void TextureLoader::CleanupCompletedUploads(uint64_t completedFenceValue)
 {
     auto it = pendingUploadResources_.begin();
-    while (it != pendingUploadResources_.end()) {
-        if (it->fenceValue <= completedFenceValue) {
+    while (it != pendingUploadResources_.end())
+    {
+        if (it->fenceValue <= completedFenceValue)
+        {
             it = pendingUploadResources_.erase(it);
         }
-        else {
+        else
+        {
             ++it;
         }
     }

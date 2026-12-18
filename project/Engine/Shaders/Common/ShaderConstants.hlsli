@@ -2,7 +2,7 @@
 #define SHADER_CONSTANTS_HLSLI
 
 #ifdef __cplusplus
-#include "MathUtils.h" 
+#include "MathUtils.h"
 #include "WorldTransform.h"
 
 #define float4x4 FS::Matrix4x4
@@ -61,53 +61,53 @@ struct FrameData
 {
     float4x4 viewMatrix;
     float4x4 projectionMatrix;
-    
+
     float4x4 viewProjectionMatrix;
     float4x4 invViewProj;
     float4x4 invProjMatrix;
 
     float3 cameraWorldPosition;
     float prevTime;
-    
+
     float3 cameraRight;
     float nearClip;
-    
+
     float3 cameraUp;
     float farClip;
 
     float3 mainLightDirection;
     float time;
-    
+
     float3 mainLightColor;
     float mainLightVolumetricScatteringIntensity;
 
     float2 iResolution;
     float2 screenResolution;
-    
+
     float4x4 lightViewProj;
-    
+
     float4x4 prevViewProj;
-    
+
     uint frameIndex;
     float3 prevCameraWorldPosition;
-    
+
     float deltaTime;
     float3 cullingCameraPosition;
-    
+
     float4 frustumPlanes[6];
-    
+
 };
 
 // ライティングに渡す、1点の表面の情報
 struct SurfaceData
 {
-    float3 albedo; 
-    float3 pbrAlbedo; 
-    float3 specularColor; 
-    float3 normal; 
-    float roughness; 
-    float metalness; 
-    float shininess; 
+    float3 albedo;
+    float3 pbrAlbedo;
+    float3 specularColor;
+    float3 normal;
+    float roughness;
+    float metalness;
+    float shininess;
     float diffuseReflection;
     uint lightMode;
 };
@@ -122,14 +122,14 @@ struct MaterialData
     int lightMode;
     float shininess;
     float environmentMapIntensity;
-    
+
     float4 specularColor;
-    
+
     float diffuseReflection;
     int addShadow;
     float shadowBias;
     float shadowDensity;
-    
+
     float shadowSoftness;
     float shadowEnvStrength;
     int isArtGrid;
@@ -139,7 +139,7 @@ struct MaterialData
     float rimPower;
     float rimIntensity;
     float emissiveIntensity;
-    
+
     float3 rimColor;
     int rimUseLightDir;
 
@@ -150,41 +150,41 @@ struct MaterialData
     float edgeWidth;
     float edgeIntensity;
     int enableNormalMap;
-    
+
     float normalTiling;
     float normalIntensity;
     float roughness;
     float metalness;
-    
+
     float4 outlineColor;
-    
+
     float outlineWidth;
     int enableOutline;
     float shadowNormalBias;
-    int dissolveMode;          
+    int dissolveMode;
 
-    float dissolveHeightMin;    
+    float dissolveHeightMin;
     float dissolveHeightMax;
     int enableWetness;
     float wetnessPadding;
 };
 
-// スプライトや文字1枚分 
+// スプライトや文字1枚分
 struct SpriteInstance
 {
-    float2 position; 
-    float2 size; 
+    float2 position;
+    float2 size;
 
     float2 pivot;
-    float rotation; 
-    uint textureIndex; 
+    float rotation;
+    uint textureIndex;
 
-    float4 color; 
+    float4 color;
 
     float4 uvRect;
 
     float4 uvMatrix;
-    
+
     float2 uvTranslate;
     uint dissolveTextureIndex;
     float dissolveThreshold;
@@ -196,18 +196,18 @@ struct SpriteInstance
     float emissiveIntensity;
     uint enableDissolve;
     uint drawMode;
-    
+
     float4 outlineColor;
-    
+
     float outlineThickness;
-    float edgeSoftness;  
+    float edgeSoftness;
     float2 padding;
 };
 
-// スプライト全体で共通の値 
+// スプライト全体で共通の値
 struct SpriteFrameConstants
 {
-    float4x4 projection; 
+    float4x4 projection;
 };
 
 // 風などの環境
@@ -215,20 +215,19 @@ struct GlobalEnvironmentData
 {
     float wetness;
     float rainIntensity;
-    float2 windDirection; 
-    
-    float4 ambientSkyColor;     
-    float4 ambientGroundColor;  
-    
+    float2 windDirection;
+
+    float4 ambientSkyColor;
+    float4 ambientGroundColor;
+
     float windSpeed;
     float windTurbulence;
     float2 windOffset;
-    
+
     float windTime;
-    // モデルや木の幹の濡れ具合(0~1)
-    // 地面より早く濡れきる
+    // モデルや木の幹の濡れ具合で0~1、地面より早く濡れきる
     float surfaceWetness;
-    // 濡れきったときの粗さと、色の暗さ(掛ける値)
+    // 濡れきったときの粗さと、色に掛ける暗さ
     float wetRoughness;
     float wetDarkening;
 };
@@ -237,29 +236,29 @@ struct GlobalEnvironmentData
 struct AtmosphereSkyData
 {
     float2 windVelocity;
-    float cloudThreshold;        
+    float cloudThreshold;
     float cloudScale;
-    
-    float cloudShadowBrightness; 
+
+    float cloudShadowBrightness;
     float skyGradientExponent;
     float sunAtmosphereGlow;
     float cloudBumpScale;
-    
+
     float3 zenithColor;
     float cloudEdgeSoftness;
-    
+
     float3 horizonColor;
     float cloudAbsorption;
-    
-    float3 sunDirection;
-    float starDensity;        
 
-    float starGridSize;       
-    float starSize;           
+    float3 sunDirection;
+    float starDensity;
+
+    float starGridSize;
+    float starSize;
     float starBrightness;
     float starTwinkleSpeed;
 
-    float starTwinkleAmount;  
+    float starTwinkleAmount;
     float3 starPadding;
 };
 
@@ -270,7 +269,7 @@ struct TrailMaterialData
     float jitterFrequency;
     float jitterSpeed;
     float jitterPhase;
-    
+
     int jitterMode;
     float emissiveIntensity;
     float instanceSeed;
@@ -282,9 +281,9 @@ struct DirectionalLight
     float4 color;
     float3 direction;
     float intensity;
-    
+
     float4x4 viewProj;
-    
+
     int enable;
     float volumetricScatteringIntensity;
     float2 padding;
@@ -294,10 +293,10 @@ struct DirectionalLight
 struct PointLight
 {
     float4 color;
-    
+
     float3 position;
     float intensity;
-    
+
     float radius;
     float padding;
     int enable;
@@ -308,13 +307,13 @@ struct PointLight
 struct SpotLight
 {
     float4 color;
-    
+
     float3 position;
     float intensity;
-    
+
     float3 direction;
     float distance;
-    
+
     float padding;
     float cosAngle;
     int enable;
@@ -326,14 +325,14 @@ struct ParticleInstanceData
 {
     float3 position;
     float rotationZ;
-    
-    float2 scale; 
-    float intensity; 
-    uint textureAndFlags; 
+
+    float2 scale;
+    float intensity;
+    uint textureAndFlags;
 
     float4 color;
 
-    float4 rotation; // ビルボードでないときの向き(クォータニオン)
+    float4 rotation; // ビルボードでないときの向きのクォータニオン
 };
 
 // 画面演出
@@ -359,10 +358,10 @@ struct PostEffectData
     float2 radialBlurCenter;
 
     float radialBlurStrength;
-    
+
     float overlayVignetteAmount;
-    float overlayVignetteStart; 
-    float overlayVignetteEnd;   
+    float overlayVignetteStart;
+    float overlayVignetteEnd;
     float3 overlayVignetteColor;
 };
 
@@ -373,10 +372,10 @@ struct BrightExtractSettings
     float intensity;
 };
 
-// ブルーム 
+// ブルーム
 struct BloomSettings
 {
-    float2 texelSize; 
+    float2 texelSize;
     float radius;
 };
 
@@ -387,7 +386,7 @@ struct DoFSettings
     float focusRange;
     float transitionRange;
     float bokehRadius;
-    
+
     float bokehHighlightThreshold;
     float bokehHighlightIntensity;
 };
@@ -399,10 +398,10 @@ struct FinalCompositeSettings
     int enableDoF;
     int enableSSAO;
     int enableSSR;
-    
+
     float ssrIntensity;
-    int enableVolumetricFog; 
-    float dofStrength; 
+    int enableVolumetricFog;
+    float dofStrength;
 };
 
 // SSAO
@@ -417,25 +416,25 @@ struct SSAOSettings
     float fadeEnd;
 };
 
-// 深度と法線を見ながらぼかす設定 
+// 深度と法線を見ながらぼかす設定
 struct BilateralBlurSettings
 {
     float2 texelSize;
     float2 direction;
-    
+
     float depthTolerance;
     float normalTolerance;
 };
 
-// 草や霧を押しのけるもの1つ分 
+// 草や霧を押しのけるもの1つ分
 struct InteractionEntity
 {
-    float3 position; 
+    float3 position;
     float radius;
-    
-    float3 velocity; 
-    float maxVerticalDist; 
-    
+
+    float3 velocity;
+    float maxVerticalDist;
+
     float forceMultiplier;
     float3 padding;
 };
@@ -445,21 +444,21 @@ struct InteractionConstants
 {
     uint entityCount;
     float worldSize;
-    float2 centerWorldPos; 
+    float2 centerWorldPos;
     float2 prevCenterWorldPos;
-    
-    float2 terrainCenter; 
-    float2 terrainSize; 
-    
-    float trailDuration; 
-    float terrainHeightScale; 
+
+    float2 terrainCenter;
+    float2 terrainSize;
+
+    float trailDuration;
+    float terrainHeightScale;
     float2 padding;
 };
 
-// 草1本分 
+// 草1本分
 struct GrassInstanceData
 {
-    float4 posAndHeight; 
+    float4 posAndHeight;
     float4 rotationAndWidth;
 };
 
@@ -479,12 +478,12 @@ struct GrassMaterialData
     float trailFlattenWeight;
     float windSpeedMultiplier;
     float gustScale;
-    
+
     float gustStrength;
     float flutterAmount;
     float shadowDensity;
     float shadowNormalBias;
-    
+
     float shadowBias;
     float windFlattenStrength;
     float nearFadeMinDist;
@@ -494,12 +493,12 @@ struct GrassMaterialData
 // 草のカリング
 struct GrassCullingData
 {
-    float maxDrawDistance; 
-    float thinStartDistance; 
-    float maxThinningRate; 
-    float maxWidthMultiplier; 
-    
-    float lodDistance1; 
+    float maxDrawDistance;
+    float thinStartDistance;
+    float maxThinningRate;
+    float maxWidthMultiplier;
+
+    float lodDistance1;
     float lodDistance2;
     uint totalInstanceCount;
 };
@@ -515,7 +514,7 @@ struct GrassGenerationData
     float gridSpacing;
     float minHeight;
     float maxHeight;
-    
+
     float minWidth;
     float maxWidth;
     float densityThreshold;
@@ -526,36 +525,36 @@ struct GrassGenerationData
 // 草に火がつく場所1つ分
 struct GrassFireIgnition
 {
-    float2 position; 
+    float2 position;
     float radius;
-    float strength;  
+    float strength;
 };
 
 // 草の延焼
 struct GrassFireConstants
 {
-    float2 areaCenter;       
+    float2 areaCenter;
     float2 areaSize;
 
     float deltaTime;
-    float burnDuration;      
-    float spreadRate;        
-    float rainSpreadDistanceRate;  
+    float burnDuration;
+    float spreadRate;
+    float rainSpreadDistanceRate;
 
-    float rainSuppression;   
-    float densityThreshold;  
-    float coolingRate;       
+    float rainSuppression;
+    float densityThreshold;
+    float coolingRate;
     uint ignitionCount;
 
-    uint resetRequested;     
-    uint isActive;           
-    float charHeightRatio;   
-    float maxSpreadDistance; 
+    uint resetRequested;
+    uint isActive;
+    float charHeightRatio;
+    float maxSpreadDistance;
 
-    float3 scorchColor;      
-    float groundScorchDarkness; 
+    float3 scorchColor;
+    float groundScorchDarkness;
 
-    float3 charColor;       
+    float3 charColor;
     float charColorPadding;
 
     GrassFireIgnition ignitions[MAX_GRASS_FIRE_IGNITIONS];
@@ -565,7 +564,7 @@ struct GrassFireConstants
 struct TreeInstanceData
 {
     float4x4 worldMatrix;
-    float lodFade;  
+    float lodFade;
 };
 
 // 描く木のインスタンスの開始番号
@@ -578,21 +577,21 @@ struct TreeInstanceOffset
 // 木のカリング
 struct TreeCullingData
 {
-    float maxDrawDistance; 
-    float approxTreeHeight; 
-    float approxTreeRadius; 
+    float maxDrawDistance;
+    float approxTreeHeight;
+    float approxTreeRadius;
     uint totalInstanceCount;
-    
+
     float4 frustumPlanes[6];
 };
 
 // 木の葉のマテリアル
 struct LeafMaterialData
 {
-    float gustScale;         
-    float gustStrength;      
-    float trunkFlexibility;  
-    float leafFlutterAmount; 
+    float gustScale;
+    float gustStrength;
+    float trunkFlexibility;
+    float leafFlutterAmount;
 
     float diffuseWrap;
     float sssStrength;
@@ -611,7 +610,7 @@ struct LeafMaterialData
     float nearFadeMinDist;
 
     float nearFadeMaxDist;
-    float windSpeedMultiplier;  
+    float windSpeedMultiplier;
 };
 
 // 木の幹のマテリアル
@@ -635,11 +634,11 @@ struct TrunkMaterialData
 // 植物1つ分
 struct FoliageInstanceData
 {
-    float4 posAndScale; 
+    float4 posAndScale;
     float4 rotationQuat;
 };
 
-//  植物のマテリアル
+// 植物のマテリアル
 struct FoliageMaterialData
 {
     float3 baseColor;
@@ -648,15 +647,15 @@ struct FoliageMaterialData
     float shadowDensity;
     float shadowBias;
     float shadowNormalBias;
-    float windResponse;      
+    float windResponse;
 
-    float plantHeight;       
-    float flutterSpeed;      
-    float flutterScale;      
-    float interactStrength;  
+    float plantHeight;
+    float flutterSpeed;
+    float flutterScale;
+    float interactStrength;
 
     float trailFlattenWeight;
-    float colorIntensity;    
+    float colorIntensity;
 };
 
 // 植物の生成
@@ -665,22 +664,22 @@ struct FoliageGenerationData
     float2 terrainCenter;
     float terrainWidth;
     float terrainDepth;
-    
+
     uint maxInstanceCount;
     float gridSpacing;
-    float minScale; 
+    float minScale;
     float maxScale;
 };
 
 // 植物のカリング
 struct FoliageCullingData
 {
-    float maxDrawDistance; 
-    float thinStartDistance; 
+    float maxDrawDistance;
+    float thinStartDistance;
     float maxThinningRate;
     float modelRadius;
-    
-    float modelCenterYOffset; 
+
+    float modelCenterYOffset;
 };
 
 // インスタンシングで描くモデル1つ分
@@ -695,33 +694,33 @@ struct Object3DInstanceData
 // 描くインスタンスの開始番号
 struct InstanceOffset
 {
-    int gBaseInstanceIndex;
+    int baseInstanceIndex;
 };
 
 // ボリュメトリックフォグ
 struct VolumetricFogSettings
 {
-    float3 albedo;         
-    float extinctionScale;  
-    
+    float3 albedo;
+    float extinctionScale;
+
     float anisotropy;
-    float extinction;      
-    float heightDensity;    
+    float extinction;
+    float heightDensity;
     float baseHeight;
-    
+
     float3 ambientLight;
     float heightFalloff;
-    
+
     float temporalWeight;
     float maxDistance;
     float noiseScale;
     float noiseDistortion;
-    
-    float coverage; 
+
+    float coverage;
     float erosion;
-    float noiseFeather; 
+    float noiseFeather;
     float noiseIntensity;
-    
+
     float windSpeedMultiplier;
     float terrainFollow;
     float terrainFogOffset;
@@ -738,8 +737,8 @@ struct VolumetricFogSettings
 // 霧を深度を見ながらぼかす設定
 struct FogBilateralSettings
 {
-    int blurRadius; 
-    float spatialSigma; 
+    int blurRadius;
+    float spatialSigma;
     float depthSigma;
 };
 
@@ -751,43 +750,42 @@ struct FogVolume
     float3 color;
     float density;
 
-    float3 noiseScale; 
+    float3 noiseScale;
     float noiseIntensity;
 
-    float3 windDirection; 
-    float windSpeed; 
+    float3 windDirection;
+    float windSpeed;
 
-    float coverage; 
-    float blendDistance; 
-    float erosion; 
-    float noiseFeather; 
+    float coverage;
+    float blendDistance;
+    float erosion;
+    float noiseFeather;
 
-    float distortionAmount; 
-    float heightFalloff; 
-    int type; 
+    float distortionAmount;
+    float heightFalloff;
+    int type;
     float pad;
 };
 
 // 霧の押しのけ
 struct FogInteractionData
 {
-    float2 trailCenter;         
-    float trailWorldSize;       
+    float2 trailCenter;
+    float trailWorldSize;
     uint hasTrailMap;
 
-    float trailThreshold;       
-    float trailCarve;           
-    float trailWarp;            
-    float trailSwirl;           
+    float trailThreshold;
+    float trailCarve;
+    float trailWarp;
+    float trailSwirl;
 
-    float trailHeight;          
-    float rimBoost;             
-    float trailResponseWeight;  
-    // 渦の乱れ
-    // 回転角に足すノイズの強さ(ラジアン)
+    float trailHeight;
+    float rimBoost;
+    float trailResponseWeight;
+    // 渦の乱れで、回転角に足すノイズの強さ(ラジアン)
     float swirlTurbulence;
 
-    // 削る境目をノイズで崩す量(跡の強さ0~1に足す)
+    // 削る境目をノイズで崩す量で、跡の強さ0~1に足す
     float carveBreakup;
     // 乱れの模様の細かさ(1/m)
     float turbulenceScale;
@@ -796,20 +794,20 @@ struct FogInteractionData
     float interactionPadding;
 };
 
-// 形と範囲を決めた霧の一覧 
+// 形と範囲を決めた霧の一覧
 struct FogVolumeBuffer
 {
     FogVolume volumes[MAX_FOG_VOLUMES];
-    
+
     uint volumeCount;
-    float3 pad; 
+    float3 pad;
 };
 
-// 影のカスケードの行列と分け目 
+// 影のカスケードの行列と分け目
 struct ShadowData
 {
-    float4x4 cascadeLightViewProj[MAX_CASCADE_COUNT]; 
-    float4 cascadeSplits; 
+    float4x4 cascadeLightViewProj[MAX_CASCADE_COUNT];
+    float4 cascadeSplits;
 };
 
 // 今描いているカスケードの番号
@@ -821,13 +819,13 @@ struct CascadeConstant
 // 地形の大きさと高さ
 struct TerrainSettings
 {
-    float3 origin;         
+    float3 origin;
     float maxHeight;
-    float cellSize;       
-    float texelSize;       
+    float cellSize;
+    float texelSize;
     uint heightMapWidth;
     uint heightMapHeight;
-    
+
     float2 texcoordOrigin;
     float2 texcoordScale;
 };
@@ -853,8 +851,8 @@ struct TerrainMaterialData
     float normalTiling;
 
     float normalIntensity;
-    float wetness;        
-    float rippleScale;     
+    float wetness;
+    float rippleScale;
     float rippleSpeed;
 
     float rippleStrength;
@@ -870,15 +868,15 @@ struct TerrainChunkData
     uint startZ;
 };
 
-// 雷の見た目 
+// 雷の見た目
 struct LightningMaterial
 {
     float3 coreColor;
-    float coreThickness;  
-    
+    float coreThickness;
+
     float3 fringeColor;
     float corePower;
-    
+
     float glowPower;
     float emissiveIntensity;
 };
@@ -905,4 +903,4 @@ struct BufferViewConstants
     float farClip;
 };
 
-#endif 
+#endif

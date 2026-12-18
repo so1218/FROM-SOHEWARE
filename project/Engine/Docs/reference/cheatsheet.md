@@ -10,6 +10,11 @@
 | シーンにオブジェクトを置く | `objectManager_.Create<Enemy>(engine_, 引数...)` | [GameObject](../guides/gameobject.md) |
 | シーンを切り替える | `sceneManager_->RequestSceneChange(SceneName::Play)` (`#include "SceneManager.h"`) | [シーン](../guides/scene.md) |
 | 空と太陽の光を出す | `objectManager_.Create<Environment>(engine_)` (`#include "Environment.h"`) | [エフェクト](../guides/effects.md) |
+| 時刻を決める | `EnvironmentManager::GetInstance().SetTimeOfDay(17.0f)` | [地形・草・天気](../guides/environment.md) |
+| 天気を変える | `EnvironmentManager::GetInstance().RequestWeatherChange(WeatherState::Rain)` | [地形・草・天気](../guides/environment.md) |
+| 地面の高さ | `terrain_->GetHeight(x, z)` | [地形・草・天気](../guides/environment.md) |
+| 草に火をつける | `engine_->GetRendererManager()->SubmitGrassIgnition(position, radius)` | [地形・草・天気](../guides/environment.md) |
+| その場所の炎の強さ | `engine_->GetRendererManager()->SampleGrassFire(x, z)` | [地形・草・天気](../guides/environment.md) |
 | ゲームを終える | `engine_->RequestQuit()` | [シーン](../guides/scene.md) |
 | 自分の位置 | `GetTransform().translation_` | [GameObject](../guides/gameobject.md) |
 | 回転させる | `GetTransform().rotation_ = Quaternion::FromAxisAngle(Vector3::Up(), angle)` | [GameObject](../guides/gameobject.md) |

@@ -51,7 +51,8 @@ public:
     /// メモリ上の画像からテクスチャを作る
     uint32_t LoadFromImage(const std::string& cacheKey, DirectX::ScratchImage& image);
 
-    void AddNewUpload(const TextureResources& resource) {
+    void AddNewUpload(const TextureResources& resource)
+    {
         newUploads_.push_back(resource);
     }
 

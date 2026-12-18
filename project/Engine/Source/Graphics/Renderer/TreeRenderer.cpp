@@ -146,7 +146,9 @@ void TreeRenderer::PrepareBatches()
             if (a.meshIndex != b.meshIndex) return a.meshIndex < b.meshIndex;
 
             if (a.treeMaterial.leafMaterialBuffer.Get() != b.treeMaterial.leafMaterialBuffer.Get())
+            {
                 return a.treeMaterial.leafMaterialBuffer.Get() < b.treeMaterial.leafMaterialBuffer.Get();
+            }
 
             return a.treeMaterial.trunkMaterialBuffer.Get() < b.treeMaterial.trunkMaterialBuffer.Get();
         });
@@ -433,7 +435,8 @@ void TreeRenderer::DrawShadow(const RenderEnvironment& env, uint32_t cascadeInde
         cullingData.approxTreeHeight = this->currentTreeHeight_;
         cullingData.approxTreeRadius = this->currentTreeRadius_;
 
-        for (int planeIndex = 0; planeIndex < 6; ++planeIndex) {
+        for (int planeIndex = 0; planeIndex < 6; ++planeIndex)
+        {
             cullingData.frustumPlanes[planeIndex] = Vector4(
                 lightFrustum.planes[planeIndex].a, lightFrustum.planes[planeIndex].b,
                 lightFrustum.planes[planeIndex].c, lightFrustum.planes[planeIndex].d

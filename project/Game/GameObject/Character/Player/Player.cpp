@@ -253,7 +253,8 @@ void Player::Update()
     // 草を押しのけるため、位置と速さを渡す
     Vector3 currentPosition = GetTransform().translation_;
     Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-    if (deltaTime > 0.0001f) {
+    if (deltaTime > 0.0001f)
+    {
         velocity = (currentPosition - previousPosition_) / deltaTime;
     }
     previousPosition_ = currentPosition;
@@ -637,7 +638,10 @@ void Player::UpdateFootstepEvents()
     }
 
     previousAnimationNormalizedTime_ = std::fmod(currentNormalizedTime, 1.0f);
-    if (previousAnimationNormalizedTime_ < 0.0f) previousAnimationNormalizedTime_ += 1.0f;
+    if (previousAnimationNormalizedTime_ < 0.0f)
+    {
+        previousAnimationNormalizedTime_ += 1.0f;
+    }
 }
 
 void Player::ResetFootstepState()
@@ -696,8 +700,7 @@ void Player::CancelSprintInput()
 
 bool Player::TryStartDodge()
 {
-    if (!IsDodgeInputTriggered())
-        return false;
+    if (!IsDodgeInputTriggered()) return false;
     if (!stamina_->TryConsume(config.dodgeStaminaCost))
     {
         stamina_->NotifyInsufficient();
@@ -710,8 +713,7 @@ bool Player::TryStartDodge()
 
 bool Player::TryStartJump()
 {
-    if (!IsJumpInputTriggered() || !stamina_->TryConsume(config.jumpStaminaCost))
-        return false;
+    if (!IsJumpInputTriggered() || !stamina_->TryConsume(config.jumpStaminaCost)) return false;
 
     velocityY_ = config.jumpInitialVelocity;
     stateMachine_->ChangeState<PlayerStateJump>();

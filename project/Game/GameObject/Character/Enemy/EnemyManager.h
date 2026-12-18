@@ -48,6 +48,8 @@ private:
     void SpawnZombie(const FS::Vector3& position, const FS::Vector3& playerPosition);
     /// ゾンビどうしが重ならないように押し離す
     void SeparateZombies();
+    /// プレイヤーは動かさず、重なったゾンビだけを外へ押し出す
+    void SeparateZombiesFromPlayer();
     int CountAliveZombies() const;
 
     FS::Engine* engine_;

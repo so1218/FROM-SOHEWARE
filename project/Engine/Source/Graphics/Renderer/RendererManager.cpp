@@ -375,9 +375,18 @@ void RendererManager::SubmitModel(const WorldTransform& worldTransform, const Mo
 
 void RendererManager::ClearSceneRenderStates()
 {
-	if (grassRenderer_)   grassRenderer_->Reset();
-	if (foliageRenderer_) foliageRenderer_->Reset();
-	if (treeRenderer_)    treeRenderer_->Reset();
+	if (grassRenderer_)
+	{
+	    grassRenderer_->Reset();
+	}
+	if (foliageRenderer_)
+	{
+	    foliageRenderer_->Reset();
+	}
+	if (treeRenderer_)
+	{
+	    treeRenderer_->Reset();
+	}
 }
 
 void RendererManager::SubmitAnimationModel(

@@ -48,7 +48,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 同じ乱数を使うと幅と向きが連動するので、種をずらす
     float randomHeight = lerp(gGenerationData.minHeight, gGenerationData.maxHeight, Hash12(worldXZ.yx));
     float randomWidth = lerp(gGenerationData.minWidth, gGenerationData.maxWidth, Hash12(worldXZ));
-    float randomRotationY = Hash12(worldXZ * 1.37f + 17.0f) * PI * 2.0f;
+    float randomRotationY = Hash12(worldXZ * 1.37f + 17.0f) * kPi * 2.0f;
 
     GrassInstanceData grass;
     grass.posAndHeight = float4(worldXZ.x, SampleTerrainHeight(worldXZ), worldXZ.y, randomHeight);

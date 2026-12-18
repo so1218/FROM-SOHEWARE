@@ -80,9 +80,13 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
     Quaternion q;
     float trace = m.m[0][0] + m.m[1][1] + m.m[2][2];
 
-    if (trace > 0.0f) {
+    if (trace > 0.0f)
+    {
         float s = std::sqrt(trace + 1.0f) * 2.0f;
-        if (s < kEpsilon) s = 1.0f;
+        if (s < kEpsilon)
+        {
+            s = 1.0f;
+        }
         float invS = 1.0f / s;
 
         q.w = 0.25f * s;
@@ -90,9 +94,13 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         q.y = (m.m[2][0] - m.m[0][2]) * invS;
         q.z = (m.m[0][1] - m.m[1][0]) * invS;
     }
-    else if ((m.m[0][0] > m.m[1][1]) && (m.m[0][0] > m.m[2][2])) {
+    else if ((m.m[0][0] > m.m[1][1]) && (m.m[0][0] > m.m[2][2]))
+    {
         float s = std::sqrt(1.0f + m.m[0][0] - m.m[1][1] - m.m[2][2]) * 2.0f;
-        if (s < kEpsilon) s = 1.0f;
+        if (s < kEpsilon)
+        {
+            s = 1.0f;
+        }
         float invS = 1.0f / s;
 
         q.w = (m.m[1][2] - m.m[2][1]) * invS;
@@ -100,9 +108,13 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         q.y = (m.m[0][1] + m.m[1][0]) * invS;
         q.z = (m.m[0][2] + m.m[2][0]) * invS;
     }
-    else if (m.m[1][1] > m.m[2][2]) {
+    else if (m.m[1][1] > m.m[2][2])
+    {
         float s = std::sqrt(1.0f + m.m[1][1] - m.m[0][0] - m.m[2][2]) * 2.0f;
-        if (s < kEpsilon) s = 1.0f;
+        if (s < kEpsilon)
+        {
+            s = 1.0f;
+        }
         float invS = 1.0f / s;
 
         q.w = (m.m[2][0] - m.m[0][2]) * invS;
@@ -110,9 +122,13 @@ Quaternion Quaternion::FromMatrix(const Matrix4x4& m)
         q.y = 0.25f * s;
         q.z = (m.m[1][2] + m.m[2][1]) * invS;
     }
-    else {
+    else
+    {
         float s = std::sqrt(1.0f + m.m[2][2] - m.m[0][0] - m.m[1][1]) * 2.0f;
-        if (s < kEpsilon) s = 1.0f;
+        if (s < kEpsilon)
+        {
+            s = 1.0f;
+        }
         float invS = 1.0f / s;
 
         q.w = (m.m[0][1] - m.m[1][0]) * invS;
@@ -133,9 +149,13 @@ Vector3 Quaternion::ToEuler(const Quaternion& q)
     // Y軸まわり
     float sinp = 2.0f * (nq.w * nq.y - nq.z * nq.x);
     if (std::abs(sinp) >= 1.0f)
+    {
         euler.y = std::copysign(Math::PI / 2.0f, sinp); // 真上と真下ではasinが使えないので ±90度にする
+    }
     else
+    {
         euler.y = std::asin(sinp);
+    }
 
     // X軸まわり
     float sinr = 2.0f * (nq.w * nq.x + nq.y * nq.z);

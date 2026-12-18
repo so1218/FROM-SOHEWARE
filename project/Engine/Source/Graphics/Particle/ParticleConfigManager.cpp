@@ -69,20 +69,24 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
             config.rotation.minAngularVelocity2D = rotationJson.value("minAngularVelocity2D", 0.0f);
             config.rotation.maxAngularVelocity2D = rotationJson.value("maxAngularVelocity2D", 0.0f);
 
-            if (rotationJson.contains("minAngularVelocity3D")) {
+            if (rotationJson.contains("minAngularVelocity3D"))
+            {
                 auto& values = rotationJson["minAngularVelocity3D"];
                 config.rotation.minAngularVelocity3D = { values[0], values[1], values[2] };
             }
-            if (rotationJson.contains("maxAngularVelocity3D")) {
+            if (rotationJson.contains("maxAngularVelocity3D"))
+            {
                 auto& values = rotationJson["maxAngularVelocity3D"];
                 config.rotation.maxAngularVelocity3D = { values[0], values[1], values[2] };
             }
 
-            if (rotationJson.contains("minStartRotation")) {
+            if (rotationJson.contains("minStartRotation"))
+            {
                 auto& values = rotationJson["minStartRotation"];
                 config.rotation.minStartRotation = { values[0], values[1], values[2] };
             }
-            if (rotationJson.contains("maxStartRotation")) {
+            if (rotationJson.contains("maxStartRotation"))
+            {
                 auto& values = rotationJson["maxStartRotation"];
                 config.rotation.maxStartRotation = { values[0], values[1], values[2] };
             }
@@ -131,10 +135,12 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
         {
             auto& sizeJson = configJson["sizeOverLifetimeModule"];
             config.sizeOverLifetime.enabled = sizeJson.value("enabled", false);
-            if (sizeJson.contains("startScale")) {
+            if (sizeJson.contains("startScale"))
+            {
                 config.sizeOverLifetime.startScale = { sizeJson["startScale"][0], sizeJson["startScale"][1], sizeJson["startScale"][2] };
             }
-            if (sizeJson.contains("endScale")) {
+            if (sizeJson.contains("endScale"))
+            {
                 config.sizeOverLifetime.endScale = { sizeJson["endScale"][0], sizeJson["endScale"][1], sizeJson["endScale"][2] };
             }
             config.sizeOverLifetime.oscillate = sizeJson.value("oscillate", false);
@@ -144,10 +150,12 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
         {
             auto& attractionJson = configJson["attractionModule"];
             config.attraction.enabled = attractionJson.value("enabled", false);
-            if (attractionJson.contains("target")) {
+            if (attractionJson.contains("target"))
+            {
                 config.attraction.target = { attractionJson["target"][0], attractionJson["target"][1], attractionJson["target"][2] };
             }
-            if (attractionJson.contains("offset") && attractionJson["offset"].is_array()) {
+            if (attractionJson.contains("offset") && attractionJson["offset"].is_array())
+            {
                 config.attraction.offset = {
                     attractionJson["offset"][0], attractionJson["offset"][1], attractionJson["offset"][2]
                 };
@@ -241,7 +249,8 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
 {
     const std::string& directoryPath = particleSystem_->kConfigDirectoryPath;
 
-    if (!std::filesystem::exists(directoryPath)) {
+    if (!std::filesystem::exists(directoryPath))
+    {
         LOG_WARN("パーティクルの設定のフォルダが無い: {}", directoryPath);
         return;
     }

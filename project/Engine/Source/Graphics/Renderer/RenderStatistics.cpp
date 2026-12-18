@@ -98,8 +98,8 @@ void RenderStatistics::BeginFrame(uint64_t completedFenceValue)
 
     currentSlot_ = static_cast<uint32_t>(frameNumber_ % kFrameSlotCount);
     FrameSlot& slot = slots_[currentSlot_];
-    // GPUがまだ使っている枠には書けないので、このフレームは数えない
-    isRecording_ = slot.state == SlotState::Free;
+    // 止めている間と、GPUがまだ使っている枠しか無いときは、このフレームは数えない
+    isRecording_ = isEnabled_ && slot.state == SlotState::Free;
     if (isRecording_)
     {
         slot.cpuCounts = {};

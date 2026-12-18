@@ -1,26 +1,24 @@
-// ノーマルマップからワールド空間の法線を計算
+// 法線マップから、ワールドの法線を求める
 float3 CalculateNormalFromMap(
     float3 vertexNormal, float3 vertexTangent, float2 uv,
-    float normalIntensity, Texture2D<float4> normalTex, SamplerState texSampler)
+    float normalIntensity, Texture2D<float4> normalTexture, SamplerState textureSampler)
 {
-    // ノーマルマップから法線をサンプリング
-    float3 mapSample = normalTex.Sample(texSampler, uv).rgb;
-    
-    // (0,1)を(-1,1)に変換
+    float3 mapSample = normalTexture.Sample(textureSampler, uv).rgb;
+
+    // 0~1で入っている値を-1~1に戻す
     float3 mapNormal = mapSample * 2.0f - 1.0f;
 
-    // 法線の強度調整
+    // 傾きだけを強めて、凹凸を強く見せる
     mapNormal.xy *= normalIntensity;
 
-    // TBN行列の構築と変換
-    float3 N = normalize(vertexNormal);
-    
-    // グラム・シュミットの直交化を用いて接線を再直交化
-    float3 T = normalize(vertexTangent - dot(vertexTangent, N) * N);
-    float3 B = cross(N, T);
+    float3 normal = normalize(vertexNormal);
 
-    float3x3 TBN = float3x3(T, B, N);
-    float3 transformedNormal = mul(mapNormal, TBN);
+    // 補間でずれた接線を、法線と直角になるよう直す
+    float3 tangent = normalize(vertexTangent - dot(vertexTangent, normal) * normal);
+    float3 bitangent = cross(normal, tangent);
+
+    float3x3 tangentToWorld = float3x3(tangent, bitangent, normal);
+    float3 transformedNormal = mul(mapNormal, tangentToWorld);
 
     return normalize(transformedNormal);
 }
