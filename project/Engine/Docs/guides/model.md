@@ -101,6 +101,10 @@ if (animationModel_->IsFinished())
 | `SetSpeedScale(float)` | 再生速度 |
 | `Stop()` / `Resume()` | 一時停止・再開 |
 | `GetJointWorldMatrix(name)` | ボーンのワールド行列。手に武器を持たせるときに使う |
+| `FindJointName(name)` | `"Spine1"` のような短い名前から、`"mixamorig:Spine1"` のような実際のボーン名を探す。Mixamo はダウンロードによって頭の部分が変わるため |
+| `SetInPlaceJoint(name)` | 指定したボーン (腰など) を水平に動かさず、その場で動くアニメーションにする。上下の動きは残る |
+| `ShareMaterialsFrom(model)` | ほかの AnimationModel と同じマテリアルを使う。片方の色を変えると、もう片方も変わる |
+| `CopyMaterialsFrom(model)` | ほかの AnimationModel のマテリアルの値を写す。写したあとは、自分の分だけ値を変えられる |
 
 ### アニメーションのファイル
 
