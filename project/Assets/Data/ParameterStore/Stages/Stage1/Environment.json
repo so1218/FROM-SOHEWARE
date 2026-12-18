@@ -291,8 +291,8 @@
             0.8944099545478821
         ],
         "Thunder_V_FogErosion": 0.5799999833106995,
-        "Thunder_V_FogExtinct": 0.004000000189989805,
-        "Thunder_V_FogHDensity": 0.6000000238418579,
+        "Thunder_V_FogExtinct": 0.0020000000949949026,
+        "Thunder_V_FogHDensity": 0.550000011920929,
         "Thunder_V_FogHFalloff": 0.23000000417232513,
         "Thunder_V_FogNoiseIntens": 1.0,
         "Thunder_V_FogNoiseScale": 0.029999999329447746,

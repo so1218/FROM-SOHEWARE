@@ -246,7 +246,7 @@
         "PostEffect/VolumetricFog/Interaction/SwirlTurbulence": 2.549999952316284,
         "PostEffect/VolumetricFog/Interaction/TrailCarve": 1.0,
         "PostEffect/VolumetricFog/Interaction/TrailHeight": 3.549999952316284,
-        "PostEffect/VolumetricFog/Interaction/TrailResponse": 0.30000001192092896,
+        "PostEffect/VolumetricFog/Interaction/TrailResponse": 0.10000000149011612,
         "PostEffect/VolumetricFog/Interaction/TrailSwirl": 6.300000190734863,
         "PostEffect/VolumetricFog/Interaction/TrailThreshold": 0.029999999329447746,
         "PostEffect/VolumetricFog/Interaction/TrailWarp": 7.150000095367432,
