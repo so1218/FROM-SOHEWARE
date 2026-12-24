@@ -44,7 +44,7 @@
         "CasingModel_Mat0_EdgeWidth": 0.05000000074505806,
         "CasingModel_Mat0_Emissive": 5.0,
         "CasingModel_Mat0_EnvMapInt": 0.029999999329447746,
-        "CasingModel_Mat0_EnvMapTex": "pureSky",
+        "CasingModel_Mat0_EnvMapTex": "pure_sky",
         "CasingModel_Mat0_HeightMapTex": "white1x1",
         "CasingModel_Mat0_LightMode": 3,
         "CasingModel_Mat0_Lighting": 1,
@@ -91,7 +91,7 @@
             1.0,
             1.0
         ],
-        "CasingModel_Mat0_ToonRampTex": "toonRamp_01",
+        "CasingModel_Mat0_ToonRampTex": "toon_ramp_01",
         "CasingModel_Mat0_TriScale": 0.10000000149011612,
         "CasingModel_Mat0_UVRot": [
             0.0,
@@ -131,7 +131,7 @@
         "CasingModel_Mat1_EdgeWidth": 0.05000000074505806,
         "CasingModel_Mat1_Emissive": 5.0,
         "CasingModel_Mat1_EnvMapInt": 0.10000000149011612,
-        "CasingModel_Mat1_EnvMapTex": "pureSky",
+        "CasingModel_Mat1_EnvMapTex": "pure_sky",
         "CasingModel_Mat1_HeightMapTex": "white1x1",
         "CasingModel_Mat1_LightMode": 3,
         "CasingModel_Mat1_Lighting": 1,
@@ -178,7 +178,7 @@
             1.0,
             1.0
         ],
-        "CasingModel_Mat1_ToonRampTex": "toonRamp_01",
+        "CasingModel_Mat1_ToonRampTex": "toon_ramp_01",
         "CasingModel_Mat1_TriScale": 0.10000000149011612,
         "CasingModel_Mat1_UVRot": [
             0.0,
@@ -257,14 +257,14 @@
         "MagazineModel_EdgeWidth": 0.05000000074505806,
         "MagazineModel_Emissive": 3.4000000953674316,
         "MagazineModel_EnvMapInt": 0.03999999910593033,
-        "MagazineModel_EnvMapTex": "pureSky",
+        "MagazineModel_EnvMapTex": "pure_sky",
         "MagazineModel_LightMode": 3,
         "MagazineModel_Lighting": 1,
         "MagazineModel_Metalness": 1.0,
         "MagazineModel_NormEnable": 1,
         "MagazineModel_NormInten": 10.0,
         "MagazineModel_NormTile": 1.0,
-        "MagazineModel_NormalMapTex": "bark1_normal",
+        "MagazineModel_NormalMapTex": "bark_01_normal",
         "MagazineModel_OutlineColor": [
             0.0,
             0.0,
@@ -304,7 +304,7 @@
             1.0,
             1.0
         ],
-        "MagazineModel_ToonRampTex": "toonRamp_01",
+        "MagazineModel_ToonRampTex": "toon_ramp_01",
         "MagazineModel_Trans": [
             0.0,
             0.0,
@@ -365,7 +365,7 @@
         "P365Model_Mat0_EdgeWidth": 0.05000000074505806,
         "P365Model_Mat0_Emissive": 18.5,
         "P365Model_Mat0_EnvMapInt": 0.029999999329447746,
-        "P365Model_Mat0_EnvMapTex": "pureSky",
+        "P365Model_Mat0_EnvMapTex": "pure_sky",
         "P365Model_Mat0_HeightMapTex": "white1x1",
         "P365Model_Mat0_LightMode": 3,
         "P365Model_Mat0_Lighting": 1,
@@ -412,7 +412,7 @@
             1.0,
             1.0
         ],
-        "P365Model_Mat0_ToonRampTex": "toonRamp_01",
+        "P365Model_Mat0_ToonRampTex": "toon_ramp_01",
         "P365Model_Mat0_TriScale": 0.10000000149011612,
         "P365Model_Mat0_UVRot": [
             0.0,
@@ -452,7 +452,7 @@
         "P365Model_Mat1_EdgeWidth": 0.05000000074505806,
         "P365Model_Mat1_Emissive": 2.0,
         "P365Model_Mat1_EnvMapInt": 0.47999998927116394,
-        "P365Model_Mat1_EnvMapTex": "pureSky",
+        "P365Model_Mat1_EnvMapTex": "pure_sky",
         "P365Model_Mat1_HeightMapTex": "white1x1",
         "P365Model_Mat1_LightMode": 3,
         "P365Model_Mat1_Lighting": 1,
@@ -499,7 +499,7 @@
             1.0,
             1.0
         ],
-        "P365Model_Mat1_ToonRampTex": "toonRamp_01",
+        "P365Model_Mat1_ToonRampTex": "toon_ramp_01",
         "P365Model_Mat1_TriScale": 0.10000000149011612,
         "P365Model_Mat1_UVRot": [
             0.0,
@@ -539,7 +539,7 @@
         "P365Model_Mat2_EdgeWidth": 0.05000000074505806,
         "P365Model_Mat2_Emissive": 2.799999952316284,
         "P365Model_Mat2_EnvMapInt": 0.11999999731779099,
-        "P365Model_Mat2_EnvMapTex": "pureSky",
+        "P365Model_Mat2_EnvMapTex": "pure_sky",
         "P365Model_Mat2_HeightMapTex": "white1x1",
         "P365Model_Mat2_LightMode": 3,
         "P365Model_Mat2_Lighting": 1,
@@ -586,7 +586,7 @@
             1.0,
             1.0
         ],
-        "P365Model_Mat2_ToonRampTex": "toonRamp_01",
+        "P365Model_Mat2_ToonRampTex": "toon_ramp_01",
         "P365Model_Mat2_TriScale": 0.10000000149011612,
         "P365Model_Mat2_UVRot": [
             0.0,
@@ -626,7 +626,7 @@
         "P365Model_Mat3_EdgeWidth": 0.05000000074505806,
         "P365Model_Mat3_Emissive": 4.5,
         "P365Model_Mat3_EnvMapInt": 0.03999999910593033,
-        "P365Model_Mat3_EnvMapTex": "pureSky",
+        "P365Model_Mat3_EnvMapTex": "pure_sky",
         "P365Model_Mat3_HeightMapTex": "white1x1",
         "P365Model_Mat3_LightMode": 3,
         "P365Model_Mat3_Lighting": 1,
@@ -673,7 +673,7 @@
             1.0,
             1.0
         ],
-        "P365Model_Mat3_ToonRampTex": "toonRamp_01",
+        "P365Model_Mat3_ToonRampTex": "toon_ramp_01",
         "P365Model_Mat3_TriScale": 0.10000000149011612,
         "P365Model_Mat3_UVRot": [
             0.0,

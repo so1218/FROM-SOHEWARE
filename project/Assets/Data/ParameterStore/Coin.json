@@ -25,7 +25,7 @@
         "CoinModel_EdgeWidth": 0.05000000074505806,
         "CoinModel_Emissive": 1.100000023841858,
         "CoinModel_EnvMapInt": 0.27000001072883606,
-        "CoinModel_EnvMapTex": "pureSky",
+        "CoinModel_EnvMapTex": "pure_sky",
         "CoinModel_LightMode": 3,
         "CoinModel_Lighting": 0,
         "CoinModel_Metalness": 1.0,
@@ -72,7 +72,7 @@
             1.0,
             1.0
         ],
-        "CoinModel_ToonRampTex": "toonRamp_01",
+        "CoinModel_ToonRampTex": "toon_ramp_01",
         "CoinModel_Trans": [
             0.0,
             0.0,

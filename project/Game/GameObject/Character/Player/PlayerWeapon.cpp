@@ -26,7 +26,7 @@ namespace
 PlayerWeapon::PlayerWeapon(FS::Engine* engine)
     : engine_(engine)
 {
-    model_ = std::make_unique<FS::Model>(engine_, "pistolP365");
+    model_ = std::make_unique<FS::Model>(engine_, "pistol_p365");
     magazineModel_ = std::make_unique<FS::Model>(engine_, "cube");
     casingModel_ = std::make_unique<FS::Model>(engine_, "bullet");
 
@@ -43,13 +43,13 @@ void PlayerWeapon::Initialize()
     casingModel_->MakeMaterialUnique();
 
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
-    muzzleFlashEmitter_ = particleSystem->SpawnEmitter("muzzleFlash");
-    shotSmokeEmitter_ = particleSystem->SpawnEmitter("shotSmokeParticle");
-    shotSparkEmitter_ = particleSystem->SpawnEmitter("shotSparkParticle");
-    bulletTracerEmitter_ = particleSystem->SpawnEmitter("bulletTracer");
-    incendiaryTracerEmitter_ = particleSystem->SpawnEmitter("incendiaryTracer");
-    incendiaryMuzzleBurstEmitter_ = particleSystem->SpawnEmitter("incendiaryMuzzleBurst");
-    woodHitBulletEmitter_ = particleSystem->SpawnEmitter("woodHitBullet");
+    muzzleFlashEmitter_ = particleSystem->SpawnEmitter("muzzle_flash");
+    shotSmokeEmitter_ = particleSystem->SpawnEmitter("shot_smoke_particle");
+    shotSparkEmitter_ = particleSystem->SpawnEmitter("shot_spark_particle");
+    bulletTracerEmitter_ = particleSystem->SpawnEmitter("bullet_tracer");
+    incendiaryTracerEmitter_ = particleSystem->SpawnEmitter("incendiary_tracer");
+    incendiaryMuzzleBurstEmitter_ = particleSystem->SpawnEmitter("incendiary_muzzle_burst");
+    woodHitBulletEmitter_ = particleSystem->SpawnEmitter("wood_hit_bullet");
 
     binder_->BindModel("P365Model", model_.get());
     binder_->BindColor("Muzzle Flash Color", &config_.muzzleFlashColor, { 1.0f, 0.75f, 0.3f, 1.0f });
@@ -218,9 +218,9 @@ void PlayerWeapon::ToggleAmmoType()
     ammoType_ = (ammoType_ == AmmoType::Normal) ? AmmoType::Incendiary : AmmoType::Normal;
 
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound("ammoSwitch"))
+    if (audioPlayer.HasSound("ammo_switch"))
     {
-        audioPlayer.Play("ammoSwitch", config_.ammoSwitchVolume);
+        audioPlayer.Play("ammo_switch", config_.ammoSwitchVolume);
     }
 }
 
@@ -319,15 +319,15 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
     fireCooldown_ = config_.fireInterval;
 
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    audioPlayer.Play("gunShot", config_.shotSoundVolume);
-    audioPlayer.Play("gunShotBoom", config_.shotBoomVolume);
-    audioPlayer.Play("gunShotTrail", config_.shotTrailVolume);
+    audioPlayer.Play("gun_shot", config_.shotSoundVolume);
+    audioPlayer.Play("gun_shot_boom", config_.shotBoomVolume);
+    audioPlayer.Play("gun_shot_trail", config_.shotTrailVolume);
 
     // 焼夷弾は燃える音を重ねる
     const bool isIncendiary = ammoType_ == AmmoType::Incendiary;
-    if (isIncendiary && audioPlayer.HasSound("gunShotIncendiary"))
+    if (isIncendiary && audioPlayer.HasSound("gun_shot_incendiary"))
     {
-        audioPlayer.Play("gunShotIncendiary", config_.shotIncendiaryVolume);
+        audioPlayer.Play("gun_shot_incendiary", config_.shotIncendiaryVolume);
     }
 
     muzzleFlashTimer_ = config_.muzzleFlashDuration;
@@ -411,7 +411,7 @@ bool PlayerWeapon::Fire(Camera* camera, float focusRatio, float maxDamageMultipl
         {
             // 着弾点に届いたところで消えるよう寿命を決める
             const float tracerDistance = bulletDirection.Length();
-            const float tracerSpeed = engine_->GetParticleSystem()->GetConfig(isIncendiary ? "incendiaryTracer" : "bulletTracer").velocity.speed;
+            const float tracerSpeed = engine_->GetParticleSystem()->GetConfig(isIncendiary ? "incendiary_tracer" : "bullet_tracer").velocity.speed;
             if (tracerSpeed > 0.0f)
             {
                 tracerEmitter->SetLifetime(tracerDistance / tracerSpeed);
@@ -461,7 +461,7 @@ float PlayerWeapon::CalculateReloadTilt() const
 void PlayerWeapon::DropMagazine()
 {
     Eject(config_.magazine, "cube", magazineModel_.get());
-    AudioPlayer::GetInstance().Play("magazineEject", 0.4f);
+    AudioPlayer::GetInstance().Play("magazine_eject", 0.4f);
 }
 
 void PlayerWeapon::Eject(const EjectSettings& settings, const std::string& modelName, const Model* materialSource)
@@ -577,11 +577,11 @@ void PlayerWeapon::DebugGui()
 
     if (EditorGui::Section("音"))
     {
-        binder_->Draw("Shot Sound Volume", "破裂音 (gunShot) の大きさ");
-        binder_->Draw("Shot Boom Volume", "低い音 (gunShotBoom) の大きさ");
-        binder_->Draw("Shot Trail Volume", "遠くへ響く音 (gunShotTrail) の大きさ");
-        binder_->Draw("Shot Incendiary Volume", "焼夷弾で重ねる燃える音 (gunShotIncendiary) の大きさ");
-        binder_->Draw("AmmoSwitchVolume", "弾を切り替える音 (ammoSwitch) の大きさ");
+        binder_->Draw("Shot Sound Volume", "破裂音 (gun_shot) の大きさ");
+        binder_->Draw("Shot Boom Volume", "低い音 (gun_shot_boom) の大きさ");
+        binder_->Draw("Shot Trail Volume", "遠くへ響く音 (gun_shot_trail) の大きさ");
+        binder_->Draw("Shot Incendiary Volume", "焼夷弾で重ねる燃える音 (gun_shot_incendiary) の大きさ");
+        binder_->Draw("AmmoSwitchVolume", "弾を切り替える音 (ammo_switch) の大きさ");
     }
 
     if (EditorGui::Section("リロードの動き"))

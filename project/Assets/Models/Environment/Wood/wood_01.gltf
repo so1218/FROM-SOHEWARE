@@ -79,13 +79,13 @@
 	"images":[
 		{
 			"mimeType":"image/jpeg",
-			"name":"woodStick_normal01",
-			"uri":"woodStick_normal01.jpg"
+			"name":"wood_stick_01_normal",
+			"uri":"wood_stick_01_normal.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"woodStick_baseColor01",
-			"uri":"woodStick_baseColor01.jpg"
+			"name":"wood_stick_01_albedo",
+			"uri":"wood_stick_01_albedo.jpg"
 		}
 	],
 	"accessors":[
@@ -159,7 +159,7 @@
 	"buffers":[
 		{
 			"byteLength":65132,
-			"uri":"woodStick01.bin"
+			"uri":"wood_01.bin"
 		}
 	]
 }

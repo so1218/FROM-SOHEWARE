@@ -178,7 +178,7 @@
         "PlayerModel_Mat0_EdgeWidth": 0.05000000074505806,
         "PlayerModel_Mat0_Emissive": 6.099999904632568,
         "PlayerModel_Mat0_EnvMapInt": 0.10000000149011612,
-        "PlayerModel_Mat0_EnvMapTex": "pureSky",
+        "PlayerModel_Mat0_EnvMapTex": "pure_sky",
         "PlayerModel_Mat0_HeightMapTex": "white1x1",
         "PlayerModel_Mat0_LightMode": 3,
         "PlayerModel_Mat0_Lighting": 1,
@@ -186,7 +186,7 @@
         "PlayerModel_Mat0_NormEnable": 1,
         "PlayerModel_Mat0_NormInten": 0.9800000190734863,
         "PlayerModel_Mat0_NormTile": 2.0,
-        "PlayerModel_Mat0_NormalMapTex": "forest_leaves_02_nor_dx_1k",
+        "PlayerModel_Mat0_NormalMapTex": "forest_leaves_02_normal",
         "PlayerModel_Mat0_OutlineColor": [
             0.0,
             0.0,
@@ -225,7 +225,7 @@
             1.0,
             1.0
         ],
-        "PlayerModel_Mat0_ToonRampTex": "toonRamp_01",
+        "PlayerModel_Mat0_ToonRampTex": "toon_ramp_01",
         "PlayerModel_Mat0_TriScale": 0.10000000149011612,
         "PlayerModel_Mat0_UVRot": [
             0.0,
@@ -265,7 +265,7 @@
         "PlayerModel_Mat1_EdgeWidth": 0.05000000074505806,
         "PlayerModel_Mat1_Emissive": 0.699999988079071,
         "PlayerModel_Mat1_EnvMapInt": 0.10000000149011612,
-        "PlayerModel_Mat1_EnvMapTex": "pureSky",
+        "PlayerModel_Mat1_EnvMapTex": "pure_sky",
         "PlayerModel_Mat1_HeightMapTex": "white1x1",
         "PlayerModel_Mat1_LightMode": 3,
         "PlayerModel_Mat1_Lighting": 1,
@@ -273,7 +273,7 @@
         "PlayerModel_Mat1_NormEnable": 0,
         "PlayerModel_Mat1_NormInten": 1.0,
         "PlayerModel_Mat1_NormTile": 1.0,
-        "PlayerModel_Mat1_NormalMapTex": "bark1_normal",
+        "PlayerModel_Mat1_NormalMapTex": "bark_01_normal",
         "PlayerModel_Mat1_OutlineColor": [
             0.0,
             0.0,
@@ -312,7 +312,7 @@
             1.0,
             1.0
         ],
-        "PlayerModel_Mat1_ToonRampTex": "toonRamp_01",
+        "PlayerModel_Mat1_ToonRampTex": "toon_ramp_01",
         "PlayerModel_Mat1_TriScale": 0.10000000149011612,
         "PlayerModel_Mat1_UVRot": [
             0.0,

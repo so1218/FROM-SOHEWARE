@@ -165,7 +165,7 @@ void GameOverScreen::Update()
         if (phaseTimer_ >= deathTextDelay_)
         {
             revealTimer_ = 0.0f;
-            UISound::PlayIfLoaded("gameOver", deathTextSoundVolume_);
+            UISound::PlayIfLoaded("game_over", deathTextSoundVolume_);
             ChangePhase(Phase::Revealed);
         }
         break;
@@ -382,7 +382,7 @@ void GameOverScreen::DebugGui()
         binder_->Draw("EchoScale", "広がる残像の大きさ (倍)");
         binder_->Draw("EchoTime", "残像が消えるまで (秒)");
         binder_->Draw("EchoOpacity", "残像の濃さ");
-        binder_->Draw("KanjiSoundVolume", "出たときの音 (gameOver) の大きさ");
+        binder_->Draw("KanjiSoundVolume", "出たときの音 (game_over) の大きさ");
     }
 
     if (EditorGui::Section("再開の案内"))

@@ -113,14 +113,14 @@
         "ZombieModel_Mat0_EdgeWidth": 0.05000000074505806,
         "ZombieModel_Mat0_Emissive": 0.8999999761581421,
         "ZombieModel_Mat0_EnvMapInt": 0.20000000298023224,
-        "ZombieModel_Mat0_EnvMapTex": "pureSky",
+        "ZombieModel_Mat0_EnvMapTex": "pure_sky",
         "ZombieModel_Mat0_LightMode": 3,
         "ZombieModel_Mat0_Lighting": 1,
         "ZombieModel_Mat0_Metalness": 1.0,
         "ZombieModel_Mat0_NormEnable": 1,
         "ZombieModel_Mat0_NormInten": 1.0,
         "ZombieModel_Mat0_NormTile": 1.0,
-        "ZombieModel_Mat0_NormalMapTex": "forest_leaves_02_nor_dx_1k",
+        "ZombieModel_Mat0_NormalMapTex": "forest_leaves_02_normal",
         "ZombieModel_Mat0_OutlineColor": [
             0.0,
             0.0,
@@ -150,7 +150,7 @@
             1.0,
             1.0
         ],
-        "ZombieModel_Mat0_ToonRampTex": "toonRamp_01",
+        "ZombieModel_Mat0_ToonRampTex": "toon_ramp_01",
         "ZombieModel_Mat0_UVRot": [
             0.0,
             0.0,
@@ -189,7 +189,7 @@
         "ZombieModel_Mat1_EdgeWidth": 0.05000000074505806,
         "ZombieModel_Mat1_Emissive": 1.600000023841858,
         "ZombieModel_Mat1_EnvMapInt": 0.23999999463558197,
-        "ZombieModel_Mat1_EnvMapTex": "pureSky",
+        "ZombieModel_Mat1_EnvMapTex": "pure_sky",
         "ZombieModel_Mat1_LightMode": 3,
         "ZombieModel_Mat1_Lighting": 0,
         "ZombieModel_Mat1_Metalness": 1.0,
@@ -226,7 +226,7 @@
             1.0,
             1.0
         ],
-        "ZombieModel_Mat1_ToonRampTex": "toonRamp_01",
+        "ZombieModel_Mat1_ToonRampTex": "toon_ramp_01",
         "ZombieModel_Mat1_UVRot": [
             0.0,
             0.0,

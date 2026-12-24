@@ -132,7 +132,7 @@ void FloatingStateLockOn::Enter(FloatingBehavior* floating)
     const Vector3 forward = owner->GetModelTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
     floating->aimDirection_ = (forward.LengthSq() > 0.0001f) ? forward.Normalize() : toPlayer.Normalize();
 
-    floating->PlayIfLoaded3D("floatingLockOn", muzzle, floating->config_.lockOnSoundVolume);
+    floating->PlayIfLoaded3D("floating_lock_on", muzzle, floating->config_.lockOnSoundVolume);
 
     floating->chargeTarget_.translation_ = muzzle;
     if (floating->chargeEmitter_)

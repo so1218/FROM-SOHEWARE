@@ -6,7 +6,7 @@
         "IsVisible": true,
         "Lightning_FlashStrength": 0.800000011920929,
         "Lightning_FlashTime": 0.3499999940395355,
-        "MissionStartSound": "missionStart",
+        "MissionStartSound": "mission_start",
         "MissionStartSoundVolume": 0.800000011920929,
         "ObjectiveFadeTime": 0.6000000238418579,
         "ObjectiveIntroColor": [

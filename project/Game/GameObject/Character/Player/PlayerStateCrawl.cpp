@@ -40,13 +40,13 @@ void PlayerStateCrawl::Update(Player* player)
     const Vector3& moveDirection = player->GetMoveDirection();
     if (player->IsMoving())
     {
-        player->PlayAnimation(SelectAnimation("humanCrawl", "humanRun"), true, player->config.crawlWalkAnimSpeed, player->config.crawlBlendTime);
+        player->PlayAnimation(SelectAnimation("human_crawl", "human_run"), true, player->config.crawlWalkAnimSpeed, player->config.crawlBlendTime);
         player->UpdateRotation(moveDirection);
         player->ApplyHorizontalMovement(moveDirection, player->config.crawlSpeed);
     }
     else
     {
-        player->PlayAnimation(SelectAnimation("humanCrawlIdle", "humanIdle"), true, player->config.crawlIdleAnimSpeed, player->config.crawlBlendTime);
+        player->PlayAnimation(SelectAnimation("human_crawl_idle", "human_idle"), true, player->config.crawlIdleAnimSpeed, player->config.crawlBlendTime);
     }
     player->ResetFootstepState();
 

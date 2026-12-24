@@ -23,7 +23,7 @@ audio.Play("jump", 0.5f);    // 音量 (0 ~ 1) を指定
 audio.Play3D("explosion", position);
 
 // 音量や聞こえる距離を変えるとき
-audio.Play3D("gunShot", muzzlePosition, { .volume = 0.5f, .maxDistance = 150.0f });
+audio.Play3D("gun_shot", muzzlePosition, { .volume = 0.5f, .maxDistance = 150.0f });
 ```
 
 | 設定 | 内容 |
@@ -46,8 +46,8 @@ audio.Stop(engineSound_);                                               // 止�
 int handle = audio.PlayLoop("rain", 0.3f);   // 止めるまで鳴り続ける
 audio.Stop(handle);
 
-audio.PlayBgm("sunnyBGM", 0.4f);   // 同じ BGM が鳴っていれば何もしない
-audio.StopBgm("sunnyBGM");
+audio.PlayBgm("sunny_bgm", 0.4f);   // 同じ BGM が鳴っていれば何もしない
+audio.StopBgm("sunny_bgm");
 ```
 
 `PlayBgm` は、毎フレーム呼んでも最初の 1 回だけ鳴らします。「今の状態で鳴らすべき BGM」を毎フレーム渡すだけで済みます。

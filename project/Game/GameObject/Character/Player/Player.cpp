@@ -41,7 +41,7 @@ engine_(engine), camera_(camera), terrain_(terrain), treeField_(treeField)
 {
     SetTag(ObjectTag::Player);
 
-    animationModel_ = std::make_unique<AnimationModel>(engine_, "humanMesh", "humanRun");
+    animationModel_ = std::make_unique<AnimationModel>(engine_, "human_mesh", "human_run");
 
     spine1JointName_ = animationModel_->FindJointName("Spine1");
     spine2JointName_ = animationModel_->FindJointName("Spine2");
@@ -76,7 +76,7 @@ void Player::Initialize()
 {
     moveDirection_ = { 0.0f, 0.0f, 0.0f };
 
-    animationModel_->Play("humanRun");
+    animationModel_->Play("human_run");
 
     binder_->BindAnimationModel("PlayerModel", animationModel_.get());
     binder_->Bind("RunSpeed", &config.runSpeed, 0.2f, 0.01f);
@@ -419,9 +419,9 @@ void Player::PlayDamagedSound()
 {
     // 倒れたときは倒れたときの音だけを鳴らす
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound("playerDamaged"))
+    if (audioPlayer.HasSound("player_damaged"))
     {
-        audioPlayer.Play("playerDamaged", config.damagedSoundVolume);
+        audioPlayer.Play("player_damaged", config.damagedSoundVolume);
     }
 }
 
@@ -542,9 +542,9 @@ void Player::StartDeath()
 
     // 素材を入れたときだけ鳴らす
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound("playerDeath"))
+    if (audioPlayer.HasSound("player_death"))
     {
-        audioPlayer.Play("playerDeath", 0.6f);
+        audioPlayer.Play("player_death", 0.6f);
     }
 
     stateMachine_->ChangeState<PlayerStateDeath>();
@@ -609,7 +609,7 @@ void Player::UpdateFootstepEvents()
 
     float currentNormalizedTime = animationModel_->GetNormalizedTime();
 
-    // humanRunアニメーションの足がつくタイミング
+    // human_runアニメーションの足がつくタイミング
     const float leftFootStepTime = 0.10f;
     const float rightFootStepTime = 0.60f;
 
@@ -625,11 +625,11 @@ void Player::UpdateFootstepEvents()
 
     if (isLeftFoot)
     {
-        AudioPlayer::GetInstance().Play("playerRunning", 0.15f);
+        AudioPlayer::GetInstance().Play("player_running", 0.15f);
     }
     if (isRightFoot)
     {
-        AudioPlayer::GetInstance().Play("playerRunning", 0.3f);
+        AudioPlayer::GetInstance().Play("player_running", 0.3f);
     }
 
     previousAnimationNormalizedTime_ = std::fmod(currentNormalizedTime, 1.0f);
@@ -712,7 +712,7 @@ bool Player::TryStartJump()
 
     velocityY_ = config.jumpInitialVelocity;
     stateMachine_->ChangeState<PlayerStateJump>();
-    AudioPlayer::GetInstance().Play("playerFootImpact", 0.8f);
+    AudioPlayer::GetInstance().Play("player_foot_impact", 0.8f);
 
     return true;
 }

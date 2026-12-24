@@ -80,10 +80,10 @@ private:
     FS::Vector4 speakerColor_ = { 0.7f, 0.75f, 0.7f, 0.9f };
 
     // 音
-    std::string noiseSoundName_ = "radioNoise";
+    std::string noiseSoundName_ = "radio_noise";
     float noiseVolume_ = 0.35f;
-    std::string clickSoundName_ = "radioClick";
+    std::string clickSoundName_ = "radio_click";
     float clickVolume_ = 0.6f;
-    std::string typeSoundName_ = "radioType";
+    std::string typeSoundName_ = "radio_type";
     float typeSoundVolume_ = 0.25f;
 };

@@ -56,7 +56,7 @@ private:
     float objectiveUnderlineHeight_ = 16.0f;
     FS::Vector4 objectiveMainUnderlineColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
     FS::Vector4 objectiveSubUnderlineColor_ = { 1.0f, 1.0f, 1.0f, 0.7f };
-    std::string missionStartSoundName_ = "missionStart";
+    std::string missionStartSoundName_ = "mission_start";
     float missionStartSoundVolume_ = 0.8f;
     float startHour_ = 17.0f;
     float stormHour_ = 19.0f;

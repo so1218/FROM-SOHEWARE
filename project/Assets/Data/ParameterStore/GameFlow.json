@@ -1,7 +1,7 @@
 {
     "GameFlow": {
         "CalmDuration": 120.0,
-        "CombatBgmSound": "combatBGM",
+        "CombatBgmSound": "combat_bgm",
         "CombatBgmVolume": 0.20000000298023224,
         "EndHour": 20.0,
         "HelicopterLeadTime": 15.0,

@@ -57,8 +57,8 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"flower_01_baseColor",
-			"uri":"flower_01_baseColor.png"
+			"name":"flower_01_albedo",
+			"uri":"flower_01_albedo.png"
 		}
 	],
 	"accessors":[

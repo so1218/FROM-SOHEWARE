@@ -7,7 +7,7 @@ using namespace FS;
 
 void PlayerStateJump::Enter(Player* player)
 {
-    player->PlayAnimation("humanJump", false, player->config.jumpAnimSpeed, player->config.jumpBlendTime);
+    player->PlayAnimation("human_jump", false, player->config.jumpAnimSpeed, player->config.jumpBlendTime);
 }
 
 void PlayerStateJump::Update(Player* player)
@@ -23,6 +23,6 @@ void PlayerStateJump::Update(Player* player)
     {
         player->SnapToGround();
         player->GetStateMachine()->ChangeState<PlayerStateNormal>();
-        AudioPlayer::GetInstance().Play("playerFootImpact", 0.4f);
+        AudioPlayer::GetInstance().Play("player_foot_impact", 0.4f);
     }
 }

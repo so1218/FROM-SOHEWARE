@@ -9,8 +9,8 @@ using namespace FS;
 
 namespace
 {
-constexpr const char* kHitAnimation = "humanHit";
-constexpr const char* kFallbackAnimation = "humanIdle";
+constexpr const char* kHitAnimation = "human_hit";
+constexpr const char* kFallbackAnimation = "human_idle";
 constexpr float kBlendTime = 0.08f;
 }
 

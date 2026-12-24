@@ -85,7 +85,7 @@ private:
     // 見出し
     float titleDelay_ = 0.6f;
     /// 見出しが出るときの音で、ファイルがなければ鳴らさない
-    std::string clearSoundName_ = "resultClear";
+    std::string clearSoundName_ = "result_clear";
     float clearSoundVolume_ = 0.8f;
     float titleFadeTime_ = 0.8f;
     float titleFontSize_ = 96.0f;
@@ -148,7 +148,7 @@ private:
     float rewardLabelGap_ = 16.0f;
     FS::Vector4 rewardColor_ = { 1.0f, 0.85f, 0.4f, 1.0f };
     FS::Vector4 rewardLabelColor_ = { 1.0f, 1.0f, 1.0f, 0.7f };
-    std::string rewardSoundName_ = "rewardStamp";
+    std::string rewardSoundName_ = "reward_stamp";
     float rewardSoundVolume_ = 0.8f;
 
     // 選択肢

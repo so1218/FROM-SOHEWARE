@@ -24,14 +24,14 @@ void PlayerStateNormal::Update(Player* player)
     const bool isMoving = player->IsMoving();
     if (isMoving)
     {
-        player->PlayAnimation("humanRun", true, player->config.runAnimSpeed, player->config.idleToRunBlendTime);
+        player->PlayAnimation("human_run", true, player->config.runAnimSpeed, player->config.idleToRunBlendTime);
         player->UpdateRotation(moveDirection);
         player->ApplyHorizontalMovement(moveDirection, player->config.runSpeed);
         player->UpdateFootstepEvents();
     }
     else
     {
-        player->PlayAnimation("humanIdle", true, player->config.idleAnimSpeed, player->config.runToIdleBlendTime);
+        player->PlayAnimation("human_idle", true, player->config.idleAnimSpeed, player->config.runToIdleBlendTime);
         player->ResetFootstepState();
     }
 

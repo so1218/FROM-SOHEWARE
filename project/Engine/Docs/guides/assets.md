@@ -31,17 +31,17 @@
 | `cube` | 立方体 |
 | `plane` | 板 |
 | `cylinder` | 円柱 |
-| `OpenCylinder` | ふたのない円柱 |
-| `Ring` | 輪 |
+| `open_cylinder` | ふたのない円柱 |
+| `ring` | 輪 |
 
 ```cpp
 model_ = std::make_unique<Model>(engine_, "cube");
 model_->SetColor(Vector4{ 0.2f, 0.8f, 1.0f, 1.0f });
 ```
 
-モデルの名前は、大文字と小文字を区別します (`OpenCylinder` と `Ring` は大文字で始まる)。
+モデルの名前は、大文字と小文字を区別します。
 
-エンジンに入っているテクスチャ (`white1x1`・`noise_39`・`noise_59`・`normal_01`・`toonRamp_01` など) も、ゲームから名前で使えます。
+エンジンに入っているテクスチャ (`white1x1`・`noise_39`・`noise_59`・`normal_01`・`toon_ramp_01` など) も、ゲームから名前で使えます。
 
 ## 3D モデル
 

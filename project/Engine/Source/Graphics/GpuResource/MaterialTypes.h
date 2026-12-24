@@ -13,10 +13,10 @@ struct MaterialInstance
     MaterialData* materialData = nullptr;
 
     std::string textureName = "white1x1";
-    std::string envMapName = "pureSky";
+    std::string envMapName = "pure_sky";
     std::string normalMapName = "white1x1";
     std::string dissolveMapName = "white1x1";
-    std::string toonRampName = "toonRamp_01";
+    std::string toonRampName = "toon_ramp_01";
 
     uint32_t textureHandle = 0;
     uint32_t envMapHandle = 0;
@@ -34,7 +34,7 @@ struct TerrainMaterial
     TerrainMaterialData* data = nullptr;
 
     std::string albedoMapName = "white1x1";
-    std::string environmentMapName = "pureSky";
+    std::string environmentMapName = "pure_sky";
     std::string normalMapName = "white1x1";
     std::string rippleMapName = "white1x1";
 

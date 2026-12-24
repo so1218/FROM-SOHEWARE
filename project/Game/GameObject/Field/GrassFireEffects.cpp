@@ -128,7 +128,7 @@ void GrassFireEffects::UpdateFireSounds(float deltaTime)
 
         // 小さな音から始めて、ゆっくり大きくする
         const Vector3 position = peaks_[peakIndex].position + heightOffset;
-        freeSound->handle = audioPlayer.Play3D("fireLoop", position, { .volume = 0.0f, .maxDistance = fireSoundMaxDistance_, .isLoop = true });
+        freeSound->handle = audioPlayer.Play3D("fire_loop", position, { .volume = 0.0f, .maxDistance = fireSoundMaxDistance_, .isLoop = true });
         freeSound->position = position;
         freeSound->targetPosition = position;
         freeSound->volume = 0.0f;
@@ -287,7 +287,7 @@ void GrassFireEffects::UpdateEmbers()
     // 足りない分だけ作り、作ったものは止めて使い回す
     while (emberEmitters_.size() < emitterCount)
     {
-        ParticleEmitter* emitter = engine_->GetParticleSystem()->SpawnEmitter("grassFireEmbers");
+        ParticleEmitter* emitter = engine_->GetParticleSystem()->SpawnEmitter("grass_fire_embers");
         if (!emitter) break;
         emberEmitters_.push_back(emitter);
         isEmberPlaying_.push_back(false);
@@ -394,8 +394,8 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
             const ParticleDefinition* definition = particleSystem->FindDefinition(presetName);
             return definition ? definition->emitterConfig.lifetime : 0.0f;
         };
-    const float flameLifetime = GetPresetLifetime("grassFireFlame");
-    const float smokeLifetime = GetPresetLifetime("grassFireSmoke");
+    const float flameLifetime = GetPresetLifetime("grass_fire_flame");
+    const float smokeLifetime = GetPresetLifetime("grass_fire_smoke");
 
     // 出ている数
     const float flameCountWithoutLimit = totalFlameRate * flameLifetime;
@@ -414,7 +414,7 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
         {
             flameCredit -= 1.0f;
             spawnTransform.translation_ = CalculateRandomPositionInCell(cell.index, resolution) + Vector3(0.0f, flameSpawnHeight_, 0.0f);
-            particleSystem->SpawnParticle(spawnTransform, "grassFireFlame", flameLifetime, nullptr);
+            particleSystem->SpawnParticle(spawnTransform, "grass_fire_flame", flameLifetime, nullptr);
         }
 
         float& smokeCredit = smokeCredits_[cell.index];
@@ -423,7 +423,7 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
         {
             smokeCredit -= 1.0f;
             spawnTransform.translation_ = CalculateRandomPositionInCell(cell.index, resolution) + Vector3(0.0f, smokeSpawnHeight_, 0.0f);
-            particleSystem->SpawnParticle(spawnTransform, "grassFireSmoke", smokeLifetime, nullptr);
+            particleSystem->SpawnParticle(spawnTransform, "grass_fire_smoke", smokeLifetime, nullptr);
         }
     }
 }
@@ -459,7 +459,7 @@ void GrassFireEffects::DebugGui()
         binder_->Draw("MaxEmberEmitterCount", "出す場所の数");
     }
 
-    if (EditorGui::Section("炎 (grassFireFlame)"))
+    if (EditorGui::Section("炎 (grass_fire_flame)"))
     {
         binder_->Draw("FlameThreshold", "これより弱いマスには出さない");
         binder_->Draw("FlameRatePerSquareMeter", "1 m² で 1 秒に出す数 (炎が一番強いとき)");
@@ -467,7 +467,7 @@ void GrassFireEffects::DebugGui()
         binder_->Draw("MaxFlameCount", "同時に出す数の上限");
     }
 
-    if (EditorGui::Section("煙 (grassFireSmoke)"))
+    if (EditorGui::Section("煙 (grass_fire_smoke)"))
     {
         binder_->Draw("SmokeRatePerSquareMeter", "1 m² で 1 秒に出す数 (燃えている間)");
         binder_->Draw("SmokeDuration", "燃え尽きてから出し続ける秒数");

@@ -1,6 +1,6 @@
 {
     "Stages/Stage2/FoliageField": {
-        "Flower_01_Albedo": "flower_01_baseColor",
+        "Flower_01_Albedo": "flower_01_albedo",
         "Flower_01_AlphaCutoff": 0.3799999952316284,
         "Flower_01_BaseColor": [
             1.0,
@@ -23,7 +23,7 @@
         "Flower_01_ShadowDensity": 0.5799999833106995,
         "Flower_01_TrailFlattenWeight": 1.0,
         "Flower_01_WindResponse": 1.3600000143051147,
-        "Foliage_01_Albedo": "foliage_01_baseColor",
+        "Foliage_01_Albedo": "foliage_01_albedo",
         "Foliage_01_AlphaCutoff": 0.30000001192092896,
         "Foliage_01_BaseColor": [
             0.0,
@@ -46,7 +46,7 @@
         "Foliage_01_ShadowDensity": 0.5799999833106995,
         "Foliage_01_TrailFlattenWeight": 1.0,
         "Foliage_01_WindResponse": 2.1600000858306885,
-        "Foliage_02_Albedo": "foliage_02_baseColor",
+        "Foliage_02_Albedo": "foliage_02_albedo",
         "Foliage_02_AlphaCutoff": 0.5299999713897705,
         "Foliage_02_BaseColor": [
             0.4507707953453064,

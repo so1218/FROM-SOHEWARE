@@ -22,7 +22,7 @@
         "ThrusterModel_EdgeWidth": 0.0010000000474974513,
         "ThrusterModel_Emissive": 1.2999999523162842,
         "ThrusterModel_EnvMapInt": 0.10000000149011612,
-        "ThrusterModel_EnvMapTex": "pureSky",
+        "ThrusterModel_EnvMapTex": "pure_sky",
         "ThrusterModel_LightMode": 3,
         "ThrusterModel_Lighting": 0,
         "ThrusterModel_Metalness": 0.3199999928474426,
@@ -69,7 +69,7 @@
             0.8571428656578064,
             1.0
         ],
-        "ThrusterModel_ToonRampTex": "toonRamp_01",
+        "ThrusterModel_ToonRampTex": "toon_ramp_01",
         "ThrusterModel_Trans": [
             0.0,
             0.0,
@@ -113,7 +113,7 @@
         "sharedEnemyModel_Mat0_EdgeWidth": 0.05000000074505806,
         "sharedEnemyModel_Mat0_Emissive": 1.0,
         "sharedEnemyModel_Mat0_EnvMapInt": 0.0,
-        "sharedEnemyModel_Mat0_EnvMapTex": "pureSky",
+        "sharedEnemyModel_Mat0_EnvMapTex": "pure_sky",
         "sharedEnemyModel_Mat0_HeightMapTex": "white1x1",
         "sharedEnemyModel_Mat0_LightMode": 3,
         "sharedEnemyModel_Mat0_Lighting": 1,
@@ -160,7 +160,7 @@
             1.0,
             1.0
         ],
-        "sharedEnemyModel_Mat0_ToonRampTex": "toonRamp_01",
+        "sharedEnemyModel_Mat0_ToonRampTex": "toon_ramp_01",
         "sharedEnemyModel_Mat0_TriScale": 0.10000000149011612,
         "sharedEnemyModel_Mat0_UVRot": [
             0.0,
@@ -200,7 +200,7 @@
         "sharedEnemyModel_Mat1_EdgeWidth": 0.05000000074505806,
         "sharedEnemyModel_Mat1_Emissive": 0.30000001192092896,
         "sharedEnemyModel_Mat1_EnvMapInt": 1.2100000381469727,
-        "sharedEnemyModel_Mat1_EnvMapTex": "pureSky",
+        "sharedEnemyModel_Mat1_EnvMapTex": "pure_sky",
         "sharedEnemyModel_Mat1_HeightMapTex": "white1x1",
         "sharedEnemyModel_Mat1_LightMode": 3,
         "sharedEnemyModel_Mat1_Lighting": 1,
@@ -247,7 +247,7 @@
             1.0,
             1.0
         ],
-        "sharedEnemyModel_Mat1_ToonRampTex": "toonRamp_01",
+        "sharedEnemyModel_Mat1_ToonRampTex": "toon_ramp_01",
         "sharedEnemyModel_Mat1_TriScale": 0.10000000149011612,
         "sharedEnemyModel_Mat1_UVRot": [
             0.0,
@@ -287,7 +287,7 @@
         "sharedEnemyModel_Mat2_EdgeWidth": 0.05000000074505806,
         "sharedEnemyModel_Mat2_Emissive": 1.0,
         "sharedEnemyModel_Mat2_EnvMapInt": 0.0,
-        "sharedEnemyModel_Mat2_EnvMapTex": "pureSky",
+        "sharedEnemyModel_Mat2_EnvMapTex": "pure_sky",
         "sharedEnemyModel_Mat2_HeightMapTex": "white1x1",
         "sharedEnemyModel_Mat2_LightMode": 3,
         "sharedEnemyModel_Mat2_Lighting": 1,
@@ -334,7 +334,7 @@
             1.0,
             1.0
         ],
-        "sharedEnemyModel_Mat2_ToonRampTex": "toonRamp_01",
+        "sharedEnemyModel_Mat2_ToonRampTex": "toon_ramp_01",
         "sharedEnemyModel_Mat2_TriScale": 0.10000000149011612,
         "sharedEnemyModel_Mat2_UVRot": [
             0.0,
@@ -374,7 +374,7 @@
         "sharedEnemyModel_Mat3_EdgeWidth": 0.05000000074505806,
         "sharedEnemyModel_Mat3_Emissive": 3.9000000953674316,
         "sharedEnemyModel_Mat3_EnvMapInt": 0.0,
-        "sharedEnemyModel_Mat3_EnvMapTex": "pureSky",
+        "sharedEnemyModel_Mat3_EnvMapTex": "pure_sky",
         "sharedEnemyModel_Mat3_HeightMapTex": "white1x1",
         "sharedEnemyModel_Mat3_LightMode": 0,
         "sharedEnemyModel_Mat3_Lighting": 0,
@@ -421,7 +421,7 @@
             1.0,
             1.0
         ],
-        "sharedEnemyModel_Mat3_ToonRampTex": "toonRamp_01",
+        "sharedEnemyModel_Mat3_ToonRampTex": "toon_ramp_01",
         "sharedEnemyModel_Mat3_TriScale": 0.10000000149011612,
         "sharedEnemyModel_Mat3_UVRot": [
             0.0,

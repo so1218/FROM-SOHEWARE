@@ -26,7 +26,7 @@ void WeatherEffectManager::Initialize()
 {
     rainParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("rain");
     rainParticleEmitter_->SetTargetToFollow(&player_->GetTransform());
-    thunderRainParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("thunderRain");
+    thunderRainParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("thunder_rain");
     thunderRainParticleEmitter_->SetTargetToFollow(&player_->GetTransform());
 
     lightningSystem_->Initialize();
@@ -55,7 +55,7 @@ void WeatherEffectManager::PrepareThunderStrikeEmitters(int count)
     auto* particleSystem = engine_->GetParticleSystem();
     while (static_cast<int>(thunderStrikeEmitters_.size()) < count)
     {
-        thunderStrikeEmitters_.push_back(particleSystem->SpawnEmitter("thunderStrike"));
+        thunderStrikeEmitters_.push_back(particleSystem->SpawnEmitter("thunder_strike"));
     }
 }
 
@@ -130,12 +130,12 @@ void WeatherEffectManager::Update()
     float nextBgmVolume = 0.0f;
     if (current == WeatherState::Sunny)
     {
-        nextBgm = "sunnyBGM";
+        nextBgm = "sunny_bgm";
         nextBgmVolume = sunnyBgmVolume_;
     }
     if (current == WeatherState::Rain || current == WeatherState::Thunderstorm)
     {
-        nextBgm = "rainBGM";
+        nextBgm = "rain_bgm";
         nextBgmVolume = rainBgmVolume_;
     }
 
@@ -201,7 +201,7 @@ void WeatherEffectManager::Update()
                 lightningSystem_->SpawnStrike(startPosition, endPosition);
                 ++thunderStrikeCount_;
 
-                AudioPlayer::GetInstance().Play3D("lightningStrike", endPosition, { .volume = 0.2f, .maxDistance = 500.0f });
+                AudioPlayer::GetInstance().Play3D("lightning_strike", endPosition, { .volume = 0.2f, .maxDistance = 500.0f });
 
                 thunderStrikeEmitters_[i]->SetPosition(endPosition);
                 thunderStrikeEmitters_[i]->Play();
