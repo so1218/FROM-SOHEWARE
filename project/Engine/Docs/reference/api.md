@@ -453,7 +453,7 @@
 (api-fs-math)=
 ### FS::Math
 
-数学の便利関数。ヘッダー: `Engine/Source/Math/MathUtils.h`
+数学の関数。ヘッダー: `Engine/Source/Math/MathUtils.h`
 
 ```{doxygennamespace} FS::Math
 :members:

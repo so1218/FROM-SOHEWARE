@@ -111,7 +111,7 @@ DebugDraw::DrawAABB(min, max, { 0.0f, 1.0f, 1.0f, 1.0f });          // 箱
 
 ## 値を画面に出す
 
-確かめたい値は、`DebugGui()` でインスペクターに出すのが手軽です。`DebugGui()` はエディター画面のときだけ呼ばれます。
+確かめたい値は、`DebugGui()` でインスペクターに出します。`DebugGui()` はエディター画面のときだけ呼ばれます。
 
 ```cpp
 void Enemy::DebugGui()

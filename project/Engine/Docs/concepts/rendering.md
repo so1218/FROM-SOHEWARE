@@ -60,7 +60,7 @@
 
 1. `PostEffectPass` を継承したクラスを作り、`InitializeBase()` で出力先を作って `Execute()` を書く
 2. 描画設定の JSON (`Engine/Assets/Data/PSODefinitions/`) とシェーダー (`Engine/Shaders/PostProcess/`) を足す
-3. `PostEffectManager` のメンバーに足し、`Initialize()` で初期化、`ExecutePostEffects()` の適切な位置で実行する
+3. `PostEffectManager` のメンバーに足し、`Initialize()` で初期化、`ExecutePostEffects()` の中で、使う結果より前に実行する
 4. 結果を合成に使うなら、`FinalCompositePass` の入力にも足す
 
 `Execute()` に渡される `PostEffectContext` から、シーンの色・深度・法線・材質を読めます。
