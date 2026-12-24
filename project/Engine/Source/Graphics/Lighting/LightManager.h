@@ -16,6 +16,31 @@ enum class SelectedLightType
     Spot
 };
 
+/// エディターで置き、シーンごとに保存する点光源
+struct PlacedPointLight
+{
+    bool isEnabled = true;
+    Vector3 position = { 0.0f, 2.0f, 0.0f };
+    Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+    float intensity = 5.0f;
+    float radius = 10.0f;
+    float volumetricScatteringIntensity = 1.0f;
+};
+
+/// エディターで置き、シーンごとに保存するスポットライト
+struct PlacedSpotLight
+{
+    bool isEnabled = true;
+    Vector3 position = { 0.0f, 4.0f, 0.0f };
+    Vector3 direction = { 0.0f, -1.0f, 0.0f };
+    Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+    float intensity = 8.0f;
+    float distance = 20.0f;
+    /// 光の中心から縁までの角度(度)
+    float angleDegrees = 30.0f;
+    float volumetricScatteringIntensity = 8.0f;
+};
+
 /// ライトと影の範囲を、シェーダーが読むバッファに書く
 class LightManager
 {
@@ -42,6 +67,12 @@ public:
         const Vector3& direction = { 0.0f, -1.0f, 0.0f },
         float cosAngle = 0.866f,
         float volumetricScatteringIntensity = 8.0f);
+
+    /// コードが登録したあとの空いた枠に、置いたライトをカメラに近い順で入れる。描く直前に呼ぶ
+    void SubmitPlacedLights(const Vector3& cameraPosition);
+
+    /// EnvironmentManagerが時刻で平行光源を決めているフレームに呼び、エディターで変えられないようにする
+    void MarkDirectionalLightDrivenByTime() { isDirectionalLightDrivenByTime_ = true; }
 
     /// 呼ぶと有効になり、範囲外のindexは無視する
     void SetDirectionalLight(
@@ -90,6 +121,18 @@ public:
     ID3D12Resource* GetShadowDataResource() const { return shadowDataResource_.Get(); }
 
 private:
+    /// 置けるライトの数で、描くときは点光源とスポットライトの上限の中からカメラに近いものを使う
+    static constexpr int kMaxPlacedLights = 64;
+
+    /// 足したり消したりして要素の場所が変わったら、登録し直す
+    void BindPlacedLights(PropertyBinder& binder);
+    void DrawPlacedLights(PropertyBinder& binder);
+    /// 消したあとに番号を詰めた値は、登録し直す前に保存データへ書く
+    void StorePlacedPointLight(int index);
+    void StorePlacedSpotLight(int index);
+    std::string GetPlacedPointLightKey(int index) const;
+    std::string GetPlacedSpotLightKey(int index) const;
+
     Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> spotLightResource_;
@@ -111,6 +154,17 @@ private:
     Vector3 directionalLightPositions_[MAX_DIRECTIONAL_LIGHTS];
 
     std::string prefix_;
+    std::vector<std::string> binderGroupPath_;
+
+    std::vector<PlacedPointLight> placedPointLights_;
+    std::vector<PlacedSpotLight> placedSpotLights_;
+    int placedPointLightCount_ = 0;
+    int placedSpotLightCount_ = 0;
+    /// 上限に入らず、前のフレームに出せなかった置いたライトの数
+    int droppedPlacedLightCount_ = 0;
+    bool isDirectionalLightDrivenByTime_ = false;
+    /// 前のフレームのカメラの位置で、足したライトを置く場所に使う
+    Vector3 lastCameraPosition_ = { 0.0f, 0.0f, 0.0f };
 
     float shadowDistance_ = 300.0f;
     /// 1に近いほど手前のカスケードを細かくする

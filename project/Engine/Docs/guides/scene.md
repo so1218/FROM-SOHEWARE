@@ -132,9 +132,9 @@ GameObject の中からシーンを切り替えたいときは、シーンが作
 
 ## つまずきやすい点
 
-- `sceneManager_->` でエラーになる。 「不完全な型」のエラーなら、その `.cpp` で `#include "SceneManager.h"` していない
-- シーンは入るたびに作り直される。 前に入ったときの状態は残らない。シーンをまたいで残したい値 (スコアなど) は、シーンの外 (`Game` など) に持たせる
-- `RegisterScene` の名前とシーンの名前をそろえる。 `RegisterScene<TitleScene>(SceneName::Title)` の名前と、`TitleScene` が `BaseScene` に渡す名前が違うと、開発用のエラーが出る
-- シーンを切り替えると、パーティクルのエミッターはすべて消える。 エミッターは `Initialize()` で作る ([エフェクトとライト](effects.md))
-- モデルが真っ黒に映る。 シーンに `Environment` を置いていない。太陽の光は `Environment` が決めている ([エフェクトとライト](effects.md#時間帯と天気))
-- 一時停止中はシーンの更新が止まる。 `TimeManager::GetInstance().Pause()` の間は `Update` が呼ばれないが、`Draw` は続く。メニューを開いている間だけゲームを止めたいときは、`SetTimeScale(0.0f)` で時間を止める方が扱いやすい
+- `sceneManager_->` でエラーになる。「不完全な型」のエラーなら、その `.cpp` で `#include "SceneManager.h"` していない
+- シーンは入るたびに作り直される。前に入ったときの状態は残らない。シーンをまたいで残したい値 (スコアなど) は、シーンの外 (`Game` など) に持たせる
+- `RegisterScene` の名前とシーンの名前をそろえる。`RegisterScene<TitleScene>(SceneName::Title)` の名前と、`TitleScene` が `BaseScene` に渡す名前が違うと、開発用のエラーが出る
+- シーンを切り替えると、パーティクルのエミッターはすべて消える。エミッターは `Initialize()` で作る ([エフェクトとライト](effects.md))
+- モデルが真っ黒に映る。平行光源がない。`Environment` を置くか、平行光源を自分で決める ([エフェクトとライト](effects.md#平行光源))
+- 一時停止中はシーンの更新が止まる。`TimeManager::GetInstance().Pause()` の間は `Update` が呼ばれないが、`Draw` は続く。メニューを開いている間だけゲームを止めたいときは、`SetTimeScale(0.0f)` で時間を止める方が扱いやすい

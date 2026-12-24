@@ -16,8 +16,7 @@
 
 1. `Game.slnx` を Visual Studio で開く
 2. ソリューションを右クリック →「NuGet パッケージの復元」(初回だけ)
-3. `Game` をスタートアップ プロジェクトに設定する (初回だけ)
-4. Development でビルドして起動する
+3. Development でビルドして起動する
 
 ## フォルダ
 

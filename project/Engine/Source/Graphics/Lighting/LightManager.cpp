@@ -7,6 +7,8 @@
 #include "DebugDraw.h"
 #include "ImGuiManager.h"
 #include "PropertyBinder.h"
+#include "ParameterStore.h"
+#include "MathUtils.h"
 
 namespace FS
 {
@@ -50,6 +52,7 @@ void LightManager::BeginFrame()
 {
     activePointLightCount_ = 0;
     activeSpotLightCount_ = 0;
+    isDirectionalLightDrivenByTime_ = false;
 
     for (int i = 0; i < MAX_POINT_LIGHTS; ++i)
     {
@@ -113,6 +116,57 @@ bool LightManager::SubmitSpotLight(
     light.volumetricScatteringIntensity = volumetricScatteringIntensity;
 
     return true;
+}
+
+void LightManager::SubmitPlacedLights(const Vector3& cameraPosition)
+{
+    lastCameraPosition_ = cameraPosition;
+    droppedPlacedLightCount_ = 0;
+
+    // 光が届く範囲の端までが近い順にすると、遠くても大きな光を先に残せる
+    auto distanceToReach = [&cameraPosition](const Vector3& position, float reach)
+        {
+            return std::max((position - cameraPosition).Length() - reach, 0.0f);
+        };
+
+    std::vector<std::pair<float, int>> submitOrder;
+    for (int i = 0; i < static_cast<int>(placedPointLights_.size()); ++i)
+    {
+        const PlacedPointLight& light = placedPointLights_[i];
+        if (light.isEnabled)
+        {
+            submitOrder.emplace_back(distanceToReach(light.position, light.radius), i);
+        }
+    }
+    std::sort(submitOrder.begin(), submitOrder.end());
+    for (const auto& [distance, index] : submitOrder)
+    {
+        const PlacedPointLight& light = placedPointLights_[index];
+        if (!SubmitPointLight(light.position, light.color, light.intensity, light.radius, light.volumetricScatteringIntensity))
+        {
+            ++droppedPlacedLightCount_;
+        }
+    }
+
+    submitOrder.clear();
+    for (int i = 0; i < static_cast<int>(placedSpotLights_.size()); ++i)
+    {
+        const PlacedSpotLight& light = placedSpotLights_[i];
+        if (light.isEnabled)
+        {
+            submitOrder.emplace_back(distanceToReach(light.position, light.distance), i);
+        }
+    }
+    std::sort(submitOrder.begin(), submitOrder.end());
+    for (const auto& [distance, index] : submitOrder)
+    {
+        const PlacedSpotLight& light = placedSpotLights_[index];
+        const float cosAngle = std::cos(Math::ToRadians(std::clamp(light.angleDegrees, 1.0f, 89.0f)));
+        if (!SubmitSpotLight(light.position, light.color, light.intensity, light.distance, light.direction.Normalize(), cosAngle, light.volumetricScatteringIntensity))
+        {
+            ++droppedPlacedLightCount_;
+        }
+    }
 }
 
 void LightManager::SetDirectionalLight(
@@ -345,63 +399,57 @@ void LightManager::DrawSelectedLightGizmo()
 #ifdef ENABLE_IMGUI
     if (selectedLightType_ == SelectedLightType::None || selectedLightIndex_ < 0) return;
 
-    Matrix4x4 lightMatrix;
-    Vector3 scale = { 1, 1, 1 };
-    Vector3 rotation = { 0, 0, 0 };
-    Vector3 position = { 0, 0, 0 };
-
     // ギズモはライトを直接扱えないので、ライトの値から行列を作る
+    Matrix4x4 lightMatrix;
     if (selectedLightType_ == SelectedLightType::Point)
     {
-        PointLight& light = pointLightData_[selectedLightIndex_];
-        position = light.position;
-        scale = { light.radius, light.radius, light.radius };
-        lightMatrix = Matrix4x4::MakeAffine(scale, rotation, position);
+        if (selectedLightIndex_ >= static_cast<int>(placedPointLights_.size())) return;
+        const PlacedPointLight& light = placedPointLights_[selectedLightIndex_];
+        lightMatrix = Matrix4x4::MakeAffine(Vector3{ light.radius, light.radius, light.radius }, Vector3{ 0.0f, 0.0f, 0.0f }, light.position);
     }
     else if (selectedLightType_ == SelectedLightType::Spot)
     {
-        SpotLight& light = spotLightData_[selectedLightIndex_];
-        position = light.position;
-        lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
+        if (selectedLightIndex_ >= static_cast<int>(placedSpotLights_.size())) return;
+        const PlacedSpotLight& light = placedSpotLights_[selectedLightIndex_];
+        lightMatrix = Matrix4x4::MakeFromDirection(light.direction, light.position);
     }
-    else if (selectedLightType_ == SelectedLightType::Directional)
+    else
     {
-        DirectionalLight& light = directionalLightData_[selectedLightIndex_];
-        Vector3 position = directionalLightPositions_[selectedLightIndex_];
-        lightMatrix = Matrix4x4::MakeFromDirection(light.direction, position);
+        // 時刻で決めている間は、動かしても次のフレームで戻るので出さない
+        if (isDirectionalLightDrivenByTime_) return;
+        lightMatrix = Matrix4x4::MakeFromDirection(directionalLightData_[0].direction, directionalLightPositions_[0]);
     }
 
-    if (ImGuiManager::DrawGizmoMatrix(lightMatrix))
+    if (!ImGuiManager::DrawGizmoMatrix(lightMatrix)) return;
+
+    Vector3 outPosition, outRotation, outScale;
+    ImGuizmo::DecomposeMatrixToComponents(&lightMatrix.m[0][0], &outPosition.x, &outRotation.x, &outScale.x);
+    // 行列のZ軸が前の向き
+    Vector3 forward = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
+    forward = forward.Normalize();
+
+    // ギズモで変えた値は項目を通らないので、保存データにも書いて保存していない印を出す
+    if (selectedLightType_ == SelectedLightType::Point)
     {
-        Vector3 outPosition, outRotDeg, outScale;
-        ImGuizmo::DecomposeMatrixToComponents(&lightMatrix.m[0][0], &outPosition.x, &outRotDeg.x, &outScale.x);
-
-        if (selectedLightType_ == SelectedLightType::Point)
-        {
-            PointLight& light = pointLightData_[selectedLightIndex_];
-            light.position = outPosition;
-            // 拡大の3軸の平均を半径にする
-            light.radius = std::max(0.1f, (outScale.x + outScale.y + outScale.z) / 3.0f);
-        }
-        else if (selectedLightType_ == SelectedLightType::Spot)
-        {
-            SpotLight& light = spotLightData_[selectedLightIndex_];
-            light.position = outPosition;
-
-            // 行列のZ軸が前の向き
-            Vector3 newDirection = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
-            light.direction = newDirection.Normalize();
-        }
-        else if (selectedLightType_ == SelectedLightType::Directional)
-        {
-            DirectionalLight& light = directionalLightData_[selectedLightIndex_];
-
-            directionalLightPositions_[selectedLightIndex_] = outPosition;
-
-            // 行列のZ軸が前の向き
-            Vector3 newDirection = { lightMatrix.m[2][0], lightMatrix.m[2][1], lightMatrix.m[2][2] };
-            light.direction = newDirection.Normalize();
-        }
+        PlacedPointLight& light = placedPointLights_[selectedLightIndex_];
+        light.position = outPosition;
+        // 拡大の3軸の平均を半径にする
+        light.radius = std::max(0.1f, (outScale.x + outScale.y + outScale.z) / 3.0f);
+        StorePlacedPointLight(selectedLightIndex_);
+    }
+    else if (selectedLightType_ == SelectedLightType::Spot)
+    {
+        PlacedSpotLight& light = placedSpotLights_[selectedLightIndex_];
+        light.position = outPosition;
+        light.direction = forward;
+        StorePlacedSpotLight(selectedLightIndex_);
+    }
+    else
+    {
+        const std::string p = prefix_.empty() ? "" : prefix_ + "/";
+        directionalLightPositions_[0] = outPosition;
+        directionalLightData_[0].direction = forward;
+        ParameterStore::GetInstance().SetValue(binderGroupPath_, p + "Directional/0/Direction", forward);
     }
 #endif
 }
@@ -409,6 +457,7 @@ void LightManager::DrawSelectedLightGizmo()
 void LightManager::BindProperties(PropertyBinder& binder, const std::string& prefix)
 {
     prefix_ = prefix;
+    binderGroupPath_ = binder.GetGroupPath();
     std::string p = prefix_.empty() ? "" : prefix_ + "/";
 
     if (!directionalLightData_) return;
@@ -427,9 +476,98 @@ void LightManager::BindProperties(PropertyBinder& binder, const std::string& pre
         binder.Bind(dp + "Intensity", &directionalLight.intensity, 1.0f, 0.05f, 0.0f, 100.0f);
         binder.Bind(dp + "VolumetricScattering", &directionalLight.volumetricScatteringIntensity, 5.0f, 0.1f, 0.0f, 50.0f);
     }
+    // 平行光源は0番の1つだけを使い、エディターにも出さない1番以降は消しておく
+    for (int i = 1; i < MAX_DIRECTIONAL_LIGHTS; ++i)
+    {
+        directionalLightData_[i].enable = false;
+    }
 
     binder.Bind(p + "Shadow/Distance", &shadowDistance_, 300.0f, 1.0f, 5.0f, 2000.0f);
     binder.Bind(p + "Shadow/SplitLambda", &cascadeSplitLambda_, 0.75f, 0.01f, 0.0f, 1.0f);
+
+    // 前のシーンで置いたライトは持ち越さない
+    placedPointLights_.clear();
+    placedSpotLights_.clear();
+    SetSelectedLight(SelectedLightType::None, -1);
+    BindPlacedLights(binder);
+}
+
+std::string LightManager::GetPlacedPointLightKey(int index) const
+{
+    const std::string p = prefix_.empty() ? "" : prefix_ + "/";
+    return p + "Placed/Point/" + std::to_string(index) + "/";
+}
+
+std::string LightManager::GetPlacedSpotLightKey(int index) const
+{
+    const std::string p = prefix_.empty() ? "" : prefix_ + "/";
+    return p + "Placed/Spot/" + std::to_string(index) + "/";
+}
+
+void LightManager::BindPlacedLights(PropertyBinder& binder)
+{
+    const std::string p = prefix_.empty() ? "" : prefix_ + "/";
+
+    placedPointLightCount_ = static_cast<int>(placedPointLights_.size());
+    placedSpotLightCount_ = static_cast<int>(placedSpotLights_.size());
+    binder.Bind(p + "Placed/PointCount", &placedPointLightCount_, placedPointLightCount_, 1.0f, 0, kMaxPlacedLights);
+    binder.Bind(p + "Placed/SpotCount", &placedSpotLightCount_, placedSpotLightCount_, 1.0f, 0, kMaxPlacedLights);
+    placedPointLights_.resize(std::clamp(placedPointLightCount_, 0, kMaxPlacedLights));
+    placedSpotLights_.resize(std::clamp(placedSpotLightCount_, 0, kMaxPlacedLights));
+
+    for (int i = 0; i < static_cast<int>(placedPointLights_.size()); ++i)
+    {
+        const std::string key = GetPlacedPointLightKey(i);
+        PlacedPointLight& light = placedPointLights_[i];
+        binder.Bind(key + "IsEnabled", &light.isEnabled, light.isEnabled);
+        binder.Bind(key + "Position", &light.position, light.position, 0.1f);
+        binder.BindColor(key + "Color", &light.color, light.color);
+        binder.Bind(key + "Intensity", &light.intensity, light.intensity, 0.1f, 0.0f, 100.0f);
+        binder.Bind(key + "Radius", &light.radius, light.radius, 0.1f, 0.1f, 200.0f);
+        binder.Bind(key + "VolumetricScattering", &light.volumetricScatteringIntensity, light.volumetricScatteringIntensity, 0.1f, 0.0f, 50.0f);
+    }
+
+    for (int i = 0; i < static_cast<int>(placedSpotLights_.size()); ++i)
+    {
+        const std::string key = GetPlacedSpotLightKey(i);
+        PlacedSpotLight& light = placedSpotLights_[i];
+        binder.Bind(key + "IsEnabled", &light.isEnabled, light.isEnabled);
+        binder.Bind(key + "Position", &light.position, light.position, 0.1f);
+        binder.Bind(key + "Direction", &light.direction, light.direction, 0.05f, -1.0f, 1.0f);
+        binder.BindColor(key + "Color", &light.color, light.color);
+        binder.Bind(key + "Intensity", &light.intensity, light.intensity, 0.1f, 0.0f, 100.0f);
+        binder.Bind(key + "Distance", &light.distance, light.distance, 0.1f, 0.1f, 200.0f);
+        binder.Bind(key + "AngleDegrees", &light.angleDegrees, light.angleDegrees, 0.5f, 1.0f, 89.0f);
+        binder.Bind(key + "VolumetricScattering", &light.volumetricScatteringIntensity, light.volumetricScatteringIntensity, 0.1f, 0.0f, 50.0f);
+    }
+}
+
+void LightManager::StorePlacedPointLight(int index)
+{
+    ParameterStore& parameterStore = ParameterStore::GetInstance();
+    const std::string key = GetPlacedPointLightKey(index);
+    const PlacedPointLight& light = placedPointLights_[index];
+    parameterStore.SetValue(binderGroupPath_, key + "IsEnabled", light.isEnabled);
+    parameterStore.SetValue(binderGroupPath_, key + "Position", light.position);
+    parameterStore.SetValue(binderGroupPath_, key + "Color", light.color);
+    parameterStore.SetValue(binderGroupPath_, key + "Intensity", light.intensity);
+    parameterStore.SetValue(binderGroupPath_, key + "Radius", light.radius);
+    parameterStore.SetValue(binderGroupPath_, key + "VolumetricScattering", light.volumetricScatteringIntensity);
+}
+
+void LightManager::StorePlacedSpotLight(int index)
+{
+    ParameterStore& parameterStore = ParameterStore::GetInstance();
+    const std::string key = GetPlacedSpotLightKey(index);
+    const PlacedSpotLight& light = placedSpotLights_[index];
+    parameterStore.SetValue(binderGroupPath_, key + "IsEnabled", light.isEnabled);
+    parameterStore.SetValue(binderGroupPath_, key + "Position", light.position);
+    parameterStore.SetValue(binderGroupPath_, key + "Direction", light.direction);
+    parameterStore.SetValue(binderGroupPath_, key + "Color", light.color);
+    parameterStore.SetValue(binderGroupPath_, key + "Intensity", light.intensity);
+    parameterStore.SetValue(binderGroupPath_, key + "Distance", light.distance);
+    parameterStore.SetValue(binderGroupPath_, key + "AngleDegrees", light.angleDegrees);
+    parameterStore.SetValue(binderGroupPath_, key + "VolumetricScattering", light.volumetricScatteringIntensity);
 }
 
 void LightManager::DebugGui(PropertyBinder& binder)
@@ -444,122 +582,224 @@ void LightManager::DebugGui(PropertyBinder& binder)
             shadowData_->cascadeSplits.x, shadowData_->cascadeSplits.y, shadowData_->cascadeSplits.z);
     }
 
-    if (EditorGui::Section("ライト", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::Section("平行光源", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        ImGui::Spacing();
-
-        bool hasSelection = (selectedLightType_ != SelectedLightType::None);
-        if (!hasSelection)
+        const std::string dp = p + "Directional/0/";
+        if (isDirectionalLightDrivenByTime_)
         {
+            ImGui::TextWrapped("「時間と天気」→「時間帯」の「時刻で太陽を動かす」がオンなので、時刻で決まる");
             ImGui::BeginDisabled();
         }
-        if (ImGui::Button("ギズモの選択を外す", ImVec2(-1, 0)))
+        else if (!Inspector::IsFiltering())
         {
-            SetSelectedLight(SelectedLightType::None, -1);
+            const bool isSelected = (selectedLightType_ == SelectedLightType::Directional);
+            if (ImGui::Selectable("ギズモで向きを変える", isSelected))
+            {
+                SetSelectedLight(isSelected ? SelectedLightType::None : SelectedLightType::Directional, isSelected ? -1 : 0);
+            }
         }
-        if (!hasSelection)
+        binder.Draw(dp + "Enable", "使う");
+        binder.Draw(dp + "Direction", "向き");
+        binder.Draw(dp + "Color", "色");
+        binder.Draw(dp + "Intensity", "強さ");
+        binder.Draw(dp + "VolumetricScattering", "霧を照らす強さ");
+        if (isDirectionalLightDrivenByTime_)
         {
             ImGui::EndDisabled();
         }
+    }
 
-        ImGui::Spacing();
+    if (EditorGui::Section("置いたライト", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        DrawPlacedLights(binder);
+    }
 
-        if (EditorGui::TreeNode("平行光源"))
-        {
-            for (int i = 0; i < directionalLightCount_; ++i)
-            {
-                std::string dp = p + "Directional/" + std::to_string(i) + "/";
-                std::string nodeLabel = "平行光源 " + std::to_string(i);
-
-                bool isSelected = (selectedLightType_ == SelectedLightType::Directional && selectedLightIndex_ == i);
-                ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
-                if (isSelected)
-                {
-                    flags |= ImGuiTreeNodeFlags_Selected;
-                }
-
-                // 絞り込んでいる間は、中の項目が見えるように開いておく
-                if (Inspector::IsFiltering())
-                {
-                    ImGui::SetNextItemOpen(true);
-                }
-                bool isOpen = ImGui::TreeNodeEx(nodeLabel.c_str(), flags);
-                if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
-                {
-                    SetSelectedLight(SelectedLightType::Directional, i);
-                }
-
-                if (isOpen)
-                {
-                    binder.Draw(dp + "Enable", "使う");
-                    binder.Draw(dp + "Direction", "向き");
-                    binder.Draw(dp + "Color", "色");
-                    binder.Draw(dp + "Intensity", "強さ");
-                    binder.Draw(dp + "VolumetricScattering", "霧を照らす強さ");
-
-                    ImGui::TreePop();
-                }
-            }
-            EditorGui::TreePop();
-        }
-
-        std::string pointHeader = "点光源 (" + std::to_string(activePointLightCount_) + " 個)###PointLights";
-        if (EditorGui::TreeNode(pointHeader))
+    if (EditorGui::Section("コードが出しているライト"))
+    {
+        if (EditorGui::TreeNode("点光源 (" + std::to_string(activePointLightCount_) + " 個)###CodePointLights"))
         {
             if (activePointLightCount_ == 0)
             {
-                ImGui::TextUnformatted("このフレームに出ている点光源はない");
+                ImGui::TextUnformatted("このフレームにコードが出している点光源はない");
             }
-            else
+            for (int i = 0; i < activePointLightCount_; ++i)
             {
-                for (int i = 0; i < activePointLightCount_; ++i)
-                {
-                    std::string nodeLabel = "点光源 " + std::to_string(i);
-
-                    bool isSelected = (selectedLightType_ == SelectedLightType::Point && selectedLightIndex_ == i);
-                    if (ImGui::Selectable(nodeLabel.c_str(), isSelected))
-                    {
-                        SetSelectedLight(SelectedLightType::Point, i);
-                    }
-
-                    ImGui::SameLine();
-                    ImGui::Text("(%.1f, %.1f, %.1f)",
-                        pointLightData_[i].position.x,
-                        pointLightData_[i].position.y,
-                        pointLightData_[i].position.z);
-                }
+                const PointLight& light = pointLightData_[i];
+                ImGui::Text("点光源 %d (%.1f, %.1f, %.1f)", i, light.position.x, light.position.y, light.position.z);
             }
             EditorGui::TreePop();
         }
-
-        std::string spotHeader = "スポットライト (" + std::to_string(activeSpotLightCount_) + " 個)###SpotLights";
-        if (EditorGui::TreeNode(spotHeader))
+        if (EditorGui::TreeNode("スポットライト (" + std::to_string(activeSpotLightCount_) + " 個)###CodeSpotLights"))
         {
             if (activeSpotLightCount_ == 0)
             {
-                ImGui::TextUnformatted("このフレームに出ているスポットライトはない");
+                ImGui::TextUnformatted("このフレームにコードが出しているスポットライトはない");
             }
-            else
+            for (int i = 0; i < activeSpotLightCount_; ++i)
             {
-                for (int i = 0; i < activeSpotLightCount_; ++i)
-                {
-                    std::string nodeLabel = "スポットライト " + std::to_string(i);
-
-                    bool isSelected = (selectedLightType_ == SelectedLightType::Spot && selectedLightIndex_ == i);
-                    if (ImGui::Selectable(nodeLabel.c_str(), isSelected))
-                    {
-                        SetSelectedLight(SelectedLightType::Spot, i);
-                    }
-
-                    ImGui::SameLine();
-                    ImGui::Text("(%.1f, %.1f, %.1f)",
-                        spotLightData_[i].position.x,
-                        spotLightData_[i].position.y,
-                        spotLightData_[i].position.z);
-                }
+                const SpotLight& light = spotLightData_[i];
+                ImGui::Text("スポットライト %d (%.1f, %.1f, %.1f)", i, light.position.x, light.position.y, light.position.z);
             }
             EditorGui::TreePop();
         }
+    }
+}
+
+void LightManager::DrawPlacedLights(PropertyBinder& binder)
+{
+    ParameterStore& parameterStore = ParameterStore::GetInstance();
+    const std::string p = prefix_.empty() ? "" : prefix_ + "/";
+
+    if (droppedPlacedLightCount_ > 0)
+    {
+        ImGui::TextColored(EditorGui::kWarningColor, "数の上限に入らないので、カメラから遠い %d 個を出していない", droppedPlacedLightCount_);
+    }
+
+    if (!Inspector::IsFiltering())
+    {
+        const float buttonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+
+        ImGui::BeginDisabled(static_cast<int>(placedPointLights_.size()) >= kMaxPlacedLights);
+        if (ImGui::Button("点光源を足す", ImVec2(buttonWidth, 0.0f)))
+        {
+            PlacedPointLight light;
+            light.position = lastCameraPosition_;
+            placedPointLights_.push_back(light);
+            const int index = static_cast<int>(placedPointLights_.size()) - 1;
+            // 前に消したライトの値が同じ番号に残っていても、足した値で上書きする
+            StorePlacedPointLight(index);
+            parameterStore.SetValue(binderGroupPath_, p + "Placed/PointCount", static_cast<int>(placedPointLights_.size()));
+            BindPlacedLights(binder);
+            SetSelectedLight(SelectedLightType::Point, index);
+        }
+        ImGui::EndDisabled();
+
+        ImGui::SameLine();
+        ImGui::BeginDisabled(static_cast<int>(placedSpotLights_.size()) >= kMaxPlacedLights);
+        if (ImGui::Button("スポットライトを足す", ImVec2(buttonWidth, 0.0f)))
+        {
+            PlacedSpotLight light;
+            light.position = lastCameraPosition_;
+            placedSpotLights_.push_back(light);
+            const int index = static_cast<int>(placedSpotLights_.size()) - 1;
+            StorePlacedSpotLight(index);
+            parameterStore.SetValue(binderGroupPath_, p + "Placed/SpotCount", static_cast<int>(placedSpotLights_.size()));
+            BindPlacedLights(binder);
+            SetSelectedLight(SelectedLightType::Spot, index);
+        }
+        ImGui::EndDisabled();
+    }
+
+    const float deleteButtonWidth = ImGui::GetFontSize() * 3.5f;
+    // 名前をクリックするとギズモで動かせ、もう一度クリックするとやめる
+    auto drawLightHeader = [this, deleteButtonWidth](SelectedLightType type, int index, const std::string& name)
+        {
+            const bool isSelected = (selectedLightType_ == type && selectedLightIndex_ == index);
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_AllowOverlap;
+            if (isSelected)
+            {
+                flags |= ImGuiTreeNodeFlags_Selected;
+            }
+            if (Inspector::IsFiltering())
+            {
+                ImGui::SetNextItemOpen(true);
+            }
+            const bool isOpen = ImGui::TreeNodeEx(name.c_str(), flags);
+            if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+            {
+                SetSelectedLight(isSelected ? SelectedLightType::None : type, isSelected ? -1 : index);
+            }
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - deleteButtonWidth);
+            const bool isDeleteRequested = EditorGui::DangerButton("消す", ImVec2(deleteButtonWidth, 0.0f));
+            return std::make_pair(isOpen, isDeleteRequested);
+        };
+
+    int erasedPointIndex = -1;
+    ImGui::PushID("PlacedPointLights");
+    for (int i = 0; i < static_cast<int>(placedPointLights_.size()); ++i)
+    {
+        ImGui::PushID(i);
+        const std::string key = GetPlacedPointLightKey(i);
+        const auto [isOpen, isDeleteRequested] = drawLightHeader(SelectedLightType::Point, i, "点光源 " + std::to_string(i));
+        if (isDeleteRequested)
+        {
+            erasedPointIndex = i;
+        }
+        if (isOpen)
+        {
+            binder.Draw(key + "IsEnabled", "使う");
+            binder.Draw(key + "Position", "位置");
+            binder.Draw(key + "Color", "色");
+            binder.Draw(key + "Intensity", "強さ");
+            binder.Draw(key + "Radius", "届く距離 (m)");
+            binder.Draw(key + "VolumetricScattering", "霧を照らす強さ");
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
+    ImGui::PopID();
+
+    int erasedSpotIndex = -1;
+    ImGui::PushID("PlacedSpotLights");
+    for (int i = 0; i < static_cast<int>(placedSpotLights_.size()); ++i)
+    {
+        ImGui::PushID(i);
+        const std::string key = GetPlacedSpotLightKey(i);
+        const auto [isOpen, isDeleteRequested] = drawLightHeader(SelectedLightType::Spot, i, "スポットライト " + std::to_string(i));
+        if (isDeleteRequested)
+        {
+            erasedSpotIndex = i;
+        }
+        if (isOpen)
+        {
+            binder.Draw(key + "IsEnabled", "使う");
+            binder.Draw(key + "Position", "位置");
+            binder.Draw(key + "Direction", "向き");
+            binder.Draw(key + "Color", "色");
+            binder.Draw(key + "Intensity", "強さ");
+            binder.Draw(key + "Distance", "届く距離 (m)");
+            binder.Draw(key + "AngleDegrees", "広がり (度)");
+            binder.Draw(key + "VolumetricScattering", "霧を照らす強さ");
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
+    ImGui::PopID();
+
+    // 消したあとの番号に詰めた値を保存データにも書いてから登録し直さないと、消す前の同じ番号の値が読まれる
+    auto fixSelectionAfterErase = [this](SelectedLightType type, int erasedIndex)
+        {
+            if (selectedLightType_ != type) return;
+            if (selectedLightIndex_ == erasedIndex)
+            {
+                SetSelectedLight(SelectedLightType::None, -1);
+            }
+            else if (selectedLightIndex_ > erasedIndex)
+            {
+                --selectedLightIndex_;
+            }
+        };
+    if (erasedPointIndex >= 0)
+    {
+        placedPointLights_.erase(placedPointLights_.begin() + erasedPointIndex);
+        for (int i = erasedPointIndex; i < static_cast<int>(placedPointLights_.size()); ++i)
+        {
+            StorePlacedPointLight(i);
+        }
+        parameterStore.SetValue(binderGroupPath_, p + "Placed/PointCount", static_cast<int>(placedPointLights_.size()));
+        fixSelectionAfterErase(SelectedLightType::Point, erasedPointIndex);
+        BindPlacedLights(binder);
+    }
+    if (erasedSpotIndex >= 0)
+    {
+        placedSpotLights_.erase(placedSpotLights_.begin() + erasedSpotIndex);
+        for (int i = erasedSpotIndex; i < static_cast<int>(placedSpotLights_.size()); ++i)
+        {
+            StorePlacedSpotLight(i);
+        }
+        parameterStore.SetValue(binderGroupPath_, p + "Placed/SpotCount", static_cast<int>(placedSpotLights_.size()));
+        fixSelectionAfterErase(SelectedLightType::Spot, erasedSpotIndex);
+        BindPlacedLights(binder);
     }
 }
 

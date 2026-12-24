@@ -175,6 +175,8 @@ private:
     /// 時刻を、夕方の移り変わりの時刻に合わせて見た目の時刻に変える
     float CalculateVisualTime(float time) const;
     bool isTimeFlowEnabled_ = true;
+    /// falseの間は平行光源を手で決め、空の太陽はその向きに合わせる
+    bool isSunDrivenByTime_ = true;
     Vector3 sunDirection_ = { 0.0f, -1.0f, 0.0f };
 
     TimeOfDayProfile profileNight_;

@@ -42,6 +42,8 @@
         "Light/Directional/1/Intensity": 1.0,
         "Light/Directional/1/VolumetricScattering": 5.0,
         "Light/Directional/Count": 2,
+        "Light/Placed/PointCount": 0,
+        "Light/Placed/SpotCount": 0,
         "Light/Shadow/Distance": 250.0,
         "Light/Shadow/SplitLambda": 0.6600000262260437,
         "PostEffect/Bloom/CompositeIntensity": 1.0,

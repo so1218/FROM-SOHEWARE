@@ -28,5 +28,5 @@ Release はシェーダーをその場でコンパイルせず、`Cache/Shaders/
 
 ## つまずきやすい点
 
-- シェーダーを変えたのに反映されない。 Development で起動し直してから Release をビルドする
-- exe を `Package` の外に出すと起動しない。 exe は、自分と同じ場所にある `Engine/`・`Assets/`・`Cache/` を読む。フォルダごと渡す
+- シェーダーを変えたのに反映されない。Development で起動し直してから Release をビルドする
+- exe を `Package` の外に出すと起動しない。exe は、自分と同じ場所にある `Engine/`・`Assets/`・`Cache/` を読む。フォルダごと渡す

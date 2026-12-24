@@ -196,6 +196,9 @@ void Engine::EndFrame()
     debugGuiManager_->EndFrame();
 #endif
 
+    // コードが登録したライトとギズモで動かした値がそろってから、置いたライトを空いた枠に入れる
+    lightManager_->SubmitPlacedLights(camera_.eyePosition);
+
     // このフレームに登録されたライトがそろってから、位置を表示する
     lightManager_->DrawDebugLights();
 

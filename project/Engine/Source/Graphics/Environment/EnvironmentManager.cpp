@@ -32,6 +32,7 @@ void EnvironmentManager::LoadSettings(const std::string& groupName)
     // 時間の進み方
     binder_->Bind("TimeOfDay", &timeOfDay_, 12.0f, 0.1f, 0.0f, 24.0f);
     binder_->Bind("TimeSpeedMultiplier", &timeSpeedMultiplier_, 24.0f, 1.0f, -100.0f, 1000.0f);
+    binder_->Bind("IsSunDrivenByTime", &isSunDrivenByTime_, true);
     binder_->Bind("DuskStartHour", &duskStartHour_, 17.0f, 0.05f, 12.0f, 24.0f);
     binder_->Bind("SunsetHour", &sunsetHour_, 18.0f, 0.05f, 12.0f, 24.0f);
     binder_->Bind("NightHour", &nightHour_, 19.0f, 0.05f, 12.0f, 24.0f);
@@ -368,18 +369,28 @@ void EnvironmentManager::Update(LightManager* lightManager)
     float finalLightIntensity = currentProfile_.directionalLightIntensity * currentWeatherProfile_.lightDimmer;
 
     auto lightData = lightManager->GetDirectionalLightData();
-
-    if (sunDirection.y <= 0.0f)
+    if (isSunDrivenByTime_)
     {
-        lightData[0].direction = sunDirection;
+        lightManager->MarkDirectionalLightDrivenByTime();
+        // 太陽はEnvironmentが受け持つので、シーンに保存した平行光源0の「使う」がオフでも光らせる
+        lightData[0].enable = true;
+        if (sunDirection.y <= 0.0f)
+        {
+            lightData[0].direction = sunDirection;
+        }
+        else
+        {
+            lightData[0].direction = moonDirection;
+        }
+        lightData[0].intensity = finalLightIntensity;
+        lightData[0].volumetricScatteringIntensity = currentVisualParams_.fog.sunScattering;
+        lightData[0].color = { currentProfile_.directionalLightColor.x, currentProfile_.directionalLightColor.y, currentProfile_.directionalLightColor.z, 1.0f };
     }
-    else
+    else if (lightData[0].direction.LengthSq() > 0.0f)
     {
-        lightData[0].direction = moonDirection;
+        // 空の太陽の円盤と蛍が読む向きを、手で決めた平行光源に合わせる
+        sunDirection_ = lightData[0].direction.Normalize();
     }
-    lightData[0].intensity = finalLightIntensity;
-    lightData[0].volumetricScatteringIntensity = currentVisualParams_.fog.sunScattering;
-    lightData[0].color = { currentProfile_.directionalLightColor.x, currentProfile_.directionalLightColor.y, currentProfile_.directionalLightColor.z, 1.0f };
 
     // 空の色に天候の色を混ぜる
     float skyBlendWeight = currentWeatherProfile_.skyColorBlendWeight;
@@ -449,6 +460,7 @@ void EnvironmentManager::DrawTimeOfDaySettings()
 
     binder_->Draw("TimeOfDay", "時刻 (0~24 時)");
     binder_->Draw("TimeSpeedMultiplier", "時間の進む速さの倍率");
+    binder_->Draw("IsSunDrivenByTime", "時刻で太陽を動かす");
 
     EditorGui::SubHeading("夕方の移り変わり (標準は 17 / 18 / 19 時)");
     binder_->Draw("DuskStartHour", "夕焼けになり始める時刻");

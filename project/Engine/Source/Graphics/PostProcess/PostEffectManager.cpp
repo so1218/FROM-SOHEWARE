@@ -832,7 +832,31 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
             if (EditorGui::DangerButton("消す", ImVec2(deleteButtonWidth, 0.0f)))
             {
                 volumes.erase(volumes.begin() + i);
-                ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", static_cast<int>(volumes.size()));
+                // 詰めた値を保存データにも書いてから登録し直さないと、消す前の同じ番号の値が読まれ、最後の霧が消えたように見える
+                ParameterStore& parameterStore = ParameterStore::GetInstance();
+                for (size_t shiftedIndex = i; shiftedIndex < volumes.size(); ++shiftedIndex)
+                {
+                    const std::string shiftedKey = p + "FogVolumes/" + std::to_string(shiftedIndex) + "/";
+                    const VolumetricFogPass::FogVolumeData& shifted = volumes[shiftedIndex];
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Type", shifted.type);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "IsVisible", shifted.isVisible);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Position", shifted.position);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Rotation", shifted.rotation);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Scale", shifted.scale);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Color", shifted.color);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Density", shifted.density);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "BlendDistance", shifted.blendDistance);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "WindDirection", shifted.windDirection);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "WindSpeed", shifted.windSpeed);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "NoiseScale", shifted.noiseScale);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "NoiseIntensity", shifted.noiseIntensity);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Coverage", shifted.coverage);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Erosion", shifted.erosion);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "NoiseFeather", shifted.noiseFeather);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "DistortionAmount", shifted.distortionAmount);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "HeightFalloff", shifted.heightFalloff);
+                }
+                parameterStore.SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", static_cast<int>(volumes.size()));
                 isErased = true;
                 if (isNodeOpen)
                 {

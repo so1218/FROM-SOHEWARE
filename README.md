@@ -1,6 +1,6 @@
 # FromSoheWare Engine
 
-C++20 と DirectX 12 で作っているゲームエンジンと、このエンジンを使った三人称視点のシューティング『LAST BLOOD: A War Alone』のリポジトリです。エンジン、エディター、ゲームを、2025 年 10 月から 1 人で作っています。
+C++20 と DirectX 12 で作っているゲームエンジンと、このエンジンを使った三人称視点のシューティング『LAST BLOOD: A War Alone』のリポジトリです。エンジンは 2025 年 4 月から作っていて、エンジン、エディター、ゲームのすべてを 1 人で作っています。
 
 ![FromSoheWare で描いた森と霧](project/Engine/Docs/textures/scene_01.png)
 
@@ -14,35 +14,25 @@ C++20 と DirectX 12 で作っているゲームエンジンと、このエン�
 
 ### ボリュメトリックフォグ
 
-視錐台を 160×90×64 の箱に分け、箱ごとに 1 回だけ霧の濃さと光を計算します。処理は 6 つのコンピュートシェーダーに分けていて、箱に霧と光を入れる、隣の箱とならす、前のフレームと混ぜる、手前から奥へ積み上げる、画面の半分の解像度で読む、深度を見てぼかす、の順に進みます。最初に作ったピクセルごとのレイマーチングは 1920×1080 で 12.5ms かかっていましたが、この形に作り直して 0.82ms にしました。
+視錐台を 160×90×64 の箱に分け、箱ごとに 1 回だけ霧の濃さと光を計算します。[`VolumetricFogPass`](project/Engine/Source/Graphics/PostProcess/VolumetricFogPass.cpp) が 6 つの[コンピュートシェーダー](project/Engine/Shaders/Volumetric)を順に動かし、箱に霧と光を入れる、隣の箱とならす、前のフレームと混ぜる、手前から奥へ積み上げる、画面の半分の解像度で読む、深度を見てぼかす、の順に進めます。最初に作ったピクセルごとのレイマーチングは 1920×1080 で 12.5ms かかっていましたが、この形に作り直して 0.82ms にしました。
 
 箱の中で調べる位置は毎フレームずらし、前のフレームの結果を奥行きも含めて再投影して混ぜることで、ちらつきを抑えています。太陽の光はカスケードシャドウで遮り、太陽の方向へ 1、2、4、8m と 4 回だけ霧を調べて、霧どうしの影も付けます。箱型と球型の霧を最大 32 個置けます。地面に近い霧は地形に沿い、プレイヤーや敵が通った所では押しのけられます。
 
-主なコードは [`VolumetricFogPass.cpp`](project/Engine/Source/Graphics/PostProcess/VolumetricFogPass.cpp) と [`Shaders/Volumetric/`](project/Engine/Shaders/Volumetric) です。
-
 ### GPU で生成して描く草
 
-最大 200 万本の草を、CPU を通さずに GPU で生成し、カリングして描きます。格子のマスの中でずらして置くので、作り直しても同じ場所に同じ草が生えます。カリングでは 1 本ずつ視錐台と距離で調べ、遠くは本数を減らす代わりに 1 本の幅を広げます。見えた本数は Wave ごとにまとめてから書き込む場所を取るので、アトミック演算は Wave につき 1 回です。描画は ExecuteIndirect で行い、風とプレイヤーの通った跡で草を曲げます。
-
-主なコードは [`GrassRenderer.cpp`](project/Engine/Source/Graphics/Renderer/GrassRenderer.cpp)、[`GrassGeneration.CS.hlsl`](project/Engine/Shaders/Environment/GrassGeneration.CS.hlsl)、[`GrassCulling.CS.hlsl`](project/Engine/Shaders/Environment/GrassCulling.CS.hlsl) です。
+最大 200 万本の草を、CPU を通さずに [`GrassGeneration.CS`](project/Engine/Shaders/Environment/GrassGeneration.CS.hlsl) で生成し、[`GrassCulling.CS`](project/Engine/Shaders/Environment/GrassCulling.CS.hlsl) でカリングして描きます。格子のマスの中でずらして置くので、作り直しても同じ場所に同じ草が生えます。カリングでは 1 本ずつ視錐台と距離で調べ、遠くは本数を減らす代わりに 1 本の幅を広げます。見えた本数は Wave ごとにまとめてから書き込む場所を取るので、アトミック演算は Wave につき 1 回です。描画は [`GrassRenderer`](project/Engine/Source/Graphics/Renderer/GrassRenderer.cpp) が ExecuteIndirect で行い、風とプレイヤーの通った跡で草を曲げます。
 
 ### 草の延焼
 
-草原を覆う 1024×1024 の燃え具合の地図を、毎フレーム GPU で進めます。各マスは隣の炎から熱を受けて燃え移り、風下ほど燃え広がりやすく、雨で濡れているほど燃え広がる距離が短くなります。地図は 256×256 に縮めて CPU に読み戻し、燃えている所でのダメージや、焼けた草むらに隠れられない判定に使います。
-
-主なコードは [`GrassFirePass.cpp`](project/Engine/Source/Graphics/Environment/GrassFirePass.cpp) と [`GrassFire.CS.hlsl`](project/Engine/Shaders/Environment/GrassFire.CS.hlsl) です。
+草原を覆う 1024×1024 の燃え具合の地図を、毎フレーム [`GrassFire.CS`](project/Engine/Shaders/Environment/GrassFire.CS.hlsl) で進めます。各マスは隣の炎から熱を受けて燃え移り、風下ほど燃え広がりやすく、雨で濡れているほど燃え広がる距離が短くなります。地図は [`GrassFirePass`](project/Engine/Source/Graphics/Environment/GrassFirePass.cpp) が 256×256 に縮めて CPU に読み戻し、燃えている所でのダメージや、焼けた草むらに隠れられない判定に使います。
 
 ### 時間帯と天気
 
-夜、日の出、昼、日の入りの 4 つの設定を時刻で補間し、晴れ、雨、雷雨の設定を決めた速さで移り変わらせます。時刻と天気から決めた値は 1 つの定数バッファにまとめ、空、草、木、葉、霧のシェーダーが同じものを読みます。風が強くなると草も木も霧も同じ向きへ揺れ、空と地面の明るさがずれることもありません。夜空の星は、空を立方体の 6 面のマス目に分けて手続き的に作っています。
-
-主なコードは [`EnvironmentManager.cpp`](project/Engine/Source/Graphics/Environment/EnvironmentManager.cpp) と [`Skydome.PS.hlsl`](project/Engine/Shaders/Environment/Skydome.PS.hlsl) です。
+[`EnvironmentManager`](project/Engine/Source/Graphics/Environment/EnvironmentManager.cpp) が、夜、日の出、昼、日の入りの 4 つの設定を時刻で補間し、晴れ、雨、雷雨の設定を決めた速さで移り変わらせます。時刻と天気から決めた値は 1 つの定数バッファにまとめ、空、草、木、葉、霧のシェーダーが同じものを読みます。風が強くなると草も木も霧も同じ向きへ揺れ、空と地面の明るさがずれることもありません。夜空の星は、[空のシェーダー](project/Engine/Shaders/Environment/Skydome.PS.hlsl)で、空を立方体の 6 面のマス目に分けて手続き的に作っています。
 
 ### エディター
 
-ゲームを動かしたまま値を変えて保存できるエディターです。画面の並びは Unity や Unreal Engine に合わせています。ゲームのコードで変数を 1 行登録すると、エディターの項目、JSON への保存、元に戻す操作が使えるようになります。描画の処理ごとの GPU 時間もエディターで測れ、PIX の Timing Capture で測った値と合うことを確かめています。
-
-主なコードは [`PropertyBinder.cpp`](project/Engine/Source/Parameter/PropertyBinder.cpp)、[`Inspector.cpp`](project/Engine/Source/Editor/Inspector.cpp)、[`GpuProfiler.cpp`](project/Engine/Source/Graphics/Device/GpuProfiler.cpp) です。
+ゲームを動かしたまま値を変えて保存できるエディターです。画面の並びは Unity や Unreal Engine に合わせています。ゲームのコードで変数を [`PropertyBinder`](project/Engine/Source/Parameter/PropertyBinder.cpp) に 1 行登録すると、[インスペクター](project/Engine/Source/Editor/Inspector.cpp)の項目、JSON への保存、元に戻す操作が使えるようになります。描画の処理ごとの GPU 時間も [`GpuProfiler`](project/Engine/Source/Graphics/Device/GpuProfiler.cpp) で測ってエディターに出し、PIX の Timing Capture で測った値と合うことを確かめています。
 
 ### そのほかの機能
 
@@ -50,12 +40,15 @@ PBR、カスケードシャドウ、SSAO、ブルーム、被写界深度、木�
 
 ## 使い始める
 
-Windows 10 か 11 と、Visual Studio 2026 が要ります。Visual Studio には「C++ によるデスクトップ開発」を入れ、プラットフォームツールセットは v145 を使います。GPU は DirectX 12 と Shader Model 6.0 に対応したものを使ってください。
+| 必要なもの | 条件 |
+| :--- | :--- |
+| OS | Windows 10 か 11 (64 bit) |
+| 開発ツール | Visual Studio 2026。「C++ によるデスクトップ開発」を入れ、プラットフォームツールセットは v145 |
+| GPU | DirectX 12 と Shader Model 6.0 に対応したもの |
 
 1. このリポジトリをクローンし、`project/FromSoheWare.slnx` を Visual Studio で開く
 2. ソリューションを右クリックして「NuGet パッケージの復元」を選ぶ
-3. `FromSoheWare` を右クリックして「スタートアップ プロジェクトに設定」を選ぶ
-4. ビルド構成を Development、プラットフォームを x64 にして、F5 で起動する
+3. ビルド構成を Development、プラットフォームを x64 にして、F5 で起動する
 
 初回はシェーダーのコンパイルとテクスチャの変換をするので、起動に時間がかかります。起動したら、「ヘルプ」→「ショートカット」で操作の一覧を見られます。
 
@@ -64,6 +57,16 @@ Windows 10 か 11 と、Visual Studio 2026 が要ります。Visual Studio に�
 1. [チュートリアル](project/Engine/Docs/tutorial/index.md) で、ボールを転がしてジェムを集める小さなゲームを作る。シーン、GameObject、値の調整と保存、当たり判定、UI、音とエフェクトを順に使う
 2. [新しいゲームを始める](project/Engine/Docs/start/new-project.md) の手順で、テンプレートから自分のゲームを作る
 3. 作りたいものに合わせて、[機能別ガイド](project/Engine/Docs/guides/index.md) から必要なページを読む
+
+## ビルド構成
+
+| 構成 | 使う場面 | できること |
+| :--- | :--- | :--- |
+| Development | 普段のゲーム作り | 最適化されていて速い。エディターを使える |
+| Debug | エンジンの不具合を調べるとき | 遅いが、DirectX 12 のデバッグレイヤーが描画の使い方の間違いを報告する。シェーダーのデバッガーで 1 行ずつ追える |
+| Release | 完成版の確認と配布 | ビルドすると、ほかの PC で動く形のフォルダを出力先の `Package` に作る |
+
+Release はシェーダーをその場でコンパイルせず、Development で作った `Cache/Shaders/` を使います。シェーダーを変えたら、Release の前に Development で一度起動してください。エンジンの初期設定では Release にエディターは入りませんが、LAST BLOOD は Release でも F1 でエディターを出せるようにしています。
 
 ## エンジンの考え方
 
@@ -108,17 +111,26 @@ if (Inspector::Begin("ゲーム", "ボール", binder_.get(), this))
 
 ## エディターの使い方
 
-Debug と Development で起動すると、エディターの画面になります。左のアウトライナーに調整できる物が種類ごとに並び、クリックすると右のインスペクターにその物の項目が出ます。中央のゲーム画面では、上のツールバーでギズモ、表示する物、デバッグカメラを切り替えます。下のタブには、ログ、GPU 時間、描画の統計、バッファビューアー、パーティクルエディター、保存データがあります。
+Debug と Development で起動すると、エディターの画面になります。
 
-よく使う操作は次のとおりです。Ctrl のショートカットは、ゲームの操作とぶつからないよう、ゲーム画面以外を触っているときだけ使えます。
+| 場所 | できること |
+| :--- | :--- |
+| アウトライナー (左) | 調整できる物が種類ごとに並ぶ。クリックした物の項目が右に出る |
+| インスペクター (右) | 選んだ物の調整項目。上の欄に入れた文字に合う項目だけを並べられる |
+| ゲーム画面 (中央) | 上のツールバーで、ギズモ、表示する物、デバッグカメラを切り替える |
+| 下のタブ | ログ、GPU 時間、描画の統計、バッファビューアー、パーティクルエディター、保存データ |
 
-- F1 でエディターを消し、ゲームの画面だけにする。もう一度押すと戻る
-- Ctrl+S で、保存していない変更をすべて保存する
-- Ctrl+Z と Ctrl+Y で、インスペクターで変えた値を戻す、やり直す
-- 項目を右クリックすると、保存した値か初期値に戻せる
-- Y でデバッグカメラを使う、やめる。中ボタンのドラッグで回り、Shift を押しながらで平行移動、ホイールで寄る
-- 1、2、3 でギズモを移動、回転、拡大にする
-- 一時停止中かデバッグカメラのときは、ゲーム画面で物をクリックして選べる
+| 操作 | 内容 |
+| :--- | :--- |
+| F1 | エディターを消し、ゲームの画面だけにする。もう一度押すと戻る |
+| Ctrl+S | 保存していない変更をすべて保存する |
+| Ctrl+Z / Ctrl+Y | インスペクターで変えた値を戻す、やり直す |
+| 項目を右クリック | 保存した値か初期値に戻す |
+| Y | デバッグカメラを使う、やめる。中ボタンのドラッグで回り、Shift を押しながらで平行移動、ホイールで寄る |
+| 1 / 2 / 3 | ギズモを移動、回転、拡大にする |
+| ゲーム画面で左クリック | 一時停止中かデバッグカメラのとき、物を選ぶ |
+
+Ctrl のショートカットは、ゲームの操作とぶつからないよう、ゲーム画面以外を触っているときだけ使えます。
 
 変えた値はすぐゲームに反映されますが、ファイルには保存するまで書かれません。保存していない項目は名前が黄色になります。保存した値はコードの初期値より優先されるので、コードの初期値を変えても動きが変わらないときは、保存した値が残っていないかを見てください。詳しくは [エディター画面](project/Engine/Docs/guides/editor.md) と [パラメータの調整と保存](project/Engine/Docs/guides/parameters.md) に書いています。
 
@@ -132,68 +144,90 @@ Debug と Development で起動すると、エディターの画面になりま�
 
 ## ドキュメント
 
-ドキュメントは `project/Engine/Docs` にあり、GitHub Pages にも公開しています。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。やりたいことが決まっているときは、次のページを読んでください。
+ドキュメントは `project/Engine/Docs` にあり、GitHub Pages にも公開しています。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。
 
-- シーンを作って切り替える: [シーン](project/Engine/Docs/guides/scene.md)
-- キャラクターやアイテムを作る、ほかの物を探す、消す: [GameObject](project/Engine/Docs/guides/gameobject.md)
-- キーボード、マウス、パッドで操作する: [入力](project/Engine/Docs/guides/input.md)
-- 数値や色をエディターで調整して保存する: [パラメータの調整と保存](project/Engine/Docs/guides/parameters.md)
-- 自分の物をアウトライナーとインスペクターに出す: [エディター画面](project/Engine/Docs/guides/editor.md)
-- モデルを出す、色を変える、アニメーションさせる: [3D モデルとアニメーション](project/Engine/Docs/guides/model.md)
-- HP ゲージやスコアなど、画像や文字を出す: [UI](project/Engine/Docs/guides/ui.md)
-- キャラクターを追うカメラを作る、画面を揺らす: [カメラ](project/Engine/Docs/guides/camera.md)
-- パーティクル、ライト、ポストエフェクト、時間帯と天気を使う: [エフェクトとライト](project/Engine/Docs/guides/effects.md)
-- 地面の高さを調べる、草に火をつける、雷を落とす: [地形・草・天気をゲームから使う](project/Engine/Docs/guides/environment.md)
-- 効果音や BGM を鳴らす: [音](project/Engine/Docs/guides/audio.md)
-- 触れたら何か起こす、弾が当たったか調べる: [当たり判定](project/Engine/Docs/guides/collision.md)
-- モデル、画像、音、フォントを足す: [アセットの追加](project/Engine/Docs/guides/assets.md)
-- うまく動かない、重い原因を調べる: [デバッグ](project/Engine/Docs/guides/debugging.md)
-- 提出や配布のためにまとめる: [完成版を作る](project/Engine/Docs/guides/packaging.md)
-- 関数の名前や引数を調べる: [早見表](project/Engine/Docs/reference/cheatsheet.md)、[API リファレンス](project/Engine/Docs/reference/api.md)
+| やりたいこと | 読むところ |
+| :--- | :--- |
+| シーンを作って切り替える | [シーン](project/Engine/Docs/guides/scene.md) |
+| キャラクターやアイテムを作る、ほかの物を探す、消す | [GameObject](project/Engine/Docs/guides/gameobject.md) |
+| キーボード、マウス、パッドで操作する | [入力](project/Engine/Docs/guides/input.md) |
+| 数値や色をエディターで調整して保存する | [パラメータの調整と保存](project/Engine/Docs/guides/parameters.md) |
+| 自分の物をアウトライナーとインスペクターに出す | [エディター画面](project/Engine/Docs/guides/editor.md) |
+| モデルを出す、色を変える、アニメーションさせる | [3D モデルとアニメーション](project/Engine/Docs/guides/model.md) |
+| HP ゲージやスコアなど、画像や文字を出す | [UI](project/Engine/Docs/guides/ui.md) |
+| キャラクターを追うカメラを作る、画面を揺らす | [カメラ](project/Engine/Docs/guides/camera.md) |
+| パーティクル、ライト、ポストエフェクト、時間帯と天気を使う | [エフェクトとライト](project/Engine/Docs/guides/effects.md) |
+| 地面の高さを調べる、草に火をつける、雷を落とす | [地形・草・天気をゲームから使う](project/Engine/Docs/guides/environment.md) |
+| 効果音や BGM を鳴らす | [音](project/Engine/Docs/guides/audio.md) |
+| 触れたら何か起こす、弾が当たったか調べる | [当たり判定](project/Engine/Docs/guides/collision.md) |
+| モデル、画像、音、フォントを足す | [アセットの追加](project/Engine/Docs/guides/assets.md) |
+| うまく動かない、重い原因を調べる | [デバッグ](project/Engine/Docs/guides/debugging.md) |
+| 提出や配布のためにまとめる | [完成版を作る](project/Engine/Docs/guides/packaging.md) |
+| 関数の名前や引数を調べる | [早見表](project/Engine/Docs/reference/cheatsheet.md)、[API リファレンス](project/Engine/Docs/reference/api.md) |
 
-## LAST BLOOD のコードを読む
+## LAST BLOOD のコード
 
-自分のゲームで同じことをしたいときは、LAST BLOOD の次のコードを読んでください。
+LAST BLOOD はこのエンジンで作った 1 つの例です。同じようなものを作るときの参考にはなりますが、書き方は自分のゲームに合わせて決めてかまいません。
 
-- プレイヤーの状態 (通常、走る、回避、這う、構える) を分ける: [`Player.cpp`](project/Game/GameObject/Character/Player/Player.cpp) と `PlayerState*.cpp`
-- 種類の違う敵を共通の土台で作る: [`Enemy.h`](project/Game/GameObject/Character/Enemy/Enemy.h)、[`IEnemyBehavior.h`](project/Game/GameObject/Character/Enemy/IEnemyBehavior.h)
-- 敵をまとめて出して管理する: [`EnemyManager.cpp`](project/Game/GameObject/Character/Enemy/EnemyManager.cpp)
-- 三人称のカメラ: [`FollowCamera.cpp`](project/Game/Camera/FollowCamera.cpp)
-- 操作をキーボードとパッドに割り当てる: [`GameInput.cpp`](project/Game/Global/GameInput.cpp)
-- 当たり判定のレイヤーを決める: [`CollisionConfig.h`](project/Game/Global/CollisionConfig.h)
-- 草に火をつけ、燃えている所でダメージを与える: [`GrassFireEffects.cpp`](project/Game/GameObject/Field/GrassFireEffects.cpp)、[`PlayerBurn.cpp`](project/Game/GameObject/Character/Player/PlayerBurn.cpp)
-- 画面の UI、ポーズメニュー、結果画面: [`GameUI.cpp`](project/Game/GameObject/UI/GameUI.cpp)、[`PauseMenu.cpp`](project/Game/GameObject/UI/PauseMenu.cpp)、[`ResultScreen.cpp`](project/Game/GameObject/UI/ResultScreen.cpp)
-- ステージごとに設定を分ける: [`StageCatalog.h`](project/Game/Global/StageCatalog.h)、[`PlayScene.cpp`](project/Game/Scene/PlayScene.cpp)
+| 中身 | コード |
+| :--- | :--- |
+| プレイヤーの状態 (通常、走る、回避、這う、構える) の切り替え | [`Player.cpp`](project/Game/GameObject/Character/Player/Player.cpp) と `PlayerState*.cpp` |
+| 種類の違う敵の共通の土台 | [`Enemy.h`](project/Game/GameObject/Character/Enemy/Enemy.h)、[`IEnemyBehavior.h`](project/Game/GameObject/Character/Enemy/IEnemyBehavior.h) |
+| 敵の出現と管理 | [`EnemyManager.cpp`](project/Game/GameObject/Character/Enemy/EnemyManager.cpp) |
+| 三人称のカメラ | [`FollowCamera.cpp`](project/Game/Camera/FollowCamera.cpp) |
+| キーボードとパッドへの操作の割り当て | [`GameInput.cpp`](project/Game/Global/GameInput.cpp) |
+| 当たり判定のレイヤー | [`CollisionConfig.h`](project/Game/Global/CollisionConfig.h) |
+| 草に火をつけ、燃えている所でダメージを与える | [`GrassFireEffects.cpp`](project/Game/GameObject/Field/GrassFireEffects.cpp)、[`PlayerBurn.cpp`](project/Game/GameObject/Character/Player/PlayerBurn.cpp) |
+| 画面の UI、ポーズメニュー、結果画面 | [`GameUI.cpp`](project/Game/GameObject/UI/GameUI.cpp)、[`PauseMenu.cpp`](project/Game/GameObject/UI/PauseMenu.cpp)、[`ResultScreen.cpp`](project/Game/GameObject/UI/ResultScreen.cpp) |
+| ステージごとの設定 | [`StageCatalog.h`](project/Game/Global/StageCatalog.h)、[`PlayScene.cpp`](project/Game/Scene/PlayScene.cpp) |
 
-遊ぶときは、WASD で移動、マウスで視点、左クリックで撃ち、右クリックで構えます。Space でジャンプ、左 Shift で走り、左 Ctrl で回避、C で這い、Q で弾を切り替え、Esc でポーズです。ゲームパッドでも遊べます。
-
-## ビルド構成
-
-普段のゲーム作りは Development を使います。最適化されていて速く、エディターも使えます。Debug は、エンジンの不具合を調べるときに使います。遅いですが、DirectX 12 のデバッグレイヤーが描画の使い方の間違いを報告し、シェーダーのデバッガーで 1 行ずつ追えます。Release は完成版の確認と配布に使い、ビルドすると、ほかの PC で動く形のフォルダを出力先の `Package` に作ります。
-
-Release はシェーダーをその場でコンパイルせず、Development で作った `Cache/Shaders/` を使います。シェーダーを変えたら、Release の前に Development で一度起動してください。エンジンの初期設定では Release にエディターは入りませんが、LAST BLOOD は Release でも F1 でエディターを出せるようにしています。
+| 操作 | キーボードとマウス | ゲームパッド |
+| :--- | :--- | :--- |
+| 移動 | W A S D | 左スティック |
+| 視点 | マウス、矢印キー | 右スティック |
+| 撃つ | 左クリック、J | RT |
+| 構える | 右クリック、K | LT |
+| ジャンプ | Space | A |
+| 走る | 左 Shift | 左スティックの押し込み |
+| 回避 | 左 Ctrl | B |
+| 這う | C | X |
+| 弾を切り替える | Q | Y |
+| ポーズ | Esc | メニュー |
 
 ## フォルダの構成
 
-ゲームを作るときに触るのは、基本的に `Game/` と `Assets/` だけです。
+| フォルダ | 中身 |
+| :--- | :--- |
+| `project/Engine/` | エンジン。別のリポジトリを git subtree で取り込んでいるので、直さない |
+| `project/Engine/Source/` | エンジンのソース |
+| `project/Engine/Shaders/` | シェーダー |
+| `project/Engine/Assets/` | エンジンが使うテクスチャ、モデル、フォント、描画の設定 |
+| `project/Engine/Docs/` | ドキュメント |
+| `project/Engine/Template/` | 新しいゲームのテンプレート |
+| `project/Game/` | LAST BLOOD のコード。シーン、キャラクター、フィールド、UI に分けている |
+| `project/Assets/` | ゲームのモデル、テクスチャ、音、保存した調整値 |
 
-- `project/Engine/` はエンジン。別のリポジトリを git subtree で取り込んでいるので、直さない。中には、ソース (`Source/`)、シェーダー (`Shaders/`)、エンジンが使う素材 (`Assets/`)、ドキュメント (`Docs/`)、新しいゲームのテンプレート (`Template/`)、外部ライブラリ (`externals/`) がある
-- `project/Game/` は LAST BLOOD のコード。シーン、キャラクター、フィールド、UI に分けている
-- `project/Assets/` は、ゲームのモデル、テクスチャ、音、保存した調整値
-- `Cache/`、`logs/`、`Dumps/` は実行すると作られ、git では管理していない。`Cache/` は消しても次の起動で作り直される
+ゲームを作るときに触るのは、基本的に `Game/` と `Assets/` だけです。`Cache/`、`logs/`、`Dumps/` は実行すると作られ、git では管理していません。`Cache/` は消しても次の起動で作り直されます。
 
 ## 困ったとき
 
-- 起動すると「有効な Win32 アプリケーションではありません」と出るときは、スタートアップ プロジェクトが DirectXTex になっている。ゲームのプロジェクトを右クリックして「スタートアップ プロジェクトに設定」を選ぶ
-- ビルドで「未解決の外部シンボル」と出るときは、足した `.cpp` をプロジェクトに追加していない。`Game` を右クリックして「追加」→「既存の項目」で足す
-- モデル、テクスチャ、音が出ないときは、画面に出る「開発用のエラー」に、見つからない名前と直し方が出ている
-- モデルが真っ黒に見えるときは、シーンに `Environment` を置いていない。太陽の光は `Environment` が決めている
-- 文字の漢字が出ないときは、使う漢字を `Assets/Data/Fonts/Charset.txt` に書き足す
-- Release でシェーダーが古いときは、Development で一度起動して `Cache/Shaders/` を作り直す
-- `UpdateEngine.ps1` で「スクリプトの実行が無効」と出るときは、PowerShell で一度だけ `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を実行する
+| 症状 | 直し方 |
+| :--- | :--- |
+| モデル、テクスチャ、音が出ない | 画面に出る「開発用のエラー」に、見つからない名前と直し方が出ている |
+| モデルが真っ黒に見える | 平行光源がない。時刻で動く太陽を使うなら `Environment` を置く。光の向きを自分で決めるなら、「描画」→「ライトと影」で平行光源を使う ([エフェクトとライト](project/Engine/Docs/guides/effects.md#平行光源)) |
+| 文字の漢字が出ない | 英数字、ひらがな、カタカナ、記号はいつでも出るが、漢字は `Assets/Data/Fonts/Charset.txt` に書いたものしか出ない。使う漢字をそのファイルに書き足す。フォントの足し方と仕組みは [UI のフォントを足す](project/Engine/Docs/guides/ui.md#フォントを足す) にある |
+| Release でシェーダーが古い | Development で一度起動して `Cache/Shaders/` を作り直す |
+| `UpdateEngine.ps1` で「スクリプトの実行が無効」と出る | PowerShell で一度だけ `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を実行する |
 
 ほかのことは [デバッグ](project/Engine/Docs/guides/debugging.md) を読むか、エンジンの担当者に聞いてください。
 
 ## ライブラリと素材
 
-Dear ImGui、ImGuizmo、DirectXTex、assimp、nlohmann/json、FastNoiseLite、D3DX12、WinPixEventRuntime、DirectX Shader Compiler を使っています。フォントは Noto Sans JP、Zen Maru Gothic、Cinzel と Material Icons です。3D モデルとアニメーションは [Sketchfab](https://sketchfab.com/) と [Mixamo](https://www.mixamo.com/)、テクスチャと環境マップは [Poly Haven](https://polyhaven.com/) のものを使っています。ライセンスは [THIRD_PARTY_NOTICES.txt](project/THIRD_PARTY_NOTICES.txt) にまとめています。素材を足したときは、ここと THIRD_PARTY_NOTICES に書き足してください。
+| 種類 | 使っているもの |
+| :--- | :--- |
+| ライブラリ | Dear ImGui、ImGuizmo、DirectXTex、assimp、nlohmann/json、FastNoiseLite、D3DX12、WinPixEventRuntime、DirectX Shader Compiler |
+| フォント | Noto Sans JP、Zen Maru Gothic、Cinzel、Material Icons |
+| 3D モデルとアニメーション | [Sketchfab](https://sketchfab.com/)、[Mixamo](https://www.mixamo.com/) |
+| テクスチャと環境マップ | [Poly Haven](https://polyhaven.com/) |
+
+ライセンスは [THIRD_PARTY_NOTICES.txt](project/THIRD_PARTY_NOTICES.txt) にまとめています。

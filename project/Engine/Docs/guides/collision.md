@@ -131,6 +131,6 @@ void Wall::OnCollisionStay(Collider* mine, Collider* other)
 
 ## つまずきやすい点
 
-- 当たらない。 まずコライダーの線で形と位置を確認する。次に、両方のマスクに相手のレイヤーが入っているか確認する
-- 当たり判定は、全オブジェクトの `Update()` のあと、`Draw()` の前に行われる。 `OnCollisionEnter` で `Destroy()` したものは、そのフレームから描かれない
-- 止めたオブジェクト (`SetActive(false)`) は当たらない。 消すつもりがないなら、コライダーだけを `SetEnable(false)` にする方法もある
+- 当たらない。まずコライダーの線で形と位置を確認する。次に、両方のマスクに相手のレイヤーが入っているか確認する
+- 当たり判定は、全オブジェクトの `Update()` のあと、`Draw()` の前に行われる。`OnCollisionEnter` で `Destroy()` したものは、そのフレームから描かれない
+- 止めたオブジェクト (`SetActive(false)`) は当たらない。消すつもりがないなら、コライダーだけを `SetEnable(false)` にする方法もある
