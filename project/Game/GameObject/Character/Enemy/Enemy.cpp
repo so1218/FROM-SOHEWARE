@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "Enemy.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "GameDefine.h"
 #include "TimeManager.h"
 #include "CollisionConfig.h"
@@ -124,15 +126,24 @@ void Enemy::Draw()
     behavior_->Draw(this);
 }
 
-void Enemy::DebugGui()
+void Enemy::DrawInspectorRow(bool isRevealRequested)
 {
     ImGui::PushID(slotId_);
-    std::string headerName = "敵 " + std::to_string(slotId_) + " の設定";
-
-    if (ImGui::CollapsingHeader(headerName.c_str()))
+    const std::string rowLabel = "敵 " + std::to_string(slotId_);
+    // 絞り込み中は行の見出しを描かないので、開く指定が次の項目に移らないようにする
+    if (isRevealRequested && !Inspector::IsFiltering())
     {
+        ImGui::SetNextItemOpen(true);
+    }
+    if (EditorGui::TreeNode(rowLabel))
+    {
+        if (isRevealRequested)
+        {
+            ImGui::SetScrollHereY(0.3f);
+        }
         ImGui::Text("HP: %d", hp_);
         behavior_->DebugGui(this);
+        EditorGui::TreePop();
     }
     ImGui::PopID();
 }

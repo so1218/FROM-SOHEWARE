@@ -43,6 +43,9 @@ private:
     /// グループのPropertyBinderに、モデル名と元のモデルを結び付ける
     void BindGroup(PropGroup& group);
 
+    /// インスペクターに、プレハブごとのプロップの一覧と、プレハブを作る欄を描く
+    void DrawPropList();
+
     /// ImGuiで選んだモデルへの差し替えを、次のフレームの頭で行う
     void ExecutePrefabModelChange();
 
@@ -56,6 +59,8 @@ private:
     std::string pendingModelChangeNewName_;
 
     EnvironmentProp* selectedProp_ = nullptr;
+    /// ゲーム画面で選んだプロップの行を、次に一覧を描くときに開いて見せる
+    bool isRevealSelectedRequested_ = false;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     int propCount_ = 0;

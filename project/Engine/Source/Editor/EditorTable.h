@@ -39,7 +39,7 @@ inline void RatioCell(float ratio, const char* text, const ImVec4& barColor)
     TextRight(text);
 }
 
-/// 帯のふだんの色で、エディターの色に合わせてPlotHistogramを使う
+/// 帯の普段の色で、エディターの色に合わせてPlotHistogramを使う
 inline ImVec4 BarColor()
 {
     return ImGui::GetStyleColorVec4(ImGuiCol_PlotHistogram);

@@ -13,7 +13,9 @@ public:
 
     void Initialize();
     void UpdateCamera(FS::Camera* camera) override;
-    void DrawProperties();
+    /// インスペクターに「タイトルのカメラ」を出す
+    /// 使っていない間とポーズ中も調整できるよう、CameraManagerではなくシーンから毎フレーム呼ぶ
+    void DrawInspector();
 
     /// 今のカメラから、FollowCameraの位置へ移り始める
     void StartTransition(FS::Camera* camera);

@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "Tutorial.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "UITextStyle.h"
 #include "Player.h"
 #include "EnemyManager.h"
@@ -561,11 +564,14 @@ void Tutorial::DrawSkipHint()
 
 void Tutorial::DebugGui()
 {
-    ImGui::Begin("チュートリアル");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "チュートリアル", binder_.get()))
+    {
+        return;
+    }
 
     if (currentStep_ == Step::Finished)
     {
-        ImGui::Text("終了");
+        ImGui::Text("表示中: なし (終わった)");
     }
     else
     {
@@ -573,29 +579,33 @@ void Tutorial::DebugGui()
             isUsingController_ ? "コントローラー" : "キーボード");
     }
 
-    if (ImGui::Button("最初から"))
+    if (!Inspector::IsFiltering() && ImGui::Button("最初から"))
     {
         resumeStep_ = Step::Move;
         currentStep_ = Step::Finished;
         StartStep(Step::Move);
     }
     ImGui::SameLine();
-    if (ImGui::Button("次へ飛ばす") && currentStep_ != Step::Finished)
+    if (!Inspector::IsFiltering() && ImGui::Button("次へ飛ばす") && currentStep_ != Step::Finished)
     {
         resumeStep_ = static_cast<Step>(static_cast<int>(currentStep_) + 1);
         StartStep(resumeStep_);
     }
 
-    binder_->Draw("IsEnabled", "ゲーム開始時に表示する");
-    binder_->Draw("StartDelay", "最初に出すまでの時間 (秒)");
-    binder_->Draw("FadeTime", "フェードの時間 (秒)");
-    binder_->Draw("ClearedWaitTime", "できてから消えるまで (秒)");
-    binder_->Draw("RequiredHoldTime", "移動・ダッシュ・エイムを続ける時間 (秒)");
-    binder_->Draw("CompleteShowTime", "完了を出しておく時間 (秒)");
-    binder_->Draw("BurnZombieWaitTime", "ゾンビに火がついてから次へ進むまで (秒)");
-    binder_->Draw("SkipHoldTime", "長押しで飛ばすまでの時間 (秒)");
+    binder_->Draw("IsEnabled", "始めたときに出す");
 
-    if (ImGui::CollapsingHeader("帯"))
+    if (EditorGui::Section("進み方", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("StartDelay", "最初に出すまで (秒)");
+        binder_->Draw("FadeTime", "出る・消えるのにかかる時間 (秒)");
+        binder_->Draw("RequiredHoldTime", "移動・ダッシュ・構えを続ける時間 (秒)");
+        binder_->Draw("ClearedWaitTime", "できてから消えるまで (秒)");
+        binder_->Draw("CompleteShowTime", "「完了」を出しておく時間 (秒)");
+        binder_->Draw("BurnZombieWaitTime", "ゾンビに火がついてから次へ進むまで (秒)");
+        binder_->Draw("SkipHoldTime", "長押しで飛ばすまで (秒)");
+    }
+
+    if (EditorGui::Section("帯"))
     {
         binder_->Draw("PanelOffset", "位置 (画面中央から)");
         binder_->Draw("PanelSize", "大きさ");
@@ -603,7 +613,7 @@ void Tutorial::DebugGui()
         binder_->Draw("PanelEdgeFade", "左右が透明になる幅 (割合)");
     }
 
-    if (ImGui::CollapsingHeader("文字"))
+    if (EditorGui::Section("文字"))
     {
         binder_->Draw("TextColor", "色");
         binder_->Draw("FontSize", "大きさ");
@@ -611,14 +621,14 @@ void Tutorial::DebugGui()
         binder_->Draw("Font", "フォント");
     }
 
-    if (ImGui::CollapsingHeader("キー・ボタンの画像"))
+    if (EditorGui::Section("キーとボタンの絵"))
     {
         binder_->Draw("IconSize", "大きさ");
         binder_->Draw("IconSpacing", "間隔");
         binder_->Draw("IconOffsetY", "帯の中心からの高さ");
     }
 
-    if (ImGui::CollapsingHeader("長押しでスキップの案内"))
+    if (EditorGui::Section("長押しで飛ばす案内"))
     {
         binder_->Draw("SkipHintMargin", "画面の右下からの距離");
         binder_->Draw("SkipHintFontSize", "文字の大きさ");
@@ -631,7 +641,7 @@ void Tutorial::DebugGui()
         binder_->Draw("SkipBarFillColor", "押している長さの色");
     }
 
-    if (ImGui::CollapsingHeader("説明の内容"))
+    if (EditorGui::Section("説明の内容"))
     {
         for (size_t stepIndex = 0; stepIndex < stepContents_.size(); ++stepIndex)
         {
@@ -639,5 +649,5 @@ void Tutorial::DebugGui()
         }
     }
 
-    ImGui::End();
+    Inspector::End();
 }

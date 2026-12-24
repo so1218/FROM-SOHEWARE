@@ -32,8 +32,8 @@ public:
     void AddEmitter(std::unique_ptr<ParticleEmitter> emitter);
     std::unique_ptr<ParticleEmitter> CreateEmitter(const std::string& presetName, std::source_location location = std::source_location::current());
     void Draw();
-    /// パーティクルエディターを出す
-    void DebugGui();
+    /// isOpenがtrueのあいだ、パーティクルエディターを出す
+    void DebugGui(bool* isOpen);
     /// プリセットがなければ例外を投げる
     const ParticleConfig& GetConfig(const std::string& presetName) const { return definitions_.at(presetName).particleConfig; }
     ParticleConfig& GetConfig(const std::string& presetName) { return definitions_.at(presetName).particleConfig; }

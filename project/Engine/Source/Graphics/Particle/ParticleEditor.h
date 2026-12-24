@@ -25,7 +25,8 @@ class ParticleEditor
 public:
     ParticleEditor(ParticleSystem* particleSystem, Engine* engine);
 
-    void ShowEditor();
+    /// isOpenがtrueのあいだエディターのウィンドウを出し、プレビューは閉じていても動かし続ける
+    void ShowEditor(bool* isOpen);
 
     /// 同じプリセットの出ているエミッターに、エミッターの設定を入れ直す
     void ApplyEmitterConfigToLiveEmitters(const std::string& presetName);

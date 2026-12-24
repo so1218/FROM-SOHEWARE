@@ -4,7 +4,8 @@
 #include "TextureManager.h"
 #include "PropertyBinder.h"
 #include "EnvironmentManager.h"
-#include "EnvironmentWindow.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 
 namespace FS
 {
@@ -58,30 +59,30 @@ void Skydome::Draw()
 
 void Skydome::DebugGui()
 {
-    if (BeginEnvironmentTab("空"))
+    if (!Inspector::Begin(InspectorCategory::kTimeAndWeather, "空", binder_.get()))
     {
-        ImGui::Text("雲の形状・アニメーション設定");
-        binder_->Draw("CloudScale", "雲のサイズ");
-        binder_->Draw("WindVelocity", "風向きと強さ");
-        binder_->Draw("CloudEdgeSoftness", "雲の輪郭の柔らかさ");
-        binder_->Draw("CloudBumpScale", "雲の凹凸の強さ");
-        binder_->Draw("SkyGradientExp", "空のグラデーションのかかり方");
-
-        ImGui::Separator();
-
-        ImGui::Text("雲のライティング・陰影設定");
-        binder_->Draw("CloudAbsorption", "雲の厚みによる光の遮蔽率");
-
-        ImGui::SeparatorText("星 (太陽が沈むと見える)");
-        binder_->Draw("StarDensity", "星を置くマスの割合");
-        binder_->Draw("StarGridSize", "空を分けるマスの細かさ (立方体 1 面の 1 辺)");
-        binder_->Draw("StarSize", "星の大きさ (1 マスに対する割合)");
-        binder_->Draw("StarBrightness", "明るさ");
-        binder_->Draw("StarTwinkleSpeed", "瞬きの速さ");
-        binder_->Draw("StarTwinkleAmount", "瞬きで明るさが変わる割合");
-
-        EndEnvironmentTab();
+        return;
     }
+
+    EditorGui::SubHeading("雲の形と動き");
+    binder_->Draw("CloudScale", "雲の大きさ");
+    binder_->Draw("WindVelocity", "雲が流れる向きと速さ");
+    binder_->Draw("CloudEdgeSoftness", "雲の輪郭の柔らかさ");
+    binder_->Draw("CloudBumpScale", "雲の凹凸の強さ");
+    binder_->Draw("SkyGradientExp", "空のグラデーションのかかり方");
+
+    EditorGui::SubHeading("雲の陰");
+    binder_->Draw("CloudAbsorption", "雲の厚みで光を遮る割合");
+
+    EditorGui::SubHeading("星 (太陽が沈むと見える)");
+    binder_->Draw("StarDensity", "星を置くマスの割合");
+    binder_->Draw("StarGridSize", "空を分けるマスの細かさ (立方体 1 面の 1 辺)");
+    binder_->Draw("StarSize", "星の大きさ (1 マスに対する割合)");
+    binder_->Draw("StarBrightness", "明るさ");
+    binder_->Draw("StarTwinkleSpeed", "瞬きの速さ");
+    binder_->Draw("StarTwinkleAmount", "瞬きで明るさが変わる割合");
+
+    Inspector::End();
 }
 
 }

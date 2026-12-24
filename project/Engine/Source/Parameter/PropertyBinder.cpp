@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "PropertyBinder.h"
 #include "DevError.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 
 namespace FS
 {
@@ -24,16 +26,13 @@ namespace
     // 型が違うものは戻せないので、別のものとして扱う
     bool IsSameAnyValue(const std::any& a, const std::any& b)
     {
-        if (a.type() != b.type()) return false;
-        if (const int32_t* intValue = std::any_cast<int32_t>(&a)) return *intValue == std::any_cast<int32_t>(b);
-        if (const uint32_t* uintValue = std::any_cast<uint32_t>(&a)) return *uintValue == std::any_cast<uint32_t>(b);
-        if (const float* floatValue = std::any_cast<float>(&a)) return *floatValue == std::any_cast<float>(b);
-        if (const bool* boolValue = std::any_cast<bool>(&a)) return *boolValue == std::any_cast<bool>(b);
-        if (const Vector2* vector2 = std::any_cast<Vector2>(&a)) return *vector2 == std::any_cast<Vector2>(b);
-        if (const Vector3* vector3 = std::any_cast<Vector3>(&a)) return *vector3 == std::any_cast<Vector3>(b);
-        if (const Vector4* vector4 = std::any_cast<Vector4>(&a)) return *vector4 == std::any_cast<Vector4>(b);
-        if (const std::string* text = std::any_cast<std::string>(&a)) return *text == std::any_cast<std::string>(b);
-        return false;
+        return ParameterStore::IsSameValue(a, b);
+    }
+
+    // 0~1の値は、ドラッグよりつまみの位置で割合が分かるスライダーにする
+    bool IsRatioRange(float min, float max)
+    {
+        return min == 0.0f && max == 1.0f;
     }
 
     // 終了時、静的変数は作られた逆の順で壊れる
@@ -57,6 +56,9 @@ namespace
         auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
         std::erase_if(GetPendingChanges(), isMine);
         std::erase_if(GetBulkUndo(), isMine);
+        auto isMyEdit = [this](const ValueEdit& edit) { return edit.binder == this; };
+        std::erase_if(GetUndoHistory(), isMyEdit);
+        std::erase_if(GetRedoHistory(), isMyEdit);
     }
 
     std::vector<PropertyBinder*>& PropertyBinder::GetInstances()
@@ -75,6 +77,162 @@ namespace
     {
         static RegistryList<SavedValueChange> bulkUndo;
         return bulkUndo.items;
+    }
+
+    std::vector<PropertyBinder::ValueEdit>& PropertyBinder::GetUndoHistory()
+    {
+        static RegistryList<ValueEdit> undoHistory;
+        return undoHistory.items;
+    }
+
+    std::vector<PropertyBinder::ValueEdit>& PropertyBinder::GetRedoHistory()
+    {
+        static RegistryList<ValueEdit> redoHistory;
+        return redoHistory.items;
+    }
+
+    bool PropertyBinder::CanUndo()
+    {
+        return !GetUndoHistory().empty();
+    }
+
+    bool PropertyBinder::CanRedo()
+    {
+        return !GetRedoHistory().empty();
+    }
+
+    void PropertyBinder::Undo()
+    {
+        std::vector<ValueEdit>& undoHistory = GetUndoHistory();
+        if (undoHistory.empty()) return;
+
+        ValueEdit edit = std::move(undoHistory.back());
+        undoHistory.pop_back();
+        edit.binder->ApplyStoredValue(edit.key, edit.valueBefore, false);
+        GetRedoHistory().push_back(std::move(edit));
+    }
+
+    void PropertyBinder::Redo()
+    {
+        std::vector<ValueEdit>& redoHistory = GetRedoHistory();
+        if (redoHistory.empty()) return;
+
+        ValueEdit edit = std::move(redoHistory.back());
+        redoHistory.pop_back();
+        edit.binder->ApplyStoredValue(edit.key, edit.valueAfter, false);
+        GetUndoHistory().push_back(std::move(edit));
+    }
+
+    void PropertyBinder::PushEdit(const std::string& key, const std::any& valueBefore, const std::any& valueAfter)
+    {
+#ifdef ENABLE_IMGUI
+        if (!valueBefore.has_value() || IsSameAnyValue(valueBefore, valueAfter))
+        {
+            return;
+        }
+
+        std::vector<ValueEdit>& undoHistory = GetUndoHistory();
+        const int frame = ImGui::GetFrameCount();
+        // 色のポップアップのように毎フレーム変わり続けるものは、続いている間を1つにまとめる
+        if (!undoHistory.empty())
+        {
+            ValueEdit& lastEdit = undoHistory.back();
+            if (lastEdit.binder == this && lastEdit.key == key && lastEdit.frame >= frame - 1)
+            {
+                lastEdit.valueAfter = valueAfter;
+                lastEdit.frame = frame;
+                return;
+            }
+        }
+
+        undoHistory.push_back({ this, key, valueBefore, valueAfter, frame });
+        if (undoHistory.size() > kMaxUndoCount)
+        {
+            undoHistory.erase(undoHistory.begin());
+        }
+        GetRedoHistory().clear();
+#else
+        (void)key;
+        (void)valueBefore;
+        (void)valueAfter;
+#endif
+    }
+
+    void PropertyBinder::TrackEdit(const std::string& key, const std::any& valueBefore, bool isChanged)
+    {
+#ifdef ENABLE_IMGUI
+        // 戻し方の分からない項目は、履歴に入れても戻せない
+        if (!revertInfos_.contains(key))
+        {
+            return;
+        }
+
+        if (ImGui::IsItemActivated())
+        {
+            editStartValues_[key] = valueBefore;
+        }
+
+        const std::any valueAfter = ParameterStore::GetInstance().GetAnyValue(groupPath_, key);
+        auto startIt = editStartValues_.find(key);
+        if (startIt == editStartValues_.end())
+        {
+            // チェックや選択のように、触った1回で変わる項目
+            if (isChanged)
+            {
+                PushEdit(key, valueBefore, valueAfter);
+            }
+            return;
+        }
+
+        // ドラッグなどは、離したときに触り始めからの変化を1つにして入れる
+        if (!ImGui::IsItemActive())
+        {
+            PushEdit(key, startIt->second, valueAfter);
+            editStartValues_.erase(startIt);
+        }
+#else
+        (void)key;
+        (void)valueBefore;
+        (void)isChanged;
+#endif
+    }
+
+    void PropertyBinder::DrawItemTooltip(const std::string& key, const std::string& displayName, bool isTruncated) const
+    {
+#ifdef ENABLE_IMGUI
+        ParameterStore& parameterStore = ParameterStore::GetInstance();
+        ImGui::BeginTooltip();
+        if (isTruncated)
+        {
+            ImGui::TextUnformatted(displayName.c_str());
+        }
+        ImGui::TextDisabled("%s", DescribeKey(key).c_str());
+
+        if (auto revertIt = revertInfos_.find(key); revertIt != revertInfos_.end())
+        {
+            ImGui::TextDisabled("初期値: %s", FormatAnyValue(revertIt->second.defaultValue).c_str());
+        }
+        if (!parameterStore.IsValueSaved(groupPath_, key))
+        {
+            const std::optional<std::any> savedValue = parameterStore.GetSavedValue(groupPath_, key);
+            ImGui::PushStyleColor(ImGuiCol_Text, EditorGui::kUnsavedColor);
+            if (savedValue)
+            {
+                ImGui::Text("保存した値: %s (まだ保存していない)", FormatAnyValue(*savedValue).c_str());
+            }
+            else
+            {
+                ImGui::TextUnformatted("まだファイルに無い項目");
+            }
+            ImGui::PopStyleColor();
+        }
+        ImGui::TextDisabled("右クリックで、保存した値か初期値に戻す");
+        ImGui::EndTooltip();
+#else
+        (void)key;
+        (void)displayName;
+        (void)isTruncated;
+#endif
     }
 
     std::vector<PropertyBinder::SavedValueChange> PropertyBinder::CollectChangesFromSaved(const std::vector<std::string>& groupPath)
@@ -115,22 +273,47 @@ namespace
         return changes;
     }
 
+    namespace
+    {
+        std::string MakeRevertPopupName(const std::vector<std::string>& groupPath)
+        {
+            std::string popupName = "保存した値に戻す###RevertToSaved";
+            for (const std::string& group : groupPath)
+            {
+                popupName += "/" + group;
+            }
+            return popupName;
+        }
+    }
+
     void PropertyBinder::DrawRevertToSavedButton(const std::vector<std::string>& groupPath, const char* label)
     {
 #ifdef ENABLE_IMGUI
-        std::string popupName = "最後に保存した値に戻す###RevertToSaved";
-        for (const std::string& group : groupPath)
-        {
-            popupName += "/" + group;
-        }
-
         if (ImGui::Button(label))
         {
-            GetPendingChanges() = CollectChangesFromSaved(groupPath);
-            ImGui::OpenPopup(popupName.c_str());
+            OpenRevertToSavedPopup(groupPath);
         }
+        DrawRevertToSavedPopup(groupPath);
+#else
+        (void)groupPath;
+        (void)label;
+#endif
+    }
 
-        if (!ImGui::BeginPopupModal(popupName.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    void PropertyBinder::OpenRevertToSavedPopup(const std::vector<std::string>& groupPath)
+    {
+#ifdef ENABLE_IMGUI
+        GetPendingChanges() = CollectChangesFromSaved(groupPath);
+        ImGui::OpenPopup(MakeRevertPopupName(groupPath).c_str());
+#else
+        (void)groupPath;
+#endif
+    }
+
+    void PropertyBinder::DrawRevertToSavedPopup(const std::vector<std::string>& groupPath)
+    {
+#ifdef ENABLE_IMGUI
+        if (!ImGui::BeginPopupModal(MakeRevertPopupName(groupPath).c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
         }
@@ -189,7 +372,6 @@ namespace
         ImGui::EndPopup();
 #else
         (void)groupPath;
-        (void)label;
 #endif
     }
 
@@ -237,6 +419,7 @@ namespace
         {
             it->second.applyFromStore();
         }
+        changedOutsideDrawKeys_.insert(key);
     }
 
     bool PropertyBinder::DrawRevertMenu(const std::string& key)
@@ -400,6 +583,7 @@ namespace
         rotationEulers_.clear();
         revertInfos_.clear();
         undoValues_.clear();
+        changedOutsideDrawKeys_.clear();
         selfLabeledKeys_.clear();
         revertMenuKey_.clear();
         revertMenuSavedValue_.reset();
@@ -412,6 +596,10 @@ namespace
         auto isMine = [this](const SavedValueChange& change) { return change.binder == this; };
         std::erase_if(GetPendingChanges(), isMine);
         std::erase_if(GetBulkUndo(), isMine);
+        auto isMyEdit = [this](const ValueEdit& edit) { return edit.binder == this; };
+        std::erase_if(GetUndoHistory(), isMyEdit);
+        std::erase_if(GetRedoHistory(), isMyEdit);
+        editStartValues_.clear();
 
         // JSONのデータも完全に消去
         if (shouldEraseData)
@@ -516,8 +704,11 @@ namespace
         items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
+            const bool isEdited = IsRatioRange(min, max)
+                ? ImGui::SliderFloat(label.c_str(), target, min, max, "%.3f")
+                : ImGui::DragFloat(label.c_str(), target, speed, min, max);
 
-            if (ImGui::DragFloat(label.c_str(), target, speed, min, max))
+            if (isEdited)
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
@@ -546,8 +737,11 @@ namespace
         items_[key] = [this, key, target, speed, min, max, onChange](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
+            const bool isEdited = IsRatioRange(min, max)
+                ? ImGui::SliderFloat(label.c_str(), target, min, max, "%.3f")
+                : ImGui::DragFloat(label.c_str(), target, speed, min, max);
 
-            if (ImGui::DragFloat(label.c_str(), target, speed, min, max))
+            if (isEdited)
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 if (onChange)
@@ -795,19 +989,31 @@ namespace
 
         bool isChanged = false;
 #ifdef ENABLE_IMGUI
+        std::string displayName = name.empty() ? key : name;
+        if (const size_t hiddenStart = displayName.find("##"); hiddenStart != std::string::npos)
+        {
+            displayName.resize(hiddenStart);
+        }
+
+        // 元に戻すなどDrawの外で変えた値も、次に描いたときに変わったとして返し、作り直しなどを呼ぶ側に任せる
+        const bool isChangedOutsideDraw = changedOutsideDrawKeys_.erase(key) > 0;
+
+        // インスペクターで絞り込んでいるときは、名前に合わない項目を出さない
+        if (!Inspector::MatchesFilter(displayName))
+        {
+            return isChangedOutsideDraw;
+        }
+
+        const std::any valueBefore = ParameterStore::GetInstance().GetAnyValue(groupPath_, key);
+
         if (selfLabeledKeys_.contains(key))
         {
             isChanged = it->second(name);
+            TrackEdit(key, valueBefore, isChanged);
         }
         else
         {
             // 項目名を左の列に描き、入力欄はその右の残りの幅いっぱいに伸ばす
-            std::string displayName = name.empty() ? key : name;
-            if (const size_t hiddenStart = displayName.find("##"); hiddenStart != std::string::npos)
-            {
-                displayName.resize(hiddenStart);
-            }
-
             const ImGuiStyle& style = ImGui::GetStyle();
             const float fontSize = ImGui::GetFontSize();
             const float labelColumnWidth = std::clamp(ImGui::GetContentRegionAvail().x * 0.4f, fontSize * 5.0f, fontSize * 16.0f);
@@ -817,13 +1023,24 @@ namespace
             const ImVec2 labelMin = ImGui::GetItemRectMin();
             const ImVec2 labelMax = ImGui::GetItemRectMax();
             const ImVec2 textSize = ImGui::CalcTextSize(displayName.c_str());
+            const bool isLabelHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
 
+            // 保存していない値は、項目名の色を変えて分かるようにする
+            const bool isSaved = ParameterStore::GetInstance().IsValueSaved(groupPath_, key);
+            if (!isSaved)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, EditorGui::kUnsavedColor);
+            }
             ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(),
                 ImVec2(labelMin.x, labelMin.y + style.FramePadding.y), labelMax, labelMax.x,
                 displayName.c_str(), nullptr, &textSize);
-            if (textSize.x > labelMax.x - labelMin.x && ImGui::IsItemHovered())
+            if (!isSaved)
             {
-                ImGui::SetTooltip("%s", displayName.c_str());
+                ImGui::PopStyleColor();
+            }
+            if (isLabelHovered)
+            {
+                DrawItemTooltip(key, displayName, textSize.x > labelMax.x - labelMin.x);
             }
 
             ImGui::SameLine(startX + labelColumnWidth);
@@ -833,6 +1050,7 @@ namespace
             isChanged = it->second(name);
             isLabelDrawnSeparately_ = wasLabelDrawnSeparately;
             ImGui::PopItemWidth();
+            TrackEdit(key, valueBefore, isChanged);
         }
 
         // 自分で触ったら、戻す前の値は使わない
@@ -843,7 +1061,11 @@ namespace
         if (DrawRevertMenu(key))
         {
             isChanged = true;
+            // このDrawで変わったと返すので、次のDrawでもう一度返さない
+            changedOutsideDrawKeys_.erase(key);
+            PushEdit(key, valueBefore, ParameterStore::GetInstance().GetAnyValue(groupPath_, key));
         }
+        isChanged |= isChangedOutsideDraw;
 #else
         isChanged = it->second(name);
 #endif

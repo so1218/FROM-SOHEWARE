@@ -143,6 +143,8 @@ public:
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "PostEffect");
 
     void DebugGui(PropertyBinder& binder);
+    /// 置いた霧のうち、形を出すものをデバッグ描画で囲む
+    void DrawFogVolumeShapes() const;
     /// 置いた霧を足したり消したりしたら、登録し直す
     void BindFogVolumes(PropertyBinder& binder);
 

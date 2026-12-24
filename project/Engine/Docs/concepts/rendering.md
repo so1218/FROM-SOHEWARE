@@ -70,7 +70,7 @@ flowchart TD
 | 4 | `VolumetricFogPass` → `VolumetricFogBilateralPass` | 光の筋が見える霧と、そのノイズ除去 |
 
 合成のあとの全画面描画で、ビネット・色収差・ピクセル化・放射ブラーなどを掛けます (`Engine/Shaders/PostProcess/PostEffects.PS.hlsl`)。
-どれもシーン名のウィンドウの「ポストエフェクト設定」で調整し、シーンごとに保存できます。
+どれもアウトライナーの「描画」→「ポストエフェクト」で調整し、シーンごとに保存できます。
 
 ## 画面全体の効果を足す
 

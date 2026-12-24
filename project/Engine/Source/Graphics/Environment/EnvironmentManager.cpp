@@ -5,7 +5,8 @@
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "PropertyBinder.h"
-#include "EnvironmentWindow.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 
 namespace FS
 {
@@ -427,181 +428,202 @@ void EnvironmentManager::DebugGui()
         return;
     }
 
-    if (BeginEnvironmentTab("時間帯"))
+    if (Inspector::Begin(InspectorCategory::kTimeAndWeather, "時間帯", binder_.get()))
     {
-        int hour = static_cast<int>(timeOfDay_);
-        int minute = static_cast<int>((timeOfDay_ - hour) * 60.0f);
-        ImGui::Text("現在のゲーム時間: %02d:%02d", hour, minute);
-
-        binder_->Draw("TimeOfDay", "時間 (0-24時)");
-        binder_->Draw("TimeSpeedMultiplier", "進行スピード倍率");
-
-        ImGui::SeparatorText("夕方の移り変わり (標準は 17 / 18 / 19 時)");
-        binder_->Draw("DuskStartHour", "夕焼けになり始める時刻");
-        binder_->Draw("SunsetHour", "日が沈む時刻");
-        binder_->Draw("NightHour", "夜になりきる時刻");
-        const float visualTime = CalculateVisualTime(timeOfDay_);
-        const int visualHour = static_cast<int>(visualTime);
-        ImGui::Text("見た目の時刻: %02d:%02d", visualHour, static_cast<int>((visualTime - visualHour) * 60.0f));
-
-        ImGui::Spacing();
-        if (ImGui::BeginTabBar("TimeOfDayProfiles"))
-        {
-            auto drawTimeTab = [&](const char* label, const char* p) {
-                if (ImGui::BeginTabItem(label))
-                {
-                    binder_->Draw((std::string(p) + "_ZenithColor").c_str(), "天頂の色");
-                    binder_->Draw((std::string(p) + "_HorizonColor").c_str(), "地平線の色");
-                    binder_->Draw((std::string(p) + "_AtmoGlow").c_str(), "大気散乱強度");
-                    binder_->Draw((std::string(p) + "_LightColor").c_str(), "太陽/月光色");
-                    binder_->Draw((std::string(p) + "_LightIntensity").c_str(), "光強度");
-                    binder_->Draw((std::string(p) + "_AmbientSky").c_str(), "環境光 (上からの光)");
-                    binder_->Draw((std::string(p) + "_AmbientGround").c_str(), "環境光 (地面からの照り返し)");
-                    ImGui::EndTabItem();
-                }
-                };
-
-            drawTimeTab("Night (0時)", "Night");
-            drawTimeTab("Sunrise (6時)", "Sunrise");
-            drawTimeTab("Day (12時)", "Day");
-            drawTimeTab("Sunset (18時)", "Sunset");
-
-            ImGui::EndTabBar();
-        }
-
-        ImGui::SeparatorText("晴れのときの霧");
-        ImGui::TextDisabled("5 ~ 7 時で夜から昼へ、17 ~ 19 時で昼から夜へ移る。雨と雷雨は天候タブの霧を使う");
-        ImGui::Text("今の昼の霧の割合: %.2f", CalculateDayFogRatio(CalculateVisualTime(timeOfDay_)));
-        if (ImGui::BeginTabBar("TimeOfDayFog"))
-        {
-            auto drawFogTab = [&](const char* label, const char* p) {
-                if (ImGui::BeginTabItem(label))
-                {
-                    DrawFogSettings(p);
-                    ImGui::EndTabItem();
-                }
-                };
-            drawFogTab("昼の霧", "Day");
-            drawFogTab("夜の霧", "Night");
-            ImGui::EndTabBar();
-        }
-        EndEnvironmentTab();
+        DrawTimeOfDaySettings();
+        Inspector::End();
     }
 
-    if (BeginEnvironmentTab("天候"))
+    if (Inspector::Begin(InspectorCategory::kTimeAndWeather, "天気", binder_.get()))
     {
-        const char* weatherNames[] = { "Sunny (晴れ)", "Rain (雨)", "Thunderstorm (雷雨)" };
-
-        ImGui::Text("現在: %s  ->  目標: %s",
-            weatherNames[static_cast<int>(currentWeather_)],
-            weatherNames[static_cast<int>(targetWeather_)]);
-
-        // 目標の天候のボタンを色付けする
-        auto drawWeatherButton = [&](const char* label, WeatherState state) {
-            bool isActive = (targetWeather_ == state);
-            if (isActive)
-            {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.9f, 1.0f));
-            }
-            if (ImGui::Button(label, ImVec2(80.0f, 0.0f)))
-            {
-                RequestWeatherChange(state);
-            }
-            if (isActive)
-            {
-                ImGui::PopStyleColor();
-            }
-            };
-
-        drawWeatherButton("晴れ", WeatherState::Sunny); ImGui::SameLine();
-        drawWeatherButton("雨", WeatherState::Rain); ImGui::SameLine();
-        drawWeatherButton("雷雨", WeatherState::Thunderstorm);
-
-        binder_->Draw("StartWeather", "始まりの天気");
-
-        ImGui::SeparatorText("濡れ具合");
-        ImGui::Text("現在の濡れ具合: %.2f", wetness_);
-        binder_->Draw("WettingTime", "0 から 1 まで濡れる秒数");
-        binder_->Draw("DryingTime", "1 から 0 まで乾く秒数");
-        binder_->Draw("SurfaceWetFullLevel", "モデルと木の幹が濡れきる濡れ具合");
-        binder_->Draw("WetRoughness", "濡れきったときの粗さ");
-        binder_->Draw("WetDarkening", "濡れきったときの色の暗さ (掛ける値)");
-
-        ImGui::SeparatorText("天候ごとの設定");
-
-        int editingIndex = static_cast<int>(editingWeather_);
-        if (ImGui::Combo("編集する天候", &editingIndex, weatherNames, IM_ARRAYSIZE(weatherNames)))
-        {
-            editingWeather_ = static_cast<WeatherState>(editingIndex);
-        }
-
-        const char* prefixes[] = { "Sunny", "Rain", "Thunder" };
-        std::string p = prefixes[editingIndex];
-
-        binder_->Draw((p + "_TransitionSpeed").c_str(), "天候遷移スピード");
-
-        if (ImGui::TreeNode("雲 & 大気設定"))
-        {
-            binder_->Draw((p + "_CloudMin").c_str(), "雲が出る濃さ (大きいほど雲が減る)");
-            binder_->Draw((p + "_CloudShadow").c_str(), "雲の陰の明るさ");
-            binder_->Draw((p + "_LightDim").c_str(), "太陽/月光の遮蔽率");
-            binder_->Draw((p + "_AtmoDim").c_str(), "大気散乱の減衰率");
-            binder_->Draw((p + "_Wetness").c_str(), "濡れ率 (地面・モデル・木の幹)");
-            binder_->Draw((p + "_SkyZenith").c_str(), "天頂の色");
-            binder_->Draw((p + "_SkyHorizon").c_str(), "地平線の色");
-            binder_->Draw((p + "_SkyBlendWeight").c_str(), "天候カラー強制補間率");
-            ImGui::TreePop();
-        }
-
-        if (ImGui::TreeNode("雨 & 風設定"))
-        {
-            binder_->Draw((p + "_RainIntens").c_str(), "雨パーティクル強度");
-            binder_->Draw((p + "_WindDir").c_str(), "風向き");
-            binder_->Draw((p + "_WindSpeed").c_str(), "風速");
-            binder_->Draw((p + "_WindTurbul").c_str(), "風の乱れ");
-            ImGui::TreePop();
-        }
-
-        if (ImGui::TreeNode("Terrain (地形質感) 設定"))
-        {
-            binder_->Draw((p + "_V_Metal").c_str(), "Metalness");
-            binder_->Draw((p + "_V_Rough").c_str(), "Roughness");
-            binder_->Draw((p + "_V_EnvIntens").c_str(), "環境マップ強度");
-            binder_->Draw((p + "_V_RippleSize").c_str(), "波紋サイズ");
-            binder_->Draw((p + "_V_NormalIntens").c_str(), "法線強度");
-            binder_->Draw((p + "_V_Color").c_str(), "ベースカラー");
-            binder_->Draw((p + "_V_Emissive").c_str(), "発光強度");
-            ImGui::TreePop();
-        }
-
-        if (ImGui::TreeNode("Volumetric Fog (フォグ) 設定"))
-        {
-            if (editingWeather_ == WeatherState::Sunny)
-            {
-                ImGui::TextDisabled("晴れの霧は、時間帯タブの昼の霧と夜の霧で決める");
-            }
-            else
-            {
-                DrawFogSettings(p);
-            }
-            ImGui::TreePop();
-        }
-
-        EndEnvironmentTab();
+        DrawWeatherSettings();
+        Inspector::End();
     }
 }
 
-void EnvironmentManager::DrawFogSettings(const std::string& prefix)
+void EnvironmentManager::DrawTimeOfDaySettings()
 {
-    binder_->Draw((prefix + "_V_FogExtinct").c_str(), "濃さ (Extinction)");
-    binder_->Draw((prefix + "_V_FogHDensity").c_str(), "高さによる濃さ");
-    binder_->Draw((prefix + "_V_FogHFalloff").c_str(), "高さによる濃さの減り方");
-    binder_->Draw((prefix + "_V_FogNoiseScale").c_str(), "ノイズの大きさ");
-    binder_->Draw((prefix + "_V_FogNoiseIntens").c_str(), "ノイズの強さ");
-    binder_->Draw((prefix + "_V_FogErosion").c_str(), "削り取り (Erosion)");
-    binder_->Draw((prefix + "_V_FogAmbient").c_str(), "環境光 (霧の明るさ)");
-    binder_->Draw((prefix + "_V_FogWindSpeedMultiplier").c_str(), "風の速さの倍率");
-    binder_->Draw((prefix + "_V_FogSunScattering").c_str(), "太陽と月の光が霧を照らす強さ");
+    const int hour = static_cast<int>(timeOfDay_);
+    const int minute = static_cast<int>((timeOfDay_ - hour) * 60.0f);
+    ImGui::Text("今の時刻: %02d:%02d", hour, minute);
+
+    binder_->Draw("TimeOfDay", "時刻 (0~24 時)");
+    binder_->Draw("TimeSpeedMultiplier", "時間の進む速さの倍率");
+
+    EditorGui::SubHeading("夕方の移り変わり (標準は 17 / 18 / 19 時)");
+    binder_->Draw("DuskStartHour", "夕焼けになり始める時刻");
+    binder_->Draw("SunsetHour", "日が沈む時刻");
+    binder_->Draw("NightHour", "夜になりきる時刻");
+
+    struct ProfileTab
+    {
+        const char* label;
+        const char* keyPrefix;
+    };
+
+    // 時間帯ごとの色は、タブで切り替える
+    // 絞り込んでいる間はタブの中が見えないので、どの時間帯の項目かを名前の前に付けて全部並べる
+    EditorGui::SubHeading("時間帯ごとの空と光");
+    const ProfileTab timeTabs[] = { { "夜 (0 時)", "Night" }, { "朝 (6 時)", "Sunrise" }, { "昼 (12 時)", "Day" }, { "夕方 (18 時)", "Sunset" } };
+    auto drawTimeProfile = [this](const std::string& labelPrefix, const std::string& keyPrefix)
+        {
+            binder_->Draw(keyPrefix + "_ZenithColor", labelPrefix + "天頂の色");
+            binder_->Draw(keyPrefix + "_HorizonColor", labelPrefix + "地平線の色");
+            binder_->Draw(keyPrefix + "_AtmoGlow", labelPrefix + "大気の光の強さ");
+            binder_->Draw(keyPrefix + "_LightColor", labelPrefix + "太陽と月の光の色");
+            binder_->Draw(keyPrefix + "_LightIntensity", labelPrefix + "太陽と月の光の強さ");
+            binder_->Draw(keyPrefix + "_AmbientSky", labelPrefix + "環境光 (空から)");
+            binder_->Draw(keyPrefix + "_AmbientGround", labelPrefix + "環境光 (地面の照り返し)");
+        };
+    if (Inspector::IsFiltering())
+    {
+        for (const ProfileTab& tab : timeTabs)
+        {
+            drawTimeProfile(std::string(tab.label) + ": ", tab.keyPrefix);
+        }
+    }
+    else if (ImGui::BeginTabBar("TimeOfDayProfiles"))
+    {
+        for (const ProfileTab& tab : timeTabs)
+        {
+            if (ImGui::BeginTabItem(tab.label))
+            {
+                drawTimeProfile("", tab.keyPrefix);
+                ImGui::EndTabItem();
+            }
+        }
+        ImGui::EndTabBar();
+    }
+
+    EditorGui::SubHeading("晴れのときの霧");
+    const ProfileTab fogTabs[] = { { "昼の霧", "Day" }, { "夜の霧", "Night" } };
+    if (Inspector::IsFiltering())
+    {
+        for (const ProfileTab& tab : fogTabs)
+        {
+            DrawFogSettings(tab.keyPrefix, std::string(tab.label) + ": ");
+        }
+    }
+    else if (ImGui::BeginTabBar("TimeOfDayFog"))
+    {
+        for (const ProfileTab& tab : fogTabs)
+        {
+            if (ImGui::BeginTabItem(tab.label))
+            {
+                DrawFogSettings(tab.keyPrefix, "");
+                ImGui::EndTabItem();
+            }
+        }
+        ImGui::EndTabBar();
+    }
+}
+
+void EnvironmentManager::DrawWeatherSettings()
+{
+    const char* weatherNames[] = { "晴れ", "雨", "雷雨" };
+
+    ImGui::Text("今の天気: %s  →  向かっている天気: %s",
+        weatherNames[static_cast<int>(currentWeather_)],
+        weatherNames[static_cast<int>(targetWeather_)]);
+
+    // 向かっている天気のボタンは、押している色にして分かるようにする
+    auto drawWeatherButton = [this](const char* label, WeatherState state)
+        {
+            const bool isTarget = targetWeather_ == state;
+            if (isTarget)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+            }
+            if (ImGui::Button(label, ImVec2(ImGui::GetFontSize() * 5.0f, 0.0f)))
+            {
+                RequestWeatherChange(state);
+            }
+            if (isTarget)
+            {
+                ImGui::PopStyleColor();
+            }
+        };
+    drawWeatherButton("晴れ", WeatherState::Sunny);
+    ImGui::SameLine();
+    drawWeatherButton("雨", WeatherState::Rain);
+    ImGui::SameLine();
+    drawWeatherButton("雷雨", WeatherState::Thunderstorm);
+
+    binder_->Draw("StartWeather", "始まりの天気");
+
+    EditorGui::SubHeading("濡れ具合");
+    ImGui::Text("今の濡れ具合: %.2f", wetness_);
+    binder_->Draw("WettingTime", "0 から 1 まで濡れる時間 (秒)");
+    binder_->Draw("DryingTime", "1 から 0 まで乾く時間 (秒)");
+    binder_->Draw("SurfaceWetFullLevel", "モデルと木の幹が濡れきる濡れ具合");
+    binder_->Draw("WetRoughness", "濡れきったときの粗さ");
+    binder_->Draw("WetDarkening", "濡れきったときの色の暗さ (掛ける値)");
+
+    EditorGui::SubHeading("天気ごとの設定");
+    int editingIndex = static_cast<int>(editingWeather_);
+    if (ImGui::Combo("編集する天気", &editingIndex, weatherNames, IM_ARRAYSIZE(weatherNames)))
+    {
+        editingWeather_ = static_cast<WeatherState>(editingIndex);
+    }
+
+    const char* prefixes[] = { "Sunny", "Rain", "Thunder" };
+    const std::string p = prefixes[editingIndex];
+
+    binder_->Draw(p + "_TransitionSpeed", "この天気へ移る速さ");
+
+    if (EditorGui::TreeNode("雲と大気"))
+    {
+        binder_->Draw(p + "_CloudMin", "雲が出る濃さ (大きいほど雲が減る)");
+        binder_->Draw(p + "_CloudShadow", "雲の陰の明るさ");
+        binder_->Draw(p + "_LightDim", "太陽と月の光を遮る割合");
+        binder_->Draw(p + "_AtmoDim", "大気の光を弱める割合");
+        binder_->Draw(p + "_Wetness", "濡れ具合 (地面・モデル・木の幹)");
+        binder_->Draw(p + "_SkyZenith", "天頂の色");
+        binder_->Draw(p + "_SkyHorizon", "地平線の色");
+        binder_->Draw(p + "_SkyBlendWeight", "空の色をこの天気の色に寄せる割合");
+        EditorGui::TreePop();
+    }
+
+    if (EditorGui::TreeNode("雨と風"))
+    {
+        binder_->Draw(p + "_RainIntens", "雨の強さ");
+        binder_->Draw(p + "_WindDir", "風の向き");
+        binder_->Draw(p + "_WindSpeed", "風の速さ");
+        binder_->Draw(p + "_WindTurbul", "風の乱れ");
+        EditorGui::TreePop();
+    }
+
+    if (EditorGui::TreeNode("地面の質感"))
+    {
+        binder_->Draw(p + "_V_Metal", "金属らしさ");
+        binder_->Draw(p + "_V_Rough", "粗さ");
+        binder_->Draw(p + "_V_EnvIntens", "環境マップの映り込み");
+        binder_->Draw(p + "_V_RippleSize", "波紋の大きさ");
+        binder_->Draw(p + "_V_NormalIntens", "法線の強さ");
+        binder_->Draw(p + "_V_Color", "色");
+        binder_->Draw(p + "_V_Emissive", "発光の強さ");
+        EditorGui::TreePop();
+    }
+
+    // 晴れの霧は「時間帯」の昼の霧と夜の霧で決めるので、雨と雷雨のときだけ出す
+    if (editingWeather_ != WeatherState::Sunny && EditorGui::TreeNode("霧"))
+    {
+        DrawFogSettings(p, "");
+        EditorGui::TreePop();
+    }
+}
+
+void EnvironmentManager::DrawFogSettings(const std::string& prefix, const std::string& labelPrefix)
+{
+    binder_->Draw(prefix + "_V_FogExtinct", labelPrefix + "濃さ");
+    binder_->Draw(prefix + "_V_FogHDensity", labelPrefix + "高さによる濃さ");
+    binder_->Draw(prefix + "_V_FogHFalloff", labelPrefix + "上へ薄くなる速さ");
+    binder_->Draw(prefix + "_V_FogNoiseScale", labelPrefix + "ノイズの大きさ");
+    binder_->Draw(prefix + "_V_FogNoiseIntens", labelPrefix + "ノイズの強さ");
+    binder_->Draw(prefix + "_V_FogErosion", labelPrefix + "縁の削り");
+    binder_->Draw(prefix + "_V_FogAmbient", labelPrefix + "環境光 (霧の明るさ)");
+    binder_->Draw(prefix + "_V_FogWindSpeedMultiplier", labelPrefix + "風で流れる速さの倍率");
+    binder_->Draw(prefix + "_V_FogSunScattering", labelPrefix + "太陽と月の光が霧を照らす強さ");
 }
 
 void EnvironmentManager::Finalize()

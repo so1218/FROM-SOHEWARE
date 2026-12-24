@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "GrassField.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "ImGuiManager.h"
 #include "TextureManager.h"
 #include "StringUtils.h"
@@ -97,100 +99,92 @@ void GrassField::Update()
 
 void GrassField::DebugGui()
 {
-    ImGui::Begin("草むら");
+    if (!Inspector::Begin(InspectorCategory::kEnvironment, "草むら", binder_.get()))
+    {
+        return;
+    }
 
     // 生える範囲とハイトマップは地形から取る
-    if (ImGui::CollapsingHeader("配置設定 (変更で自動再生成)", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::Section("生やし方 (変えると作り直す)", ImGuiTreeNodeFlags_DefaultOpen))
     {
         needsRegenerate_ |= binder_->Draw("BaseScale", "全体の大きさ");
-        needsRegenerate_ |= binder_->Draw("MaxGrassCount", "最大草数");
+        needsRegenerate_ |= binder_->Draw("MaxGrassCount", "草の数の上限");
         needsRegenerate_ |= binder_->Draw("GridSpacing", "草の間隔");
 
-        ImGui::Separator();
-        needsRegenerate_ |= binder_->Draw("MinHeight", "最小の高さ");
-        needsRegenerate_ |= binder_->Draw("MaxHeight", "最大の高さ");
-        needsRegenerate_ |= binder_->Draw("MinWidth", "最小の太さ");
-        needsRegenerate_ |= binder_->Draw("MaxWidth", "最大の太さ");
+        EditorGui::SubHeading("1 本の大きさ");
+        needsRegenerate_ |= binder_->Draw("MinHeight", "高さ (最小)");
+        needsRegenerate_ |= binder_->Draw("MaxHeight", "高さ (最大)");
+        needsRegenerate_ |= binder_->Draw("MinWidth", "太さ (最小)");
+        needsRegenerate_ |= binder_->Draw("MaxWidth", "太さ (最大)");
 
-        ImGui::Separator();
+        EditorGui::SubHeading("生やす場所");
         needsRegenerate_ |= binder_->Draw("DensityMap", "密度マップ");
-        needsRegenerate_ |= binder_->Draw("DensityThreshold", "生やす密度のしきい値 (この値以上に生やす)");
+        needsRegenerate_ |= binder_->Draw("DensityThreshold", "生やす密度 (これ以上の所に生やす)");
 
-        if (ImGui::Button("強制再生成"))
+        if (ImGui::Button("今すぐ作り直す"))
         {
             needsRegenerate_ = true;
         }
     }
 
-    if (ImGui::CollapsingHeader("質感・ライティング"))
+    if (EditorGui::Section("色と光"))
     {
-        binder_->Draw("RootColor", "根本の色");
-
-        ImGui::Separator();
+        binder_->Draw("RootColor", "根元の色");
         binder_->Draw("TipColor", "先端の色");
-
-        ImGui::Separator();
-        binder_->Draw("GrassNormalBlend", "法線の上向きブレンド");
-        binder_->Draw("SSSColor", "透過光(SSS)の色");
-        binder_->Draw("SSSStrength", "透過光(SSS)の強さ");
+        binder_->Draw("GrassNormalBlend", "法線を上に向ける割合");
+        binder_->Draw("SSSColor", "透けた光の色");
+        binder_->Draw("SSSStrength", "透けた光の強さ");
     }
 
-    if (ImGui::CollapsingHeader("風の挙動"))
+    if (EditorGui::Section("風"))
     {
-        ImGui::Text("風テクスチャ");
         binder_->Draw("WindMap", "風のノイズテクスチャ");
-        ImGui::Separator();
         binder_->Draw("WindSpeedMult", "突風の模様が流れる速さの倍率");
-
-        ImGui::Separator();
-        binder_->Draw("GustScale", "突風ノイズのスケール");
+        binder_->Draw("GustScale", "突風の模様の大きさ");
         binder_->Draw("GustStrength", "突風の強さ");
         binder_->Draw("WindFlattenStrength", "風で下へ倒れる割合");
-        binder_->Draw("FlutterAmount", "葉先の震えの強さ");
+        binder_->Draw("FlutterAmount", "先端の震えの強さ");
     }
 
-    if (ImGui::CollapsingHeader("インタラクション"))
+    if (EditorGui::Section("踏んだときの倒れ方"))
     {
-        binder_->Draw("InteractStrength", "押し倒す全体の強さ");
-        binder_->Draw("FlattenFactor", "地面への押し潰し強度 (Y軸)");
-        binder_->Draw("TrailFlattenWeight", "足跡痕跡による倒れ維持率");
+        binder_->Draw("InteractStrength", "押し倒す強さ");
+        binder_->Draw("FlattenFactor", "地面へ押しつぶす強さ");
+        binder_->Draw("TrailFlattenWeight", "通った跡が倒れたまま残る割合");
     }
 
-    if (ImGui::CollapsingHeader("影の設定"))
+    if (EditorGui::Section("影"))
     {
         binder_->Draw("ShadowDensity", "影の濃さ");
-        binder_->Draw("ShadowBias", "深度バイアス");
-        binder_->Draw("ShadowNormalBias", "法線バイアス");
+        binder_->Draw("ShadowBias", "深度のバイアス");
+        binder_->Draw("ShadowNormalBias", "法線方向のバイアス");
     }
 
-    if (ImGui::CollapsingHeader("カリング・LOD設定"))
+    if (EditorGui::Section("距離による省略"))
     {
-        ImGui::Text("カメラ近接フェード");
-        binder_->Draw("NearFadeMinDist", "完全透明距離 (Min)");
-        binder_->Draw("NearFadeMaxDist", "フェード開始距離 (Max)");
+        EditorGui::SubHeading("カメラの近く");
+        binder_->Draw("NearFadeMinDist", "見えなくなる距離");
+        binder_->Draw("NearFadeMaxDist", "薄くなり始める距離");
 
-        ImGui::Separator();
-        binder_->Draw("MaxDrawDistance", "最大描画距離");
+        EditorGui::SubHeading("遠く");
+        binder_->Draw("MaxDrawDistance", "描く一番遠い距離");
+        binder_->Draw("ThinStartDistance", "間引き始める距離");
+        binder_->Draw("MaxThinningRate", "一番遠くで間引く割合 (1 に近いほど消える)");
+        binder_->Draw("MaxWidthMultiplier", "間引いた分を補う太さの倍率");
 
-        ImGui::Separator();
-        binder_->Draw("ThinStartDistance", "間引き開始距離");
-        binder_->Draw("MaxThinningRate", "最大間引き率 (1.0に近いほど消える)");
-        binder_->Draw("MaxWidthMultiplier", "間引き時の太さ補正倍率");
-
-        ImGui::Separator();
-        binder_->Draw("LodDistance1", "LOD1の距離 (高ポリ境界)");
-        binder_->Draw("LodDistance2", "LOD2の距離 (中ポリ境界)");
+        EditorGui::SubHeading("ポリゴン数の切り替え");
+        binder_->Draw("LodDistance1", "細かい形から中くらいに切り替える距離");
+        binder_->Draw("LodDistance2", "中くらいから粗い形に切り替える距離");
     }
 
-    if (ImGui::CollapsingHeader("延焼"))
+    if (EditorGui::Section("延焼"))
     {
-        ImGui::TextDisabled("焼夷弾 (Q / Y で切り替え) で撃った所の草に火がつく");
         if (ImGui::Button("燃え跡を消す"))
         {
             engine_->GetRendererManager()->ResetGrassFire();
         }
 
-        ImGui::SeparatorText("燃え広がり方");
+        EditorGui::SubHeading("燃え広がり方");
         binder_->Draw("Fire_BurnDuration", "1 か所が燃え尽きるまで (秒)");
         binder_->Draw("Fire_SpreadRate", "燃え移る速さ");
         binder_->Draw("Fire_MaxSpreadDistance", "火をつけた所から燃え広がる距離 (m、0 で止めない)");
@@ -198,14 +192,14 @@ void GrassField::DebugGui()
         binder_->Draw("Fire_RainSpreadDistanceRate", "濡れきったときの燃え広がる距離 (晴れの何倍か)");
         binder_->Draw("Fire_CoolingRate", "火が来なくなった所が冷める速さ");
 
-        ImGui::SeparatorText("見た目");
+        EditorGui::SubHeading("見た目");
         binder_->Draw("Fire_CharHeightRatio", "燃え尽きた草の高さ (元に対する割合)");
         binder_->Draw("Fire_ScorchColor", "熱で枯れた草の色");
         binder_->Draw("Fire_CharColor", "炭の色");
         binder_->Draw("Fire_GroundScorchDarkness", "焼け跡の地面の暗さ");
     }
 
-    ImGui::End();
+    Inspector::End();
 }
 
 void GrassField::GenerateGrass()

@@ -133,8 +133,7 @@ void Engine::SetSceneCamera(Camera* sceneCamera)
 #endif
 
 #ifdef ENABLE_IMGUI
-    debugGuiManager_->Update();
-    // ギズモは実際に描いているカメラに合わせる
+    // ギズモとゲーム画面のクリックで選ぶ処理は、実際に描いているカメラに合わせる
     ImGuiManager::SetGizmoCamera(camera.view, camera.projection);
 #endif
 
@@ -173,7 +172,7 @@ void Engine::BeginFrame()
     ImGuiManager::BeginFrame();
 
 #ifdef ENABLE_IMGUI
-    ParameterStore::GetInstance().Update();
+    debugGuiManager_->BeginFrame();
 #endif
 
     lightManager_->BeginFrame();
@@ -192,6 +191,11 @@ void Engine::BeginFrame()
 
 void Engine::EndFrame()
 {
+#ifdef ENABLE_IMGUI
+    // シーンの調整の項目を描き終えてから、アウトライナーとメニューを描く
+    debugGuiManager_->EndFrame();
+#endif
+
     // このフレームに登録されたライトがそろってから、位置を表示する
     lightManager_->DrawDebugLights();
 

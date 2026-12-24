@@ -16,8 +16,7 @@ bool ImGuiManager::isGuiVisible_ = true;
 bool ImGuiManager::isGuiVisible_ = false;
 #endif
 bool ImGuiManager::isDockInitialized_ = false;
-int ImGuiManager::framesSinceGuiShown_ = 0;
-bool ImGuiManager::isSceneResetRequested_ = false;
+bool ImGuiManager::isDefaultLayoutBuilt_ = false;
 int ImGuiManager::gizmoOperation_ = ImGuizmo::TRANSLATE;
 Vector2 ImGuiManager::sceneRectMin_ = { 0.0f, 0.0f };
 Vector2 ImGuiManager::sceneRectSize_ = { 0.0f, 0.0f };
@@ -78,6 +77,20 @@ void ImGuiManager::Initialize(
     {
         io.Fonts->AddFontDefault();
         DevError::Report(std::format("エディターのフォントを読めなかったので、ImGuiの既定のフォントを使う: {}\nこの場所にフォントのファイルを置く", fontPath));
+    }
+
+    // アイコンのフォントを文字のフォントに混ぜ、文字列の中でEditorIconの文字を使えるようにする
+    // 字の真ん中にそろうよう少し下げ、幅は文字の高さにそろえる
+    const std::string iconFontPath = "Engine/Assets/Fonts/MaterialIcons-Regular.ttf";
+    ImFontConfig iconConfig;
+    iconConfig.MergeMode = true;
+    iconConfig.PixelSnapH = true;
+    iconConfig.GlyphMinAdvanceX = fontSize;
+    iconConfig.GlyphOffset = ImVec2(0.0f, fontSize * 0.2f);
+    static const ImWchar iconRanges[] = { 0xE000, 0xF8FF, 0 };
+    if (!io.Fonts->AddFontFromFileTTF(iconFontPath.c_str(), fontSize, &iconConfig, iconRanges))
+    {
+        DevError::Report(std::format("エディターのアイコンのフォントを読めなかったので、アイコンが出ない: {}\nこの場所にフォントのファイルを置く", iconFontPath));
     }
 
     ImGuiStyle& style = ImGui::GetStyle();
@@ -232,54 +245,25 @@ void ImGuiManager::BeginFrame()
         ToggleGui();
     }
 
-    if (isGuiVisible_)
-    {
-        DrawMenuBar();
-    }
-
+    // メニューバーを除いた範囲に、ウィンドウを並べる
+    // メニューバーはフレームの終わりに描くので、前のフレームの大きさを使う
     ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
+    const ImVec2 dockPosition = isGuiVisible_ ? viewport->WorkPos : viewport->Pos;
+    const ImVec2 dockSize = isGuiVisible_ ? viewport->WorkSize : viewport->Size;
+    const ImGuiID dockSpaceId = ImGui::GetID("MainDockSpace");
 
-    ImVec2 dockPosition = viewport->Pos;
-    ImVec2 dockSize = viewport->Size;
-
-    // メニューバーが出ているときは、その下からDockSpaceを置く
-    if (isGuiVisible_ && ImGui::GetItemRectSize().y > 0.0f)
-    {
-        dockPosition.y += ImGui::GetItemRectSize().y;
-        dockSize.y -= ImGui::GetItemRectSize().y;
-    }
-
-    ImGuiIO& io = ImGui::GetIO();
-    bool hasIniFile = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
-
-    // 保存したレイアウトが無いときだけ、最初の並びを作る
-    if (!isDockInitialized_ && !hasIniFile)
+    if (!isDockInitialized_)
     {
         isDockInitialized_ = true;
 
-        ImGui::DockBuilderRemoveNode(dockspace_id);
-        ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockspace_id, dockSize);
-
-        ImGuiID dock_main_id = dockspace_id;
-        ImGuiID dock_id_down, dock_id_right;
-
-        ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Right, 0.35f, &dock_id_right, &dock_main_id);
-        ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Down, 0.3f, &dock_id_down, &dock_main_id);
-
-        ImGui::DockBuilderDockWindow(EditorWindowName::kGlobalDebug, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kScene, dock_main_id);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kParticleEditor, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kParameterStore, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kSceneSelect, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kLog, dock_id_down);
-
-        ImGui::DockBuilderFinish(dockspace_id);
-    }
-    else if (!isDockInitialized_ && hasIniFile)
-    {
-        isDockInitialized_ = true;
+        // 保存したレイアウトが無いときと、アウトライナーのできる前のレイアウトのときは、最初の並びを作る
+        ImGuiIO& io = ImGui::GetIO();
+        const bool hasIniFile = io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename);
+        const bool hasOutlinerSettings = ImGui::FindWindowSettingsByID(ImHashStr(EditorWindowName::kOutliner)) != nullptr;
+        if (!hasIniFile || !hasOutlinerSettings)
+        {
+            BuildDefaultLayout(dockSpaceId, dockSize);
+        }
     }
 
     // エディターを隠している間も、DockSpaceは作り続ける
@@ -287,7 +271,7 @@ void ImGuiManager::BeginFrame()
     ImGui::SetNextWindowSize(dockSize);
     ImGui::SetNextWindowViewport(viewport->ID);
 
-    ImGuiWindowFlags window_flags =
+    const ImGuiWindowFlags windowFlags =
         ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
@@ -296,69 +280,72 @@ void ImGuiManager::BeginFrame()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::Begin("DockSpaceWindow", nullptr, window_flags);
+    ImGui::Begin("DockSpaceWindow", nullptr, windowFlags);
     ImGui::PopStyleVar(3);
 
-    ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
+    // 閉じるのはタブの×だけにし、タブの並びの左のメニューと右端の×は出さない
+    // 後の2つのフラグはimgui_internalの別の列挙なので、|でつながず1つずつ足す
+    ImGuiDockNodeFlags dockSpaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
+    dockSpaceFlags |= ImGuiDockNodeFlags_NoWindowMenuButton;
+    dockSpaceFlags |= ImGuiDockNodeFlags_NoCloseButton;
+    ImGui::DockSpace(dockSpaceId, ImVec2(0.0f, 0.0f), dockSpaceFlags);
 
     ImGui::End();
-
-    // 並んだタブはあとから出たウィンドウが選ばれるので、エディターを出してから少し待って全体のデバッグ情報を前に出す
-    constexpr int kFramesBeforeSelectingTab = 3;
-    if (!isGuiVisible_)
-    {
-        framesSinceGuiShown_ = 0;
-    }
-    else if (framesSinceGuiShown_ < kFramesBeforeSelectingTab)
-    {
-        ++framesSinceGuiShown_;
-        if (framesSinceGuiShown_ == kFramesBeforeSelectingTab)
-        {
-            ImGui::SetWindowFocus(EditorWindowName::kGlobalDebug);
-        }
-    }
 #endif
 }
 
-void ImGuiManager::DrawMenuBar()
+void ImGuiManager::BuildDefaultLayout(ImGuiID dockSpaceId, const ImVec2& dockSize)
 {
 #ifdef ENABLE_IMGUI
-    if (ImGui::BeginMainMenuBar())
+    ImGui::DockBuilderRemoveNode(dockSpaceId);
+    ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderSetNodeSize(dockSpaceId, dockSize);
+
+    // 左にアウトライナー、右にインスペクター、真ん中にゲーム画面、その下にツールのタブを並べる
+    ImGuiID centerId = dockSpaceId;
+    ImGuiID leftId = 0;
+    ImGuiID rightId = 0;
+    ImGuiID bottomId = 0;
+    ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Left, 0.16f, &leftId, &centerId);
+    ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Right, 0.30f, &rightId, &centerId);
+    ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Down, 0.28f, &bottomId, &centerId);
+
+    ImGui::DockBuilderDockWindow(EditorWindowName::kOutliner, leftId);
+    ImGui::DockBuilderDockWindow(EditorWindowName::kInspector, rightId);
+    ImGui::DockBuilderDockWindow(EditorWindowName::kScene, centerId);
+    for (const char* toolWindowName : {
+        EditorWindowName::kLog, EditorWindowName::kGpuProfiler, EditorWindowName::kRenderStatistics,
+        EditorWindowName::kParticleEditor, EditorWindowName::kBufferViewer, EditorWindowName::kParameterStore,
+        EditorWindowName::kDevError })
     {
-        if (ImGui::BeginMenu("ファイル"))
-        {
-            if (ImGui::MenuItem("終了", "Alt+F4"))
-            {
-                // メッセージループがWM_QUITを受け取って終了処理に進む
-                PostQuitMessage(0);
-            }
-            ImGui::EndMenu();
-        }
-
-        if (ImGui::BeginMenu("ビュー"))
-        {
-            if (ImGui::MenuItem("レイアウトの初期化"))
-            {
-                ImGuiIO& io = ImGui::GetIO();
-                if (io.IniFilename != nullptr)
-                {
-                    std::filesystem::remove(io.IniFilename);
-                }
-
-                // 次のフレームで最初の並びを作り直す
-                isDockInitialized_ = false;
-                framesSinceGuiShown_ = 0;
-            }
-
-            if (ImGui::MenuItem("シーン表示サイズのリセット"))
-            {
-                isSceneResetRequested_ = true;
-            }
-            ImGui::EndMenu();
-        }
-
-        ImGui::EndMainMenuBar();
+        ImGui::DockBuilderDockWindow(toolWindowName, bottomId);
     }
+
+    ImGui::DockBuilderFinish(dockSpaceId);
+    isDefaultLayoutBuilt_ = true;
+#else
+    (void)dockSpaceId;
+    (void)dockSize;
+#endif
+}
+
+bool ImGuiManager::TakeDefaultLayoutBuilt()
+{
+    const bool isBuilt = isDefaultLayoutBuilt_;
+    isDefaultLayoutBuilt_ = false;
+    return isBuilt;
+}
+
+void ImGuiManager::RequestLayoutReset()
+{
+#ifdef ENABLE_IMGUI
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.IniFilename != nullptr)
+    {
+        std::error_code errorCode;
+        std::filesystem::remove(io.IniFilename, errorCode);
+    }
+    isDockInitialized_ = false;
 #endif
 }
 

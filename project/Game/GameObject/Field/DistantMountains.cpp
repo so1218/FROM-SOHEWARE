@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "DistantMountains.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 #include "ImGuiManager.h"
 #include "MathUtils.h"
 
@@ -203,9 +205,14 @@ float DistantMountains::CalculateHeight(float worldX, float worldZ, const Vector
 
 void DistantMountains::DebugGui()
 {
-    ImGui::Begin("遠景の山");
+    if (!Inspector::Begin(InspectorCategory::kEnvironment, "遠景の山", binder_.get()))
+    {
+        return;
+    }
 
     binder_->Draw("Enable", "表示する");
+
+    EditorGui::SubHeading("形 (変えると作り直す)");
     needsRegenerate_ |= binder_->Draw("Extent", "地形の端から外へ広げる距離");
     needsRegenerate_ |= binder_->Draw("CellSize", "頂点の間隔 (大きいほど軽く粗い)");
     needsRegenerate_ |= binder_->Draw("FlatWidth", "端から平らなまま続く幅");
@@ -215,5 +222,5 @@ void DistantMountains::DebugGui()
     needsRegenerate_ |= binder_->Draw("RidgeSharpness", "尾根の鋭さ");
     needsRegenerate_ |= binder_->Draw("Seed", "形の種");
 
-    ImGui::End();
+    Inspector::End();
 }

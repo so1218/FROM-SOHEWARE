@@ -8,7 +8,7 @@ namespace FS
 class WorldTransform;
 class Camera;
 
-/// ImGuiとImGuizmoを動かし、エディターのドッキングとメニューとGizmoを出す
+/// ImGuiとImGuizmoを動かし、エディターのウィンドウのドッキングとGizmoを扱う
 class ImGuiManager
 {
 public:
@@ -22,15 +22,18 @@ public:
         D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
 
     static void BeginFrame();
-    static void DrawMenuBar();
     static void EndFrame(ID3D12GraphicsCommandList* commandList);
     static void Finalize();
-    /// 「レイアウトの初期化」のあと、Sceneのウィンドウの位置と大きさを戻すか
-    static bool IsSceneResetRequested() { return isSceneResetRequested_; }
-    static void ClearSceneResetRequested() { isSceneResetRequested_ = false; }
+    /// 次のフレームで、ウィンドウを最初の並びに戻す
+    static void RequestLayoutReset();
+    /// 最初の並びを作ったフレームにtrueを返し、受け取ると戻る
+    static bool TakeDefaultLayoutBuilt();
 
     /// Gizmoを描く前に、毎フレーム今のカメラの行列を渡す
     static void SetGizmoCamera(const Matrix4x4& view, const Matrix4x4& proj);
+    /// ゲーム画面を描いているカメラの行列で、SetGizmoCameraで渡したもの
+    static const Matrix4x4& GetCameraViewMatrix() { return gizmoViewMatrix_; }
+    static const Matrix4x4& GetCameraProjectionMatrix() { return gizmoProjMatrix_; }
 
     /// transformのGizmoを出し、ドラッグした分をtransformに書き戻す
     static void DrawGizmo(WorldTransform& transform);
@@ -60,10 +63,11 @@ private:
     /// ImGuizmoは右手系なので、Zを反転したビュー行列とプロジェクション行列を作る
     static void MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection);
 
+    /// ウィンドウを最初の並びにドッキングする
+    static void BuildDefaultLayout(ImGuiID dockSpaceId, const ImVec2& dockSize);
+
     static bool isDockInitialized_;
-    /// エディターを出してからのフレーム数で、全体のデバッグ情報のタブを選ぶまで数える
-    static int framesSinceGuiShown_;
-    static bool isSceneResetRequested_;
+    static bool isDefaultLayoutBuilt_;
     static bool isGuiVisible_;
 
     /// ImGuizmo::OPERATIONの値

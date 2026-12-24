@@ -128,7 +128,6 @@ void RadioSubtitle::DrawLookProperties(PropertyBinder& binder, const std::string
 
 void RadioSubtitle::DrawSoundProperties(PropertyBinder& binder, const std::string& prefix)
 {
-    ImGui::TextDisabled("Assets/Audio にその名前のファイルがなければ鳴らさない");
     binder.Draw(prefix + "NoiseSound", "打っている間の雑音 (ループ)");
     binder.Draw(prefix + "NoiseVolume", "雑音の大きさ");
     binder.Draw(prefix + "ClickSound", "無線が入る音");

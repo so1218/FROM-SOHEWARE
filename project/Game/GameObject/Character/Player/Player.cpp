@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "Player.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "GameRandom.h"
 #include "CollisionConfig.h"
 #include "AnimationModel.h"
@@ -807,82 +809,145 @@ void Player::Draw()
 
 void Player::DebugGui()
 {
-    ImGui::Begin("プレイヤー");
-
-    binder_->DrawAnimationModel("PlayerModel", "プレイヤーインスペクター");
-
-    ImGui::Separator();
+    if (Inspector::Begin(GameInspectorCategory::kCharacter, "プレイヤー", binder_.get(), this))
+    {
+        DrawInspector();
+        Inspector::End();
+    }
 
     weapon_->DebugGui();
     reticle_->DebugGui();
 
-    if (ImGui::CollapsingHeader("残弾表示"))
+    // 残弾と所持金の表示はプレイヤーの保存データに入っているので、プレイヤーのbinderで描く
+    if (Inspector::Begin(GameInspectorCategory::kUI, "残弾の表示", binder_.get()))
     {
         ammoDisplay_->DrawProperties(*binder_);
+        Inspector::End();
     }
-
-    if (ImGui::CollapsingHeader("所持金"))
+    if (Inspector::Begin(GameInspectorCategory::kUI, "所持金の表示", binder_.get()))
     {
         ImGui::Text("所持金: %d", money_);
         moneyDisplay_->DrawProperties(*binder_);
+        Inspector::End();
     }
+}
 
-    if (ImGui::CollapsingHeader("動き"))
-    {
-        binder_->Draw("RunSpeed", "走り速度");
-        binder_->Draw("RotationSpeed", "回転の速さ");
-    }
-
+void Player::DrawInspector()
+{
     ImGui::Text("状態: %s", stateMachine_->GetCurrentStateName());
 
-    if (ImGui::CollapsingHeader("ダッシュ"))
+    binder_->DrawAnimationModel("PlayerModel", "モデル");
+
+    if (EditorGui::Section("HP", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("SprintSpeedRate", "速さの倍率 (走りに対して)");
-        binder_->Draw("SprintAnimSpeed", "アニメ速度");
-        binder_->Draw("SprintStaminaPerSecond", "1 秒あたりのスタミナ消費");
-        binder_->Draw("SprintRampTime", "走りの速さになるまで (秒)");
+        health_->DrawProperties(*binder_);
+        if (!IsDefeated() && ImGui::Button("倒れる (ゲームオーバーの確認)"))
+        {
+            health_->TakeDamage(health_->GetCurrent(), false);
+            StartDeath();
+        }
     }
 
-    if (ImGui::CollapsingHeader("這う・隠れる"))
+    if (EditorGui::Section("スタミナ"))
     {
-        binder_->Draw("CrouchSpeed", "移動の速さ");
-        binder_->Draw("CrouchWalkAnimSpeed", "歩きアニメ速度");
-        binder_->Draw("CrouchIdleAnimSpeed", "待機アニメ速度");
-        binder_->Draw("CrouchBlendTime", "アニメの補間時間 (秒)");
+        stamina_->DrawProperties(*binder_);
+    }
+
+    if (EditorGui::Section("走る"))
+    {
+        binder_->Draw("RunSpeed", "速さ");
+        binder_->Draw("RotationSpeed", "向きを変える速さ");
+
+        EditorGui::SubHeading("ダッシュ");
+        binder_->Draw("SprintSpeedRate", "速さの倍率 (走りに対して)");
+        binder_->Draw("SprintRampTime", "ダッシュの速さになるまで (秒)");
+        binder_->Draw("SprintStaminaPerSecond", "1 秒あたりのスタミナの消費");
+        binder_->Draw("SprintAnimSpeed", "アニメーションの速さ");
+    }
+
+    if (EditorGui::Section("構える"))
+    {
+        binder_->Draw("AimMoveSpeed", "構えて歩く速さ");
+        binder_->Draw("MaxDamageMultiplier", "絞りきったときの威力の倍率");
+        binder_->Draw("MaxBulletSpread", "弾のぶれの最大の角度");
+        binder_->Draw("AimIdleAnimSpeed", "構えて止まっているアニメーションの速さ");
+        binder_->Draw("AimWalkAnimSpeed", "構えて歩くアニメーションの速さ");
+        binder_->Draw("AimBlendTime", "構えのアニメーションに切り替わる時間 (秒)");
+    }
+
+    if (EditorGui::Section("ジャンプ"))
+    {
+        binder_->Draw("JumpInitialVelocity", "跳ぶ速さ");
+        binder_->Draw("Gravity", "重力");
+        binder_->Draw("AirControlRate", "空中で動かせる割合");
+        binder_->Draw("JumpStaminaCost", "スタミナの消費");
+    }
+
+    if (EditorGui::Section("回避"))
+    {
+        binder_->Draw("DodgeDistance", "進む距離");
+        binder_->Draw("DodgeDuration", "かかる時間 (秒)");
+        binder_->Draw("DodgeStaminaCost", "スタミナの消費");
+        binder_->Draw("DodgeAnimSpeed", "アニメーションの速さ (1 で回避の時間に転がりきる)");
+    }
+
+    if (EditorGui::Section("這う・隠れる"))
+    {
+        binder_->Draw("CrouchSpeed", "進む速さ");
         binder_->Draw("CrouchColliderHeightRate", "当たり判定の高さの倍率");
+        binder_->Draw("CrouchWalkAnimSpeed", "這うアニメーションの速さ");
+        binder_->Draw("CrouchIdleAnimSpeed", "止まっているアニメーションの速さ");
+        binder_->Draw("CrouchBlendTime", "アニメーションが切り替わる時間 (秒)");
+
+        EditorGui::SubHeading("隠れているとき");
         concealment_->DrawProperties(*binder_);
     }
 
-    if (ImGui::CollapsingHeader("燃える"))
-    {
-        burn_->DrawProperties(*binder_);
-    }
-
-    if (ImGui::CollapsingHeader("回避"))
-    {
-        binder_->Draw("DodgeDistance", "移動距離");
-        binder_->Draw("DodgeDuration", "かかる時間 (秒)");
-        binder_->Draw("DodgeStaminaCost", "スタミナ消費");
-        binder_->Draw("DodgeAnimSpeed", "アニメ速度 (1 で回避の時間に転がり切る)");
-    }
-
-    if (ImGui::CollapsingHeader("殴られたとき"))
+    if (EditorGui::Section("殴られたとき"))
     {
         binder_->Draw("HitKnockbackDistance", "押し飛ばされる距離");
         binder_->Draw("HitKnockbackTime", "押し飛ばされる時間 (秒)");
         binder_->Draw("HitStunTime", "操作できない時間 (秒)");
         binder_->Draw("HitInvulnerableTime", "次に殴られても効かない時間 (秒)");
-        binder_->Draw("DamagedSoundVolume", "殴られたり撃たれたりしたときの音の大きさ");
-        binder_->Draw("HitCameraShake", "カメラの揺れ (ラジアン)");
         binder_->Draw("HitStopTime", "当たった瞬間に止める時間 (秒)");
         binder_->Draw("HitStopTimeScale", "止めている間の時間の速さ");
+        binder_->Draw("HitCameraShake", "カメラの揺れ (ラジアン)");
+        binder_->Draw("DamagedSoundVolume", "殴られたり撃たれたりしたときの音の大きさ");
     }
 
-    if (ImGui::CollapsingHeader("初期位置"))
+    if (EditorGui::Section("燃えたとき"))
+    {
+        burn_->DrawProperties(*binder_);
+    }
+
+    if (EditorGui::Section("アニメーション"))
+    {
+        binder_->Draw("IdleAnimSpeed", "止まっているときの速さ");
+        binder_->Draw("RunAnimSpeed", "走るときの速さ");
+        binder_->Draw("JumpAnimSpeed", "ジャンプの速さ");
+        binder_->Draw("IdleToRunBlendTime", "止まりから走りに切り替わる時間 (秒)");
+        binder_->Draw("RunToIdleBlendTime", "走りから止まりに切り替わる時間 (秒)");
+        binder_->Draw("JumpBlendTime", "ジャンプに切り替わる時間 (秒)");
+    }
+
+    if (EditorGui::Section("当たり判定"))
+    {
+        binder_->Draw("ColliderOffset", "位置のずれ");
+        binder_->Draw("ColliderSize", "大きさ (幅・高さ・奥行き)");
+    }
+
+    if (EditorGui::Section("草と霧を押しのける"))
+    {
+        binder_->Draw("InteractionRadius", "押しのける半径");
+        binder_->Draw("InteractionForce", "押しのける強さ");
+        binder_->Draw("MaxVerticalDist", "押しのける上下の範囲");
+    }
+
+    if (EditorGui::Section("始まりの位置"))
     {
         binder_->Draw("SpawnPosition", "位置 (倒れたときもここに戻る)");
         binder_->Draw("SpawnRotationY", "向き (度)");
-        if (ImGui::Button("今の位置と向きを初期位置にする"))
+        if (ImGui::Button("今の位置と向きにする"))
         {
             const Vector3 forward = GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
             spawnPosition_ = GetTransform().translation_;
@@ -894,69 +959,9 @@ void Player::DebugGui()
             parameterStore->SetValue(binder_->GetGroupPath(), "SpawnRotationY", spawnRotationY_);
         }
         ImGui::SameLine();
-        if (ImGui::Button("初期位置に戻す"))
+        if (ImGui::Button("プレイヤーをここへ戻す"))
         {
             ResetToSpawn();
         }
     }
-
-    if (ImGui::CollapsingHeader("HP"))
-    {
-        health_->DrawProperties(*binder_);
-        if (!IsDefeated() && ImGui::Button("倒れる (ゲームオーバーの確認)"))
-        {
-            health_->TakeDamage(health_->GetCurrent(), false);
-            StartDeath();
-        }
-    }
-
-    if (ImGui::CollapsingHeader("スタミナ"))
-    {
-        stamina_->DrawProperties(*binder_);
-    }
-
-    if (ImGui::CollapsingHeader("エイム設定"))
-    {
-        binder_->Draw("AimMoveSpeed", "エイム時移動速度");
-        binder_->Draw("AimIdleAnimSpeed", "エイム待機アニメ速度");
-        binder_->Draw("AimWalkAnimSpeed", "エイム歩きアニメ速度");
-        binder_->Draw("AimBlendTime", "エイム補間時間 (秒)");
-        binder_->Draw("MaxDamageMultiplier", "フォーカス時威力倍率");
-        binder_->Draw("MaxBulletSpread", "最大弾道ブレ角");
-    }
-
-    if (ImGui::CollapsingHeader("ジャンプ"))
-    {
-        binder_->Draw("JumpInitialVelocity", "ジャンプ初速");
-        binder_->Draw("Gravity", "重力加速度");
-        binder_->Draw("AirControlRate", "空中移動制御率");
-        binder_->Draw("JumpStaminaCost", "スタミナ消費");
-    }
-
-    if (ImGui::CollapsingHeader("アニメーション調整"))
-    {
-        binder_->Draw("IdleAnimSpeed", "待機アニメ速度");
-        binder_->Draw("RunAnimSpeed", "走りアニメ速度");
-        binder_->Draw("JumpAnimSpeed", "ジャンプアニメ速度");
-        binder_->Draw("IdleToRunBlendTime", "待機→走り 補間時間");
-        binder_->Draw("RunToIdleBlendTime", "走り→待機 補間時間");
-        binder_->Draw("JumpBlendTime", "ジャンプ 補間時間");
-    }
-
-    if (ImGui::CollapsingHeader("コライダー"))
-    {
-        binder_->Draw("ColliderOffset", "位置オフセット");
-        binder_->Draw("ColliderSize", "大きさ (幅・高さ・奥行き)");
-    }
-
-    if (ImGui::CollapsingHeader("環境インタラクション"))
-    {
-        binder_->Draw("InteractionRadius", "干渉半径");
-        binder_->Draw("InteractionForce", "押し出し強度");
-        binder_->Draw("MaxVerticalDist", "有効高低差");
-    }
-
-    ImGui::Separator();
-
-    ImGui::End();
 }

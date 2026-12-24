@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "GameOverScreen.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "UITextStyle.h"
 #include "GameInput.h"
 #include "TimeManager.h"
@@ -347,9 +350,12 @@ void GameOverScreen::DrawPrompt(float opacity)
 
 void GameOverScreen::DebugGui()
 {
-    ImGui::Begin("ゲームオーバー");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "ゲームオーバー", binder_.get()))
+    {
+        return;
+    }
 
-    if (ImGui::TreeNode("倒れた直後"))
+    if (EditorGui::Section("倒れた直後", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("SlowMotionScale", "スローの速さ (倒れた瞬間)");
         binder_->Draw("SlowMotionTime", "普通の速さに戻るまで (秒)");
@@ -357,10 +363,9 @@ void GameOverScreen::DebugGui()
         binder_->Draw("DimTime", "暗くなりきるまで (秒)");
         binder_->Draw("VignetteAmount", "画面の縁の暗さ");
         binder_->Draw("VignetteColor", "画面の縁の色");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("Death"))
+    if (EditorGui::Section("Death の文字"))
     {
         binder_->Draw("KanjiDelay", "倒れてから出るまで (秒)");
         binder_->Draw("KanjiFont", "フォント");
@@ -378,10 +383,9 @@ void GameOverScreen::DebugGui()
         binder_->Draw("EchoTime", "残像が消えるまで (秒)");
         binder_->Draw("EchoOpacity", "残像の濃さ");
         binder_->Draw("KanjiSoundVolume", "出たときの音 (gameOver) の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("再開の案内"))
+    if (EditorGui::Section("再開の案内"))
     {
         binder_->Draw("PromptDelay", "Death が出てから案内が出るまで (秒)");
         binder_->Draw("PromptFadeTime", "濃くなるまで (秒)");
@@ -390,14 +394,12 @@ void GameOverScreen::DebugGui()
         binder_->Draw("PromptIconSize", "ボタンの絵の大きさ");
         binder_->Draw("PromptSpacing", "間隔");
         binder_->Draw("PromptColor", "色");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("リスタート"))
+    if (EditorGui::Section("やり直すときの暗転"))
     {
         fader_.DrawProperties(*binder_);
-        ImGui::TreePop();
     }
 
-    ImGui::End();
+    Inspector::End();
 }

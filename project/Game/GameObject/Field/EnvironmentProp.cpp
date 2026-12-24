@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "EnvironmentProp.h"
+#include "EditorGui.h"
 #include "GameDefine.h"
 #include "CollisionConfig.h"
 #include "Player.h"
@@ -225,35 +226,35 @@ void EnvironmentProp::DebugGui()
 {
     ImGui::PushID(id_);
 
-    if (ImGui::TreeNodeEx("トランスフォーム & 外観", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::TreeNode("位置と見た目", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("Position", "位置");
         binder_->Draw("Rotation", "回転");
-        binder_->Draw("Scale", "スケール");
-        binder_->Draw("BaseColor", "基本色");
-        ImGui::TreePop();
+        binder_->Draw("Scale", "大きさ (倍)");
+        binder_->Draw("BaseColor", "色");
+        EditorGui::TreePop();
     }
 
     ImGui::Spacing();
 
-    if (ImGui::TreeNodeEx("振る舞い", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::TreeNode("振る舞い", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        const char* behaviorNames[] = { "なし", "回収時消滅", "押し戻し" };
+        const char* behaviorNames[] = { "何もしない", "拾うと消える", "押し戻す" };
         int currentBehavior = propBehavior_;
 
-        if (ImGui::Combo("挙動タイプ", &currentBehavior, behaviorNames, IM_ARRAYSIZE(behaviorNames)))
+        if (ImGui::Combo("触れたとき", &currentBehavior, behaviorNames, IM_ARRAYSIZE(behaviorNames)))
         {
             propBehavior_ = currentBehavior;
             FS::ParameterStore::GetInstance().SetValue(binder_->GetGroupPath(), "Behavior", propBehavior_);
         }
-        ImGui::TreePop();
+        EditorGui::TreePop();
     }
 
     ImGui::Spacing();
 
-    if (ImGui::TreeNodeEx("コライダー", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::TreeNode("当たり判定", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        if (binder_->Draw("HasCollider", "コライダーを有効化"))
+        if (binder_->Draw("HasCollider", "当たり判定を付ける"))
         {
             ApplySettings();
         }
@@ -261,7 +262,7 @@ void EnvironmentProp::DebugGui()
         if (hasCollider_)
         {
             ImGui::Indent();
-            if (ImGui::Combo("形状タイプ", &colliderType_, "Sphere\0Box\0"))
+            if (ImGui::Combo("形", &colliderType_, "球\0箱\0"))
             {
                 FS::ParameterStore::GetInstance().SetValue(binder_->GetGroupPath(), "ColliderType", colliderType_);
                 ApplySettings();
@@ -269,33 +270,33 @@ void EnvironmentProp::DebugGui()
 
             if (GetColliderType() == PropColliderType::Sphere)
             {
-                if (binder_->Draw("ColliderRadius", "球半径"))
+                if (binder_->Draw("ColliderRadius", "半径"))
                 {
                     ApplySettings();
                 }
             }
             else
             {
-                if (binder_->Draw("ColliderSize", "ボックスの大きさ"))
+                if (binder_->Draw("ColliderSize", "大きさ"))
                 {
                     ApplySettings();
                 }
             }
 
-            if (binder_->Draw("ColliderOffset", "中心オフセット"))
+            if (binder_->Draw("ColliderOffset", "中心のずれ"))
             {
                 ApplySettings();
             }
             ImGui::Unindent();
         }
-        ImGui::TreePop();
+        EditorGui::TreePop();
     }
 
     ImGui::Spacing();
 
-    if (ImGui::TreeNodeEx("ポイントライト", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::TreeNode("ポイントライト", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        if (binder_->Draw("HasLight", "ポイントライトを有効化"))
+        if (binder_->Draw("HasLight", "ポイントライトを付ける"))
         {
             ApplySettings();
         }
@@ -303,18 +304,18 @@ void EnvironmentProp::DebugGui()
         if (hasLight_)
         {
             ImGui::Indent();
-            binder_->Draw("LightColor", "ライトカラー");
-            binder_->Draw("LightIntensity", "輝度");
-            binder_->Draw("LightRadius", "照射半径");
-            binder_->Draw("LightVolumetricScatteringIntensity", "フォグ散乱強度");
+            binder_->Draw("LightColor", "色");
+            binder_->Draw("LightIntensity", "明るさ");
+            binder_->Draw("LightRadius", "届く距離");
+            binder_->Draw("LightVolumetricScatteringIntensity", "霧の中の光の筋の強さ");
             ImGui::Unindent();
         }
-        ImGui::TreePop();
+        EditorGui::TreePop();
     }
 
     ImGui::Spacing();
 
-    if (ImGui::TreeNodeEx("パーティクルエミッター", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::TreeNode("パーティクル", ImGuiTreeNodeFlags_DefaultOpen))
     {
         std::vector<std::string> presetNames = engine_->GetParticleSystem()->GetPresetNames();
 
@@ -339,7 +340,7 @@ void EnvironmentProp::DebugGui()
                     ImGui::Indent();
 
                     // プロップに付いていくか
-                    if (binder_->Draw(bindFollow, "トランスフォーム追従"))
+                    if (binder_->Draw(bindFollow, "プロップに付いて動く"))
                     {
                         if (activeEmit)
                         {
@@ -349,10 +350,10 @@ void EnvironmentProp::DebugGui()
                         ApplySettings();
                     }
 
-                    std::string comboLabel = "アセット名##" + std::string(idSuffix);
+                    std::string comboLabel = "プリセット##" + std::string(idSuffix);
                     ImGui::SetNextItemWidth(200.0f);
 
-                    const char* preview = partName.empty() ? "(未選択)" : partName.c_str();
+                    const char* preview = partName.empty() ? "(選んでいない)" : partName.c_str();
                     if (ImGui::BeginCombo(comboLabel.c_str(), preview))
                     {
                         for (const auto& preset : presetNames)
@@ -385,11 +386,11 @@ void EnvironmentProp::DebugGui()
                 }
             };
 
-        drawParticleUI("スロット 1", hasParticle_, isParticleFollowing_, particleName_, activeEmitter_, "HasParticle", "IsParticleFollowing", "ParticleName", "P1");
+        drawParticleUI("パーティクル 1 を出す", hasParticle_, isParticleFollowing_, particleName_, activeEmitter_, "HasParticle", "IsParticleFollowing", "ParticleName", "P1");
         ImGui::Separator();
-        drawParticleUI("スロット 2", hasParticle2_, isParticleFollowing2_, particleName2_, activeEmitter2_, "HasParticle2", "IsParticleFollowing2", "ParticleName2", "P2");
+        drawParticleUI("パーティクル 2 を出す", hasParticle2_, isParticleFollowing2_, particleName2_, activeEmitter2_, "HasParticle2", "IsParticleFollowing2", "ParticleName2", "P2");
 
-        ImGui::TreePop();
+        EditorGui::TreePop();
     }
 
     ImGui::PopID();

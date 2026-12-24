@@ -192,6 +192,12 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\ImGuiManager.cpp">
       <Filter>Editor</Filter>
     </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\Inspector.cpp">
+      <Filter>Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\EditorGui.cpp">
+      <Filter>Editor</Filter>
+    </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.cpp">
       <Filter>Diagnostics</Filter>
     </ClCompile>
@@ -596,9 +602,6 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\DevError.h">
       <Filter>Diagnostics</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EnvironmentWindow.h">
-      <Filter>Editor</Filter>
-    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\Grid.h">
       <Filter>Editor</Filter>
     </ClInclude>
@@ -609,6 +612,12 @@
       <Filter>Editor</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorTable.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\Inspector.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorGui.h">
       <Filter>Editor</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.h">

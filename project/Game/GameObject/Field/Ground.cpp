@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "Ground.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "ImGuiManager.h"
 #include "PostEffectManager.h"
 
@@ -44,9 +46,11 @@ void Ground::Draw()
 
 void Ground::DebugGui()
 {
-    ImGui::Begin("地面");
-    DrawTerrainEditor();
-    ImGui::End();
+    if (Inspector::Begin(InspectorCategory::kEnvironment, "地面", binder_.get(), this))
+    {
+        DrawTerrainEditor();
+        Inspector::End();
+    }
 
     interactionSystem_->DebugGui();
 }
@@ -100,46 +104,55 @@ void Ground::DrawTerrainEditor()
 {
     const TerrainMaterialData* data = terrain_->GetMaterial().data;
 
-    ImGui::SeparatorText("形状");
-    binder_->Draw("Terrain_Position", "地形の位置");
-    binder_->Draw("Terrain_Heightmap", "ハイトマップ画像");
-    binder_->Draw("Terrain_MaxHeight", "地形の最大高さ");
-
-    ImGui::SeparatorText("質感");
-    binder_->Draw("Terrain_AlbedoMap", "メインテクスチャ");
-    binder_->Draw("Terrain_Color", "カラー");
-    binder_->Draw("Terrain_Roughness", "粗さ");
-    binder_->Draw("Terrain_Metalness", "金属度");
-    binder_->Draw("Terrain_EnvMapTex", "環境マップ");
-    binder_->Draw("Terrain_EnvMapInt", "環境マップ強度");
-    binder_->Draw("Terrain_Emissive", "自己発光強度");
-
-    ImGui::SeparatorText("影");
-    binder_->Draw("Terrain_AddShadow", "影を受ける");
-    if (data->addShadow != 0)
+    if (EditorGui::Section("形", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("Terrain_ShadowDens", "影の濃さ");
-        binder_->Draw("Terrain_ShadowEnv", "環境光の影の強さ");
-        binder_->Draw("Terrain_ShadowBias", "バイアス");
-        binder_->Draw("Terrain_ShadowNormalBias", "法線方向のバイアス");
-        binder_->Draw("Terrain_ShadowSoft", "柔らかさ");
+        binder_->Draw("Terrain_Position", "位置");
+        binder_->Draw("Terrain_Heightmap", "ハイトマップ");
+        binder_->Draw("Terrain_MaxHeight", "一番高い所の高さ");
     }
 
-    ImGui::SeparatorText("法線マップ");
-    binder_->Draw("Terrain_NormEnable", "有効化");
-    if (data->enableNormalMap != 0)
+    if (EditorGui::Section("質感", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("Terrain_NormalMapTex", "テクスチャ");
-        binder_->Draw("Terrain_NormTile", "タイリング");
-        binder_->Draw("Terrain_NormInten", "凹凸の強さ");
+        binder_->Draw("Terrain_AlbedoMap", "テクスチャ");
+        binder_->Draw("Terrain_Color", "色");
+        binder_->Draw("Terrain_Roughness", "粗さ");
+        binder_->Draw("Terrain_Metalness", "金属らしさ");
+        binder_->Draw("Terrain_EnvMapTex", "環境マップ");
+        binder_->Draw("Terrain_EnvMapInt", "環境マップの強さ");
+        binder_->Draw("Terrain_Emissive", "自分で光る強さ");
+
+        EditorGui::SubHeading("法線マップ");
+        binder_->Draw("Terrain_NormEnable", "使う");
+        if (data->enableNormalMap != 0)
+        {
+            binder_->Draw("Terrain_NormalMapTex", "テクスチャ");
+            binder_->Draw("Terrain_NormTile", "繰り返す回数");
+            binder_->Draw("Terrain_NormInten", "凹凸の強さ");
+        }
     }
 
-    ImGui::SeparatorText("濡れ・雨の波紋");
-    binder_->Draw("Terrain_Wetness", "濡れ具合");
-    binder_->Draw("Terrain_RippleMap", "波紋の法線マップ");
-    binder_->Draw("Terrain_RippleScale", "密度");
-    binder_->Draw("Terrain_RippleStren", "強さ");
-    binder_->Draw("Terrain_RippleSize", "広がる大きさ");
-    binder_->Draw("Terrain_RippleSpeed", "速さ");
-    binder_->Draw("Terrain_RippleFreq", "発生頻度");
+    if (EditorGui::Section("影"))
+    {
+        binder_->Draw("Terrain_AddShadow", "影を受ける");
+        if (data->addShadow != 0)
+        {
+            binder_->Draw("Terrain_ShadowDens", "影の濃さ");
+            binder_->Draw("Terrain_ShadowEnv", "影の中で環境光を弱める割合");
+            binder_->Draw("Terrain_ShadowBias", "深度のバイアス");
+            binder_->Draw("Terrain_ShadowNormalBias", "法線方向のバイアス");
+            binder_->Draw("Terrain_ShadowSoft", "影の縁の柔らかさ");
+        }
+    }
+
+    if (EditorGui::Section("雨で濡れる"))
+    {
+        binder_->Draw("Terrain_Wetness", "濡れ具合");
+        EditorGui::SubHeading("雨の波紋");
+        binder_->Draw("Terrain_RippleMap", "法線マップ");
+        binder_->Draw("Terrain_RippleScale", "細かさ");
+        binder_->Draw("Terrain_RippleStren", "凹凸の強さ");
+        binder_->Draw("Terrain_RippleSize", "広がる大きさ");
+        binder_->Draw("Terrain_RippleSpeed", "広がる速さ");
+        binder_->Draw("Terrain_RippleFreq", "出る多さ");
+    }
 }

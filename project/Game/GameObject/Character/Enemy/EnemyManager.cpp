@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "EnemyManager.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "CoinManager.h"
 #include "Player.h"
 #include "GameDefine.h"
@@ -462,53 +464,66 @@ void EnemyManager::Draw()
 
 void EnemyManager::DebugGui()
 {
-    ImGui::Begin("敵マネージャー");
-
-    // 保存はしない
-    if (Player* player = GetManager()->FindObjectWithTag<Player>(ObjectTag::Player))
+    // ゲーム画面でクリックした敵の行を、一覧で開いて見せる
+    if (FS::GameObject* pickedObject = Inspector::GetPickedObject())
     {
-        bool isIgnoredByEnemies = player->IsIgnoredByEnemies();
-        if (ImGui::Checkbox("敵が襲ってこない", &isIgnoredByEnemies))
+        for (const auto& enemy : enemies_)
         {
-            player->SetIgnoredByEnemies(isIgnoredByEnemies);
+            if (enemy.get() == pickedObject)
+            {
+                revealEnemySlotId_ = enemy->GetSlotId();
+            }
         }
     }
 
-    binder_->DrawModel("sharedEnemyModel", "浮遊する敵のマテリアル (全機で共有)");
-    binder_->DrawModel("ThrusterModel", "スラスターのモデル");
+    if (Inspector::Begin(GameInspectorCategory::kCharacter, "敵の一覧", binder_.get(), this))
+    {
+        // 保存はしない
+        if (Player* player = GetManager()->FindObjectWithTag<Player>(ObjectTag::Player))
+        {
+            bool isIgnoredByEnemies = player->IsIgnoredByEnemies();
+            if (ImGui::Checkbox("敵が襲ってこない (保存しない)", &isIgnoredByEnemies))
+            {
+                player->SetIgnoredByEnemies(isIgnoredByEnemies);
+            }
+        }
+        ImGui::Text("浮遊する敵: %d / ゾンビ: %d", CountAliveFloating(), CountAliveZombies());
 
-    if (ImGui::CollapsingHeader("浮遊している敵共通"))
+        EditorGui::SubHeading("出ている敵");
+        for (auto& enemy : enemies_)
+        {
+            enemy->DrawInspectorRow(revealEnemySlotId_ == enemy->GetSlotId());
+        }
+        revealEnemySlotId_ = -1;
+
+        Inspector::End();
+    }
+
+    if (Inspector::Begin(GameInspectorCategory::kCharacter, "浮遊する敵", floatingBinder_.get()))
     {
         ImGui::Text("出ている数: %d / 次が来るまで: %.0f 秒", CountAliveFloating(),
             std::max(floatingConfig_.spawnInterval - floatingSpawnTimer_, 0.0f));
-        ImGui::PushID("Floating");
         floatingConfig_.Draw(*floatingBinder_);
-        ImGui::PopID();
+
+        // 見た目は全機で共有していて、敵マネージャーの保存データに入っている
+        binder_->DrawModel("sharedEnemyModel", "見た目 (全機で共有)");
+        binder_->DrawModel("ThrusterModel", "スラスターの見た目");
+        Inspector::End();
     }
 
-    if (ImGui::CollapsingHeader("ゾンビ共通"))
+    if (Inspector::Begin(GameInspectorCategory::kCharacter, "ゾンビ", zombieBinder_.get()))
     {
         if (!hasZombieAssets_)
         {
-            ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s と %s が無いので出さない", ZombieBehavior::kMeshName, ZombieBehavior::kWalkAnimation);
+            ImGui::TextColored(EditorGui::kWarningColor, "%s と %s が無いので出さない", ZombieBehavior::kMeshName, ZombieBehavior::kWalkAnimation);
         }
         ImGui::Text("出ている数: %d", CountAliveZombies());
-        ImGui::PushID("Zombie");
         zombieConfig_.Draw(*zombieBinder_);
-        ImGui::PopID();
 
         if (zombieMaterialSource_)
         {
-            zombieBinder_->DrawAnimationModel("ZombieModel", "ゾンビのマテリアル (全員で共有)");
+            zombieBinder_->DrawAnimationModel("ZombieModel", "見た目 (全員で共有)");
         }
+        Inspector::End();
     }
-
-    ImGui::Separator();
-
-    for (auto& enemy : enemies_)
-    {
-        enemy->DebugGui();
-    }
-
-    ImGui::End();
 }

@@ -17,6 +17,7 @@ public:
 
     void Initialize();
     void Update();
+    /// 雷の見た目の見出しを描き、持ち主のインスペクターの中から呼ぶ
     void DebugGui();
 
     void SpawnStrike(const Vector3& start, const Vector3& end);

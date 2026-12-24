@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "Logger.h"
-#include "EditorWindowName.h"
 #include "StringUtils.h"
+#include "EditorGui.h"
 #include <strsafe.h>
 #include <DbgHelp.h>
 
@@ -123,15 +123,6 @@ void Logger::DrawGui(bool* isOpen)
     }
     title += "###Log";
 
-    // 初めて出すときは、全体のデバッグ情報と同じ場所にタブで並べる
-    if (const ImGuiWindow* globalDebugWindow = ImGui::FindWindowByName(EditorWindowName::kGlobalDebug))
-    {
-        if (globalDebugWindow->DockId != 0)
-        {
-            ImGui::SetNextWindowDockID(globalDebugWindow->DockId, ImGuiCond_FirstUseEver);
-        }
-    }
-
     if (!ImGui::Begin(title.c_str(), isOpen))
     {
         ImGui::End();
@@ -159,7 +150,11 @@ void Logger::DrawGui(bool* isOpen)
     ImGui::SameLine();
     ImGui::Checkbox("自動スクロール", &isAutoScroll_);
 
-    filter_.Draw("検索", ImGui::GetFontSize() * 16.0f);
+    // ほかの検索欄と同じ見た目にするため、ImGuiTextFilter::Drawを使わずに入力欄を出して絞り込みを作り直す
+    if (EditorGui::SearchInput("##LogFilter", "ログを絞り込む", filter_.InputBuf, IM_ARRAYSIZE(filter_.InputBuf), ImGui::GetFontSize() * 16.0f))
+    {
+        filter_.Build();
+    }
     ImGui::SetItemTooltip("-を頭に付けた言葉は除く");
 
     // 絞り込んだ行だけを並べ、見えている行だけを描く

@@ -19,6 +19,7 @@ public:
     void Initialize();
     void Update();
     void Draw();
+    /// インスペクターの「環境」に、草と霧の押しのけを出す
     void DebugGui();
 
     /// この地形の中心と大きさと高さを、地図に使う

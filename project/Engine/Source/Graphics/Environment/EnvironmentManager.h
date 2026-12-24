@@ -111,6 +111,7 @@ public:
     void LoadSettings(const std::string& groupName);
 
     void Update(LightManager* lightManager);
+    /// インスペクターの「時間と天気」に、時間帯と天気を出す
     void DebugGui();
 
     void Finalize();
@@ -155,8 +156,11 @@ private:
     EnvironmentManager& operator=(const EnvironmentManager&) = delete;
 
     const WeatherProfile& GetWeatherProfile(WeatherState state) const;
-    /// 霧の設定をImGuiに並べる
-    void DrawFogSettings(const std::string& prefix);
+    // インスペクターの「時間帯」と「天気」の中身
+    void DrawTimeOfDaySettings();
+    void DrawWeatherSettings();
+    /// 霧の設定を並べ、labelPrefixは絞り込んでいるときにどの霧かを見分けるため名前の前に付ける
+    void DrawFogSettings(const std::string& prefix, const std::string& labelPrefix);
 
     Engine* engine_ = nullptr;
     std::unique_ptr<PropertyBinder> binder_;

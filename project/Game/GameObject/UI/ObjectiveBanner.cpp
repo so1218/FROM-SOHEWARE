@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "ObjectiveBanner.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "UITextStyle.h"
 #include "GameInput.h"
 #include "TimeManager.h"
@@ -276,40 +279,40 @@ void ObjectiveBanner::DrawReplyPrompt(float opacity)
 
 void ObjectiveBanner::DebugGui()
 {
-    ImGui::Begin("目的の表示");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "目的の表示", binder_.get()))
+    {
+        return;
+    }
 
-    if (ImGui::Button("表示してみる"))
+    if (!Inspector::IsFiltering() && ImGui::Button("表示してみる"))
     {
         Begin(false, 20, 180.0f, 0.0f);
     }
 
-    if (ImGui::TreeNode("暗転"))
+    if (EditorGui::Section("暗転"))
     {
         fader_.DrawProperties(*binder_);
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("文章"))
+    if (EditorGui::Section("文章", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        ImGui::TextDisabled("{hour} は終わりの時刻、{limit} は現実の長さ (3分 など) に置き換わる");
+        EditorGui::Note("{hour} は終わりの時刻、{limit} は現実の長さ (3分 など) に置き換わる");
         binder_->Draw("Speaker", "話している人");
         binder_->Draw("Line1", "1 行目");
         binder_->Draw("Line2", "2 行目");
         binder_->Draw("Line3", "3 行目");
         binder_->Draw("ReplyLabel", "答えるボタンの文字");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("時間"))
+    if (EditorGui::Section("時間"))
     {
         subtitle_.DrawTimeProperties(*binder_, "");
         binder_->Draw("ReplyDelay", "打ち終えてから答えるボタンを出すまで (秒)");
         binder_->Draw("LeaveTime", "消えるまで (秒)");
         binder_->Draw("SkipDelay", "決定で飛ばせるようになるまで (秒)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("見た目"))
+    if (EditorGui::Section("見た目"))
     {
         subtitle_.DrawLookProperties(*binder_, "");
         binder_->Draw("OffsetY", "上端の位置 (画面の中央から)");
@@ -319,14 +322,12 @@ void ObjectiveBanner::DebugGui()
         binder_->Draw("ReplyIconGap", "ボタンの絵と文字の間");
         binder_->Draw("ReplyPulseSpeed", "明滅の速さ");
         binder_->Draw("ReplyColor", "答えるボタンの文字の色");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("音"))
+    if (EditorGui::Section("音"))
     {
         subtitle_.DrawSoundProperties(*binder_, "");
-        ImGui::TreePop();
     }
 
-    ImGui::End();
+    Inspector::End();
 }

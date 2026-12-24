@@ -53,12 +53,17 @@ ParticleEditor::ParticleEditor(ParticleSystem* particleSystem, Engine* engine)
 {
 }
 
-void ParticleEditor::ShowEditor()
+void ParticleEditor::ShowEditor(bool* isOpen)
 {
 #ifdef ENABLE_IMGUI
     UpdatePreview();
 
-    if (ImGui::Begin(EditorWindowName::kParticleEditor))
+    if (!isOpen || !*isOpen)
+    {
+        return;
+    }
+
+    if (ImGui::Begin(EditorWindowName::kParticleEditor, isOpen))
     {
         const std::string selectedPresetName = DrawPresetSelector();
         if (!selectedPresetName.empty())

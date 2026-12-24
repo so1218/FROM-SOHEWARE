@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "CoinManager.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "GameRandom.h"
 #include "Player.h"
 #include "Terrain.h"
@@ -311,49 +314,49 @@ void CoinManager::Draw()
 
 void CoinManager::DebugGui()
 {
-    ImGui::Begin("お金");
-    ImGui::Text("落ちている数: %d", static_cast<int>(coins_.size()));
+    if (!Inspector::Begin(GameInspectorCategory::kGame, "お金", binder_.get()))
+    {
+        return;
+    }
 
-    if (ImGui::TreeNode("出る量と飛び散り方"))
+    ImGui::Text("落ちている数: %d", static_cast<int>(coins_.size()));
+    if (!Inspector::IsFiltering() && ImGui::Button("プレイヤーの前に出す") && player_)
+    {
+        SpawnBurst(player_->GetTransform().translation_ + Vector3(0.0f, 1.0f, 3.0f), config_.zombieCoinCount);
+    }
+
+    if (EditorGui::Section("出る量と飛び散り方", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("ZombieCoinCount", "ゾンビから出る枚数");
-        binder_->Draw("FloatingCoinCount", "floating から出る枚数");
+        binder_->Draw("FloatingCoinCount", "浮遊する敵から出る枚数");
         binder_->Draw("ValuePerCoin", "1 枚の金額");
-        binder_->Draw("SpawnDuration", "出し切るまで (秒)");
+        binder_->Draw("SpawnDuration", "出しきるまで (秒)");
         binder_->Draw("BurstSoundVolume", "飛び出すときの音 (coinBurst) の大きさ");
         binder_->Draw("EjectSpeed", "上に飛び出す速さ");
         binder_->Draw("SpreadSpeed", "横に散らばる速さ");
         binder_->Draw("Gravity", "重力");
         binder_->Draw("Bounce", "跳ね返り");
-        binder_->Draw("RestSpeed", "止まる速さ");
-        ImGui::TreePop();
+        binder_->Draw("RestSpeed", "止まったとみなす速さ");
     }
 
-    if (ImGui::TreeNode("拾い方"))
+    if (EditorGui::Section("拾い方"))
     {
         binder_->Draw("MagnetDelay", "吸い寄せ始めるまで (秒)");
         binder_->Draw("MagnetRadius", "吸い寄せる距離 (当たり判定の表面から)");
         binder_->Draw("MagnetAcceleration", "吸い寄せる加速");
-        binder_->Draw("MagnetMaxSpeed", "吸い寄せる最高速度");
-        binder_->Draw("CollectRadius", "拾う範囲 (当たり判定の外側にどれだけ広げるか)");
+        binder_->Draw("MagnetMaxSpeed", "吸い寄せる一番速い速さ");
+        binder_->Draw("CollectRadius", "拾う範囲 (当たり判定の外側に広げる距離)");
         binder_->Draw("LifeTime", "消えるまで (秒)");
-        binder_->Draw("BlinkTime", "点滅する時間 (秒)");
-        ImGui::TreePop();
+        binder_->Draw("BlinkTime", "消える前に点滅する時間 (秒)");
     }
 
-    if (ImGui::TreeNode("見た目ときらめき"))
+    if (EditorGui::Section("見た目"))
     {
         binder_->Draw("Scale", "大きさ");
         binder_->Draw("MaxSparkleBursts", "きらめきを出す数 (プレイヤーに近い順)");
         binder_->Draw("SparkleHeight", "きらめきを出す高さ");
         binder_->DrawModel("CoinModel", "マテリアル");
-        ImGui::TreePop();
     }
 
-    if (ImGui::Button("プレイヤーの前に出す") && player_)
-    {
-        SpawnBurst(player_->GetTransform().translation_ + Vector3(0.0f, 1.0f, 3.0f), config_.zombieCoinCount);
-    }
-
-    ImGui::End();
+    Inspector::End();
 }

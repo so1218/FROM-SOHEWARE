@@ -24,7 +24,7 @@ public:
 
     uint32_t GetSRVIndex() const { return srvIndex_; }
 
-    /// ふだんはシェーダーで読む状態に置き、描くあいだだけ深度を書く状態にする
+    /// 普段はシェーダーで読む状態に置き、描くあいだだけ深度を書く状態にする
     void TransitionToDepthWrite(ID3D12GraphicsCommandList* commandList);
     void TransitionToRead(ID3D12GraphicsCommandList* commandList);
 

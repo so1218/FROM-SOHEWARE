@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "ResultScreen.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "UITextStyle.h"
 #include "GameInput.h"
 #include "TimeManager.h"
@@ -457,22 +460,24 @@ void ResultScreen::DrawChoices(float opacity)
 
 void ResultScreen::DebugGui()
 {
-    ImGui::Begin("リザルト");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "リザルト", binder_.get()))
+    {
+        return;
+    }
 
-    if (ImGui::Button("表示してみる (所持金 1234)"))
+    if (!Inspector::IsFiltering() && ImGui::Button("表示してみる (所持金 1234)"))
     {
         Begin(1234);
     }
 
-    if (ImGui::TreeNode("背景"))
+    if (EditorGui::Section("背景"))
     {
         binder_->Draw("DimColor", "画面を暗くする色");
         binder_->Draw("DimTime", "暗くなりきるまで (秒)");
         binder_->Draw("Font", "フォント (見出しと金額以外)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("見出し"))
+    if (EditorGui::Section("見出し"))
     {
         binder_->Draw("TitleContent", "文字");
         binder_->Draw("TitleFont", "フォント");
@@ -487,10 +492,9 @@ void ResultScreen::DebugGui()
         binder_->Draw("TitleGlowSoftness", "にじみの広さ");
         binder_->Draw("TitleCharSpacing", "字の間隔");
         binder_->Draw("TitleDrift", "表示中に大きくなる量 (倍)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("所持金"))
+    if (EditorGui::Section("所持金"))
     {
         binder_->Draw("MoneyDelay", "出るまで (秒)");
         binder_->Draw("MoneyCountTime", "数え終わるまで (秒)");
@@ -502,12 +506,11 @@ void ResultScreen::DebugGui()
         binder_->Draw("MoneyOffsetY", "金額の位置 (画面中央から)");
         binder_->Draw("MoneyColor", "金額の色");
         binder_->Draw("MoneyCountSoundVolume", "数え始めの音 (coinBurst) の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("隊長の一言"))
+    if (EditorGui::Section("隊長の一言"))
     {
-        ImGui::TextDisabled("所持金が段階の金額に届くと、次の段階の一言になる。空にした段階は何も言わない");
+        EditorGui::Note("所持金が段階の金額に届くと次の段階の一言になり、空にした段階では何も言わない");
         binder_->Draw("CommentSpeaker", "話している人");
         for (int rank = 0; rank < kCommentRankCount; ++rank)
         {
@@ -518,7 +521,7 @@ void ResultScreen::DebugGui()
             }
             binder_->Draw("Comment" + number, "段階 " + number + " の一言");
         }
-        ImGui::SeparatorText("報酬");
+        EditorGui::SubHeading("報酬");
         binder_->Draw("RewardLabel", "見出しの文字");
         for (int rank = 0; rank < kCommentRankCount; ++rank)
         {
@@ -527,7 +530,7 @@ void ResultScreen::DebugGui()
         }
         binder_->Draw("RewardDelay", "言い終えてから出るまで (秒)");
         binder_->Draw("RewardGap", "一言から報酬までの間");
-        binder_->Draw("RewardStampTime", "押し付けるまでの時間 (秒)");
+        binder_->Draw("RewardStampTime", "押し付けるまで (秒)");
         binder_->Draw("RewardStampScale", "出始めの大きさ (倍)");
         binder_->Draw("RewardFontSize", "報酬の大きさ");
         binder_->Draw("RewardLabelFontSize", "見出しの大きさ");
@@ -536,28 +539,27 @@ void ResultScreen::DebugGui()
         binder_->Draw("RewardLabelColor", "見出しの色");
         binder_->Draw("RewardSound", "出るときの音");
         binder_->Draw("RewardSoundVolume", "出るときの音の大きさ");
-        ImGui::SeparatorText("無線");
+        EditorGui::SubHeading("無線");
         binder_->Draw("CommentDelay", "数え終わってから無線が入るまで (秒)");
         binder_->Draw("CommentOffsetY", "上端の位置 (画面中央から)");
-        if (ImGui::TreeNode("字幕の時間"))
+        if (EditorGui::TreeNode("字幕の時間"))
         {
             comment_.DrawTimeProperties(*binder_, "Comment");
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
-        if (ImGui::TreeNode("字幕の見た目"))
+        if (EditorGui::TreeNode("字幕の見た目"))
         {
             comment_.DrawLookProperties(*binder_, "Comment");
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
-        if (ImGui::TreeNode("字幕の音"))
+        if (EditorGui::TreeNode("字幕の音"))
         {
             comment_.DrawSoundProperties(*binder_, "Comment");
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("選択肢"))
+    if (EditorGui::Section("選択肢"))
     {
         binder_->Draw("ChoiceDelay", "言い終わってから出るまで (秒)");
         binder_->Draw("ChoiceFadeTime", "濃くなるまで (秒)");
@@ -566,14 +568,12 @@ void ResultScreen::DebugGui()
         binder_->Draw("ChoiceSpacing", "左右の間隔");
         binder_->Draw("ChoiceSelectedColor", "選んでいるときの色");
         binder_->Draw("ChoiceUnselectedColor", "選んでいないときの色");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("画面の切り替え"))
+    if (EditorGui::Section("次へ進むときの暗転"))
     {
         fader_.DrawProperties(*binder_);
-        ImGui::TreePop();
     }
 
-    ImGui::End();
+    Inspector::End();
 }

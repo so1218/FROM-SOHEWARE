@@ -395,9 +395,9 @@ void ParticleSystem::Draw()
 
 }
 
-void ParticleSystem::DebugGui()
+void ParticleSystem::DebugGui(bool* isOpen)
 {
-    editor_->ShowEditor();
+    editor_->ShowEditor(isOpen);
 }
 
 void ParticleSystem::ReleaseAttractionTarget(const WorldTransform* target)

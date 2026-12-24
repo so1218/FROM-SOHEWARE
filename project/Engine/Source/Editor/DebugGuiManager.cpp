@@ -2,6 +2,8 @@
 #include "DebugGuiManager.h"
 #include "EditorWindowName.h"
 #include "EditorTable.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "Engine.h"
 #include "TimeManager.h"
 #include "ImGuiManager.h"
@@ -10,6 +12,7 @@
 #include "ShaderDescriptorHeap.h"
 #include "DebugDraw.h"
 #include "PropertyBinder.h"
+#include "ParameterStore.h"
 #include "DevError.h"
 #include "GpuProfiler.h"
 #include "BufferViewer.h"
@@ -19,8 +22,56 @@
 namespace FS
 {
 
+#ifdef ENABLE_IMGUI
+namespace
+{
+
+/// ヘルプに出すショートカット
+struct ShortcutDescription
+{
+    const char* keys;
+    const char* description;
+};
+
+constexpr ShortcutDescription kShortcuts[] = {
+    { "F1", "エディターとゲームだけの画面を切り替える" },
+    { "Ctrl+S", "保存していない変更をすべて保存する" },
+    { "Ctrl+Z", "インスペクターで変えた値を 1 つ戻す" },
+    { "Ctrl+Y / Ctrl+Shift+Z", "戻した値をやり直す" },
+    { "1 / 2 / 3", "ギズモを移動 / 回転 / 拡大にする" },
+    { "Y", "デバッグカメラを使う・やめる" },
+    { "中ボタンのドラッグ", "デバッグカメラを回す (Shift を押しながらで平行移動)" },
+    { "左クリック", "一時停止中かデバッグカメラのとき、ゲーム画面の物を選ぶ" },
+};
+
+/// imgui_layout.iniの中で、ウィンドウの開き閉じを書く所の名前
+constexpr const char* kWindowSettingsTypeName = "EditorWindows";
+
+/// メニューバーの中で、文字の幅に合わせた小さなボタン
+bool MenuBarButton(const char* label, const char* tooltip)
+{
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    const bool isPressed = ImGui::Button(label);
+    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("%s", tooltip);
+    return isPressed;
+}
+
+}
+#endif
+
 DebugGuiManager::DebugGuiManager() = default;
-DebugGuiManager::~DebugGuiManager() = default;
+
+DebugGuiManager::~DebugGuiManager()
+{
+#ifdef ENABLE_IMGUI
+    // ImGuiを片付ける前に消えるときは、消えた自分を読み書きしないよう外す
+    if (ImGui::GetCurrentContext())
+    {
+        ImGui::RemoveSettingsHandler(kWindowSettingsTypeName);
+    }
+#endif
+}
 
 void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, DebugCamera* debugCamera)
 {
@@ -33,60 +84,97 @@ void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, Deb
     {
         debugCamera_->BindProperties(*engineBinder_);
     }
+
+    windowOpenFlags_ = {
+        { "Outliner", &isOutlinerOpen_, true },
+        { "Inspector", &isInspectorOpen_, true },
+        { "Log", &isLogOpen_, true },
+        { "GpuProfiler", &isGpuProfilerOpen_, true },
+        { "RenderStatistics", &isRenderStatisticsOpen_, true },
+        { "BufferViewer", &isBufferViewerOpen_, true },
+        { "ParticleEditor", &isParticleEditorOpen_, true },
+        { "ParameterStore", &isParameterStoreOpen_, true },
+    };
+    ResetWindowOpenStates();
+
+#ifdef ENABLE_IMGUI
+    // ImGuiが最初のフレームでimgui_layout.iniを読む前に登録する
+    if (ImGuiSettingsHandler* registeredHandler = ImGui::FindSettingsHandler(kWindowSettingsTypeName))
+    {
+        registeredHandler->UserData = this;
+    }
+    else
+    {
+        ImGuiSettingsHandler handler;
+        handler.TypeName = kWindowSettingsTypeName;
+        handler.TypeHash = ImHashStr(kWindowSettingsTypeName);
+        handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* settingsHandler, const char*) -> void* { return settingsHandler->UserData; };
+        handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) { static_cast<DebugGuiManager*>(entry)->ReadWindowSetting(line); };
+        handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* settingsHandler, ImGuiTextBuffer* buffer) { static_cast<const DebugGuiManager*>(settingsHandler->UserData)->WriteWindowSettings(buffer); };
+        handler.UserData = this;
+        ImGui::AddSettingsHandler(&handler);
+    }
+#endif
+    Inspector::Initialize();
 }
 
-void DebugGuiManager::Update()
+void DebugGuiManager::ResetWindowOpenStates()
+{
+    for (const WindowOpenFlag& flag : windowOpenFlags_)
+    {
+        *flag.isOpen = flag.isOpenByDefault;
+    }
+}
+
+void DebugGuiManager::SetSceneList(const std::vector<std::string>& sceneNames, const std::string& currentSceneName)
+{
+    sceneNames_ = sceneNames;
+    currentSceneName_ = currentSceneName;
+}
+
+std::optional<std::string> DebugGuiManager::TakeSceneChangeRequest()
+{
+    std::optional<std::string> requested = std::move(requestedSceneName_);
+    requestedSceneName_.reset();
+    return requested;
+}
+
+void DebugGuiManager::BeginFrame()
 {
 #ifdef ENABLE_IMGUI
-    ImGui::Begin(EditorWindowName::kGlobalDebug);
+    if (!ImGuiManager::IsGuiVisible()) return;
 
-    DrawPerformanceSummary();
+    Inspector::BeginFrame(&isOutlinerOpen_, &isInspectorOpen_);
+#endif
+}
 
-    // 絵の見せ方はSceneのメニューバーに置き、ここには全体の状態とツールだけを置く
-    TimeManager* time = &TimeManager::GetInstance();
+void DebugGuiManager::EndFrame()
+{
+#ifdef ENABLE_IMGUI
+    // GPUの数の読み返しとパイプラインの統計は、描画の統計のタブが前に出て中身が見えている間だけ取る
+    // 見えているかは前のフレームのBeginで分かるので、1フレーム遅れて切り替わる
+    engine_->GetRenderStatistics()->SetEnabled(isRenderStatisticsVisible_ && ImGuiManager::IsGuiVisible());
+    isRenderStatisticsVisible_ = false;
+    if (!ImGuiManager::IsGuiVisible()) return;
 
-    ImGui::SeparatorText("時間");
-    bool isPaused = time->IsPaused();
-    if (ImGui::Checkbox("一時停止", &isPaused))
+    // 最初の並びを作り直したときは、開くウィンドウも最初の状態に戻す
+    if (ImGuiManager::TakeDefaultLayoutBuilt())
     {
-        if (isPaused)
-        {
-            time->Pause();
-        }
-        else
-        {
-            time->Resume();
-        }
-    }
-    ImGui::SameLine();
-    float timeScale = time->GetTimeScale();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-    if (ImGui::SliderFloat("速さ", &timeScale, 0.0f, 5.0f, "%.2fx"))
-    {
-        time->SetTimeScale(timeScale);
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton("等倍"))
-    {
-        time->SetTimeScale(1.0f);
+        ResetWindowOpenStates();
+        isLogTabFocusRequested_ = true;
     }
 
-    ImGui::SeparatorText("ツール");
-    const ToggleItem toolToggles[] = {
-        { "GPU 時間", isGpuProfilerOpen_, [this](bool isOn) { isGpuProfilerOpen_ = isOn; }, "パスごとの GPU 時間を表とグラフで出す" },
-        { "バッファビューアー", isBufferViewerOpen_, [this](bool isOn) { isBufferViewerOpen_ = isOn; }, "深度・法線・影・フロクセル・体の跡を画像で見る" },
-        { "描画の統計", isRenderStatisticsOpen_, [this](bool isOn) { isRenderStatisticsOpen_ = isOn; }, "カリングを止める操作と、カリングの前後の数・三角形の数" },
-        { "ログ", isLogOpen_, [this](bool isOn) { isLogOpen_ = isOn; }, "ログを種類と文字で絞り込んで見る" },
-    };
-    DrawToggleGrid(toolToggles);
+    HandleShortcuts();
+    DrawMainMenuBar();
+    DrawMenuPopups();
 
-    ImGui::End();
+    Inspector::EndFrame();
 
     Logger::GetInstance().DrawGui(&isLogOpen_);
-
     engine_->GetGpuProfiler()->DebugGui(&isGpuProfilerOpen_);
     engine_->GetBufferViewer()->DebugGui(&isBufferViewerOpen_);
     DrawRenderStatisticsWindow();
+    ParameterStore::GetInstance().DrawWindow(&isParameterStoreOpen_);
 
     if (lightManager_)
     {
@@ -94,70 +182,342 @@ void DebugGuiManager::Update()
     }
 
     DevError::DrawGui();
+
+    // 新しく出たウィンドウはそのタブが前に出るので、すべてのウィンドウを出し終えてからログを前に出し、操作はゲーム画面に戻す
+    if (isLogTabFocusRequested_)
+    {
+        isLogTabFocusRequested_ = false;
+        ImGui::SetWindowFocus(EditorWindowName::kLog);
+        ImGui::SetWindowFocus(EditorWindowName::kScene);
+    }
+
+    MarkWindowSettingsDirtyIfChanged();
 #endif
 }
 
 #ifdef ENABLE_IMGUI
 
-void DebugGuiManager::DrawPerformanceSummary()
+bool DebugGuiManager::IsEditorWindowFocused() const
 {
-    TimeManager& time = TimeManager::GetInstance();
-    const float averageFps = time.GetAverageFPS();
-    const float frameMilliseconds = averageFps > 0.0f ? 1000.0f / averageFps : 0.0f;
-    const float gpuMilliseconds = engine_->GetGpuProfiler()->GetFrameMilliseconds();
-
-    ImGui::Text("%.1f FPS", averageFps);
-    ImGui::SameLine();
-    ImGui::Text("|");
-    ImGui::SameLine();
-    ImGui::Text("フレーム %.2f ms", frameMilliseconds);
-    ImGui::SameLine();
-    ImGui::Text("|");
-    ImGui::SameLine();
-    if (gpuMilliseconds > 0.0f)
+    const ImGuiWindow* focusedWindow = ImGui::GetCurrentContext()->NavWindow;
+    if (!focusedWindow)
     {
-        ImGui::Text("GPU %.2f ms", gpuMilliseconds);
+        return false;
     }
-    else
+    const ImGuiWindow* sceneWindow = ImGui::FindWindowByName(EditorWindowName::kScene);
+    return focusedWindow->RootWindow != sceneWindow;
+}
+
+void DebugGuiManager::HandleShortcuts()
+{
+    // 文字を入力している間は、入力欄が自分でCtrl+Zなどを使う
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.WantTextInput || !io.KeyCtrl || !IsEditorWindowFocused())
     {
-        ImGui::Text("GPU -");
+        return;
+    }
+
+    if (ImGui::IsKeyPressed(ImGuiKey_S, false))
+    {
+        ParameterStore::GetInstance().SaveChangedFiles();
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Z, true))
+    {
+        if (io.KeyShift)
+        {
+            PropertyBinder::Redo();
+        }
+        else
+        {
+            PropertyBinder::Undo();
+        }
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Y, true))
+    {
+        PropertyBinder::Redo();
     }
 }
 
-void DebugGuiManager::DrawToggleGrid(std::span<const ToggleItem> items)
+void DebugGuiManager::DrawMainMenuBar()
 {
-    const ImGuiStyle& style = ImGui::GetStyle();
-    const float itemGap = style.ItemSpacing.x * 2.0f;
-    const float lineRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+    if (!ImGui::BeginMainMenuBar()) return;
 
-    ImGui::PushID(items.data());
-    for (size_t itemIndex = 0; itemIndex < items.size(); ++itemIndex)
+    // ゲーム画面の上のメニューとそろえ、ショートカットの文字も普通の文字と同じ色にする
+    // 押せない項目は、ImGuiが項目ごと薄くするので見分けられる
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImGui::GetStyleColorVec4(ImGuiCol_Text));
+
+    DrawFileMenu();
+    DrawEditMenu();
+    DrawSceneMenu();
+    DrawWindowMenu();
+    DrawHelpMenu();
+    DrawMenuBarStatus();
+
+    ImGui::PopStyleColor();
+    ImGui::EndMainMenuBar();
+}
+
+void DebugGuiManager::DrawFileMenu()
+{
+    if (!ImGui::BeginMenu("ファイル")) return;
+
+    const std::vector<std::string> unsavedFileNames = ParameterStore::GetInstance().GetUnsavedFileNames();
+    if (ImGui::MenuItem("すべて保存", "Ctrl+S", false, !unsavedFileNames.empty()))
     {
-        const ToggleItem& item = items[itemIndex];
-
-        if (itemIndex > 0)
-        {
-            const float itemWidth = ImGui::GetFrameHeight() + style.ItemInnerSpacing.x + ImGui::CalcTextSize(item.label).x;
-            if (ImGui::GetItemRectMax().x + itemGap + itemWidth <= lineRight)
-            {
-                ImGui::SameLine(0.0f, itemGap);
-            }
-        }
-
-        bool isOn = item.isOn;
-        if (ImGui::Checkbox(item.label, &isOn))
-        {
-            item.setOn(isOn);
-        }
-        ImGui::SetItemTooltip("%s", item.tooltip);
+        ParameterStore::GetInstance().SaveChangedFiles();
     }
-    ImGui::PopID();
+    if (!unsavedFileNames.empty() && ImGui::IsItemHovered())
+    {
+        std::string fileList;
+        for (const std::string& fileName : unsavedFileNames)
+        {
+            fileList += fileName + ".json\n";
+        }
+        fileList.pop_back();
+        ImGui::SetTooltip("%s", fileList.c_str());
+    }
+    if (ImGui::MenuItem("保存した値にすべて戻す..."))
+    {
+        isRevertAllRequested_ = true;
+    }
+
+    ImGui::Separator();
+    if (ImGui::MenuItem("終了", "Alt+F4"))
+    {
+        // メッセージループがWM_QUITを受け取って終了処理に進む
+        PostQuitMessage(0);
+    }
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawEditMenu()
+{
+    if (!ImGui::BeginMenu("編集")) return;
+
+    if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, PropertyBinder::CanUndo()))
+    {
+        PropertyBinder::Undo();
+    }
+    if (ImGui::MenuItem("やり直す", "Ctrl+Y", false, PropertyBinder::CanRedo()))
+    {
+        PropertyBinder::Redo();
+    }
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawSceneMenu()
+{
+    if (!ImGui::BeginMenu("シーン")) return;
+
+    for (const std::string& sceneName : sceneNames_)
+    {
+        if (ImGui::MenuItem(sceneName.c_str(), nullptr, sceneName == currentSceneName_))
+        {
+            requestedSceneName_ = sceneName;
+        }
+    }
+    if (sceneNames_.empty())
+    {
+        ImGui::MenuItem("シーンが登録されていない", nullptr, false, false);
+    }
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawWindowMenu()
+{
+    if (!ImGui::BeginMenu("ウィンドウ")) return;
+
+    ImGui::MenuItem("アウトライナー", nullptr, &isOutlinerOpen_);
+    ImGui::MenuItem("インスペクター", nullptr, &isInspectorOpen_);
+    ImGui::Separator();
+    ImGui::MenuItem("ログ", nullptr, &isLogOpen_);
+    ImGui::MenuItem("GPU 時間", nullptr, &isGpuProfilerOpen_);
+    ImGui::SetItemTooltip("パスごとの GPU 時間を表とグラフで出す");
+    ImGui::MenuItem("描画の統計", nullptr, &isRenderStatisticsOpen_);
+    ImGui::SetItemTooltip("カリングを止める操作と、カリングの前後の数・三角形の数");
+    ImGui::MenuItem("バッファビューアー", nullptr, &isBufferViewerOpen_);
+    ImGui::SetItemTooltip("深度・法線・影・フロクセル・体の跡を画像で見る");
+    ImGui::MenuItem("パーティクルエディター", nullptr, &isParticleEditorOpen_);
+    ImGui::MenuItem("保存データ", nullptr, &isParameterStoreOpen_);
+    ImGui::SetItemTooltip("調整値の JSON をそのまま見て編集する");
+    ImGui::Separator();
+    if (ImGui::MenuItem("レイアウトを最初に戻す"))
+    {
+        // 開くウィンドウは、並びを作り直したフレームに最初の状態へ戻す
+        ImGuiManager::RequestLayoutReset();
+    }
+    ImGui::Separator();
+    // 隠すとメニューも消えるので、戻すキーが分かるように右にF1を出しておく
+    if (ImGui::MenuItem("エディターを隠す", "F1"))
+    {
+        ImGuiManager::ToggleGui();
+    }
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawHelpMenu()
+{
+    if (!ImGui::BeginMenu("ヘルプ")) return;
+
+    if (ImGui::MenuItem("ショートカット"))
+    {
+        isShortcutListRequested_ = true;
+    }
+    ImGui::EndMenu();
+}
+
+void DebugGuiManager::DrawMenuBarStatus()
+{
+    TimeManager& time = TimeManager::GetInstance();
+    const ImGuiStyle& style = ImGui::GetStyle();
+
+    const std::vector<std::string> unsavedFileNames = ParameterStore::GetInstance().GetUnsavedFileNames();
+    const std::string unsavedLabel = std::format("{} 保存していない変更 {}", EditorIcon::kDot, unsavedFileNames.size());
+    const std::string pauseLabel = time.IsPaused() ? EditorGui::WithIcon(EditorIcon::kPlay, "再開") : EditorGui::WithIcon(EditorIcon::kPause, "一時停止");
+    const float speedWidth = ImGui::GetFontSize() * 7.0f;
+
+    // 右に寄せるため、並べる物の幅を先に足す
+    float statusWidth = ImGui::CalcTextSize(pauseLabel.c_str()).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x
+        + speedWidth + style.ItemSpacing.x;
+    if (!unsavedFileNames.empty())
+    {
+        statusWidth += ImGui::CalcTextSize(unsavedLabel.c_str()).x + style.ItemSpacing.x * 2.0f;
+    }
+    const float offset = ImGui::GetContentRegionAvail().x - statusWidth;
+    if (offset > 0.0f)
+    {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + offset);
+    }
+
+    // 押し間違えて保存しないよう、ボタンにせず知らせるだけにし、マウスを置くとファイルを出す
+    if (!unsavedFileNames.empty())
+    {
+        ImGui::TextColored(EditorGui::kUnsavedColor, "%s", unsavedLabel.c_str());
+        if (ImGui::IsItemHovered())
+        {
+            std::string fileList;
+            for (const std::string& fileName : unsavedFileNames)
+            {
+                fileList += fileName + ".json\n";
+            }
+            ImGui::SetTooltip("%s保存は Ctrl+S か「ファイル」→「すべて保存」", fileList.c_str());
+        }
+        ImGui::Spacing();
+    }
+
+    if (MenuBarButton(pauseLabel.c_str(), "ゲームの時間を止める・進める"))
+    {
+        if (time.IsPaused())
+        {
+            time.Resume();
+        }
+        else
+        {
+            time.Pause();
+        }
+    }
+
+    float timeScale = time.GetTimeScale();
+    ImGui::SetNextItemWidth(speedWidth);
+    if (ImGui::SliderFloat("##TimeScale", &timeScale, 0.0f, 5.0f, "速さ %.2fx"))
+    {
+        time.SetTimeScale(timeScale);
+    }
+    ImGui::SetItemTooltip("ゲームの時間の速さ。右クリックで等倍に戻す");
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
+    {
+        time.SetTimeScale(1.0f);
+    }
+}
+
+void DebugGuiManager::DrawMenuPopups()
+{
+    if (isRevertAllRequested_)
+    {
+        isRevertAllRequested_ = false;
+        PropertyBinder::OpenRevertToSavedPopup({});
+    }
+    PropertyBinder::DrawRevertToSavedPopup({});
+
+    constexpr const char* kShortcutPopupName = "ショートカット###ShortcutList";
+    if (isShortcutListRequested_)
+    {
+        isShortcutListRequested_ = false;
+        ImGui::OpenPopup(kShortcutPopupName);
+    }
+    if (ImGui::BeginPopupModal(kShortcutPopupName, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        if (ImGui::BeginTable("Shortcuts", 2, EditorTable::kFlags))
+        {
+            ImGui::TableSetupColumn("キー", ImGuiTableColumnFlags_WidthFixed, EditorTable::NumberColumnWidth("Ctrl+Y / Ctrl+Shift+Z"));
+            ImGui::TableSetupColumn("すること", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 28.0f);
+            ImGui::TableHeadersRow();
+            for (const ShortcutDescription& shortcut : kShortcuts)
+            {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(shortcut.keys);
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextUnformatted(shortcut.description);
+            }
+            ImGui::EndTable();
+        }
+        ImGui::TextDisabled("Ctrl のショートカットは、ゲーム画面ではないウィンドウを触っているときに使える");
+        if (ImGui::Button("閉じる", ImVec2(120.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+void DebugGuiManager::MarkWindowSettingsDirtyIfChanged()
+{
+    std::vector<bool> currentStates;
+    currentStates.reserve(windowOpenFlags_.size());
+    for (const WindowOpenFlag& flag : windowOpenFlags_)
+    {
+        currentStates.push_back(*flag.isOpen);
+    }
+    // 最初のフレームは読み込んだ状態を覚えるだけにする
+    if (!previousWindowOpenStates_.empty() && currentStates != previousWindowOpenStates_)
+    {
+        ImGui::MarkIniSettingsDirty();
+    }
+    previousWindowOpenStates_ = std::move(currentStates);
+}
+
+void DebugGuiManager::ReadWindowSetting(const char* line)
+{
+    const std::string_view text(line);
+    const size_t separator = text.find('=');
+    if (separator == std::string_view::npos)
+    {
+        return;
+    }
+    const std::string_view settingName = text.substr(0, separator);
+    const bool isOpen = text.substr(separator + 1) == "1";
+    for (const WindowOpenFlag& flag : windowOpenFlags_)
+    {
+        if (settingName == flag.settingName)
+        {
+            *flag.isOpen = isOpen;
+        }
+    }
+}
+
+void DebugGuiManager::WriteWindowSettings(ImGuiTextBuffer* buffer) const
+{
+    buffer->appendf("[%s][State]\n", kWindowSettingsTypeName);
+    for (const WindowOpenFlag& flag : windowOpenFlags_)
+    {
+        buffer->appendf("%s=%d\n", flag.settingName, *flag.isOpen ? 1 : 0);
+    }
+    buffer->append("\n");
 }
 
 void DebugGuiManager::DrawRenderStatisticsWindow()
 {
-    // GPUの数の読み返しとパイプラインの統計は、ウィンドウを開いている間だけ取る
-    engine_->GetRenderStatistics()->SetEnabled(isRenderStatisticsOpen_ && ImGuiManager::IsGuiVisible());
     if (!isRenderStatisticsOpen_) return;
 
     if (!ImGui::Begin(EditorWindowName::kRenderStatistics, &isRenderStatisticsOpen_))
@@ -165,6 +525,7 @@ void DebugGuiManager::DrawRenderStatisticsWindow()
         ImGui::End();
         return;
     }
+    isRenderStatisticsVisible_ = true;
 
     RendererManager* rendererManager = engine_->GetRendererManager();
 
@@ -343,7 +704,7 @@ void DebugGuiManager::DrawDisplayMenu()
     ImGui::MenuItem("FPS と GPU の時間", nullptr, &isPerformanceOverlayVisible_);
     if (ImGui::IsItemHovered())
     {
-        ImGui::SetTooltip("Scene の右上に重ねて出す");
+        ImGui::SetTooltip("ゲーム画面の右上に重ねて出す");
     }
 
     ImGui::EndMenu();
@@ -373,21 +734,9 @@ void DebugGuiManager::BeginSceneView(
     ShaderDescriptorHeap* shaderDescriptorHeap,
     uint32_t srvIndexToShow)
 {
-#ifdef ENABLE_IMGUI
     if (!ImGuiManager::IsGuiVisible()) return;
 
     D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = shaderDescriptorHeap->GetGPUHandle(srvIndexToShow);
-
-    // 「レイアウトの初期化」のあとは、位置と大きさを戻す
-    ImGuiCond cond = ImGuiCond_FirstUseEver;
-    if (ImGuiManager::IsSceneResetRequested())
-    {
-        cond = ImGuiCond_Always;
-        ImGuiManager::ClearSceneResetRequested();
-    }
-
-    ImGui::SetNextWindowSize(ImVec2(800, 450), cond);
-    ImGui::SetNextWindowPos(ImVec2(0, 0), cond);
 
     // 絵をウィンドウの端まで出すため、余白を0にする
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -441,8 +790,6 @@ void DebugGuiManager::BeginSceneView(
     {
         DrawPerformanceOverlay(vMin, vMax);
     }
-
-#endif
 }
 
 void DebugGuiManager::EndSceneView()
@@ -452,6 +799,11 @@ void DebugGuiManager::EndSceneView()
     isSceneViewBegun_ = false;
     ImGui::End();
 }
+
+#else
+
+void DebugGuiManager::BeginSceneView(ShaderDescriptorHeap*, uint32_t) {}
+void DebugGuiManager::EndSceneView() {}
 
 #endif
 

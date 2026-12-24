@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "LightManager.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "DevError.h"
 #include "Structures.h"
 #include "DebugDraw.h"
@@ -434,7 +436,7 @@ void LightManager::DebugGui(PropertyBinder& binder)
 {
     std::string p = prefix_.empty() ? "" : prefix_ + "/";
 
-    if (ImGui::CollapsingHeader("影の範囲"))
+    if (EditorGui::Section("影の範囲"))
     {
         binder.Draw(p + "Shadow/Distance", "影を落とす距離 (m)");
         binder.Draw(p + "Shadow/SplitLambda", "カスケードの分け方 (1 に近いほど手前が細かい)");
@@ -442,7 +444,7 @@ void LightManager::DebugGui(PropertyBinder& binder)
             shadowData_->cascadeSplits.x, shadowData_->cascadeSplits.y, shadowData_->cascadeSplits.z);
     }
 
-    if (ImGui::CollapsingHeader("ライト設定"))
+    if (EditorGui::Section("ライト", ImGuiTreeNodeFlags_DefaultOpen))
     {
         ImGui::Spacing();
 
@@ -451,7 +453,7 @@ void LightManager::DebugGui(PropertyBinder& binder)
         {
             ImGui::BeginDisabled();
         }
-        if (ImGui::Button("Gizmo選択を解除", ImVec2(-1, 0)))
+        if (ImGui::Button("ギズモの選択を外す", ImVec2(-1, 0)))
         {
             SetSelectedLight(SelectedLightType::None, -1);
         }
@@ -462,12 +464,12 @@ void LightManager::DebugGui(PropertyBinder& binder)
 
         ImGui::Spacing();
 
-        if (ImGui::TreeNode("ディレクショナルライト (平行光源)"))
+        if (EditorGui::TreeNode("平行光源"))
         {
             for (int i = 0; i < directionalLightCount_; ++i)
             {
                 std::string dp = p + "Directional/" + std::to_string(i) + "/";
-                std::string nodeLabel = "Directional Light " + std::to_string(i);
+                std::string nodeLabel = "平行光源 " + std::to_string(i);
 
                 bool isSelected = (selectedLightType_ == SelectedLightType::Directional && selectedLightIndex_ == i);
                 ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
@@ -476,6 +478,11 @@ void LightManager::DebugGui(PropertyBinder& binder)
                     flags |= ImGuiTreeNodeFlags_Selected;
                 }
 
+                // 絞り込んでいる間は、中の項目が見えるように開いておく
+                if (Inspector::IsFiltering())
+                {
+                    ImGui::SetNextItemOpen(true);
+                }
                 bool isOpen = ImGui::TreeNodeEx(nodeLabel.c_str(), flags);
                 if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
                 {
@@ -484,30 +491,30 @@ void LightManager::DebugGui(PropertyBinder& binder)
 
                 if (isOpen)
                 {
-                    binder.Draw(dp + "Enable", "有効");
+                    binder.Draw(dp + "Enable", "使う");
                     binder.Draw(dp + "Direction", "向き");
                     binder.Draw(dp + "Color", "色");
-                    binder.Draw(dp + "Intensity", "強度");
-                    binder.Draw(dp + "VolumetricScattering", "ボリュメトリック散乱強度");
+                    binder.Draw(dp + "Intensity", "強さ");
+                    binder.Draw(dp + "VolumetricScattering", "霧を照らす強さ");
 
                     ImGui::TreePop();
                 }
             }
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
 
-        std::string pointHeader = "ポイントライト (アクティブ: " + std::to_string(activePointLightCount_) + "個)";
-        if (ImGui::TreeNode(pointHeader.c_str()))
+        std::string pointHeader = "点光源 (" + std::to_string(activePointLightCount_) + " 個)###PointLights";
+        if (EditorGui::TreeNode(pointHeader))
         {
             if (activePointLightCount_ == 0)
             {
-                ImGui::TextDisabled("現在 Push されているポイントライトはない");
+                ImGui::TextDisabled("このフレームに出ている点光源はない");
             }
             else
             {
                 for (int i = 0; i < activePointLightCount_; ++i)
                 {
-                    std::string nodeLabel = "Point Light [" + std::to_string(i) + "]";
+                    std::string nodeLabel = "点光源 " + std::to_string(i);
 
                     bool isSelected = (selectedLightType_ == SelectedLightType::Point && selectedLightIndex_ == i);
                     if (ImGui::Selectable(nodeLabel.c_str(), isSelected))
@@ -516,27 +523,27 @@ void LightManager::DebugGui(PropertyBinder& binder)
                     }
 
                     ImGui::SameLine();
-                    ImGui::TextDisabled("(Pos: %.1f, %.1f, %.1f)",
+                    ImGui::Text("(%.1f, %.1f, %.1f)",
                         pointLightData_[i].position.x,
                         pointLightData_[i].position.y,
                         pointLightData_[i].position.z);
                 }
             }
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
 
-        std::string spotHeader = "スポットライト (アクティブ: " + std::to_string(activeSpotLightCount_) + "個)";
-        if (ImGui::TreeNode(spotHeader.c_str()))
+        std::string spotHeader = "スポットライト (" + std::to_string(activeSpotLightCount_) + " 個)###SpotLights";
+        if (EditorGui::TreeNode(spotHeader))
         {
             if (activeSpotLightCount_ == 0)
             {
-                ImGui::TextDisabled("現在 Push されているスポットライトはない");
+                ImGui::TextDisabled("このフレームに出ているスポットライトはない");
             }
             else
             {
                 for (int i = 0; i < activeSpotLightCount_; ++i)
                 {
-                    std::string nodeLabel = "Spot Light [" + std::to_string(i) + "]";
+                    std::string nodeLabel = "スポットライト " + std::to_string(i);
 
                     bool isSelected = (selectedLightType_ == SelectedLightType::Spot && selectedLightIndex_ == i);
                     if (ImGui::Selectable(nodeLabel.c_str(), isSelected))
@@ -545,13 +552,13 @@ void LightManager::DebugGui(PropertyBinder& binder)
                     }
 
                     ImGui::SameLine();
-                    ImGui::TextDisabled("(Pos: %.1f, %.1f, %.1f)",
+                    ImGui::Text("(%.1f, %.1f, %.1f)",
                         spotLightData_[i].position.x,
                         spotLightData_[i].position.y,
                         spotLightData_[i].position.z);
                 }
             }
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
     }
 }

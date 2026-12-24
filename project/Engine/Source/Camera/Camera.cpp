@@ -39,14 +39,11 @@ void Camera::DebugGui(PropertyBinder& binder)
 {
     std::string keyPrefix = prefix_.empty() ? "" : prefix_ + "/";
 
-    if (ImGui::CollapsingHeader("メインカメラ設定"))
-    {
-        binder.Draw(keyPrefix + "Position", "座標 (World)");
-        binder.Draw(keyPrefix + "RotationEuler", "回転 (World)");
-        binder.Draw(keyPrefix + "FOV", "視野角 (FOV)");
-        binder.Draw(keyPrefix + "NearClip", "ニアクリップ");
-        binder.Draw(keyPrefix + "FarClip", "ファークリップ");
-    }
+    binder.Draw(keyPrefix + "Position", "位置");
+    binder.Draw(keyPrefix + "RotationEuler", "回転 (ラジアン)");
+    binder.Draw(keyPrefix + "FOV", "縦の視野角 (ラジアン)");
+    binder.Draw(keyPrefix + "NearClip", "ニアクリップ (m)");
+    binder.Draw(keyPrefix + "FarClip", "ファークリップ (m)");
 }
 
 }

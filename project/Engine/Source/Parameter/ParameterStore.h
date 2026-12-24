@@ -57,12 +57,26 @@ public:
     template <typename T>
     void AddItem(const std::vector<std::string>& groupPath, const std::string& key, const T& value);
 
-    /// パラメータの保存ウィンドウを出す
-    void Update();
+    /// 保存データのウィンドウを出し、JSONの中身をそのまま編集する
+    void DrawWindow(bool* isOpen);
 
     /// 先頭のグループ名のJSONファイルのうち、groupPathの階層だけを書きかえる
     void SaveFile(const std::vector<std::string>& groupPath);
     void SaveAllFiles();
+    /// 保存していない変更があるファイルだけを保存し、保存した数を返す
+    int SaveChangedFiles();
+
+    /// 今の値が、最後に読んだか保存したときの値と同じか
+    bool IsValueSaved(const std::vector<std::string>& groupPath, const std::string& key) const;
+    /// 最後に読んだか保存したときの値で、ファイルに無い項目はstd::nullopt
+    std::optional<std::any> GetSavedValue(const std::vector<std::string>& groupPath, const std::string& key) const;
+    /// fileNameはJSONのファイル名で、先頭のグループ名と同じ
+    bool HasUnsavedChanges(const std::string& fileName) const;
+    /// 保存していない変更があるファイルの名前
+    std::vector<std::string> GetUnsavedFileNames() const;
+
+    /// 型も値も同じか
+    static bool IsSameValue(const std::any& a, const std::any& b);
 
     /// 保存先のフォルダのJSONを、中のフォルダも含めてすべて読む
     void LoadFiles();
@@ -75,6 +89,11 @@ public:
 private:
     /// 途中のグループが無ければ作る
     Group& FindOrCreateGroup(const std::vector<std::string>& groupPath);
+
+    /// 値が変わったファイルの、保存していない変更があるかの答えを捨てる
+    void MarkChanged(const std::vector<std::string>& groupPath);
+    /// currentの値のうち、savedと違うものが1つでもあるか
+    static bool HasDifference(const Group& current, const Group* saved);
 
     void DrawGroupRecursive(const std::vector<std::string>& groupPath, Group& group);
 
@@ -96,6 +115,11 @@ private:
 
     /// キーはJSONのファイル名
     std::map<std::string, Group> topLevelGroups_;
+    /// 最後に読んだか保存したときの値で、保存していない変更を見つけるのに使う
+    std::map<std::string, Group> savedTopLevelGroups_;
+    /// ファイル名ごとの、保存していない変更があるかの答え
+    /// 毎フレーム全部を比べないよう、値が変わるまでは前の答えを使う
+    mutable std::unordered_map<std::string, bool> unsavedCache_;
 
     static constexpr const char* kDirectoryPath = "Assets/Data/ParameterStore/";
 
@@ -113,6 +137,7 @@ void ParameterStore::SetValue(const std::vector<std::string>& groupPath, const s
 {
     Group& group = FindOrCreateGroup(groupPath);
     group.items[key] = value;
+    MarkChanged(groupPath);
 }
 
 template <typename T>
@@ -127,7 +152,10 @@ void ParameterStore::AddItem(const std::vector<std::string>& groupPath, const st
         current = &current->subGroups[groupPath[i]];
     }
 
-    current->items.try_emplace(key, value);
+    if (current->items.try_emplace(key, value).second)
+    {
+        MarkChanged(groupPath);
+    }
 }
 
 }

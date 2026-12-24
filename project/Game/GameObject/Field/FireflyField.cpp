@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "FireflyField.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "ImGuiManager.h"
 #include "RendererManager.h"
 #include "LightManager.h"
@@ -358,57 +360,74 @@ void FireflyField::SubmitClusterLights(const Vector3& playerPosition, float acti
 
 void FireflyField::DebugGui()
 {
-    ImGui::Begin("蛍");
+    if (!Inspector::Begin(InspectorCategory::kEnvironment, "蛍", binder_.get()))
+    {
+        return;
+    }
 
     ImGui::Text("出る量: %.2f / 描いている数: %d / ライト: %d / 近くの集まり: %d",
         CalculateActivity(), submittedCount_, submittedLightCount_, static_cast<int>(clusters_.size()));
 
-    ImGui::SeparatorText("居場所と数");
-    binder_->Draw("CellSize", "居場所を決めるマスの大きさ (m)");
-    binder_->Draw("BaseDensity", "集まりの外の数 (1 m² あたり)");
-    binder_->Draw("ClusterDensity", "集まりの真ん中の数 (1 m² あたり)");
-    binder_->Draw("ClusterCellSize", "集まりを置くか決めるマスの大きさ (m)");
-    binder_->Draw("ClusterProbability", "集まりを置く割合");
-    binder_->Draw("ClusterRadiusMin", "集まりの半径の最小 (m)");
-    binder_->Draw("ClusterRadiusMax", "集まりの半径の最大 (m)");
-    binder_->Draw("HeightMin", "地面からの高さの最小 (m)");
-    binder_->Draw("HeightMax", "地面からの高さの最大 (m)");
+    if (EditorGui::Section("居場所と数", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("CellSize", "居場所を決めるマスの大きさ (m)");
+        binder_->Draw("BaseDensity", "集まりの外の数 (1 m² あたり)");
+        binder_->Draw("ClusterDensity", "集まりの真ん中の数 (1 m² あたり)");
+        binder_->Draw("ClusterCellSize", "集まりを置くか決めるマスの大きさ (m)");
+        binder_->Draw("ClusterProbability", "集まりを置く割合");
+        binder_->Draw("ClusterRadiusMin", "集まりの半径の最小 (m)");
+        binder_->Draw("ClusterRadiusMax", "集まりの半径の最大 (m)");
+        binder_->Draw("HeightMin", "地面からの高さの最小 (m)");
+        binder_->Draw("HeightMax", "地面からの高さの最大 (m)");
+    }
 
-    ImGui::SeparatorText("近くだけ動かす範囲");
-    binder_->Draw("ActiveRadius", "プレイヤーからの半径 (m)");
-    binder_->Draw("FadeStartRatio", "薄くし始める割合");
-    binder_->Draw("MaxCount", "同時に描く数の上限");
+    if (EditorGui::Section("近くだけ動かす範囲"))
+    {
+        binder_->Draw("ActiveRadius", "プレイヤーからの半径 (m)");
+        binder_->Draw("FadeStartRatio", "薄くし始める割合");
+        binder_->Draw("MaxCount", "同時に描く数の上限");
+    }
 
-    ImGui::SeparatorText("漂う動き");
-    binder_->Draw("DriftDistance", "横に漂う大きさ (m)");
-    binder_->Draw("DriftHeight", "上下に漂う大きさ (m)");
-    binder_->Draw("DriftSpeed", "漂う速さ");
+    if (EditorGui::Section("漂う動き"))
+    {
+        binder_->Draw("DriftDistance", "横に漂う大きさ (m)");
+        binder_->Draw("DriftHeight", "上下に漂う大きさ (m)");
+        binder_->Draw("DriftSpeed", "漂う速さ");
+    }
 
-    ImGui::SeparatorText("明滅");
-    binder_->Draw("BlinkPeriodMin", "周期の最短 (秒)");
-    binder_->Draw("BlinkPeriodMax", "周期の最長 (秒)");
-    binder_->Draw("GlowDuration", "光っている長さ (秒)");
-    binder_->Draw("DimBrightness", "光っていない間の明るさ");
-    binder_->Draw("ClusterSync", "集まりの中でそろえる強さ");
+    if (EditorGui::Section("明滅"))
+    {
+        binder_->Draw("BlinkPeriodMin", "周期の最短 (秒)");
+        binder_->Draw("BlinkPeriodMax", "周期の最長 (秒)");
+        binder_->Draw("GlowDuration", "光っている長さ (秒)");
+        binder_->Draw("DimBrightness", "光っていない間の明るさ");
+        binder_->Draw("ClusterSync", "集まりの中でそろえる強さ");
+    }
 
-    ImGui::SeparatorText("見た目");
-    binder_->Draw("Color", "色");
-    binder_->Draw("Size", "大きさ (m)");
-    binder_->Draw("Intensity", "発光の強さ");
+    if (EditorGui::Section("見た目"))
+    {
+        binder_->Draw("Color", "色");
+        binder_->Draw("Size", "大きさ (m)");
+        binder_->Draw("Intensity", "発光の強さ");
+    }
 
-    ImGui::SeparatorText("出る時間と天気");
-    binder_->Draw("NightStartSunHeight", "出始める太陽の高さ");
-    binder_->Draw("NightFullSunHeight", "一番多くなる太陽の高さ");
-    binder_->Draw("RainCutoff", "出なくなる雨の強さ");
+    if (EditorGui::Section("出る時間と天気"))
+    {
+        binder_->Draw("NightStartSunHeight", "出始める太陽の高さ");
+        binder_->Draw("NightFullSunHeight", "一番多くなる太陽の高さ");
+        binder_->Draw("RainCutoff", "出なくなる雨の強さ");
+    }
 
-    ImGui::SeparatorText("集まりのライト (近づいたときだけ)");
-    binder_->Draw("MaxLightCount", "ライトの数");
-    binder_->Draw("LightDistance", "ライトを置く距離 (m)");
-    binder_->Draw("LightColor", "色");
-    binder_->Draw("LightIntensity", "強さ");
-    binder_->Draw("LightRadius", "届く距離 (m)");
-    binder_->Draw("LightHeight", "地面からの高さ (m)");
-    binder_->Draw("LightVolumetricIntensity", "霧の中の光の筋の強さ");
+    if (EditorGui::Section("集まりのライト (近づいたときだけ)"))
+    {
+        binder_->Draw("MaxLightCount", "ライトの数");
+        binder_->Draw("LightDistance", "ライトを置く距離 (m)");
+        binder_->Draw("LightColor", "色");
+        binder_->Draw("LightIntensity", "強さ");
+        binder_->Draw("LightRadius", "届く距離 (m)");
+        binder_->Draw("LightHeight", "地面からの高さ (m)");
+        binder_->Draw("LightVolumetricIntensity", "霧の中の光の筋の強さ");
+    }
 
-    ImGui::End();
+    Inspector::End();
 }

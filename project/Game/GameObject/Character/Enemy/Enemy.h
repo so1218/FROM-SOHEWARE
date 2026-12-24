@@ -20,7 +20,10 @@ public:
     void Initialize() override;
     void Update() override;
     void Draw() override;
-    void DebugGui() override;
+
+    /// 敵マネージャーのインスペクターの一覧に、この敵の行を描く
+    /// isRevealRequestedがtrueなら、行を開いてそこまでスクロールする
+    void DrawInspectorRow(bool isRevealRequested);
 
     void OnCollisionEnter(FS::Collider* mine, FS::Collider* other) override;
 

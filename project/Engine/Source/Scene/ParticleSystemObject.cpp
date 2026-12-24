@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ParticleSystemObject.h"
+#include "DebugGuiManager.h"
 
 namespace FS
 {
@@ -21,7 +22,8 @@ void ParticleSystemObject::Draw()
 
 void ParticleSystemObject::DebugGui()
 {
-    engine_->GetParticleSystem()->DebugGui();
+    // パーティクルエディターは、メニューの「ウィンドウ」から開いている間だけ出す
+    engine_->GetParticleSystem()->DebugGui(engine_->GetDebugGuiManager()->GetParticleEditorOpenFlag());
 }
 
 }

@@ -195,11 +195,23 @@
 - 変数の名前を、略さない名前にそろえた。`cmdList` を `commandList` に、`pos`・`dir`・`rot`・`mat` などの略称と、長い関数の中の 1 文字の変数を、何の値か分かる名前にした。snake_case の変数を camelCase にした。決まりは `Docs/concepts/naming.md` に書いた
 - Scene ウィンドウにメニューバーを付け、Gizmo の移動・回転・拡大のボタンと、「表示」(デバッグ描画、スプライト、FPS と GPU の時間) と「デバッグカメラ」(オンとオフ、速さ) のメニューを置いた。全体のデバッグ情報の「表示」の段と「デバッグカメラの設定」「時間の詳細」は消した。デバッグカメラの注視点と距離と向きは画面に出さず、速さだけを出す。`ImGuiManager::GetGizmoOperation`・`SetGizmoOperation` を足した
 - エディターを出したときに、下のタブで「全体のデバッグ情報・設定」が選ばれた状態で始まるようにした。あとから出たウィンドウのタブ (フェード設定など) が選ばれていた
-- ログのウィンドウを最初から開き、下のタブに並べるようにした。タブの名前に警告とエラーの数を出す。描画の統計は、ウィンドウを開いている間だけ数えるようにした (`RenderStatistics::SetEnabled`)
+- ログのウィンドウを最初から開き、下のタブに並べるようにした。タブの名前に警告とエラーの数を出す。描画の統計は、タブが前に出て中身が見えている間だけ数えるようにした (`RenderStatistics::SetEnabled`)
 - 720行あった `RootSignatureManager::CreateRootSignature` を、ルートシグネチャ1つにつき1つの関数と、名前からその関数を引く表に分けた。ルートパラメーターの順番は変えていない。足すときは `Define〜` の関数を書き、`kRootSignatureDefinitions` に登録する。440行あった `ParticleEditor::ShowEditor` も、プリセットの選択、基本設定、エミッター設定、モジュールごとの関数に分けた
 - `StateMachine::IsCurrentOrNextState` を足した。状態のUpdateの外から切り替えを頼んだ直後でも、頼んだ状態にいるとみなして調べられる
 - `ModelRenderer` の、動かないモデルと骨で動かすモデルの分かれ道を整理した。`Submit` と `SubmitAnimation` の共通部分を `ComputeViewMask` と `PushMeshSubmission` にまとめ、パイプラインの名前を表に、頂点バッファを渡す処理を `BindGeometry` にまとめた。`RenderType` と `ModelSubmission::type` を消し、`skinCluster` があるかどうかで見分けるようにした
 - シェーダーの変数と関数の名前を、名前の規則にそろえた。`PI` → `kPi`、`D_GGX`・`G_Smith`・`F_SchlickRoughness` → `DistributionGGX`・`GeometrySmith`・`FresnelSchlickRoughness`、`GetViewPos` → `GetViewPosition`、`samLinear` → `gLinearSampler`、`InstanceOffset::gBaseInstanceIndex` → `baseInstanceIndex` など。C++ と同じ並びで使う `ShaderConstants.hlsli` の構造体のメンバーの名前は変えていない。使われていなかった `SkinningObject3d.VS` の前のフレームの位置の計算、`FinalComposite.PS` の `LinearizeDepth` と使っていない入力、`Upsample.PS` の `gCurrentTexture`、`GridUtils` の使っていない変数を消した
+- エディターの画面を、左のアウトライナー・中央のゲーム画面・右のインスペクター・下の道具のタブの並びにした。オブジェクトごとに開いていたウィンドウをやめ、調整できる物は `Inspector::Begin` で種類ごとにアウトライナーへ並べ、選んだ物の項目だけをインスペクターに出す。インスペクターでは項目名を絞り込める。`Editor/Inspector.h`・`Editor/EditorGui.h` を足した
+- 「全体のデバッグ情報・設定」と「シーンの選択」のウィンドウを消し、上のメニュー (ファイル・編集・シーン・ウィンドウ・ヘルプ)、メニューの右端の一時停止とゲームの速さにまとめた。「ウィンドウ」→「レイアウトを最初に戻す」で最初の並びに戻せる。F1 で隠す操作も「ウィンドウ」→「エディターを隠す」に置いた。`imgui_layout.ini` にアウトライナーが無いときは、最初の並びを作り直す
+- 保存していない値は項目名の色を変え、アウトライナーの名前の横とメニューの右端にも印を出すようにした。メニューの右端の印は押し間違えて保存しないようボタンにせず、マウスを置くと保存していないファイルを出す。Ctrl+S で変わったファイルをすべて保存し、インスペクターの「保存」で選んでいる物のファイルだけを保存する。「パラメータの保存」ウィンドウは「保存データ」に名前を変え、保存していないファイルに `*` を付けた
+- `PropertyBinder` で変えた値を Ctrl+Z で元に戻し、Ctrl+Y でやり直せるようにした (200 回まで)。元に戻した値は次の `Draw` で変わったとして返すので、作り直しなどの処理も呼ばれる。Ctrl のショートカットは、しゃがむ操作とぶつからないよう、ゲーム画面以外のウィンドウを触っているときだけ効く
+- 一時停止中とデバッグカメラを使っているときに、ゲーム画面で当たり判定をクリックすると、その物をインスペクターに出すようにした。選んだ物の当たり判定は黄色の線で囲む
+- 項目名にマウスを置くと、保存のキー名・初期値・保存した値を出すようにした。最小 0・最大 1 の float はスライダーで出す
+- エンジンの調整項目の名前を、常体で何の値かが分かる言葉にそろえた。保存のキー名は変えていないので、保存した値はそのまま読める
+- インスペクターの中の説明の文を、知らないと正しく入力できない書き方の決まりだけに減らした。消した説明のうち必要なものはドキュメントに書いた。今の値の表示 (濡れ具合・カスケードの境目・ライトの位置など) は灰色ではなく普通の文字の色にそろえ、途中の値だった「見た目の時刻」「今の昼の霧の割合」は出さないようにした
+- エディターのアイコンのフォントに Material Icons (Apache License 2.0) を足した (`Engine/Assets/Fonts/MaterialIcons-Regular.ttf`)
+- ログの検索欄を、インスペクターと同じく、欄の中に虫めがねと薄い説明を出す形にそろえた (`EditorGui::SearchInput`)。ドッキングしたウィンドウのタブの並びの左のメニューと右端の×を出さないようにし、閉じるのはタブの×だけにした
+- ウィンドウの開き閉じと、アウトライナーの種類の開き閉じを `imgui_layout.ini` に覚え、次の起動もそのまま始まるようにした。ログ・GPU 時間・描画の統計・バッファビューアー・パーティクルエディター・保存データは最初から下のタブに開き、ログを前に出す。上のメニューのショートカットの文字を、ゲーム画面の上のメニューと同じく普通の文字の色にした。ゲーム画面で物を選んだときは、アウトライナーでその種類を開いて行まで送る。`Inspector::Initialize` を足した (`DebugGuiManager::Initialize` が呼ぶ)
+- ドキュメントに「エディター画面」のガイドを足した。画面の見方、`Inspector::Begin` と `EditorGui` の使い方、項目名の付け方を書いた。ウィンドウの名前が出てくるほかのページも新しい画面に合わせた
 
 ### 対応が必要
 - 名前を変えた関数と型を直す
@@ -260,6 +272,16 @@
 - `TextureLoader` の `UploadTex`・`LoadMultipleTextures`・`GetPendingUploadResources`、`SRVAllocator` の数を返す関数、`BufferManager::CreateMappedConstantBufferArrayPacked`、`GlobalConstants::GetFrameData`、`DSVManager::GetHeap`、`Mesh::GetVertexData`・`GetIndexResource`、`RenderPipeline::GetWorldInteractionSize`・`GetWorldInteractionPass`、`PostEffectManager::SetSceneDepthIndex` を消した
 - 使われていなかった `Line` クラスを消した。線は `DebugDraw::DrawLine` を使う
 - `Model` の `CopyMaterialsFrom`・`ShareModelDataFrom`・`UpdateUV`・`GetUVTransform`・`GetMaterialColorPtr`・`GetBlendMode` と `Sprite::GetUVRect` を消した。`ShareModelDataFrom` は同じ名前で作った Model には何もしていなかったので、呼んでいる所は消すだけでよい
+- 調整項目は `ImGui::Begin` のウィンドウではなく、`Inspector::Begin` と `Inspector::End` のあいだに描く。`ImGui::Begin` のままでもビルドは通るが、アウトライナーに出ず、保存の印や絞り込みも効かない別のウィンドウになる。書き方は `Docs/guides/editor.md` にある
+  - `Begin` が `false` のときは中身を描かずに戻るので、ギズモや作り直しのように毎フレーム動かす処理は `Begin` の外に書く
+  - `CollapsingHeader`・`TreeNode`・`SeparatorText`・`TextDisabled` は、`EditorGui::Section`・`TreeNode`・`SubHeading`・`Note` にすると、絞り込んでいる間も合う項目が見出しに隠れない
+  - `LightningSystem::DebugGui` は自分でウィンドウを作らなくなったので、呼ぶ側の `Inspector::Begin` の中で呼ぶ
+- `EnvironmentWindow.h` (`BeginEnvironmentTab`・`EndEnvironmentTab`) を消した。`Inspector::Begin(InspectorCategory::kTimeAndWeather, 名前)` を使う
+- `ParameterStore::Update` → `DrawWindow(bool* isOpen)`。エンジンが呼ぶので、ゲームからは呼ばない
+- `ParticleSystem::DebugGui()` → `DebugGui(bool* isOpen)`、`ParticleEditor::ShowEditor()` → `ShowEditor(bool* isOpen)`
+- `ImGuiManager::DrawMenuBar`・`IsSceneResetRequested`・`ClearSceneResetRequested` を消した。並びを戻すときは `ImGuiManager::RequestLayoutReset` を使う
+- `DebugGuiManager::Update` → `BeginFrame` と `EndFrame` (`Engine` が呼ぶ)。シーンの一覧は `SetSceneList` で渡す
+- `EditorWindowName::kGlobalDebug`・`kSceneSelect` を消した
 
 ## v1.3.0 (2026-11-30)
 

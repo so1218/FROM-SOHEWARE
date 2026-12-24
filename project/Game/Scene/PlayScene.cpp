@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "PlayScene.h"
+#include "EditorGui.h"
 #include "GameDefine.h"
+#include "Inspector.h"
 #include "ImGuiManager.h"
 #include "TimeManager.h"
 #include "Input.h"
@@ -529,59 +531,71 @@ void PlayScene::ReturnToTitle()
 
 void PlayScene::OnDebugGui()
 {
-    ImGui::Begin("タイトル");
-    ImGui::SeparatorText("カメラ");
-    titleCamera_->DrawProperties();
+    followCamera_->DrawInspector();
+    titleCamera_->DrawInspector();
 
-    ImGui::SeparatorText("確認用");
-    if (!IsPlayablePhase(phase_) && ImGui::Button("タイトルを飛ばす"))
+    if (!Inspector::Begin(GameInspectorCategory::kGame, "ゲームの流れ", flowBinder_.get()))
     {
-        titleMenu_->Skip();
-        StartPlaying();
+        return;
     }
-    if (IsPlayablePhase(phase_) && ImGui::Button("タイトルに戻る"))
-    {
-        ReturnToTitle();
-    }
-    ImGui::End();
 
-    ImGui::Begin("ゲームの流れ");
-    flowBinder_->Draw("StartHour", "始まりの時刻");
-    flowBinder_->Draw("StormHour", "雷雨になる時刻");
-    flowBinder_->Draw("EndHour", "終わりの時刻");
-    flowBinder_->Draw("CalmDuration", "晴れの間の長さ (秒)");
-    flowBinder_->Draw("StormDuration", "雷雨の間の長さ (秒)");
-    flowBinder_->Draw("StormLeadTime", "雷雨に変え始める早さ (秒前)");
-    flowBinder_->Draw("TutorialEndDelay", "チュートリアルを終えてから暗転するまで (秒)");
-    flowBinder_->Draw("CombatBgmSound", "本番の戦闘の BGM");
-    flowBinder_->Draw("CombatBgmVolume", "戦闘の BGM の大きさ");
-    flowBinder_->Draw("HelicopterSound", "救助のヘリの音");
-    flowBinder_->Draw("HelicopterLeadTime", "ヘリの音を終わりの何秒前から鳴らすか");
-    flowBinder_->Draw("HelicopterVolume", "ヘリの音の大きさ");
-    flowBinder_->Draw("HelicopterLoop", "ヘリの音を繰り返す");
-
-    ImGui::SeparatorText("確認用");
     if (phase_ == Phase::Playing)
     {
-        ImGui::Text("経過 %.1f / %.1f 秒  (%.2f 時)", playTimer_, GetTotalPlayTime(), CalculateHour(playTimer_));
+        ImGui::Text("経過: %.1f / %.1f 秒 (%.2f 時)", playTimer_, GetTotalPlayTime(), CalculateHour(playTimer_));
     }
     else
     {
-        ImGui::TextUnformatted("時計は止まっています (本番の間だけ進む)");
+        ImGui::TextUnformatted("経過: 止まっている (本番の間だけ進む)");
     }
-    if (phase_ == Phase::Playing)
+
+    if (EditorGui::Section("時間と天気", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        if (ImGui::Button("雷雨の直前へ"))
+        flowBinder_->Draw("StartHour", "始まりの時刻");
+        flowBinder_->Draw("StormHour", "雷雨になる時刻");
+        flowBinder_->Draw("EndHour", "終わりの時刻");
+        flowBinder_->Draw("CalmDuration", "晴れの間の長さ (秒)");
+        flowBinder_->Draw("StormDuration", "雷雨の間の長さ (秒)");
+        flowBinder_->Draw("StormLeadTime", "雷雨に変え始める早さ (秒前)");
+        flowBinder_->Draw("TutorialEndDelay", "チュートリアルを終えてから暗転するまで (秒)");
+    }
+
+    if (EditorGui::Section("音"))
+    {
+        flowBinder_->Draw("CombatBgmSound", "本番の BGM");
+        flowBinder_->Draw("CombatBgmVolume", "本番の BGM の大きさ");
+        flowBinder_->Draw("HelicopterSound", "救助のヘリの音");
+        flowBinder_->Draw("HelicopterLeadTime", "ヘリの音を鳴らし始める時間 (終わりの何秒前か)");
+        flowBinder_->Draw("HelicopterVolume", "ヘリの音の大きさ");
+        flowBinder_->Draw("HelicopterLoop", "ヘリの音を繰り返す");
+    }
+
+    if (!Inspector::IsFiltering() && EditorGui::Section("確かめるための操作", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        if (!IsPlayablePhase(phase_) && ImGui::Button("タイトルを飛ばす"))
         {
-            playTimer_ = std::max(playTimer_, calmDuration_ - stormLeadTime_ - 1.0f);
+            titleMenu_->Skip();
+            StartPlaying();
         }
-        ImGui::SameLine();
-        if (ImGui::Button("終わりの直前へ"))
+        if (IsPlayablePhase(phase_) && ImGui::Button("タイトルに戻る"))
         {
-            playTimer_ = std::max(playTimer_, GetTotalPlayTime() - 3.0f);
+            ReturnToTitle();
+        }
+        if (phase_ == Phase::Playing)
+        {
+            ImGui::SameLine();
+            if (ImGui::Button("雷雨の直前へ"))
+            {
+                playTimer_ = std::max(playTimer_, calmDuration_ - stormLeadTime_ - 1.0f);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("終わりの直前へ"))
+            {
+                playTimer_ = std::max(playTimer_, GetTotalPlayTime() - 3.0f);
+            }
         }
     }
-    ImGui::End();
+
+    Inspector::End();
 }
 
 void PlayScene::OnFinalize()

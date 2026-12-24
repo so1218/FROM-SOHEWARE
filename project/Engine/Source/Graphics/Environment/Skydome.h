@@ -18,6 +18,7 @@ public:
     void Initialize();
     void Update();
     void Draw();
+    /// インスペクターの「時間と天気」に空を出す
     void DebugGui();
 
 private:

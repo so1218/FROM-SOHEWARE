@@ -64,6 +64,8 @@ private:
     std::unique_ptr<FS::Model> floatingMaterialSource_;
 
     std::vector<std::unique_ptr<Enemy>> enemies_;
+    /// ゲーム画面で選んだ敵の番号で、次に一覧を描くときにその行を開く(-1で無し)
+    int revealEnemySlotId_ = -1;
 
     std::unique_ptr<FS::PropertyBinder> binder_;
     // 浮遊する敵で共通の設定
