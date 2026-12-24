@@ -77,8 +77,10 @@ void Ball::DebugGui()
 | `EditorGui::Section(名前)` | 項目のまとまり。開閉できる | `CollapsingHeader` |
 | `EditorGui::TreeNode(名前)` / `TreePop()` | まとまりの中の、さらに細かいまとまり | `TreeNode` |
 | `EditorGui::SubHeading(名前)` | まとまりの中の小さな区切り | `SeparatorText` |
-| `EditorGui::Note(文)` | 項目の意味や使い方の短い説明 | `TextDisabled` |
+| `EditorGui::Note(文)` | 入力欄の書き方など、無いと使い方が分からない短い説明 | `TextDisabled` |
 | `EditorGui::DangerButton(名前)` | 消すなど、取り消しにくい操作のボタン | `Button` |
+
+灰色の文字は、使っていない状態 (止めたパーティクルのモジュールなど)、プログラムを書く人向けの情報 (保存のキー)、操作の案内 (「右クリックで戻す」など) だけに使います。値はツールチップやポップアップの中でも白で出し、ファイル名や「選んでいない」などの空のときの案内も白にします。
 
 確かめるためのボタン (「表示してみる」など) は、絞り込み中に並ぶと邪魔なので `if (!Inspector::IsFiltering() && ImGui::Button(...))` のように書きます。
 

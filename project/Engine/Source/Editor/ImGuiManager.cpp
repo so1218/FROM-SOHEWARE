@@ -79,8 +79,7 @@ void ImGuiManager::Initialize(
         DevError::Report(std::format("エディターのフォントを読めなかったので、ImGuiの既定のフォントを使う: {}\nこの場所にフォントのファイルを置く", fontPath));
     }
 
-    // アイコンのフォントを文字のフォントに混ぜ、文字列の中でEditorIconの文字を使えるようにする
-    // 字の真ん中にそろうよう少し下げ、幅は文字の高さにそろえる
+    // アイコンは文字の真ん中にそろうよう少し下げ、幅を文字の高さにそろえて混ぜる
     const std::string iconFontPath = "Engine/Assets/Fonts/MaterialIcons-Regular.ttf";
     ImFontConfig iconConfig;
     iconConfig.MergeMode = true;
@@ -113,7 +112,6 @@ void ImGuiManager::Initialize(
     style.Colors[ImGuiCol_WindowBg] = bgDark;
     style.Colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     style.Colors[ImGuiCol_PopupBg] = ImVec4(0.04f, 0.04f, 0.04f, 0.96f);
-    // 確認のポップアップを出している間に後ろへかぶせる色
     // ポップアップに目が行くよう、後ろを暗く沈める
     style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.6f);
     style.Colors[ImGuiCol_Border] = navyBorder;
@@ -239,14 +237,12 @@ void ImGuiManager::BeginFrame()
     ImGuizmo::BeginFrame();
     ImGuizmo::SetImGuiContext(ImGui::GetCurrentContext());
 
-    // F1キーでエディター表示とゲーム画面を切り替える
     if (ImGui::IsKeyPressed(ImGuiKey_F1, false))
     {
         ToggleGui();
     }
 
-    // メニューバーを除いた範囲に、ウィンドウを並べる
-    // メニューバーはフレームの終わりに描くので、前のフレームの大きさを使う
+    // メニューバーはフレームの終わりに描くので、前のフレームのWorkSizeでメニューバーの下に並べる
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 dockPosition = isGuiVisible_ ? viewport->WorkPos : viewport->Pos;
     const ImVec2 dockSize = isGuiVisible_ ? viewport->WorkSize : viewport->Size;

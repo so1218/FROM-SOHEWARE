@@ -3,7 +3,6 @@
 #include "EditorGui.h"
 #include "Inspector.h"
 #include "GameDefine.h"
-#include "ImGuiManager.h"
 #include "EnvironmentManager.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
@@ -28,9 +27,6 @@ void StyleTimelineLabel(Text& text)
 GameUI::GameUI(Engine* engine) : engine_(engine)
 {
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "GameUI");
-
-    // 文字の配置と見た目は、Initializeで登録して保存している値を使う
-    messageText_ = std::make_unique<Text>(engine_, "Maru");
 
     // 左上に、四角の印をつけて目的を出す
     objectiveTitleText_ = std::make_unique<Text>(engine_, "Maru");
@@ -85,7 +81,6 @@ void GameUI::Initialize()
 {
     binder_->Bind("IsVisible", &isVisible_, true);
 
-    binder_->BindTextElement("MessageText", messageText_.get());
     // 中身は遊ぶ時刻から決めるので、保存しない
     binder_->BindTextElement("ObjectiveTitleText", objectiveTitleText_.get(), false);
     binder_->BindTextElement("ObjectiveSubText", objectiveSubText_.get(), false);
@@ -149,12 +144,6 @@ void GameUI::Draw()
 {
     if (!isVisible_) return;
 
-    // カメラの操作説明なので、エディター表示のときだけ出す
-    if (ImGuiManager::IsGuiVisible())
-    {
-        messageText_->Draw();
-    }
-
     if (!isGameplayVisible_) return;
 
     const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
@@ -214,7 +203,6 @@ void GameUI::DebugGui()
 
     if (EditorGui::Section("文字", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->DrawTextElement("MessageText", "メッセージ");
         binder_->DrawTextElement("ObjectiveTitleText", "目的の見出し");
         binder_->DrawTextElement("ObjectiveSubText", "目的");
     }

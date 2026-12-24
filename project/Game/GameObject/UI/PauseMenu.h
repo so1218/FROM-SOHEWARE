@@ -28,13 +28,11 @@ public:
     void SetCanReturnToTitle(bool canReturnToTitle) { canReturnToTitle_ = canReturnToTitle; }
 
     bool IsOpen() const { return isOpen_; }
-    /// 決定された項目を受け取る
     std::optional<Item> TakeSelectedItem();
 
 private:
     void Open();
     void Close();
-    /// 上下の入力で選択を動かす
     void UpdateCursor(int verticalMove);
     /// 「本当に終了するか」の確認
     void UpdateQuitConfirm(int verticalMove);

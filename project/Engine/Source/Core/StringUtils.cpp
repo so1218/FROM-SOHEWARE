@@ -56,7 +56,7 @@ std::string StringUtils::Trim(const std::string& text)
 
 std::string StringUtils::ToLower(std::string_view text)
 {
-    // std::tolowerは日本語の文字(負の値のchar)を渡すと未定義動作になるので、英字だけを自分で変える
+    // 日本語の文字は負の値のcharになり、std::tolowerに渡すと未定義動作になるので、英字だけを自分で変える
     std::string result(text);
     for (char& character : result)
     {

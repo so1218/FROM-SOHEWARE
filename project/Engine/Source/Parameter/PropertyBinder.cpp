@@ -67,6 +67,31 @@ namespace
         return instances.items;
     }
 
+    namespace
+    {
+        struct RevertAllExtension
+        {
+            std::function<std::vector<std::string>()> collectNames;
+            std::function<void()> revert;
+            // 確認を開いたときに集めた名前
+            std::vector<std::string> pendingNames;
+        };
+
+        RevertAllExtension& GetRevertAllExtension()
+        {
+            static RevertAllExtension extension;
+            return extension;
+        }
+    }
+
+    void PropertyBinder::SetRevertAllExtension(std::function<std::vector<std::string>()> collectNames, std::function<void()> revert)
+    {
+        RevertAllExtension& extension = GetRevertAllExtension();
+        extension.collectNames = std::move(collectNames);
+        extension.revert = std::move(revert);
+        extension.pendingNames.clear();
+    }
+
     std::vector<PropertyBinder::SavedValueChange>& PropertyBinder::GetPendingChanges()
     {
         static RegistryList<SavedValueChange> pendingChanges;
@@ -210,7 +235,7 @@ namespace
 
         if (auto revertIt = revertInfos_.find(key); revertIt != revertInfos_.end())
         {
-            ImGui::TextDisabled("初期値: %s", FormatAnyValue(revertIt->second.defaultValue).c_str());
+            ImGui::Text("初期値: %s", FormatAnyValue(revertIt->second.defaultValue).c_str());
         }
         if (!parameterStore.IsValueSaved(groupPath_, key))
         {
@@ -304,6 +329,12 @@ namespace
     {
 #ifdef ENABLE_IMGUI
         GetPendingChanges() = CollectChangesFromSaved(groupPath);
+        RevertAllExtension& extension = GetRevertAllExtension();
+        extension.pendingNames.clear();
+        if (groupPath.empty() && extension.collectNames)
+        {
+            extension.pendingNames = extension.collectNames();
+        }
         ImGui::OpenPopup(MakeRevertPopupName(groupPath).c_str());
 #else
         (void)groupPath;
@@ -319,7 +350,8 @@ namespace
         }
 
         std::vector<SavedValueChange>& changes = GetPendingChanges();
-        if (changes.empty())
+        std::vector<std::string>& extensionNames = GetRevertAllExtension().pendingNames;
+        if (changes.empty() && extensionNames.empty())
         {
             ImGui::TextUnformatted("保存した値と違う項目はない");
             if (ImGui::Button("閉じる"))
@@ -330,8 +362,15 @@ namespace
             return;
         }
 
-        ImGui::Text("%d 個の項目を、最後に保存した値に戻す", static_cast<int>(changes.size()));
-        ImGui::TextDisabled("ファイルは変わらない。戻したあとも「取り消す」で元に戻せる");
+        if (extensionNames.empty())
+        {
+            ImGui::Text("%d 個の項目を、最後に保存した値に戻す", static_cast<int>(changes.size()));
+        }
+        else
+        {
+            ImGui::Text("%d 個の項目と %d 個のファイルを、最後に保存した値に戻す", static_cast<int>(changes.size()), static_cast<int>(extensionNames.size()));
+        }
+        ImGui::TextDisabled("ファイルは変わらない。戻したあとも取り消せる");
         ImGui::Separator();
         if (ImGui::BeginChild("##Changes", ImVec2(560.0f, 240.0f), ImGuiChildFlags_Borders))
         {
@@ -343,7 +382,13 @@ namespace
                     place += (place.empty() ? "" : " / ") + group;
                 }
                 ImGui::Text("%s / %s", place.c_str(), change.key.c_str());
-                ImGui::TextDisabled("    %s  →  %s", FormatAnyValue(change.currentValue).c_str(), FormatAnyValue(change.savedValue).c_str());
+                ImGui::Text("    %s  →  %s", FormatAnyValue(change.currentValue).c_str(), FormatAnyValue(change.savedValue).c_str());
+            }
+            // 外で保存している物は、項目ごとではなくファイルごとに丸ごと戻す
+            for (const std::string& name : extensionNames)
+            {
+                ImGui::Text("%s", name.c_str());
+                ImGui::TextDisabled("    ファイルの中身ごと戻す");
             }
         }
         ImGui::EndChild();
@@ -352,14 +397,19 @@ namespace
         if (ImGui::Button("やめる", ImVec2(120.0f, 0.0f)))
         {
             changes.clear();
+            extensionNames.clear();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SetItemDefaultFocus();
         ImGui::SameLine();
         if (ImGui::Button("戻す", ImVec2(120.0f, 0.0f)))
         {
+            // 戻す項目があるときだけ、前にまとめて戻した分の取り消しと入れ替える
             std::vector<SavedValueChange>& bulkUndo = GetBulkUndo();
-            bulkUndo.clear();
+            if (!changes.empty())
+            {
+                bulkUndo.clear();
+            }
             for (const SavedValueChange& change : changes)
             {
                 change.binder->undoValues_.erase(change.key);
@@ -367,6 +417,11 @@ namespace
                 bulkUndo.push_back(change);
             }
             changes.clear();
+            if (!extensionNames.empty() && GetRevertAllExtension().revert)
+            {
+                GetRevertAllExtension().revert();
+            }
+            extensionNames.clear();
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -459,7 +514,7 @@ namespace
 
         bool isApplied = false;
         ImGui::TextDisabled("%s", key.c_str());
-        ImGui::TextDisabled("今の値: %s", FormatAnyValue(currentValue).c_str());
+        ImGui::Text("今の値: %s", FormatAnyValue(currentValue).c_str());
         ImGui::Separator();
 
         if (revertMenuSavedValue_)
@@ -558,7 +613,6 @@ namespace
                 }
             }
         );
-        // 保存されていたオイラー角から回転を作る
         *rotation = Quaternion::FromEuler(*euler);
 
 #ifdef ENABLE_IMGUI
@@ -601,7 +655,6 @@ namespace
         std::erase_if(GetRedoHistory(), isMyEdit);
         editStartValues_.clear();
 
-        // JSONのデータも完全に消去
         if (shouldEraseData)
         {
             ParameterStore::GetInstance().ClearGroup(groupPath_);
@@ -995,7 +1048,7 @@ namespace
             displayName.resize(hiddenStart);
         }
 
-        // 元に戻すなどDrawの外で変えた値も、次に描いたときに変わったとして返し、作り直しなどを呼ぶ側に任せる
+        // 元に戻すなどで変えた値も変わったとして返し、作り直しなどは呼ぶ側に任せる
         const bool isChangedOutsideDraw = changedOutsideDrawKeys_.erase(key) > 0;
 
         // インスペクターで絞り込んでいるときは、名前に合わない項目を出さない
@@ -1025,7 +1078,6 @@ namespace
             const ImVec2 textSize = ImGui::CalcTextSize(displayName.c_str());
             const bool isLabelHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
 
-            // 保存していない値は、項目名の色を変えて分かるようにする
             const bool isSaved = ParameterStore::GetInstance().IsValueSaved(groupPath_, key);
             if (!isSaved)
             {

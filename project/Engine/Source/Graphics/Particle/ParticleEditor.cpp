@@ -16,7 +16,6 @@ namespace FS
 namespace
 {
 
-/// テクスチャの一覧の、1つの絵の大きさ
 constexpr float kTextureButtonSize = 32.0f;
 
 // PropertyBinder::Drawと同じく、項目名を左の列に描き、次の入力欄を右の残りの幅いっぱいに伸ばす
@@ -52,18 +51,22 @@ std::string LeftLabel(const char* label)
     return std::string("###") + label;
 }
 
-/// 機能ごとの見出しで、isEnabledを渡すと見出しの行に使うかどうかのチェックを置く
-/// 閉じたままでも、どの機能を使っているかが見える
+// 閉じたままでも使っている機能が分かるよう、isEnabledを渡すと見出しの行にチェックを置く
 bool ModuleHeader(const char* label, bool* isEnabled, ImGuiTreeNodeFlags flags = 0)
 {
     if (!isEnabled)
     {
-        return ImGui::CollapsingHeader(label, flags);
+        ImGui::PushStyleColor(ImGuiCol_Header, EditorGui::kSectionHeaderColor);
+        const bool isPlainOpen = ImGui::CollapsingHeader(label, flags);
+        ImGui::PopStyleColor();
+        return isPlainOpen;
     }
 
     ImGui::PushID(label);
     // 見出しの文字は描かず、チェックと名前を上に重ねる
+    ImGui::PushStyleColor(ImGuiCol_Header, EditorGui::kSectionHeaderColor);
     const bool isOpen = ImGui::CollapsingHeader("##Header", flags | ImGuiTreeNodeFlags_AllowOverlap);
+    ImGui::PopStyleColor();
     const ImVec2 headerMin = ImGui::GetItemRectMin();
     ImGui::SetCursorScreenPos(ImVec2(headerMin.x + ImGui::GetTreeNodeToLabelSpacing(), headerMin.y));
     ImGui::Checkbox("##Enabled", isEnabled);
@@ -83,7 +86,6 @@ bool ModuleHeader(const char* label, bool* isEnabled, ImGuiTreeNodeFlags flags =
     return isOpen;
 }
 
-/// 0xRRGGBBAAの色を選ぶ欄
 bool ColorEditUint32(const char* label, unsigned int& color)
 {
     Vector4 colorVector = Math::Uint32ToColorVector(color);
@@ -185,6 +187,27 @@ void ParticleEditor::SaveChangedPresets()
     }
 }
 
+void ParticleEditor::RevertChangedPresets()
+{
+    // 戻すと集まりから外れるので、写してから回す
+    for (const std::string& presetName : GetUnsavedPresetNames())
+    {
+        const auto savedIt = savedDefinitions_.find(presetName);
+        if (savedIt == savedDefinitions_.end())
+        {
+            continue;
+        }
+        const ParticleDefinition currentDefinition = particleSystem_->definitions_.at(presetName);
+        ApplyDefinition(presetName, savedIt->second);
+        undoHistory_.push_back({ presetName, currentDefinition, savedIt->second });
+        if (undoHistory_.size() > kMaxUndoCount)
+        {
+            undoHistory_.erase(undoHistory_.begin());
+        }
+    }
+    redoHistory_.clear();
+}
+
 void ParticleEditor::Undo()
 {
     if (undoHistory_.empty())
@@ -219,9 +242,9 @@ void ParticleEditor::BeginTracking(const std::string& presetName)
     committedPresetName_ = presetName;
     committedDefinition_ = definition;
     committedJson_ = ParticleConfigManager::MakeDefinitionJson(definition);
-    // 初めて選んだプリセットは、今の中身を保存した状態として覚える
-    // 中身を変えられるのはこのエディターだけなので、選ぶ前に変わっていることはない
+    // 中身を変えられるのはこのエディターだけなので、初めて選んだときの中身を保存した状態として覚える
     savedJsons_.try_emplace(presetName, committedJson_);
+    savedDefinitions_.try_emplace(presetName, definition);
 }
 
 void ParticleEditor::EndTracking(const std::string& presetName)
@@ -290,7 +313,9 @@ void ParticleEditor::SavePreset(const std::string& presetName)
     {
         return;
     }
-    savedJsons_[presetName] = ParticleConfigManager::MakeDefinitionJson(particleSystem_->definitions_.at(presetName));
+    const ParticleDefinition& definition = particleSystem_->definitions_.at(presetName);
+    savedJsons_[presetName] = ParticleConfigManager::MakeDefinitionJson(definition);
+    savedDefinitions_[presetName] = definition;
     unsavedPresetNames_.erase(presetName);
 }
 
@@ -311,7 +336,7 @@ std::string ParticleEditor::DrawPresetSelector()
     const std::vector<std::string> presetNames = particleSystem_->GetPresetNames();
     if (presetNames.empty())
     {
-        ImGui::TextDisabled("プリセットがない");
+        ImGui::TextUnformatted("プリセットがない");
         return {};
     }
     if (selectedPresetIndex_ < 0 || selectedPresetIndex_ >= static_cast<int>(presetNames.size()))

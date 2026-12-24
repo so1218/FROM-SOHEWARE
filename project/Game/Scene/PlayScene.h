@@ -65,15 +65,11 @@ private:
     void BeginObjective(bool shouldFade, float startDelay);
     /// チュートリアルを終えていれば目的を見せ、まだならそのまま遊ばせる
     void BeginPlayingOrObjective(float objectiveDelay);
-    /// 倒れたらゲームオーバーにする
     void EnterGameOver();
-    /// 敵に襲わせないフェーズか
     static bool IsEnemyFreePhase(Phase phase) { return phase == Phase::Result || phase == Phase::Intro; }
-    /// プレイヤーを動かせるフェーズか
     static bool IsPlayablePhase(Phase phase) { return phase == Phase::Tutorial || phase == Phase::Playing; }
     /// 時計を進め、途中で雷雨にする
     void UpdateGameClock();
-    /// 経過時間から、いまの時刻を求める
     float CalculateHour(float elapsedTime) const;
     float GetTotalPlayTime() const { return calmDuration_ + stormDuration_; }
 

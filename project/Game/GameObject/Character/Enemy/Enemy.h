@@ -21,7 +21,6 @@ public:
     void Update() override;
     void Draw() override;
 
-    /// 敵マネージャーのインスペクターの一覧に、この敵の行を描く
     /// isRevealRequestedがtrueなら、行を開いてそこまでスクロールする
     void DrawInspectorRow(bool isRevealRequested);
 
@@ -59,7 +58,6 @@ private:
     FS::Collider* collider_ = nullptr;
     FS::ParticleEmitter* damageParticleEmitter_ = nullptr;
 
-    /// 種類ごとの動き
     std::unique_ptr<IEnemyBehavior> behavior_;
 
     int hp_ = 100;

@@ -109,7 +109,6 @@ void ParameterStore::DrawWindow(bool* isOpen)
     }
     ImGui::Separator();
 
-    // ファイルごとに木にして出す
     for (auto& [groupName, group] : topLevelGroups_)
     {
         DrawGroupRecursive({ groupName }, group);
@@ -126,7 +125,6 @@ void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPat
 #ifdef ENABLE_IMGUI
     const std::string& groupName = groupPath.back();
 
-    // 保存していない変更があるファイルは、名前の後ろに*を付ける
     const bool isUnsaved = groupPath.size() == 1 && HasUnsavedChanges(groupName);
     const std::string nodeLabel = isUnsaved ? groupName + " *###" + groupName : groupName + "###" + groupName;
     if (ImGui::TreeNode(nodeLabel.c_str()))
@@ -675,7 +673,6 @@ void ParameterStore::LoadFiles()
         return;
     }
 
-    // フォルダの中も読む
     for (const auto& entry : std::filesystem::recursive_directory_iterator(directory))
     {
         if (!entry.is_regular_file()) continue;

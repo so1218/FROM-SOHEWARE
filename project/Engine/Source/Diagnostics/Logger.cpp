@@ -257,6 +257,14 @@ void Logger::DrawGui(bool* isOpen)
         ImGui::TextColored(levelColors[levelIndex], "%s", kLevelNames[levelIndex]);
         ImGui::SameLine();
         ImGui::Text("%.2f  %s", selectedEntry->seconds, selectedEntry->place.c_str());
+        constexpr const char* kCloseLabel = "閉じる";
+        const float closeButtonWidth = ImGui::CalcTextSize(kCloseLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - closeButtonWidth));
+        if (ImGui::SmallButton(kCloseLabel))
+        {
+            selectedSerial_.reset();
+        }
         ImGui::Separator();
         ImGui::TextWrapped("%s", selectedEntry->message.c_str());
         ImGui::EndChild();

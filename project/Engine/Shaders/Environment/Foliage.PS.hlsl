@@ -88,7 +88,7 @@ float CalculateShadow(float3 worldPosition, float3 normal, float viewDepth)
         }
     }
 
-    // 光に対して斜めな面ほど法線の向きにずらして、縞模様の影を防ぐ
+    // 光から見て斜めな面ほど法線の向きにずらして、縞模様の影を防ぐ
     float3 biasedPosition = worldPosition + normal * (gMaterial.shadowNormalBias * saturate(1.0f - NdotL));
 
     float4 shadowPosition = mul(float4(biasedPosition, 1.0f), gShadowData.cascadeLightViewProj[cascadeIndex]);

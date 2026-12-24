@@ -10,7 +10,6 @@ class Engine;
 class Font;
 struct Glyph;
 
-/// 行の揃え
 enum class TextAlign : int32_t
 {
     Left = 0,

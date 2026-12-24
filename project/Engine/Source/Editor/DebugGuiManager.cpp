@@ -28,7 +28,6 @@ namespace FS
 namespace
 {
 
-/// ヘルプに出すショートカット
 struct ShortcutDescription
 {
     const char* keys;
@@ -43,13 +42,13 @@ constexpr ShortcutDescription kShortcuts[] = {
     { "1 / 2 / 3", "ギズモを移動 / 回転 / 拡大にする" },
     { "Y", "デバッグカメラを使う・やめる" },
     { "中ボタンのドラッグ", "デバッグカメラを回す (Shift を押しながらで平行移動)" },
+    { "ホイール回転", "デバッグカメラを寄せる・離す" },
     { "左クリック", "一時停止中かデバッグカメラのとき、ゲーム画面の物を選ぶ" },
 };
 
-/// imgui_layout.iniの中で、ウィンドウの開き閉じを書く所の名前
 constexpr const char* kWindowSettingsTypeName = "EditorWindows";
 
-/// メニューバーの中で、文字の幅に合わせた小さなボタン
+// 背景を透明にして、メニューの項目と同じ見た目にする
 bool MenuBarButton(const char* label, const char* tooltip)
 {
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -72,6 +71,7 @@ DebugGuiManager::~DebugGuiManager()
     {
         ImGui::RemoveSettingsHandler(kWindowSettingsTypeName);
     }
+    PropertyBinder::SetRevertAllExtension({}, {});
 #endif
 }
 
@@ -116,6 +116,28 @@ void DebugGuiManager::Initialize(Engine* engine, LightManager* lightManager, Deb
         handler.UserData = this;
         ImGui::AddSettingsHandler(&handler);
     }
+
+    // 「保存した値にすべて戻す」で、パーティクルのプリセットも一緒に戻す
+    PropertyBinder::SetRevertAllExtension(
+        [this]()
+        {
+            std::vector<std::string> fileNames;
+            if (const ParticleEditor* particleEditor = GetParticleEditor())
+            {
+                for (const std::string& presetName : particleEditor->GetUnsavedPresetNames())
+                {
+                    fileNames.push_back("Particle/" + presetName + ".json");
+                }
+            }
+            return fileNames;
+        },
+        [this]()
+        {
+            if (ParticleEditor* particleEditor = GetParticleEditor())
+            {
+                particleEditor->RevertChangedPresets();
+            }
+        });
 #endif
     Inspector::Initialize();
 }
@@ -153,8 +175,7 @@ void DebugGuiManager::BeginFrame()
 void DebugGuiManager::EndFrame()
 {
 #ifdef ENABLE_IMGUI
-    // GPUの数の読み返しとパイプラインの統計は、描画の統計のタブが前に出て中身が見えている間だけ取る
-    // 見えているかは前のフレームのBeginで分かるので、1フレーム遅れて切り替わる
+    // GPUの統計は描画の統計のタブが見えている間だけ取り、見えたかは前のフレームのBeginで分かる
     engine_->GetRenderStatistics()->SetEnabled(isRenderStatisticsVisible_ && ImGuiManager::IsGuiVisible());
     isRenderStatisticsVisible_ = false;
     if (!ImGuiManager::IsGuiVisible()) return;
@@ -186,7 +207,7 @@ void DebugGuiManager::EndFrame()
 
     DevError::DrawGui();
 
-    // 新しく出たウィンドウはそのタブが前に出るので、すべてのウィンドウを出し終えてからログを前に出し、操作はゲーム画面に戻す
+    // 新しく出たウィンドウはタブが前に出るので、出し終えてからログを前に出し、操作はゲーム画面に戻す
     if (isLogTabFocusRequested_)
     {
         isLogTabFocusRequested_ = false;
@@ -344,8 +365,7 @@ void DebugGuiManager::DrawMainMenuBar()
 {
     if (!ImGui::BeginMainMenuBar()) return;
 
-    // ゲーム画面の上のメニューとそろえ、ショートカットの文字も普通の文字と同じ色にする
-    // 押せない項目は、ImGuiが項目ごと薄くするので見分けられる
+    // ゲーム画面の上のメニューとそろえ、ショートカットの文字を普通の色にする
     ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImGui::GetStyleColorVec4(ImGuiCol_Text));
 
     DrawFileMenu();

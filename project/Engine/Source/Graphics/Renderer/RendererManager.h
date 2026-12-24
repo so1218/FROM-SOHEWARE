@@ -174,7 +174,6 @@ public:
     /// 燃え跡を全部消す
     void ResetGrassFire() { isGrassFireResetRequested_ = true; }
 
-    /// RenderPipelineが燃え具合を進めるのに使う
     const std::vector<GrassFireIgnition>& GetGrassIgnitions() const { return grassIgnitions_; }
     void ClearGrassIgnitions() { grassIgnitions_.clear(); }
     uint32_t GetGrassFireDensityMapSrvIndex() const { return grassFireDensityMapSrvIndex_; }

@@ -33,7 +33,6 @@ public:
 
     /// 画面を暗くしてから、sceneNameのシーンを新しく作って切り替える
     void RequestSceneChange(const std::string& sceneName);
-    /// 今のシーンを作り直す
     void RequestSceneReload();
     /// 切り替えを頼まれてから、暗転して明るくなりきるまでtrue
     bool IsTransitioning() const { return transition_ != Transition::None || nextSceneName_.has_value(); }

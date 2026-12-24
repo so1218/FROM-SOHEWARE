@@ -24,7 +24,6 @@ public:
 
     /// 全部消して、遊び始めの状態に戻す
     void ResetEnemies();
-    /// 燃えている敵がいるか
     bool HasBurningEnemy() const;
 
 private:
@@ -64,7 +63,7 @@ private:
     std::unique_ptr<FS::Model> floatingMaterialSource_;
 
     std::vector<std::unique_ptr<Enemy>> enemies_;
-    /// ゲーム画面で選んだ敵の番号で、次に一覧を描くときにその行を開く(-1で無し)
+    /// -1でないときは、次に一覧を描くときにこの番号の敵の行を開く
     int revealEnemySlotId_ = -1;
 
     std::unique_ptr<FS::PropertyBinder> binder_;

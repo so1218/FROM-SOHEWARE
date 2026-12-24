@@ -508,7 +508,7 @@ void LightManager::DebugGui(PropertyBinder& binder)
         {
             if (activePointLightCount_ == 0)
             {
-                ImGui::TextDisabled("このフレームに出ている点光源はない");
+                ImGui::TextUnformatted("このフレームに出ている点光源はない");
             }
             else
             {
@@ -537,7 +537,7 @@ void LightManager::DebugGui(PropertyBinder& binder)
         {
             if (activeSpotLightCount_ == 0)
             {
-                ImGui::TextDisabled("このフレームに出ているスポットライトはない");
+                ImGui::TextUnformatted("このフレームに出ているスポットライトはない");
             }
             else
             {

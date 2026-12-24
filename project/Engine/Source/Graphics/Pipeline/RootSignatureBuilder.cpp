@@ -102,7 +102,7 @@ void RootSignatureBuilder::AddStaticSampler(
     const bool isAnisotropic = (filter == D3D12_FILTER_ANISOTROPIC || filter == D3D12_FILTER_COMPARISON_ANISOTROPIC);
     sampler.MaxAnisotropy = isAnisotropic ? kMaxAnisotropy : 1;
 
-    // 影は枠外を白(一番奥)にしないと、マップの外が全部影になる
+    // 影は枠外を一番奥の深度にしないと、マップの外が全部影になる
     if (filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR ||
         filter == D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT)
     {

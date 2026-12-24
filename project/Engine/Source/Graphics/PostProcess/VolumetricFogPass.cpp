@@ -153,7 +153,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
             commandList->ResourceBarrier(1, &barrier);
         };
 
-    // 結果は次のコンピュート(ぼかし)と合成のピクセルシェーダーの両方で読む
+    // 結果は次のぼかしのコンピュートと、合成のピクセルシェーダーの両方で読む
     constexpr D3D12_RESOURCE_STATES kOutputReadState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
 
     const bool isFirstFrame = (frameCounter_ == 0);
@@ -187,11 +187,11 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
         CopyToHeap(1, engine_->GetShadowMap()->GetCopySourceHandleCPU());
         CopyToHeap(2, shaderDescriptorHeap->GetCopySourceHandleCPU(noiseTexture_.srvIndex));
         CopyToHeap(3, shaderDescriptorHeap->GetCopySourceHandleCPU(injectTexture_.uavIndex));
-        // 地形が渡されていないフレームも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
+        // シェーダーは読まないがつなぎ先は空にできないので、地形が無いフレームも何かの2Dテクスチャをつなぐ
         CopyToHeap(14, settings_->hasTerrain != 0
             ? shaderDescriptorHeap->GetCopySourceHandleCPU(terrainHeightMapSrvIndex_)
             : context.GetCopySourceHandleCPU(context.sceneDepthSrvIndex));
-        // 跡の地図が無いシーンも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
+        // 跡の地図が無いシーンも、同じ理由で何かの2Dテクスチャをつなぐ
         UpdateInteractionData();
         const uint32_t trailMapSrvIndex = engine_->GetRendererManager()->GetWorldInteractionData().srvIndex;
         CopyToHeap(15, interactionData_->hasTrailMap != 0

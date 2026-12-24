@@ -8,8 +8,7 @@ namespace FS::EditorGui
 namespace
 {
 
-// TreeNodeごとに、ImGuiの木を本当に開いたか
-// 絞り込んでいる間は木を開かずにIDだけを積むので、TreePopで外し方を変える
+// 絞り込んでいる間は木を開かずにIDだけを積むので、TreePopで木を閉じるかIDを外すかを分ける
 std::vector<bool> isRealTreeNodeStack;
 
 }
@@ -21,7 +20,10 @@ bool Section(const char* label, ImGuiTreeNodeFlags flags)
     {
         return true;
     }
-    return ImGui::CollapsingHeader(label, flags);
+    ImGui::PushStyleColor(ImGuiCol_Header, kSectionHeaderColor);
+    const bool isOpen = ImGui::CollapsingHeader(label, flags);
+    ImGui::PopStyleColor();
+    return isOpen;
 #else
     (void)label;
     (void)flags;
@@ -44,7 +46,17 @@ bool TreeNode(const char* label, ImGuiTreeNodeFlags flags)
         isRealTreeNodeStack.push_back(false);
         return true;
     }
-    if (!ImGui::TreeNodeEx(label, flags))
+    const bool isFramed = (flags & ImGuiTreeNodeFlags_Framed) != 0;
+    if (isFramed)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Header, kSectionHeaderColor);
+    }
+    const bool isOpen = ImGui::TreeNodeEx(label, flags);
+    if (isFramed)
+    {
+        ImGui::PopStyleColor();
+    }
+    if (!isOpen)
     {
         return false;
     }

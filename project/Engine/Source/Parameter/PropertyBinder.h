@@ -41,6 +41,9 @@ public:
     static void DrawRevertToSavedPopup(const std::vector<std::string>& groupPath);
     /// まとめて戻したのを取り消すボタンで、取り消せるものがあるときだけ出す
     static void DrawUndoBulkRevertButton();
+    /// すべてを戻す確認に、PropertyBinderの外で保存している物の名前を並べ、「戻す」でrevertを呼ぶ
+    /// 外すときは空の関数を渡す
+    static void SetRevertAllExtension(std::function<std::vector<std::string>()> collectNames, std::function<void()> revert);
 
     // Drawで変えた値を、変えた順に戻したりやり直したりする
     static void Undo();
@@ -75,7 +78,6 @@ public:
     void BindTexture(const std::string& key, const std::string& initialValue, std::function<void(const std::string&)> onValueChanged, const std::string& defaultName = "white1x1", TextureType filterType = TextureType::Albedo);
     void BindTexture(const std::string& key, std::string* currentTextureName, uint32_t* currentTextureHandle, const std::string& defaultName, TextureType filterType = TextureType::Albedo, std::function<void()> callback = nullptr);
 
-    /// 文字列を入力欄で編集する
     void BindString(const std::string& key, const std::string& defaultValue, std::function<void(const std::string&)> onChange, bool isMultiline = false);
     /// FontList.csvで読み込んだフォントから選ぶ
     void BindFontName(const std::string& key, const std::string& defaultName, std::function<void(const std::string&)> onChange);
@@ -124,7 +126,6 @@ private:
         return (nameOverride.empty() ? key : nameOverride) + "###" + key;
     }
 
-    /// 元に戻せる項目として登録する
     void RegisterRevert(const std::string& key, std::any defaultValue, std::function<void()> applyFromStore);
     /// 右クリックのメニューを出す
     bool DrawRevertMenu(const std::string& key);
@@ -133,7 +134,6 @@ private:
     /// 直前に描いた項目を触り始めた値と、触り終えた値を、元に戻す履歴に入れる
     void TrackEdit(const std::string& key, const std::any& valueBefore, bool isChanged);
     void PushEdit(const std::string& key, const std::any& valueBefore, const std::any& valueAfter);
-    /// 項目名にマウスを乗せたときの説明
     void DrawItemTooltip(const std::string& key, const std::string& displayName, bool isTruncated) const;
 
     void BindBoolInternal(const std::string& key, int32_t* target, bool defaultValue);
@@ -209,7 +209,7 @@ private:
     std::unordered_map<std::string, RevertInfo> revertInfos_;
     /// 戻す前の値
     std::unordered_map<std::string, std::any> undoValues_;
-    /// 元に戻すなどDrawの外で値を変えた項目で、次のDrawで変わったとして返す
+    /// 元に戻すなどで変えた項目で、次のDrawで変わったとして返す
     std::unordered_set<std::string> changedOutsideDrawKeys_;
     // メニューを開いたときにファイルから読んだ値
     std::string revertMenuKey_;

@@ -13,7 +13,6 @@ public:
     FollowCamera(FS::Engine* engine, const FS::WorldTransform* target, FS::Terrain* terrain);
     void Initialize();
     void UpdateCamera(FS::Camera* camera) override;
-    /// インスペクターに「追従カメラ」を出す
     /// 使っていない間とポーズ中も調整できるよう、CameraManagerではなくシーンから毎フレーム呼ぶ
     void DrawInspector();
     void Reset(FS::Camera* camera) override;

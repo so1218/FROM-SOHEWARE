@@ -615,7 +615,7 @@ int ZombieBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hitCo
         damage = static_cast<int>(static_cast<float>(damage) * config_.headDamageRate);
     }
 
-    // 撃たれたら、隠れていてもそちらへ向かう
+    // 撃たれたら、隠れていても撃った方へ向かう
     if (player_ && player_->CanBeNoticed() && (IsInState<ZombieStateSearch>() || IsInState<ZombieStateWander>()))
     {
         lastKnownPlayerPosition_ = player_->GetTransform().translation_;

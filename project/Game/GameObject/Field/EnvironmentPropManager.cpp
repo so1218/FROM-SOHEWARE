@@ -62,7 +62,6 @@ void EnvironmentPropManager::Initialize()
 
         CreateGroup(prefabName, fallbackModel);
 
-        // プロップを作り、元のモデルを渡す
         auto prop = std::make_unique<EnvironmentProp>(engine_, i, managerGroupName_);
         prop->SetPrefabName(prefabName);
         prop->SetMasterModel(groups_[prefabName].masterModel.get());
@@ -83,7 +82,6 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     const std::string masterGroupName = "Master_" + prefabName;
     auto* parameterStore = &FS::ParameterStore::GetInstance();
 
-    // このグループで使うモデル名を読む
     std::string loadedModel = parameterStore->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
     if (!loadedModel.empty())
     {
@@ -305,7 +303,6 @@ void EnvironmentPropManager::DebugGui()
         }
     }
 
-    // ImGuiで選ばれたモデルに差し替える
     ExecutePrefabModelChange();
 }
 
@@ -437,19 +434,12 @@ void EnvironmentProp::ChangeMasterModel(FS::Model* newMaster)
 {
     masterModel_ = newMaster;
 
-    // 作り直す前に位置を覚えておく
     const auto currentTransform = model_->GetTransform();
-
-    // 新しい元のモデルで、モデルを作り直す
     modelName_ = masterModel_->GetName();
     model_ = std::make_unique<FS::Model>(engine_, modelName_);
-
-    // マテリアルを借りる
     model_->ShareMaterialsFrom(masterModel_);
-
-    // 覚えておいた位置に戻す
     model_->SetTransform(currentTransform);
 
-    // モデルを作り直したので、PropertyBinderも登録し直す
+    // PropertyBinderは作り直す前のモデルを指しているので、登録し直す
     SetupProperties();
 }

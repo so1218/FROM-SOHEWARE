@@ -140,7 +140,7 @@ float CalculateFastShadowCSM(float3 worldPosition, float3 normal, float viewDept
         }
     }
 
-    // 光に対して斜めな面ほど法線の向きにずらして、縞模様の影を防ぐ
+    // 光から見て斜めな面ほど法線の向きにずらして、縞模様の影を防ぐ
     float biasScale = saturate(1.0f - NdotL);
     float3 biasedWorldPosition = worldPosition + normal * (gMaterial.shadowNormalBias * biasScale);
 

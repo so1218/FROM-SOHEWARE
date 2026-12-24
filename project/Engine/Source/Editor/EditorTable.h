@@ -26,7 +26,7 @@ inline void TextRight(const char* text)
     ImGui::TextUnformatted(text);
 }
 
-/// セルの幅に対してratioの長さの帯を敷き、その上にtextを右に寄せて書く
+/// セルの幅のratio倍の帯を敷き、その上にtextを右に寄せて書く
 inline void RatioCell(float ratio, const char* text, const ImVec4& barColor)
 {
     const ImVec2 cellMin = ImGui::GetCursorScreenPos();
@@ -39,7 +39,7 @@ inline void RatioCell(float ratio, const char* text, const ImVec4& barColor)
     TextRight(text);
 }
 
-/// 帯の普段の色で、エディターの色に合わせてPlotHistogramを使う
+/// エディターの配色に合わせて、PlotHistogramの色を使う
 inline ImVec4 BarColor()
 {
     return ImGui::GetStyleColorVec4(ImGuiCol_PlotHistogram);

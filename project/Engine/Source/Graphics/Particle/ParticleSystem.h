@@ -34,7 +34,6 @@ public:
     void Draw();
     /// isOpenがtrueのあいだ、パーティクルエディターを出す
     void DebugGui(bool* isOpen);
-    /// エディターの保存と元に戻すを、メニューとショートカットから呼ぶために渡す
     ParticleEditor* GetEditor() const { return editor_.get(); }
     /// プリセットがなければ例外を投げる
     const ParticleConfig& GetConfig(const std::string& presetName) const { return definitions_.at(presetName).particleConfig; }

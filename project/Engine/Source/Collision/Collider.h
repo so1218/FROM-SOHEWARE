@@ -6,7 +6,6 @@ namespace FS
 
 class GameObject;
 
-/// コライダーの形
 enum class CollisionShapeType
 {
     Sphere,
@@ -43,7 +42,6 @@ public:
     /// 持ち主の位置に、中心のずれを足した位置
     Vector3 GetWorldPosition() const;
 
-    /// 自分が属するレイヤー
     void SetCollisionLayer(uint32_t layer) { collisionLayer_ = layer; }
     uint32_t GetCollisionLayer() const { return collisionLayer_; }
     /// 当たる相手のレイヤーで、お互いのマスクに相手のレイヤーが入っているときだけ当たる

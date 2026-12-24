@@ -205,7 +205,6 @@ private:
     FS::Vector3 ReadMoveInput() const;
     /// 殴られたり撃たれたりしたときの音
     void PlayDamagedSound();
-    /// インスペクターにプレイヤー本体の項目を描く
     void DrawInspector();
 
     FS::Engine* engine_ = nullptr;

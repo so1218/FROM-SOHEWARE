@@ -31,17 +31,17 @@ public:
 
     /// Gizmoを描く前に、毎フレーム今のカメラの行列を渡す
     static void SetGizmoCamera(const Matrix4x4& view, const Matrix4x4& proj);
-    /// ゲーム画面を描いているカメラの行列で、SetGizmoCameraで渡したもの
+    /// SetGizmoCameraで渡した行列
     static const Matrix4x4& GetCameraViewMatrix() { return gizmoViewMatrix_; }
     static const Matrix4x4& GetCameraProjectionMatrix() { return gizmoProjMatrix_; }
 
-    /// transformのGizmoを出し、ドラッグした分をtransformに書き戻す
+    /// ドラッグした分をtransformに書き戻す
     static void DrawGizmo(WorldTransform& transform);
 
     /// ドラッグしている間はtrueを返す
     static bool DrawGizmoMatrix(Matrix4x4& worldMatrix);
 
-    /// ImGuizmo::OPERATIONの値で、Gizmoで移動と回転と拡大のどれをするか
+    /// ImGuizmo::OPERATIONの値
     static int GetGizmoOperation() { return gizmoOperation_; }
     static void SetGizmoOperation(int operation) { gizmoOperation_ = operation; }
 
@@ -50,7 +50,6 @@ public:
 
     static bool IsGuiVisible() { return isGuiVisible_; }
     static void SetGuiVisible(bool isVisible) { isGuiVisible_ = isVisible; }
-    /// エディター表示とゲーム画面を切り替える
     static void ToggleGui();
 
     static bool IsSceneHovered() { return isSceneHovered_; }
@@ -63,7 +62,6 @@ private:
     /// ImGuizmoは右手系なので、Zを反転したビュー行列とプロジェクション行列を作る
     static void MakeRightHandedCamera(Matrix4x4& outView, Matrix4x4& outProjection);
 
-    /// ウィンドウを最初の並びにドッキングする
     static void BuildDefaultLayout(ImGuiID dockSpaceId, const ImVec2& dockSize);
 
     static bool isDockInitialized_;

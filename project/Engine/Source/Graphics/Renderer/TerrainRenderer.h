@@ -34,7 +34,6 @@ public:
     void Draw(const RenderEnvironment& env, ShadowMap* shadowMap, uint32_t fireMapSrvIndex, D3D12_GPU_VIRTUAL_ADDRESS fireCBAddress);
     void DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex);
 
-    /// 草や植物の生成でも、地形と同じ高さを求めるのに使う
     ID3D12Resource* GetSettingsBuffer() const { return main_.settingsBuffer.Get(); }
 
 private:

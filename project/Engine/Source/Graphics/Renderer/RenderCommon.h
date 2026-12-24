@@ -115,7 +115,6 @@ static const RenderSettings TransparentNoDepth =
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::None, RenderGroup::Transparent
 };
 
-/// グリッド
 static const RenderSettings Grid =
 {
     BlendMode::kBlendModeNormal, CullMode::None, DepthMode::ReadOnly, RenderGroup::Transparent

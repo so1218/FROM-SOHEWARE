@@ -16,33 +16,29 @@ namespace FS::Inspector
 namespace
 {
 
-/// アウトライナーの1行
+// アウトライナーの1行
 struct Entry
 {
     std::string category;
     std::string name;
-    /// 種類と名前をつないだもので、選んでいる物を見分ける
+    // 種類と名前をつないだもので、選んでいる物を見分ける
     std::string key;
-    /// 保存先で、PropertyBinderを渡されなかった物は空
+    // PropertyBinderを渡されなかった物は空
     std::vector<std::string> groupPath;
     const GameObject* owner = nullptr;
 };
 
 constexpr size_t kFilterLength = 128;
-/// これより遠い物は、クリックしても選ばない
 constexpr float kMaxPickDistance = 5000.0f;
 
-/// DefineCategoryで決めた種類の並び順
 std::vector<std::string> definedCategories;
-/// アウトライナーの種類を開いているかで、imgui_layout.iniに書いて次の起動に持ち越す
+// imgui_layout.iniに書いて次の起動に持ち越す
 std::map<std::string, bool> categoryOpenStates;
-/// ゲーム画面で物を選んだときに、アウトライナーで開いて見せる種類
+// ゲーム画面で物を選んだときに、アウトライナーで開く種類
 std::string revealCategoryName;
-/// imgui_layout.iniの中で、種類の開き閉じを書く所の名前
 constexpr const char* kCategorySettingsTypeName = "OutlinerCategories";
-/// このフレームにBeginされた物
 std::vector<Entry> currentEntries;
-/// 前のフレームにBeginされた物で、フレームの初めの見出しとクリックで選ぶときに使う
+// インスペクターの見出しとクリックで選ぶのはBeginより前なので、前のフレームの一覧を使う
 std::vector<Entry> previousEntries;
 
 std::string selectedKey;
@@ -50,9 +46,8 @@ std::string selectedName;
 
 char inspectorFilter[kFilterLength] = "";
 
-/// BeginとEndのあいだ
+// BeginとEndのあいだはtrue
 bool isDrawingEntry = false;
-/// 選んだ物がこのフレームに中身を描いたか
 bool hasDrawnSelectedEntry = false;
 
 bool* outlinerOpenFlag = nullptr;
@@ -67,7 +62,7 @@ Entry* FindEntry(std::vector<Entry>& entries, const std::string& key)
     return it != entries.end() ? &*it : nullptr;
 }
 
-/// 英字の大文字と小文字は区別せずに、textがfilterを含むか
+// 英字の大文字と小文字は区別しない
 bool ContainsText(std::string_view text, std::string_view filter)
 {
     if (filter.empty())
@@ -93,7 +88,6 @@ void Select(const Entry& entry)
 
 #ifdef ENABLE_IMGUI
 
-/// 種類を並べる順で、決めてある種類のあとに、決めていない種類が出てきた順で続く
 std::vector<std::string> MakeCategoryOrder()
 {
     std::vector<std::string> order = definedCategories;
@@ -181,7 +175,6 @@ void DrawOutliner()
                 ImGui::SetTooltip("%s.json", entry->groupPath[0].c_str());
             }
 
-            // 保存していない変更がある物は、行の右端に印を出す
             if (HasUnsavedChanges(*entry))
             {
                 const float markWidth = ImGui::CalcTextSize(EditorIcon::kDot).x;
@@ -197,13 +190,12 @@ void DrawOutliner()
 
     if (currentEntries.empty())
     {
-        EditorGui::Note("このシーンには調整できる物がない");
+        ImGui::TextWrapped("このシーンには調整できる物がない");
     }
 
     ImGui::End();
 }
 
-/// 選んだ物の当たり判定を、ゲーム画面で囲んで見せる
 void DrawSelectionOutline()
 {
     const Entry* selected = FindEntry(currentEntries, selectedKey);
@@ -228,7 +220,7 @@ void DrawSelectionOutline()
     }
 }
 
-/// imgui_layout.iniの「名前=0か1」の1行から、種類の開き閉じを読む
+// 1行は「種類の名前=0か1」
 void ReadCategorySetting(const char* line)
 {
     const std::string_view text(line);
@@ -312,7 +304,7 @@ bool Begin(const std::string& category, const std::string& name, const PropertyB
         return false;
     }
 
-    // ウィンドウを分けていたころと同じく、物ごとに項目のIDを分ける
+    // ほかの物と同じ項目名があってもぶつからないよう、物ごとにIDを分ける
     ImGui::PushID(key.c_str());
     isDrawingEntry = true;
     hasDrawnSelectedEntry = true;
@@ -453,7 +445,7 @@ void BeginFrame(bool* isOutlinerOpen, bool* isInspectorOpen)
         }
         else
         {
-            ImGui::TextDisabled("選んでいない");
+            ImGui::TextUnformatted("選んでいない");
         }
 
         const float filterWidth = ImGui::GetFontSize() * 11.0f;
@@ -466,11 +458,10 @@ void BeginFrame(bool* isOutlinerOpen, bool* isInspectorOpen)
         ImGui::EndMenuBar();
     }
 
-    // 保存先と、保存と元に戻すボタン
     if (selected && !selected->groupPath.empty())
     {
         const std::string& fileName = selected->groupPath[0];
-        ImGui::TextDisabled("%s / %s.json", selected->category.c_str(), fileName.c_str());
+        ImGui::Text("%s / %s.json", selected->category.c_str(), fileName.c_str());
 
         const bool hasUnsaved = HasUnsavedChanges(*selected);
         if (!hasUnsaved)
@@ -492,7 +483,7 @@ void BeginFrame(bool* isOutlinerOpen, bool* isInspectorOpen)
     }
     else if (selected)
     {
-        ImGui::TextDisabled("%s", selected->category.c_str());
+        ImGui::TextUnformatted(selected->category.c_str());
         ImGui::Separator();
     }
 
@@ -513,15 +504,15 @@ void EndFrame()
         {
             if (currentEntries.empty())
             {
-                EditorGui::Note("このシーンには調整できる物がない");
+                ImGui::TextWrapped("このシーンには調整できる物がない");
             }
             else if (selectedKey.empty())
             {
-                EditorGui::Note("アウトライナーで調整する物を選ぶ");
+                ImGui::TextWrapped("アウトライナーで調整する物を選ぶ");
             }
             else
             {
-                EditorGui::Note(std::format("「{}」はこのシーンに無い。アウトライナーで選び直す", selectedName).c_str());
+                ImGui::TextWrapped("%s", std::format("「{}」はこのシーンに無い。アウトライナーで選び直す", selectedName).c_str());
             }
         }
         ImGui::End();

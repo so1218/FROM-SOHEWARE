@@ -418,7 +418,6 @@ void EnvironmentProp::OnCollisionStay(FS::Collider* mine, FS::Collider* other)
         // 付いていたパーティクルも消す
         ReleaseEmitters();
     }
-    // 押し戻す
     else if (GetBehavior() == PropBehavior::PushBack)
     {
         FS::Vector3 pushVector;

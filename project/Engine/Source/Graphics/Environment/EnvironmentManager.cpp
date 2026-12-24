@@ -605,7 +605,6 @@ void EnvironmentManager::DrawWeatherSettings()
         EditorGui::TreePop();
     }
 
-    // 晴れの霧は「時間帯」の昼の霧と夜の霧で決めるので、雨と雷雨のときだけ出す
     if (editingWeather_ != WeatherState::Sunny && EditorGui::TreeNode("霧"))
     {
         DrawFogSettings(p, "");

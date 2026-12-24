@@ -61,7 +61,7 @@ struct ScreenEffectValues
 
     /// 1より大きいときだけ、その大きさのドットにする
     float pixelationSize = 0.0f;
-    /// 砂嵐の量
+    /// 画面ノイズの量
     float noiseAmount = 0.0f;
 };
 

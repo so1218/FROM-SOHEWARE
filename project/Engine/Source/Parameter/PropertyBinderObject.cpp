@@ -305,7 +305,7 @@ void PropertyBinder::DrawTextElement(const std::string& groupName, const std::st
         if (text != nullptr && !Inspector::IsFiltering())
         {
             const Vector2 textSize = text->MeasureSize();
-            ImGui::TextDisabled("大きさ: %.0f x %.0f", textSize.x, textSize.y);
+            ImGui::Text("大きさ: %.0f x %.0f", textSize.x, textSize.y);
         }
 
         EditorGui::SubHeading("見た目");
@@ -475,7 +475,6 @@ void PropertyBinder::BindTexture(
         }
         ImGui::PopStyleColor();
 
-        // ツールチップ
         if (ImGui::IsItemHovered())
         {
             ImGui::BeginTooltip();
@@ -574,7 +573,7 @@ void PropertyBinder::BindTexture(
 
             if (displayedCount == 0)
             {
-                ImGui::TextDisabled("この種類のテクスチャはない");
+                ImGui::TextUnformatted("この種類のテクスチャはない");
             }
             ImGui::EndPopup();
         }
@@ -691,7 +690,10 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
     size_t materialCount = targetModel->GetMaterialCount();
 
     // すべてのマテリアルにまとめて掛ける操作
-    if (materialCount > 1 && !Inspector::IsFiltering() && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "まとめて変える (すべてのマテリアル)"))
+    ImGui::PushStyleColor(ImGuiCol_Header, EditorGui::kSectionHeaderColor);
+    const bool isBatchOpen = materialCount > 1 && !Inspector::IsFiltering() && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "まとめて変える (すべてのマテリアル)");
+    ImGui::PopStyleColor();
+    if (isBatchOpen)
     {
         static Vector4 batchColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         ImGui::ColorEdit4("色##BatchColor", &batchColor.x, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview);

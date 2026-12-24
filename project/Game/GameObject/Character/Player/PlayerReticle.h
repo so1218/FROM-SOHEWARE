@@ -95,7 +95,7 @@ private:
     /// 粒の間の角度と、並べる範囲の最大の角度
     float pipAngleStep_ = 9.0f;
     float pipMaxSpread_ = 110.0f;
-    /// 弾倉に対してこの割合以下になったら赤くする
+    /// 残りが装弾数のこの割合以下になったら赤くする
     float lowAmmoRatio_ = 0.3f;
     FS::Vector4 lowAmmoColor_ = { 1.0f, 0.25f, 0.2f, 1.0f };
     FS::Vector4 emptyPipColor_ = { 1.0f, 1.0f, 1.0f, 0.25f };
