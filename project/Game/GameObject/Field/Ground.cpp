@@ -75,7 +75,7 @@ void Ground::BindTerrain()
     binder_->BindColor("Terrain_Color", &data->color, { 1.0f, 1.0f, 1.0f, 1.0f });
     binder_->Bind("Terrain_Roughness", &data->roughness, 1.0f, 0.01f, 0.0f, 1.0f);
     binder_->Bind("Terrain_Metalness", &data->metalness, 0.0f, 0.01f, 0.0f, 1.0f);
-    binder_->BindTexture("Terrain_EnvMapTex", &material.environmentMapName, &material.environmentMapHandle, "pureSky", TextureType::CubeMap);
+    binder_->BindTexture("Terrain_EnvMapTex", &material.environmentMapName, &material.environmentMapHandle, "pure_sky", TextureType::CubeMap);
     binder_->Bind("Terrain_EnvMapInt", &data->environmentMapIntensity, 0.5f, 0.01f, 0.0f, 10.0f);
     binder_->Bind("Terrain_Emissive", &data->emissiveIntensity, 1.0f, 0.1f, 0.0f, 100.0f);
 

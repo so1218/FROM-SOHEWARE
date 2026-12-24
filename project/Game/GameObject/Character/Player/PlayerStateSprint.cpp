@@ -15,7 +15,7 @@ namespace
 void PlaySprintAnimation(Player* player, float ratio)
 {
     const float animSpeed = std::lerp(player->config.runAnimSpeed, player->config.sprintAnimSpeed, ratio);
-    player->PlayAnimation("humanRun", true, animSpeed, player->config.idleToRunBlendTime);
+    player->PlayAnimation("human_run", true, animSpeed, player->config.idleToRunBlendTime);
 }
 
 }

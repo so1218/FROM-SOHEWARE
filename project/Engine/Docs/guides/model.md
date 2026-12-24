@@ -68,7 +68,7 @@ binder_->DrawModel("Body", "体のモデル");    // DebugGui で
 
 ```cpp
 // コンストラクタで。モデル名と、最初に再生するアニメーション名 (どちらも Assets/Models に置いたファイル名)
-animationModel_ = std::make_unique<AnimationModel>(engine_, "humanMesh", "humanIdle");
+animationModel_ = std::make_unique<AnimationModel>(engine_, "human_mesh", "human_idle");
 
 // Update で。アニメーションを進めるので、毎フレーム必ず呼ぶ
 animationModel_->Update();
@@ -82,13 +82,13 @@ animationModel_->Draw();
 
 ```cpp
 // 名前, ループするか, 再生速度, つなぐ時間 (秒)
-animationModel_->Play("humanRun", true, 1.0f, 0.2f);
+animationModel_->Play("human_run", true, 1.0f, 0.2f);
 
 // 1 回だけ再生して、終わったら待機に戻す
-animationModel_->Play("humanRoll", false);
+animationModel_->Play("human_roll", false);
 if (animationModel_->IsFinished())
 {
-    animationModel_->Play("humanIdle");
+    animationModel_->Play("human_idle");
 }
 ```
 

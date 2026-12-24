@@ -127,9 +127,9 @@ public:
     void DebugGui(Enemy* owner) override;
     void Draw(Enemy* owner) override;
 
-    const char* GetMeshName() const override { return "floatingBody"; }
+    const char* GetMeshName() const override { return "floating_body"; }
     const EnemyBodyConfig& GetBodyConfig() const override { return config_.body; }
-    std::string GetDamageParticleName() const override { return "floatingDamage"; }
+    std::string GetDamageParticleName() const override { return "floating_damage"; }
 
     int ModifyDamage(Enemy* owner, int damage, const FS::Collider* hitCollider) override;
     void OnTakeDamage(Enemy* owner, int damage, const FS::Vector3& hitPoint, const FS::Vector3& hitNormal) override;

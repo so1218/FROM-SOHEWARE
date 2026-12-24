@@ -78,7 +78,7 @@ void PlayerBurn::DrawProperties(PropertyBinder& binder)
     binder.Draw("Burn_VibrationTime", "振動の長さ (秒)");
     binder.Draw("Burn_CameraShake", "カメラの揺れ");
     binder.Draw("Burn_SoundVolume", "燃えてダメージを受けたときの音の大きさ");
-    binder.Draw("Burn_VoiceVolume", "うめき声 (playerBurnVoice) の大きさ");
+    binder.Draw("Burn_VoiceVolume", "うめき声 (player_burn_voice) の大きさ");
 }
 
 int PlayerBurn::Update(const Vector3& footPosition, const AnimationModel* bodyModel, bool canTakeDamage)
@@ -104,8 +104,8 @@ int PlayerBurn::Update(const Vector3& footPosition, const AnimationModel* bodyMo
 void PlayerBurn::OnDamaged()
 {
     flashTimer_ = flashTime_;
-    PlayIfLoaded("playerBurning", burnSoundVolume_);
-    PlayIfLoaded("playerBurnVoice", voiceVolume_);
+    PlayIfLoaded("player_burning", burnSoundVolume_);
+    PlayIfLoaded("player_burn_voice", voiceVolume_);
 }
 
 void PlayerBurn::Reset()
@@ -125,7 +125,7 @@ void PlayerBurn::UpdateEmbers(const AnimationModel* bodyModel)
     const bool shouldPlay = status_.IsBurning();
     if (shouldPlay && !embersEmitter_)
     {
-        embersEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("playerBurnEmbers");
+        embersEmitter_ = engine_->GetParticleSystem()->SpawnEmitter("player_burn_embers");
         if (embersEmitter_ && bodyModel)
         {
             embersEmitter_->SetTargetAnimationModel(bodyModel);

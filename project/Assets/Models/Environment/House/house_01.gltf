@@ -112,8 +112,8 @@
 		},
 		{
 			"mimeType":"image/png",
-			"name":"house1_baseColor",
-			"uri":"house1_baseColor.png"
+			"name":"house_01_albedo",
+			"uri":"house_01_albedo.png"
 		}
 	],
 	"accessors":[
@@ -245,7 +245,7 @@
 	"buffers":[
 		{
 			"byteLength":746824,
-			"uri":"house1.bin"
+			"uri":"house_01.bin"
 		}
 	]
 }

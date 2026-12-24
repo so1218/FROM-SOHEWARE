@@ -6,7 +6,7 @@
         "IsVisible": true,
         "Lightning_FlashStrength": 0.800000011920929,
         "Lightning_FlashTime": 0.3499999940395355,
-        "MissionStartSound": "missionStart",
+        "MissionStartSound": "mission_start",
         "MissionStartSoundVolume": 0.800000011920929,
         "ObjectiveFadeTime": 0.6000000238418579,
         "ObjectiveIntroColor": [
@@ -109,580 +109,34 @@
         "ObjectiveTitleText_ShadowSpread": 1.7999999523162842,
         "ObjectiveTitleText_Visible": true,
         "ObjectiveTitleText_WrapLength": 0.0,
-        "Objective_BulletGap": 16.0,
-        "Objective_HeaderColor": [
-            1.0,
-            1.0,
-            1.0,
-            0.6000000238418579
-        ],
-        "Objective_HeaderFontSize": 18.0,
-        "Objective_MainBulletColor": [
+        "Objective_MainUnderlineColor": [
             1.0,
             1.0,
             1.0,
             0.949999988079071
         ],
-        "Objective_MainBulletSize": 10.0,
-        "Objective_SubBulletColor": [
+        "Objective_SubUnderlineColor": [
             1.0,
             1.0,
             1.0,
             1.0
         ],
-        "Objective_SubBulletSize": 8.0,
-        "SpriteCameraSwitch_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteCameraSwitch_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.5882353186607361
-        ],
-        "SpriteCameraSwitch_DisEnable": 0,
-        "SpriteCameraSwitch_DisTex": "white1x1",
-        "SpriteCameraSwitch_DisThres": 0.5,
-        "SpriteCameraSwitch_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteCameraSwitch_EdgeInten": 2.0,
-        "SpriteCameraSwitch_EdgeWidth": 0.05000000074505806,
-        "SpriteCameraSwitch_Layer": 0,
-        "SpriteCameraSwitch_Pos": [
-            20.0,
-            510.0
-        ],
-        "SpriteCameraSwitch_Rot": 0.0,
-        "SpriteCameraSwitch_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteCameraSwitch_Size": [
-            295.0,
-            20.0
-        ],
-        "SpriteCameraSwitch_Tex": "ui_cameraSwitch",
-        "SpriteCameraSwitch_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteCameraSwitch_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteCameraSwitch_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteCameraSwitch_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteCameraSwitch_Visible": true,
-        "SpriteDebugCameraMode_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraMode_Color": [
-            1.0,
-            1.0,
-            0.3921568691730499,
-            0.5882353186607361
-        ],
-        "SpriteDebugCameraMode_DisEnable": 0,
-        "SpriteDebugCameraMode_DisTex": "white1x1",
-        "SpriteDebugCameraMode_DisThres": 0.5,
-        "SpriteDebugCameraMode_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteDebugCameraMode_EdgeInten": 2.0,
-        "SpriteDebugCameraMode_EdgeWidth": 0.05000000074505806,
-        "SpriteDebugCameraMode_Layer": 0,
-        "SpriteDebugCameraMode_Pos": [
-            20.0,
-            600.0
-        ],
-        "SpriteDebugCameraMode_Rot": 0.0,
-        "SpriteDebugCameraMode_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraMode_Size": [
-            122.0,
-            20.0
-        ],
-        "SpriteDebugCameraMode_Tex": "ui_debugCameraMode",
-        "SpriteDebugCameraMode_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraMode_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraMode_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraMode_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraMode_Visible": true,
-        "SpriteDebugCameraRotate_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraRotate_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.5882353186607361
-        ],
-        "SpriteDebugCameraRotate_DisEnable": 0,
-        "SpriteDebugCameraRotate_DisTex": "white1x1",
-        "SpriteDebugCameraRotate_DisThres": 0.5,
-        "SpriteDebugCameraRotate_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteDebugCameraRotate_EdgeInten": 2.0,
-        "SpriteDebugCameraRotate_EdgeWidth": 0.05000000074505806,
-        "SpriteDebugCameraRotate_Layer": 0,
-        "SpriteDebugCameraRotate_Pos": [
-            20.0,
-            660.0
-        ],
-        "SpriteDebugCameraRotate_Rot": 0.0,
-        "SpriteDebugCameraRotate_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraRotate_Size": [
-            329.0,
-            20.0
-        ],
-        "SpriteDebugCameraRotate_Tex": "ui_debugCameraRotate",
-        "SpriteDebugCameraRotate_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraRotate_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraRotate_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraRotate_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraRotate_Visible": true,
-        "SpriteDebugCameraTranslate_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraTranslate_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.5882353186607361
-        ],
-        "SpriteDebugCameraTranslate_DisEnable": 0,
-        "SpriteDebugCameraTranslate_DisTex": "white1x1",
-        "SpriteDebugCameraTranslate_DisThres": 0.5,
-        "SpriteDebugCameraTranslate_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteDebugCameraTranslate_EdgeInten": 2.0,
-        "SpriteDebugCameraTranslate_EdgeWidth": 0.05000000074505806,
-        "SpriteDebugCameraTranslate_Layer": 0,
-        "SpriteDebugCameraTranslate_Pos": [
-            20.0,
-            630.0
-        ],
-        "SpriteDebugCameraTranslate_Rot": 0.0,
-        "SpriteDebugCameraTranslate_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraTranslate_Size": [
-            405.0,
-            20.0
-        ],
-        "SpriteDebugCameraTranslate_Tex": "ui_debugCameraTranslate",
-        "SpriteDebugCameraTranslate_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraTranslate_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraTranslate_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraTranslate_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraTranslate_Visible": true,
-        "SpriteDebugCameraZoom_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraZoom_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.5882353186607361
-        ],
-        "SpriteDebugCameraZoom_DisEnable": 0,
-        "SpriteDebugCameraZoom_DisTex": "white1x1",
-        "SpriteDebugCameraZoom_DisThres": 0.5,
-        "SpriteDebugCameraZoom_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteDebugCameraZoom_EdgeInten": 2.0,
-        "SpriteDebugCameraZoom_EdgeWidth": 0.05000000074505806,
-        "SpriteDebugCameraZoom_Layer": 0,
-        "SpriteDebugCameraZoom_Pos": [
-            20.0,
-            690.0
-        ],
-        "SpriteDebugCameraZoom_Rot": 0.0,
-        "SpriteDebugCameraZoom_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraZoom_Size": [
-            223.0,
-            20.0
-        ],
-        "SpriteDebugCameraZoom_Tex": "ui_debugCameraZoom",
-        "SpriteDebugCameraZoom_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraZoom_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraZoom_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteDebugCameraZoom_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteDebugCameraZoom_Visible": true,
-        "SpriteMainCameraMode_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMode_Color": [
-            1.0,
-            1.0,
-            0.3921568691730499,
-            0.5882353186607361
-        ],
-        "SpriteMainCameraMode_DisEnable": 0,
-        "SpriteMainCameraMode_DisTex": "white1x1",
-        "SpriteMainCameraMode_DisThres": 0.5,
-        "SpriteMainCameraMode_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteMainCameraMode_EdgeInten": 2.0,
-        "SpriteMainCameraMode_EdgeWidth": 0.05000000074505806,
-        "SpriteMainCameraMode_Layer": 0,
-        "SpriteMainCameraMode_Pos": [
-            20.0,
-            540.0
-        ],
-        "SpriteMainCameraMode_Rot": 0.0,
-        "SpriteMainCameraMode_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMode_Size": [
-            98.0,
-            20.0
-        ],
-        "SpriteMainCameraMode_Tex": "ui_mainCameraMode",
-        "SpriteMainCameraMode_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteMainCameraMode_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMode_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteMainCameraMode_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMode_Visible": true,
-        "SpriteMainCameraMove_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMove_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.5882353186607361
-        ],
-        "SpriteMainCameraMove_DisEnable": 0,
-        "SpriteMainCameraMove_DisTex": "white1x1",
-        "SpriteMainCameraMove_DisThres": 0.5,
-        "SpriteMainCameraMove_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteMainCameraMove_EdgeInten": 2.0,
-        "SpriteMainCameraMove_EdgeWidth": 0.05000000074505806,
-        "SpriteMainCameraMove_Layer": 0,
-        "SpriteMainCameraMove_Pos": [
-            20.0,
-            570.0
-        ],
-        "SpriteMainCameraMove_Rot": 0.0,
-        "SpriteMainCameraMove_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMove_Size": [
-            181.0,
-            20.0
-        ],
-        "SpriteMainCameraMove_Tex": "ui_mainCameraMove",
-        "SpriteMainCameraMove_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteMainCameraMove_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMove_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteMainCameraMove_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteMainCameraMove_Visible": true,
-        "SpriteMove_Anchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteMove_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.5882353186607361
-        ],
-        "SpriteMove_DisEnable": 0,
-        "SpriteMove_DisTex": "white1x1",
-        "SpriteMove_DisThres": 0.5,
-        "SpriteMove_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "SpriteMove_EdgeInten": 2.0,
-        "SpriteMove_EdgeWidth": 0.05000000074505806,
-        "SpriteMove_Layer": 0,
-        "SpriteMove_Pos": [
-            20.0,
-            480.0
-        ],
-        "SpriteMove_Rot": 0.0,
-        "SpriteMove_ScreenAnchor": [
-            0.0,
-            0.0
-        ],
-        "SpriteMove_Size": [
-            180.0,
-            20.0
-        ],
-        "SpriteMove_Tex": "ui_move",
-        "SpriteMove_UVRect": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-        ],
-        "SpriteMove_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteMove_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "SpriteMove_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "SpriteMove_Visible": true,
-        "TimeBarBackColor": [
-            1.0,
-            1.0,
-            1.0,
-            0.20000000298023224
-        ],
-        "TimeBarFillColor": [
-            1.0,
-            0.949999988079071,
-            0.8500000238418579,
-            0.8999999761581421
-        ],
-        "TimeBarPos": [
-            0.0,
-            62.0
-        ],
-        "TimeBarScreenAnchor": [
-            0.029999999329447746,
-            0.17000000178813934
-        ],
-        "TimeBarSize": [
-            233.0,
-            4.0
-        ],
-        "TimeBarStormColor": [
-            0.7577261924743652,
-            0.8447204828262329,
-            0.10755755752325058,
-            0.6000000238418579
-        ],
-        "TimeFlashColor": [
-            1.0,
-            0.3499999940395355,
-            0.25,
-            1.0
-        ],
-        "TimeFlashScale": 1.5,
-        "TimeText_Align": 0,
-        "TimeText_CharSpacing": 4.400000095367432,
-        "TimeText_Color": [
-            0.6677018404006958,
-            0.6123455166816711,
-            0.031104110181331635,
-            1.0
-        ],
-        "TimeText_Direction": 0,
-        "TimeText_Font": "Title",
-        "TimeText_FontSize": 70.5,
-        "TimeText_Layer": 0,
-        "TimeText_LineSpacing": 1.0,
-        "TimeText_OutlineColor": [
-            0.2267080545425415,
-            0.21979862451553345,
-            0.004224374424666166,
-            1.0
-        ],
-        "TimeText_OutlineWidth": 0.0,
-        "TimeText_Pivot": [
-            0.5,
-            0.0
-        ],
-        "TimeText_Pos": [
-            0.0,
-            5.0
-        ],
-        "TimeText_ScreenAnchor": [
-            0.5,
-            0.0
-        ],
-        "TimeText_ShadowColor": [
-            0.0,
-            0.0,
-            0.0,
-            0.6235294342041016
-        ],
-        "TimeText_ShadowOffset": [
-            1.5,
-            1.5
-        ],
-        "TimeText_ShadowSoftness": 1.7999999523162842,
-        "TimeText_ShadowSpread": 0.5,
-        "TimeText_Visible": true,
-        "TimeText_WrapLength": 0.0,
+        "Objective_UnderlineExtension": 52.0,
+        "Objective_UnderlineHeight": 16.0,
+        "Objective_UnderlineLeftMargin": 2.5,
+        "Objective_UnderlineOffsetY": 2.0,
         "Timeline_DayColor": [
-            0.550000011920929,
-            0.800000011920929,
+            1.0,
+            1.0,
             1.0,
             1.0
         ],
-        "Timeline_EveningColor": [
-            0.949999988079071,
-            0.550000011920929,
-            0.20000000298023224,
+        "Timeline_DayIconColor": [
+            1.0,
+            0.4274509847164154,
+            0.0,
             1.0
         ],
-        "Timeline_FutureAlpha": 0.3499999940395355,
         "Timeline_HourLabelColor": [
             1.0,
             1.0,
@@ -691,55 +145,69 @@
         ],
         "Timeline_HourLabelFontSize": 24.0,
         "Timeline_HourLabelOffsetY": 20.0,
+        "Timeline_IconOffsetY": -27.0,
+        "Timeline_IconSize": 34.0,
+        "Timeline_InactiveIconAlpha": 0.44999998807907104,
         "Timeline_MarkerColor": [
             1.0,
             1.0,
             1.0,
             0.949999988079071
         ],
-        "Timeline_MarkerLineSize": [
-            2.0,
-            14.0
+        "Timeline_MarkerSize": [
+            14.0,
+            20.0
         ],
         "Timeline_NightColor": [
-            0.20000000298023224,
-            0.30000001192092896,
-            0.75,
+            1.0,
+            1.0,
+            1.0,
             1.0
         ],
         "Timeline_NightHour": 18.0,
-        "Timeline_PassedAlpha": 0.8999999761581421,
+        "Timeline_NightIconColor": [
+            0.0,
+            0.2549019753932953,
+            1.0,
+            1.0
+        ],
+        "Timeline_PassedAlpha": 1.0,
         "Timeline_Position": [
             0.0,
-            44.0
+            56.0
         ],
-        "Timeline_SegmentLabelColor": [
-            1.0,
-            1.0,
-            1.0,
-            0.8999999761581421
-        ],
-        "Timeline_SegmentLabelFontSize": 20.0,
-        "Timeline_SegmentLabelOffsetY": -16.0,
+        "Timeline_SegmentGap": 4.0,
         "Timeline_Size": [
             360.0,
-            3.0
+            4.0
+        ],
+        "Timeline_StormIconColor": [
+            1.0,
+            0.9333333373069763,
+            0.0,
+            1.0
         ],
         "Timeline_StormSegmentColor": [
-            0.949999988079071,
-            0.8500000238418579,
-            0.20000000298023224,
+            1.0,
+            1.0,
+            1.0,
             1.0
         ],
         "Timeline_TickColor": [
             1.0,
             1.0,
             1.0,
-            0.3499999940395355
+            0.8999999761581421
         ],
         "Timeline_TickSize": [
-            1.0,
-            8.0
+            2.0,
+            14.0
+        ],
+        "Timeline_TrackColor": [
+            0.0,
+            0.0,
+            0.0,
+            0.3499999940395355
         ]
     }
 }

@@ -2,7 +2,7 @@
     "TitleMenu": {
         "BestFormat": "{}",
         "BestIconGap": 7.0,
-        "BestIconOffsetY": -2.5,
+        "BestIconOffsetY": 0.5,
         "BestIconSize": 30.0,
         "BestText_Align": 1,
         "BestText_CharSpacing": 2.0,
@@ -65,9 +65,9 @@
         "PadHintText_Align": 2,
         "PadHintText_CharSpacing": 3.0,
         "PadHintText_Color": [
+            0.8731145262718201,
             1.0,
-            0.9492881894111633,
-            0.25776398181915283,
+            0.07142859697341919,
             1.0
         ],
         "PadHintText_Content": "パッド推奨",

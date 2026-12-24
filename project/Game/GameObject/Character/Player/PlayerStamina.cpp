@@ -131,9 +131,9 @@ void PlayerStamina::NotifyInsufficient()
     insufficientTimer_ = insufficientDuration_;
 
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound("staminaEmpty"))
+    if (audioPlayer.HasSound("stamina_empty"))
     {
-        audioPlayer.Play("staminaEmpty", 0.6f);
+        audioPlayer.Play("stamina_empty", 0.6f);
     }
     else
     {

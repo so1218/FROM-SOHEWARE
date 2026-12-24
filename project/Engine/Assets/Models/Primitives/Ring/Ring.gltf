@@ -56,8 +56,8 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"gradationLine",
-			"uri":"gradationLine.png"
+			"name":"gradation_line",
+			"uri":"gradation_line.png"
 		}
 	],
 	"accessors":[
@@ -131,7 +131,7 @@
 	"buffers":[
 		{
 			"byteLength":4620,
-			"uri":"Ring.bin"
+			"uri":"ring.bin"
 		}
 	]
 }

@@ -63,7 +63,7 @@ void CoinManager::SpawnBurst(const Vector3& position, int coinCount)
     const int burstId = nextBurstId_++;
 
     // 1枚ずつ鳴らすと重なって割れるので、まとめて散らばる音を1回だけ鳴らす
-    AudioPlayer::GetInstance().Play("coinBurst", config_.burstSoundVolume);
+    AudioPlayer::GetInstance().Play("coin_burst", config_.burstSoundVolume);
 
     for (int coinIndex = 0; coinIndex < coinCount; ++coinIndex)
     {
@@ -216,7 +216,7 @@ void CoinManager::Collect(Coin& coin)
 {
     coin.isCollected = true;
     player_->AddMoney(config_.valuePerCoin);
-    AudioPlayer::GetInstance().Play("coinCollect", 0.3f);
+    AudioPlayer::GetInstance().Play("coin_collect", 0.3f);
 }
 
 // FF7リメイクのアイテムと同じく、落ちているコインから光の粒を立ち昇らせて拾えると知らせる
@@ -252,7 +252,7 @@ void CoinManager::UpdateSparkles(const Vector3& playerCenter)
     const size_t emitterCount = static_cast<size_t>(std::max(config_.maxSparkleBursts, 0));
     while (sparkleEmitters_.size() < emitterCount)
     {
-        sparkleEmitters_.push_back(engine_->GetParticleSystem()->SpawnEmitter("coinSparkle"));
+        sparkleEmitters_.push_back(engine_->GetParticleSystem()->SpawnEmitter("coin_sparkle"));
         isSparklePlaying_.push_back(false);
     }
 
@@ -331,7 +331,7 @@ void CoinManager::DebugGui()
         binder_->Draw("FloatingCoinCount", "浮遊する敵から出る枚数");
         binder_->Draw("ValuePerCoin", "1 枚の金額");
         binder_->Draw("SpawnDuration", "出しきるまで (秒)");
-        binder_->Draw("BurstSoundVolume", "飛び出すときの音 (coinBurst) の大きさ");
+        binder_->Draw("BurstSoundVolume", "飛び出すときの音 (coin_burst) の大きさ");
         binder_->Draw("EjectSpeed", "上に飛び出す速さ");
         binder_->Draw("SpreadSpeed", "横に散らばる速さ");
         binder_->Draw("Gravity", "重力");

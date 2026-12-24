@@ -41,7 +41,7 @@ engine_(engine), camera_(camera), terrain_(terrain), treeField_(treeField)
 {
     SetTag(ObjectTag::Player);
 
-    animationModel_ = std::make_unique<AnimationModel>(engine_, "humanMesh", "humanRun");
+    animationModel_ = std::make_unique<AnimationModel>(engine_, "human_mesh", "human_run");
 
     spine1JointName_ = animationModel_->FindJointName("Spine1");
     spine2JointName_ = animationModel_->FindJointName("Spine2");
@@ -60,6 +60,7 @@ engine_(engine), camera_(camera), terrain_(terrain), treeField_(treeField)
     burn_ = std::make_unique<PlayerBurn>(engine_);
 
     binder_ = std::make_unique<PropertyBinder>(engine, "Player");
+    hudBinder_ = std::make_unique<PropertyBinder>(engine, "PlayerHud");
     collider_ = AddBoxCollider(colliderSize_);
     collider_->SetCollisionLayer(CollisionLayer::Player);
     collider_->SetCollisionMask(CollisionLayer::Enemy | CollisionLayer::Prop);
@@ -75,7 +76,7 @@ void Player::Initialize()
 {
     moveDirection_ = { 0.0f, 0.0f, 0.0f };
 
-    animationModel_->Play("humanRun");
+    animationModel_->Play("human_run");
 
     binder_->BindAnimationModel("PlayerModel", animationModel_.get());
     binder_->Bind("RunSpeed", &config.runSpeed, 0.2f, 0.01f);
@@ -132,8 +133,8 @@ void Player::Initialize()
     burn_->BindProperties(*binder_);
     stamina_->BindProperties(*binder_);
     health_->BindProperties(*binder_);
-    ammoDisplay_->BindProperties(*binder_);
-    moneyDisplay_->BindProperties(*binder_);
+    ammoDisplay_->BindProperties(*hudBinder_);
+    moneyDisplay_->BindProperties(*hudBinder_);
     binder_->Bind("SpawnPosition", &spawnPosition_, { 0.0f, 0.0f, 0.0f }, 0.1f, [this]() { PlaceAtSpawn(); });
     binder_->Bind("SpawnRotationY", &spawnRotationY_, 0.0f, 0.5f, -360.0f, 360.0f, [this]() { PlaceAtSpawn(); });
 
@@ -418,9 +419,9 @@ void Player::PlayDamagedSound()
 {
     // 倒れたときは倒れたときの音だけを鳴らす
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound("playerDamaged"))
+    if (audioPlayer.HasSound("player_damaged"))
     {
-        audioPlayer.Play("playerDamaged", config.damagedSoundVolume);
+        audioPlayer.Play("player_damaged", config.damagedSoundVolume);
     }
 }
 
@@ -541,9 +542,9 @@ void Player::StartDeath()
 
     // 素材を入れたときだけ鳴らす
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    if (audioPlayer.HasSound("playerDeath"))
+    if (audioPlayer.HasSound("player_death"))
     {
-        audioPlayer.Play("playerDeath", 0.6f);
+        audioPlayer.Play("player_death", 0.6f);
     }
 
     stateMachine_->ChangeState<PlayerStateDeath>();
@@ -608,7 +609,7 @@ void Player::UpdateFootstepEvents()
 
     float currentNormalizedTime = animationModel_->GetNormalizedTime();
 
-    // humanRunアニメーションの足がつくタイミング
+    // human_runアニメーションの足がつくタイミング
     const float leftFootStepTime = 0.10f;
     const float rightFootStepTime = 0.60f;
 
@@ -624,11 +625,11 @@ void Player::UpdateFootstepEvents()
 
     if (isLeftFoot)
     {
-        AudioPlayer::GetInstance().Play("playerRunning", 0.15f);
+        AudioPlayer::GetInstance().Play("player_running", 0.15f);
     }
     if (isRightFoot)
     {
-        AudioPlayer::GetInstance().Play("playerRunning", 0.3f);
+        AudioPlayer::GetInstance().Play("player_running", 0.3f);
     }
 
     previousAnimationNormalizedTime_ = std::fmod(currentNormalizedTime, 1.0f);
@@ -711,7 +712,7 @@ bool Player::TryStartJump()
 
     velocityY_ = config.jumpInitialVelocity;
     stateMachine_->ChangeState<PlayerStateJump>();
-    AudioPlayer::GetInstance().Play("playerFootImpact", 0.8f);
+    AudioPlayer::GetInstance().Play("player_foot_impact", 0.8f);
 
     return true;
 }
@@ -818,16 +819,16 @@ void Player::DebugGui()
     weapon_->DebugGui();
     reticle_->DebugGui();
 
-    // 残弾と所持金の表示はプレイヤーの保存データに入っているので、プレイヤーのbinderで描く
-    if (Inspector::Begin(GameInspectorCategory::kUI, "残弾の表示", binder_.get()))
+    // 残弾と所持金の表示は同じPlayerHud.jsonに保存するので、片方で保存するともう片方も保存される
+    if (Inspector::Begin(GameInspectorCategory::kUI, "残弾の表示", hudBinder_.get()))
     {
-        ammoDisplay_->DrawProperties(*binder_);
+        ammoDisplay_->DrawProperties(*hudBinder_);
         Inspector::End();
     }
-    if (Inspector::Begin(GameInspectorCategory::kUI, "所持金の表示", binder_.get()))
+    if (Inspector::Begin(GameInspectorCategory::kUI, "所持金の表示", hudBinder_.get()))
     {
         ImGui::Text("所持金: %d", money_);
-        moneyDisplay_->DrawProperties(*binder_);
+        moneyDisplay_->DrawProperties(*hudBinder_);
         Inspector::End();
     }
 }

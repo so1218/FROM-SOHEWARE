@@ -231,7 +231,7 @@ void ResultScreen::Update()
         }
         if (previousTimer < moneyDelay_ && revealTimer_ >= moneyDelay_ && money_ > 0)
         {
-            UISound::PlayIfLoaded("coinBurst", moneyCountSoundVolume_);
+            UISound::PlayIfLoaded("coin_burst", moneyCountSoundVolume_);
         }
         // 数え終えて少ししたら、隊長から無線が入る
         if (!hasStartedComment_ && revealTimer_ >= moneyDelay_ + moneyCountTime_ + commentDelay_)
@@ -505,7 +505,7 @@ void ResultScreen::DebugGui()
         binder_->Draw("MoneyFontSize", "金額の大きさ");
         binder_->Draw("MoneyOffsetY", "金額の位置 (画面中央から)");
         binder_->Draw("MoneyColor", "金額の色");
-        binder_->Draw("MoneyCountSoundVolume", "数え始めの音 (coinBurst) の大きさ");
+        binder_->Draw("MoneyCountSoundVolume", "数え始めの音 (coin_burst) の大きさ");
     }
 
     if (EditorGui::Section("隊長の一言"))

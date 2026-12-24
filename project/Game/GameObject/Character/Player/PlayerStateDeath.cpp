@@ -6,8 +6,8 @@ using namespace FS;
 
 namespace
 {
-constexpr const char* kDeathAnimation = "humanDeath";
-constexpr const char* kFallbackAnimation = "humanCrawlIdle";
+constexpr const char* kDeathAnimation = "human_death";
+constexpr const char* kFallbackAnimation = "human_crawl_idle";
 constexpr float kBlendTime = 0.15f;
 }
 

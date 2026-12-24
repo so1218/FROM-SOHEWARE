@@ -32,9 +32,9 @@ private:
 
     std::unique_ptr<FS::Text> objectiveTitleText_;
     std::unique_ptr<FS::Text> objectiveSubText_;
-    /// 大事な目的とおまけの目的の左に置く四角の印
-    std::unique_ptr<FS::Sprite> objectiveMainBullet_;
-    std::unique_ptr<FS::Sprite> objectiveSubBullet_;
+    /// 大事な目的とおまけの目的の下に引く線
+    std::unique_ptr<FS::Sprite> objectiveMainUnderline_;
+    std::unique_ptr<FS::Sprite> objectiveSubUnderline_;
 
     // 目的と制限時間
     void DrawObjective();
@@ -46,13 +46,17 @@ private:
     float objectiveIntroTime_ = 0.8f;
     float objectiveIntroSlide_ = 60.0f;
     FS::Vector4 objectiveIntroColor_ = { 1.0f, 0.35f, 0.25f, 1.0f };
-    /// 四角の印を文字の左端からどれだけ左に置くか
-    float objectiveBulletGap_ = 16.0f;
-    float objectiveMainBulletSize_ = 10.0f;
-    float objectiveSubBulletSize_ = 8.0f;
-    FS::Vector4 objectiveMainBulletColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
-    FS::Vector4 objectiveSubBulletColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
-    std::string missionStartSoundName_ = "missionStart";
+    /// 線を文字の左端からどれだけ左から始めるか
+    float objectiveUnderlineLeftMargin_ = 8.0f;
+    /// 線を文字の右端からどれだけ先まで伸ばすか
+    float objectiveUnderlineExtension_ = 160.0f;
+    /// 線を文字の下端からどれだけ下に引くか
+    float objectiveUnderlineOffsetY_ = 2.0f;
+    /// 画像と同じ高さにすると線がにじまない
+    float objectiveUnderlineHeight_ = 16.0f;
+    FS::Vector4 objectiveMainUnderlineColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
+    FS::Vector4 objectiveSubUnderlineColor_ = { 1.0f, 1.0f, 1.0f, 0.7f };
+    std::string missionStartSoundName_ = "mission_start";
     float missionStartSoundVolume_ = 0.8f;
     float startHour_ = 17.0f;
     float stormHour_ = 19.0f;
@@ -72,11 +76,12 @@ private:
     float GetHourPopAmount() const;
     /// 雷の光で白に寄せ、透明度を掛けた色を返す
     FS::Vector4 ApplyTimelineEffects(const FS::Vector4& color, float opacity) const;
+    void DrawTimelineLine(FS::Sprite& sprite, const FS::Vector2& center, float length, float thickness, bool isVertical, const FS::Vector4& color);
 
-    /// 昼と夜と雷雨の区間を、色と位置を変えながら描く
-    std::unique_ptr<FS::Sprite> timelineSegment_;
-    /// 昼と夜と雷雨の順の、区間の名前
-    std::array<std::unique_ptr<FS::Text>, 3> segmentLabels_;
+    /// 帯の区間を、位置と長さを変えながら描く
+    std::unique_ptr<FS::Sprite> timelineLine_;
+    /// 昼と夜と雷雨の順の、区間のアイコン
+    std::array<std::unique_ptr<FS::Sprite>, 3> segmentIcons_;
     std::unique_ptr<FS::Sprite> timelineMarker_;
     std::vector<std::unique_ptr<FS::Sprite>> hourTicks_;
     std::vector<std::unique_ptr<FS::Text>> hourLabels_;
@@ -86,27 +91,32 @@ private:
 
     /// 画面の中央上からのずれ
     FS::Vector2 timelinePosition_ = { 0.0f, 36.0f };
-    FS::Vector2 timelineSize_ = { 360.0f, 3.0f };
+    FS::Vector2 timelineSize_ = { 360.0f, 4.0f };
+    float segmentGap_ = 4.0f;
     /// 昼から夜に変わる時刻
     float nightHour_ = 18.0f;
-    FS::Vector4 dayColor_ = { 0.55f, 0.8f, 1.0f, 1.0f };
-    FS::Vector4 nightColor_ = { 0.2f, 0.3f, 0.75f, 1.0f };
-    FS::Vector4 stormSegmentColor_ = { 0.95f, 0.85f, 0.2f, 1.0f };
-    /// これからの部分の濃さで0~1
-    float futureAlpha_ = 0.35f;
+    FS::Vector4 dayColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    FS::Vector4 nightColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    FS::Vector4 stormSegmentColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    /// これからの部分は白を薄くすると明るい背景に溶けるので、暗い色で塗る
+    FS::Vector4 trackColor_ = { 0.0f, 0.0f, 0.0f, 0.35f };
     /// 過ぎた部分の濃さで0~1
-    float passedAlpha_ = 0.9f;
-    float segmentLabelFontSize_ = 20.0f;
-    /// 区間の名前を帯からどれだけ上に出すか
-    float segmentLabelOffsetY_ = -16.0f;
-    FS::Vector4 segmentLabelColor_ = { 1.0f, 1.0f, 1.0f, 0.9f };
-    FS::Vector2 hourTickSize_ = { 1.0f, 8.0f };
-    FS::Vector4 hourTickColor_ = { 1.0f, 1.0f, 1.0f, 0.35f };
+    float passedAlpha_ = 1.0f;
+    float iconSize_ = 22.0f;
+    /// 今の時刻の印と重ならないよう、印の三角より上に出す
+    float iconOffsetY_ = -27.0f;
+    FS::Vector4 dayIconColor_ = { 1.0f, 0.72f, 0.3f, 1.0f };
+    FS::Vector4 nightIconColor_ = { 0.6f, 0.75f, 1.0f, 1.0f };
+    FS::Vector4 stormIconColor_ = { 1.0f, 0.92f, 0.35f, 1.0f };
+    /// 今いない区間のアイコンの濃さで0~1
+    float inactiveIconAlpha_ = 0.45f;
+    FS::Vector2 hourTickSize_ = { 2.0f, 14.0f };
+    FS::Vector4 hourTickColor_ = { 1.0f, 1.0f, 1.0f, 0.9f };
     float hourLabelFontSize_ = 24.0f;
     float hourLabelOffsetY_ = 20.0f;
     FS::Vector4 hourLabelColor_ = { 1.0f, 1.0f, 1.0f, 0.6f };
-    /// 今の時刻を指す縦線の太さと高さ
-    FS::Vector2 markerLineSize_ = { 2.0f, 14.0f };
+    /// 今の時刻を指す三角の印の幅と高さ
+    FS::Vector2 markerSize_ = { 14.0f, 20.0f };
     FS::Vector4 markerColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
 
     // 毎時ちょうどに、その時刻の目盛りを跳ねさせる

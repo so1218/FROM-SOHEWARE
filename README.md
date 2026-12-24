@@ -16,7 +16,7 @@ C++20 と DirectX 12 で作っているゲームエンジンと、このエン�
 
 視錐台を 160×90×64 の箱に分け、箱ごとに 1 回だけ霧の濃さと光を計算します。[`VolumetricFogPass`](project/Engine/Source/Graphics/PostProcess/VolumetricFogPass.cpp) が 6 つの[コンピュートシェーダー](project/Engine/Shaders/Volumetric)を順に動かし、箱に霧と光を入れる、隣の箱とならす、前のフレームと混ぜる、手前から奥へ積み上げる、画面の半分の解像度で読む、深度を見てぼかす、の順に進めます。最初に作ったピクセルごとのレイマーチングは 1920×1080 で 12.5ms かかっていましたが、この形に作り直して 0.82ms にしました。
 
-箱の中で調べる位置は毎フレームずらし、前のフレームの結果を奥行きも含めて再投影して混ぜることで、ちらつきを抑えています。太陽の光はカスケードシャドウで遮り、太陽の方向へ 1、2、4、8m と 4 回だけ霧を調べて、霧どうしの影も付けます。箱型と球型の霧を最大 32 個置けます。地面に近い霧は地形に沿い、プレイヤーや敵が通った所では押しのけられます。
+箱の中で調べる位置は毎フレームずらし、前のフレームの結果を奥行きも含めて再投影して混ぜることで、ちらつきを抑えています。太陽の光はカスケードシャドウで遮ります。箱型と球型の霧を最大 32 個置けます。地面に近い霧は地形に沿い、プレイヤーや敵が通った所では押しのけられます。
 
 ### GPU で生成して描く草
 
@@ -24,7 +24,7 @@ C++20 と DirectX 12 で作っているゲームエンジンと、このエン�
 
 ### 草の延焼
 
-草原を覆う 1024×1024 の燃え具合の地図を、毎フレーム [`GrassFire.CS`](project/Engine/Shaders/Environment/GrassFire.CS.hlsl) で進めます。各マスは隣の炎から熱を受けて燃え移り、風下ほど燃え広がりやすく、雨で濡れているほど燃え広がる距離が短くなります。地図は [`GrassFirePass`](project/Engine/Source/Graphics/Environment/GrassFirePass.cpp) が 256×256 に縮めて CPU に読み戻し、燃えている所でのダメージや、焼けた草むらに隠れられない判定に使います。
+草原を覆う 1024×1024 の燃え具合の地図を、毎フレーム [`GrassFire.CS`](project/Engine/Shaders/Environment/GrassFire.CS.hlsl) で進めます。各マスは隣の炎から熱を受けて燃え移り、雨で濡れているほど燃え広がる距離が短くなります。地図は [`GrassFirePass`](project/Engine/Source/Graphics/Environment/GrassFirePass.cpp) が 256×256 に縮めて CPU に読み戻し、燃えている所でのダメージや、焼けた草むらに隠れられない判定に使います。
 
 ### 時間帯と天気
 
@@ -140,11 +140,10 @@ Ctrl のショートカットは、ゲームの操作とぶつからないよう
 - エンジンの更新は `.\Engine\UpdateEngine.ps1 <版>` で行い、先に `Engine/CHANGELOG.md` を読む。ゲーム側で直す必要がある変更は「対応が必要」に書いてある。締め切りの前は更新しない
 - 保存した JSON (`Assets/Data/ParameterStore/`) を手で直すときは、ゲームを閉じてから直す。開いたまま保存すると上書きされる
 - 保存のキー名 (`Bind` の 1 つ目) は後から変えない。変えると保存した値が読まれなくなる。画面に出す名前 (`Draw` の 2 つ目) は変えてよい
-- 名前とコメントは、[名前の付け方](project/Engine/Docs/concepts/naming.md)、[コメントの書き方](project/Engine/Docs/concepts/comments.md)、[コードを書くときに必要なこと](project/Engine/Docs/concepts/conventions.md) に合わせる
 
 ## ドキュメント
 
-ドキュメントは `project/Engine/Docs` にあり、GitHub Pages にも公開しています。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。
+ドキュメントは `project/Engine/Docs` にあります。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。
 
 | やりたいこと | 読むところ |
 | :--- | :--- |

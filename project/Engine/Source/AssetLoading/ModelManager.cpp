@@ -53,8 +53,8 @@ void ModelManager::Load(const std::string& name, const std::string& path)
         MaterialInstance defaultMaterial = CreateMaterial(engine_->GetGraphicsDevice()->GetDevice());
 
         defaultMaterial.textureHandle = textureManager.Get("white1x1");
-        defaultMaterial.envMapHandle = textureManager.Get("pureSky");
-        defaultMaterial.toonRampHandle = textureManager.Get("toonRamp_01");
+        defaultMaterial.envMapHandle = textureManager.Get("pure_sky");
+        defaultMaterial.toonRampHandle = textureManager.Get("toon_ramp_01");
         defaultMaterial.dissolveMapHandle = textureManager.Get("white1x1");
         defaultMaterial.normalMapHandle = textureManager.Get("white1x1");
 

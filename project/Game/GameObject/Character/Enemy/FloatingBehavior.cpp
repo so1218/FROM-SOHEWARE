@@ -60,27 +60,27 @@ void FloatingBehavior::Initialize(Enemy* owner)
     // マテリアルは全機で共有する
     for (std::unique_ptr<Model>& model : thrusterModels_)
     {
-        model = std::make_unique<Model>(engine_, "floatingThruster");
+        model = std::make_unique<Model>(engine_, "floating_thruster");
         model->ShareMaterialsFrom(thrusterSourceModel_);
     }
     RepairThrusters();
 
     ParticleSystem* particleSystem = engine_->GetParticleSystem();
-    moveFireEmitter_ = particleSystem->SpawnEmitter("floatingEnemyMoveFire");
+    moveFireEmitter_ = particleSystem->SpawnEmitter("floating_enemy_move_fire");
     moveFireEmitter_->SetTargetToFollow(&owner->GetModel()->GetTransform());
-    explosionEmitter_ = particleSystem->SpawnEmitter("floatingEnemyExplosion");
-    deathSparkEmitter_ = particleSystem->SpawnEmitter("enemyDeathSpark");
+    explosionEmitter_ = particleSystem->SpawnEmitter("floating_enemy_explosion");
+    deathSparkEmitter_ = particleSystem->SpawnEmitter("enemy_death_spark");
     for (int thrusterIndex = 0; thrusterIndex < kThrusterCount; ++thrusterIndex)
     {
-        thrusterFireEmitters_[thrusterIndex] = particleSystem->SpawnEmitter("floatingThrusterFire");
+        thrusterFireEmitters_[thrusterIndex] = particleSystem->SpawnEmitter("floating_thruster_fire");
         if (thrusterFireEmitters_[thrusterIndex])
         {
             thrusterFireEmitters_[thrusterIndex]->SetTargetToFollow(&thrusterModels_[thrusterIndex]->GetTransform());
         }
     }
-    tracerEmitter_ = particleSystem->SpawnEmitter("floatingTracer");
-    chargeEmitter_ = particleSystem->SpawnEmitter("floatingCharge");
-    thrusterHitZapEmitter_ = particleSystem->SpawnEmitter("zombieHeadshotZap");
+    tracerEmitter_ = particleSystem->SpawnEmitter("floating_tracer");
+    chargeEmitter_ = particleSystem->SpawnEmitter("floating_charge");
+    thrusterHitZapEmitter_ = particleSystem->SpawnEmitter("zombie_headshot_zap");
     if (chargeEmitter_)
     {
         chargeEmitter_->SetAttractionTarget(&chargeTarget_);
@@ -100,7 +100,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
     currentSpotColor_ = config_.spotColor;
     currentSpotAngleDeg_ = config_.spotAngleDeg;
 
-    soundHandleID_ = AudioPlayer::GetInstance().Play3D("floatingEnemy", spawnPosition_, { .volume = 0.6f, .maxDistance = 100.0f, .isLoop = true });
+    soundHandleID_ = AudioPlayer::GetInstance().Play3D("floating_enemy", spawnPosition_, { .volume = 0.6f, .maxDistance = 100.0f, .isLoop = true });
 }
 
 void FloatingBehavior::Update(Enemy* owner)
@@ -255,7 +255,7 @@ void FloatingBehavior::StartChase(Enemy* owner)
     hiddenTimer_ = 0.0f;
     ChangeState<FloatingStateChase>();
 
-    AudioPlayer::GetInstance().Play("floatingScream", config_.screamVolume);
+    AudioPlayer::GetInstance().Play("floating_scream", config_.screamVolume);
 }
 
 bool FloatingBehavior::CanDetectPlayer(const Vector3& position)
@@ -331,7 +331,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
     const Vector3 shotDirection = (aimDirection_ + spread).Normalize();
 
     // プレイヤーの銃と聞き分けられるよう、敵専用の銃声にする
-    AudioPlayer::GetInstance().Play3D("floatingEnemyShot", muzzle, { .volume = config_.shotSoundVolume, .maxDistance = 150.0f });
+    AudioPlayer::GetInstance().Play3D("floating_enemy_shot", muzzle, { .volume = config_.shotSoundVolume, .maxDistance = 150.0f });
 
     // 木に当たれば弾はそこで止まり、奥のプレイヤーには当たらない
     float shotDistance = config_.maxFireDistance;
@@ -377,7 +377,7 @@ void FloatingBehavior::FireShot(Enemy* owner)
     if (tracerEmitter_)
     {
         const float tracerDistance = (shotEnd - muzzle).Length();
-        const float tracerSpeed = engine_->GetParticleSystem()->GetConfig("floatingTracer").velocity.speed;
+        const float tracerSpeed = engine_->GetParticleSystem()->GetConfig("floating_tracer").velocity.speed;
         if (tracerSpeed > 0.0f)
         {
             tracerEmitter_->SetLifetime(tracerDistance / tracerSpeed);
@@ -443,7 +443,7 @@ void FloatingBehavior::DestroyThruster(Enemy* owner, int thrusterIndex)
     }
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
     const Vector3& thrusterPosition = thrusterModels_[thrusterIndex]->GetTransform().translation_;
-    const char* thrusterExplosionSound = audioPlayer.HasSound("floatingThrusterExplosion") ? "floatingThrusterExplosion" : "floatingEnemyExplosion";
+    const char* thrusterExplosionSound = audioPlayer.HasSound("floating_thruster_explosion") ? "floating_thruster_explosion" : "floating_enemy_explosion";
     audioPlayer.Play3D(thrusterExplosionSound, thrusterPosition, { .volume = config_.thrusterExplosionVolume, .maxDistance = 150.0f });
 
     if (destroyedThrusterCount_ >= config_.thrustersToCrash)
@@ -530,7 +530,7 @@ void FloatingBehavior::Draw(Enemy* owner)
 
 void FloatingBehavior::OnDeath(Enemy* owner)
 {
-    AudioPlayer::GetInstance().Play("floatingEnemyExplosion", 0.4f);
+    AudioPlayer::GetInstance().Play("floating_enemy_explosion", 0.4f);
     ReleaseEffects();
 
     if (explosionEmitter_)
@@ -585,16 +585,16 @@ void FloatingBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hit
                 return volume ? *volume : defaultVolume;
             };
         AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-        audioPlayer.Play("zombieDamaged", getZombieVolume("DamagedSoundVolume", 0.6f));
-        audioPlayer.Play("zombieSpark", getZombieVolume("SparkSoundVolume", 0.5f));
-        if (audioPlayer.HasSound("zombieHeadshot"))
+        audioPlayer.Play("zombie_damaged", getZombieVolume("DamagedSoundVolume", 0.6f));
+        audioPlayer.Play("zombie_spark", getZombieVolume("SparkSoundVolume", 0.5f));
+        if (audioPlayer.HasSound("zombie_headshot"))
         {
-            audioPlayer.Play("zombieHeadshot", getZombieVolume("HeadshotSoundVolume", 0.8f));
+            audioPlayer.Play("zombie_headshot", getZombieVolume("HeadshotSoundVolume", 0.8f));
         }
     }
     else
     {
-        AudioPlayer::GetInstance().Play("floatingBodyHit", config_.bodyHitSoundVolume);
+        AudioPlayer::GetInstance().Play("floating_body_hit", config_.bodyHitSoundVolume);
     }
     wasThrusterHit_ = false;
 }
@@ -839,14 +839,14 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         EditorGui::SubHeading("狙い");
         binder.Draw("AimTrackSharpness", "追いかける速さ (大きいほどぴったり付いてくる)");
         binder.Draw("LockFreezeTime", "撃つ前に狙いを止める時間 (秒)");
-        EditorGui::SubHeading("ため (floatingCharge)");
+        EditorGui::SubHeading("ため (floating_charge)");
         binder.Draw("ChargeRateStart", "狙い始めの吸い込む量 (倍)");
         binder.Draw("ChargeRateEnd", "撃つ直前の吸い込む量 (倍)");
         EditorGui::SubHeading("音 (置いたときだけ鳴る)");
-        binder.Draw("ShotSoundVolume", "銃声 (floatingEnemyShot) の大きさ");
-        binder.Draw("LockOnSoundVolume", "狙い始めの音 (floatingLockOn) の大きさ");
-        binder.Draw("ThrusterExplosionVolume", "スラスターが壊れたときの爆発音 (floatingThrusterExplosion) の大きさ");
-        binder.Draw("BodyHitSoundVolume", "本体に当たったときの音 (floatingBodyHit) の大きさ");
+        binder.Draw("ShotSoundVolume", "銃声 (floating_enemy_shot) の大きさ");
+        binder.Draw("LockOnSoundVolume", "狙い始めの音 (floating_lock_on) の大きさ");
+        binder.Draw("ThrusterExplosionVolume", "スラスターが壊れたときの爆発音 (floating_thruster_explosion) の大きさ");
+        binder.Draw("BodyHitSoundVolume", "本体に当たったときの音 (floating_body_hit) の大きさ");
     }
 
     if (EditorGui::Section("弱点・墜落"))

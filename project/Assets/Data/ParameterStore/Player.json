@@ -5,77 +5,6 @@
         "AimMoveSpeed": 8.0,
         "AimWalkAnimSpeed": 0.800000011920929,
         "AirControlRate": 0.7799999713897705,
-        "Ammo_CaptionContent": "弾数",
-        "Ammo_CaptionFontSize": 24.5,
-        "Ammo_CaptionOffset": [
-            55.0,
-            -105.0
-        ],
-        "Ammo_EmptyRoundColor": [
-            1.0,
-            1.0,
-            1.0,
-            0.20000000298023224
-        ],
-        "Ammo_FontSize": 52.0,
-        "Ammo_IncendiaryColor": [
-            1.0,
-            0.550000011920929,
-            0.15000000596046448,
-            0.949999988079071
-        ],
-        "Ammo_IncendiaryName": "焼夷弾",
-        "Ammo_LabelFont": "Maru",
-        "Ammo_LowColor": [
-            1.0,
-            0.3499999940395355,
-            0.25,
-            0.949999988079071
-        ],
-        "Ammo_LowRatio": 0.30000001192092896,
-        "Ammo_MagazineFontSize": 25.5,
-        "Ammo_MagazineTextOffset": [
-            118.0,
-            -58.0
-        ],
-        "Ammo_NormalColor": [
-            1.0,
-            1.0,
-            1.0,
-            0.949999988079071
-        ],
-        "Ammo_NormalName": "通常弾",
-        "Ammo_NumberFont": "Title",
-        "Ammo_PromptCenterOffset": [
-            0.0,
-            -21.0
-        ],
-        "Ammo_PromptFontSize": 31.0,
-        "Ammo_PromptIconGap": 8.0,
-        "Ammo_PromptIconSize": 36.0,
-        "Ammo_ReloadBarOffset": [
-            0.0,
-            80.0
-        ],
-        "Ammo_ReloadBarSize": [
-            100.0,
-            5.0
-        ],
-        "Ammo_ReloadFontSize": 23.0,
-        "Ammo_ReloadTextOffset": [
-            0.0,
-            100.0
-        ],
-        "Ammo_RoundSize": [
-            6.0,
-            18.0
-        ],
-        "Ammo_RoundSpacing": 6.5,
-        "Ammo_TextOffset": [
-            79.0,
-            -51.0
-        ],
-        "Ammo_TypeFontSize": 32.5,
         "Burn_AfterburnTime": 11.0,
         "Burn_CameraShake": 0.012000000104308128,
         "Burn_DamagePerSecond": 3.0,
@@ -137,13 +66,23 @@
             0.800000011920929,
             0.0,
             0.0,
-            0.3499999940395355
+            0.6000000238418579
         ],
         "Health_FlashDuration": 0.3499999940395355,
+        "Health_FrameColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "Health_FramePadding": [
+            3.0,
+            0.5
+        ],
         "Health_GaugeColor": [
-            0.062745101749897,
-            0.6196078658103943,
-            0.0,
+            0.75,
+            0.10000000149011612,
+            0.07999999821186066,
             1.0
         ],
         "Health_GaugeOffset": [
@@ -152,7 +91,7 @@
         ],
         "Health_GaugeSize": [
             327.0,
-            6.0
+            12.0
         ],
         "Health_HitFlashColor": [
             1.0,
@@ -203,42 +142,6 @@
         "MaxBulletSpread": 0.03999999910593033,
         "MaxDamageMultiplier": 1.2999999523162842,
         "MaxVerticalDist": 1.6799999475479126,
-        "Money_Color": [
-            1.0,
-            1.0,
-            1.0,
-            0.949999988079071
-        ],
-        "Money_CountUpTime": 0.30000001192092896,
-        "Money_Font": "Title",
-        "Money_FontSize": 39.0,
-        "Money_GainColor": [
-            1.0,
-            0.8500000238418579,
-            0.30000001192092896,
-            1.0
-        ],
-        "Money_GainFadeTime": 0.4000000059604645,
-        "Money_GainFontSize": 46.0,
-        "Money_GainHoldTime": 1.2000000476837158,
-        "Money_GainOffsetY": 4.0,
-        "Money_GainPopScale": 1.2999999523162842,
-        "Money_IconColor": [
-            0.9751553535461426,
-            1.0,
-            0.0,
-            0.949999988079071
-        ],
-        "Money_IconGap": 8.5,
-        "Money_IconOffsetY": -7.0,
-        "Money_IconPopScale": 2.0,
-        "Money_IconPopTime": 0.3499999940395355,
-        "Money_IconScale": 1.0,
-        "Money_IconTexture": "pouch",
-        "Money_Offset": [
-            -1050.0,
-            628.0
-        ],
         "Muzzle Flash Color": [
             1.0,
             0.800000011920929,
@@ -275,7 +178,7 @@
         "PlayerModel_Mat0_EdgeWidth": 0.05000000074505806,
         "PlayerModel_Mat0_Emissive": 6.099999904632568,
         "PlayerModel_Mat0_EnvMapInt": 0.10000000149011612,
-        "PlayerModel_Mat0_EnvMapTex": "pureSky",
+        "PlayerModel_Mat0_EnvMapTex": "pure_sky",
         "PlayerModel_Mat0_HeightMapTex": "white1x1",
         "PlayerModel_Mat0_LightMode": 3,
         "PlayerModel_Mat0_Lighting": 1,
@@ -283,7 +186,7 @@
         "PlayerModel_Mat0_NormEnable": 1,
         "PlayerModel_Mat0_NormInten": 0.9800000190734863,
         "PlayerModel_Mat0_NormTile": 2.0,
-        "PlayerModel_Mat0_NormalMapTex": "forest_leaves_02_nor_dx_1k",
+        "PlayerModel_Mat0_NormalMapTex": "forest_leaves_02_normal",
         "PlayerModel_Mat0_OutlineColor": [
             0.0,
             0.0,
@@ -322,7 +225,7 @@
             1.0,
             1.0
         ],
-        "PlayerModel_Mat0_ToonRampTex": "toonRamp_01",
+        "PlayerModel_Mat0_ToonRampTex": "toon_ramp_01",
         "PlayerModel_Mat0_TriScale": 0.10000000149011612,
         "PlayerModel_Mat0_UVRot": [
             0.0,
@@ -362,7 +265,7 @@
         "PlayerModel_Mat1_EdgeWidth": 0.05000000074505806,
         "PlayerModel_Mat1_Emissive": 0.699999988079071,
         "PlayerModel_Mat1_EnvMapInt": 0.10000000149011612,
-        "PlayerModel_Mat1_EnvMapTex": "pureSky",
+        "PlayerModel_Mat1_EnvMapTex": "pure_sky",
         "PlayerModel_Mat1_HeightMapTex": "white1x1",
         "PlayerModel_Mat1_LightMode": 3,
         "PlayerModel_Mat1_Lighting": 1,
@@ -370,7 +273,7 @@
         "PlayerModel_Mat1_NormEnable": 0,
         "PlayerModel_Mat1_NormInten": 1.0,
         "PlayerModel_Mat1_NormTile": 1.0,
-        "PlayerModel_Mat1_NormalMapTex": "bark1_normal",
+        "PlayerModel_Mat1_NormalMapTex": "bark_01_normal",
         "PlayerModel_Mat1_OutlineColor": [
             0.0,
             0.0,
@@ -409,7 +312,7 @@
             1.0,
             1.0
         ],
-        "PlayerModel_Mat1_ToonRampTex": "toonRamp_01",
+        "PlayerModel_Mat1_ToonRampTex": "toon_ramp_01",
         "PlayerModel_Mat1_TriScale": 0.10000000149011612,
         "PlayerModel_Mat1_UVRot": [
             0.0,
@@ -443,14 +346,6 @@
             -0.49203750491142273,
             1.2177706956863403
         ],
-        "ReticleCenterDotSize": 4.0,
-        "ReticleFocusTime": 2.0,
-        "ReticleLineLength": 11.199999809265137,
-        "ReticleLineThickness": 2.5,
-        "ReticleMaxGap": 52.900001525878906,
-        "ReticleMaxSize": 20.0,
-        "ReticleMinGap": 9.800000190734863,
-        "ReticleMinSize": 7.800000190734863,
         "RotationSpeed": 3.3399999141693115,
         "RunAnimSpeed": 1.0,
         "RunSpeed": 15.619999885559082,
@@ -470,14 +365,10 @@
         "Stamina_ExhaustedBlinkSpeed": 3.0,
         "Stamina_ExhaustedRecover": 40.0,
         "Stamina_GaugeColor": [
-            0.062745101749897,
-            0.6196078658103943,
-            0.0,
+            0.15458709001541138,
+            0.9503105878829956,
+            0.06492803245782852,
             1.0
-        ],
-        "Stamina_GaugeSize": [
-            300.0,
-            4.0
         ],
         "Stamina_InsufficientDuration": 0.6000000238418579,
         "Stamina_InsufficientShakeDistance": 5.0,
@@ -504,456 +395,6 @@
             0.20000000298023224,
             0.15000000596046448,
             0.949999988079071
-        ],
-        "WeaponModel_AddShadow": 1,
-        "WeaponModel_AlbedoMap": "white1x1",
-        "WeaponModel_AlphaThres": 0.009999999776482582,
-        "WeaponModel_Color": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_DiffuseRef": 4.0,
-        "WeaponModel_DisEnable": 0,
-        "WeaponModel_DisThres": 0.5,
-        "WeaponModel_DissolveTex": "white1x1",
-        "WeaponModel_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "WeaponModel_EdgeInten": 2.0,
-        "WeaponModel_EdgeWidth": 0.05000000074505806,
-        "WeaponModel_Emissive": 0.699999988079071,
-        "WeaponModel_EnvMapInt": 0.18000000715255737,
-        "WeaponModel_EnvMapTex": "pureSky",
-        "WeaponModel_HeightMapTex": "white1x1",
-        "WeaponModel_LightMode": 3,
-        "WeaponModel_Lighting": 1,
-        "WeaponModel_Mat0_AddShadow": 1,
-        "WeaponModel_Mat0_AlbedoMap": "white1x1",
-        "WeaponModel_Mat0_AlphaThres": 0.009999999776482582,
-        "WeaponModel_Mat0_Color": [
-            0.11392402648925781,
-            0.11392402648925781,
-            0.11392402648925781,
-            1.0
-        ],
-        "WeaponModel_Mat0_DiffuseRef": 4.0,
-        "WeaponModel_Mat0_DisEnable": 0,
-        "WeaponModel_Mat0_DisThres": 0.5,
-        "WeaponModel_Mat0_DissolveTex": "white1x1",
-        "WeaponModel_Mat0_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "WeaponModel_Mat0_EdgeInten": 2.0,
-        "WeaponModel_Mat0_EdgeWidth": 0.05000000074505806,
-        "WeaponModel_Mat0_Emissive": 18.700000762939453,
-        "WeaponModel_Mat0_EnvMapInt": 0.029999999329447746,
-        "WeaponModel_Mat0_EnvMapTex": "pureSky",
-        "WeaponModel_Mat0_HeightMapTex": "white1x1",
-        "WeaponModel_Mat0_LightMode": 3,
-        "WeaponModel_Mat0_Lighting": 1,
-        "WeaponModel_Mat0_Metalness": 0.9900000095367432,
-        "WeaponModel_Mat0_NormEnable": 0,
-        "WeaponModel_Mat0_NormInten": 2.569999933242798,
-        "WeaponModel_Mat0_NormTile": 22.700000762939453,
-        "WeaponModel_Mat0_NormalMapTex": "normal_05",
-        "WeaponModel_Mat0_OutlineColor": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-        ],
-        "WeaponModel_Mat0_OutlineEnable": 0,
-        "WeaponModel_Mat0_OutlineWidth": 1.0,
-        "WeaponModel_Mat0_POMEnable": 0,
-        "WeaponModel_Mat0_POMHeightScale": 0.05000000074505806,
-        "WeaponModel_Mat0_PuddleColor": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612,
-            0.5
-        ],
-        "WeaponModel_Mat0_PuddleScale": 0.10000000149011612,
-        "WeaponModel_Mat0_RimColor": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat0_RimEnable": 0,
-        "WeaponModel_Mat0_RimInten": 1.0,
-        "WeaponModel_Mat0_RimPower": 3.0,
-        "WeaponModel_Mat0_RimUseDir": 0,
-        "WeaponModel_Mat0_Roughness": 0.3100000023841858,
-        "WeaponModel_Mat0_ShadowBias": 0.0005000000237487257,
-        "WeaponModel_Mat0_ShadowDens": 0.800000011920929,
-        "WeaponModel_Mat0_ShadowEnv": 0.0,
-        "WeaponModel_Mat0_ShadowSoft": 0.0,
-        "WeaponModel_Mat0_Shininess": 50.0,
-        "WeaponModel_Mat0_SpecColor": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat0_ToonRampTex": "toonRamp_01",
-        "WeaponModel_Mat0_TriScale": 0.10000000149011612,
-        "WeaponModel_Mat0_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat0_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat0_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat1_AddShadow": 1,
-        "WeaponModel_Mat1_AlbedoMap": "white1x1",
-        "WeaponModel_Mat1_AlphaThres": 0.009999999776482582,
-        "WeaponModel_Mat1_Color": [
-            0.6708860397338867,
-            0.6708860397338867,
-            0.6708860397338867,
-            1.0
-        ],
-        "WeaponModel_Mat1_DiffuseRef": 4.0,
-        "WeaponModel_Mat1_DisEnable": 0,
-        "WeaponModel_Mat1_DisThres": 0.5,
-        "WeaponModel_Mat1_DissolveTex": "white1x1",
-        "WeaponModel_Mat1_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "WeaponModel_Mat1_EdgeInten": 2.0,
-        "WeaponModel_Mat1_EdgeWidth": 0.05000000074505806,
-        "WeaponModel_Mat1_Emissive": 1.0,
-        "WeaponModel_Mat1_EnvMapInt": 0.5799999833106995,
-        "WeaponModel_Mat1_EnvMapTex": "pureSky",
-        "WeaponModel_Mat1_HeightMapTex": "white1x1",
-        "WeaponModel_Mat1_LightMode": 3,
-        "WeaponModel_Mat1_Lighting": 1,
-        "WeaponModel_Mat1_Metalness": 0.9900000095367432,
-        "WeaponModel_Mat1_NormEnable": 0,
-        "WeaponModel_Mat1_NormInten": 1.0,
-        "WeaponModel_Mat1_NormTile": 1.0,
-        "WeaponModel_Mat1_NormalMapTex": "white1x1",
-        "WeaponModel_Mat1_OutlineColor": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-        ],
-        "WeaponModel_Mat1_OutlineEnable": 0,
-        "WeaponModel_Mat1_OutlineWidth": 1.0,
-        "WeaponModel_Mat1_POMEnable": 0,
-        "WeaponModel_Mat1_POMHeightScale": 0.05000000074505806,
-        "WeaponModel_Mat1_PuddleColor": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612,
-            0.5
-        ],
-        "WeaponModel_Mat1_PuddleScale": 0.10000000149011612,
-        "WeaponModel_Mat1_RimColor": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat1_RimEnable": 0,
-        "WeaponModel_Mat1_RimInten": 1.0,
-        "WeaponModel_Mat1_RimPower": 3.0,
-        "WeaponModel_Mat1_RimUseDir": 0,
-        "WeaponModel_Mat1_Roughness": 0.18000000715255737,
-        "WeaponModel_Mat1_ShadowBias": 0.0005000000237487257,
-        "WeaponModel_Mat1_ShadowDens": 0.800000011920929,
-        "WeaponModel_Mat1_ShadowEnv": 0.0,
-        "WeaponModel_Mat1_ShadowSoft": 0.0,
-        "WeaponModel_Mat1_Shininess": 50.0,
-        "WeaponModel_Mat1_SpecColor": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat1_ToonRampTex": "toonRamp_01",
-        "WeaponModel_Mat1_TriScale": 0.10000000149011612,
-        "WeaponModel_Mat1_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat1_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat1_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat2_AddShadow": 1,
-        "WeaponModel_Mat2_AlbedoMap": "white1x1",
-        "WeaponModel_Mat2_AlphaThres": 0.009999999776482582,
-        "WeaponModel_Mat2_Color": [
-            1.0,
-            0.9662446975708008,
-            0.9662446975708008,
-            1.0
-        ],
-        "WeaponModel_Mat2_DiffuseRef": 4.0,
-        "WeaponModel_Mat2_DisEnable": 0,
-        "WeaponModel_Mat2_DisThres": 0.5,
-        "WeaponModel_Mat2_DissolveTex": "white1x1",
-        "WeaponModel_Mat2_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "WeaponModel_Mat2_EdgeInten": 2.0,
-        "WeaponModel_Mat2_EdgeWidth": 0.05000000074505806,
-        "WeaponModel_Mat2_Emissive": 2.799999952316284,
-        "WeaponModel_Mat2_EnvMapInt": 0.10999999940395355,
-        "WeaponModel_Mat2_EnvMapTex": "pureSky",
-        "WeaponModel_Mat2_HeightMapTex": "white1x1",
-        "WeaponModel_Mat2_LightMode": 3,
-        "WeaponModel_Mat2_Lighting": 1,
-        "WeaponModel_Mat2_Metalness": 1.0,
-        "WeaponModel_Mat2_NormEnable": 0,
-        "WeaponModel_Mat2_NormInten": 1.0,
-        "WeaponModel_Mat2_NormTile": 1.0,
-        "WeaponModel_Mat2_NormalMapTex": "normal_05",
-        "WeaponModel_Mat2_OutlineColor": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-        ],
-        "WeaponModel_Mat2_OutlineEnable": 0,
-        "WeaponModel_Mat2_OutlineWidth": 1.0,
-        "WeaponModel_Mat2_POMEnable": 0,
-        "WeaponModel_Mat2_POMHeightScale": 0.05000000074505806,
-        "WeaponModel_Mat2_PuddleColor": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612,
-            0.5
-        ],
-        "WeaponModel_Mat2_PuddleScale": 0.10000000149011612,
-        "WeaponModel_Mat2_RimColor": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat2_RimEnable": 0,
-        "WeaponModel_Mat2_RimInten": 1.0,
-        "WeaponModel_Mat2_RimPower": 3.0,
-        "WeaponModel_Mat2_RimUseDir": 0,
-        "WeaponModel_Mat2_Roughness": 0.25999999046325684,
-        "WeaponModel_Mat2_ShadowBias": 0.0005000000237487257,
-        "WeaponModel_Mat2_ShadowDens": 0.800000011920929,
-        "WeaponModel_Mat2_ShadowEnv": 0.0,
-        "WeaponModel_Mat2_ShadowSoft": 0.0,
-        "WeaponModel_Mat2_Shininess": 50.0,
-        "WeaponModel_Mat2_SpecColor": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat2_ToonRampTex": "toonRamp_01",
-        "WeaponModel_Mat2_TriScale": 0.10000000149011612,
-        "WeaponModel_Mat2_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat2_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat2_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat3_AddShadow": 1,
-        "WeaponModel_Mat3_AlbedoMap": "white1x1",
-        "WeaponModel_Mat3_AlphaThres": 0.009999999776482582,
-        "WeaponModel_Mat3_Color": [
-            0.5569620132446289,
-            0.5569620132446289,
-            0.5569620132446289,
-            1.0
-        ],
-        "WeaponModel_Mat3_DiffuseRef": 4.0,
-        "WeaponModel_Mat3_DisEnable": 0,
-        "WeaponModel_Mat3_DisThres": 0.5,
-        "WeaponModel_Mat3_DissolveTex": "white1x1",
-        "WeaponModel_Mat3_EdgeColor": [
-            1.0,
-            0.5,
-            0.0
-        ],
-        "WeaponModel_Mat3_EdgeInten": 2.0,
-        "WeaponModel_Mat3_EdgeWidth": 0.05000000074505806,
-        "WeaponModel_Mat3_Emissive": 4.099999904632568,
-        "WeaponModel_Mat3_EnvMapInt": 0.03999999910593033,
-        "WeaponModel_Mat3_EnvMapTex": "pureSky",
-        "WeaponModel_Mat3_HeightMapTex": "white1x1",
-        "WeaponModel_Mat3_LightMode": 3,
-        "WeaponModel_Mat3_Lighting": 1,
-        "WeaponModel_Mat3_Metalness": 1.0,
-        "WeaponModel_Mat3_NormEnable": 0,
-        "WeaponModel_Mat3_NormInten": 1.0,
-        "WeaponModel_Mat3_NormTile": 1.0,
-        "WeaponModel_Mat3_NormalMapTex": "white1x1",
-        "WeaponModel_Mat3_OutlineColor": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-        ],
-        "WeaponModel_Mat3_OutlineEnable": 0,
-        "WeaponModel_Mat3_OutlineWidth": 1.0,
-        "WeaponModel_Mat3_POMEnable": 0,
-        "WeaponModel_Mat3_POMHeightScale": 0.05000000074505806,
-        "WeaponModel_Mat3_PuddleColor": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612,
-            0.5
-        ],
-        "WeaponModel_Mat3_PuddleScale": 0.10000000149011612,
-        "WeaponModel_Mat3_RimColor": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat3_RimEnable": 0,
-        "WeaponModel_Mat3_RimInten": 1.0,
-        "WeaponModel_Mat3_RimPower": 3.0,
-        "WeaponModel_Mat3_RimUseDir": 0,
-        "WeaponModel_Mat3_Roughness": 0.20000000298023224,
-        "WeaponModel_Mat3_ShadowBias": 0.0005000000237487257,
-        "WeaponModel_Mat3_ShadowDens": 0.800000011920929,
-        "WeaponModel_Mat3_ShadowEnv": 0.0,
-        "WeaponModel_Mat3_ShadowSoft": 0.0,
-        "WeaponModel_Mat3_Shininess": 50.0,
-        "WeaponModel_Mat3_SpecColor": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat3_ToonRampTex": "toonRamp_01",
-        "WeaponModel_Mat3_TriScale": 0.10000000149011612,
-        "WeaponModel_Mat3_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Mat3_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_Mat3_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_Metalness": 1.0,
-        "WeaponModel_NormEnable": 0,
-        "WeaponModel_NormInten": 1.0,
-        "WeaponModel_NormTile": 1.0,
-        "WeaponModel_NormalMapTex": "normal_33",
-        "WeaponModel_OutlineColor": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-        ],
-        "WeaponModel_OutlineEnable": 0,
-        "WeaponModel_OutlineWidth": 1.0,
-        "WeaponModel_POMEnable": 0,
-        "WeaponModel_POMHeightScale": 0.05000000074505806,
-        "WeaponModel_PuddleColor": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612,
-            0.5
-        ],
-        "WeaponModel_PuddleScale": 0.10000000149011612,
-        "WeaponModel_RimColor": [
-            1.0,
-            0.405063271522522,
-            0.0
-        ],
-        "WeaponModel_RimEnable": 1,
-        "WeaponModel_RimInten": 3.5,
-        "WeaponModel_RimPower": 2.700000047683716,
-        "WeaponModel_RimUseDir": 0,
-        "WeaponModel_Rot": [
-            3.140000104904175,
-            6.309999942779541,
-            4.730000019073486
-        ],
-        "WeaponModel_Roughness": 0.14000000059604645,
-        "WeaponModel_Scale": [
-            7.0,
-            7.0,
-            7.0
-        ],
-        "WeaponModel_ShadowBias": 0.0005000000237487257,
-        "WeaponModel_ShadowDens": 0.800000011920929,
-        "WeaponModel_ShadowEnv": 0.0,
-        "WeaponModel_ShadowSoft": 0.0,
-        "WeaponModel_Shininess": 50.0,
-        "WeaponModel_SpecColor": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_ToonRampTex": "toonRamp_01",
-        "WeaponModel_Trans": [
-            -2.4000000953674316,
-            19.200000762939453,
-            2.5999999046325684
-        ],
-        "WeaponModel_TriScale": 0.10000000149011612,
-        "WeaponModel_UVRot": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponModel_UVScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "WeaponModel_UVTrans": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "WeaponOffsetPos": [
-            0.0,
-            0.0,
-            0.0
         ]
     }
 }

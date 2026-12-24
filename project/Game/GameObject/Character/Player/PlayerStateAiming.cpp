@@ -8,7 +8,7 @@ using namespace FS;
 
 void PlayerStateAiming::Enter(Player* player)
 {
-    player->PlayAnimation("humanPistolIdle", true, player->config.aimIdleAnimSpeed, player->config.aimBlendTime);
+    player->PlayAnimation("human_pistol_idle", true, player->config.aimIdleAnimSpeed, player->config.aimBlendTime);
     player->GetFollowCamera()->SetAiming(true);
 }
 
@@ -33,11 +33,11 @@ void PlayerStateAiming::Update(Player* player)
         player->ApplyHorizontalMovement(moveDirection, player->config.aimMoveSpeed);
 
         // どの向きに歩いても同じ歩き方にする
-        player->PlayAnimation("humanPistolWalk", true, player->config.aimWalkAnimSpeed, player->config.aimBlendTime);
+        player->PlayAnimation("human_pistol_walk", true, player->config.aimWalkAnimSpeed, player->config.aimBlendTime);
     }
     else
     {
-        player->PlayAnimation("humanPistolIdle", true, player->config.aimIdleAnimSpeed, player->config.aimBlendTime);
+        player->PlayAnimation("human_pistol_idle", true, player->config.aimIdleAnimSpeed, player->config.aimBlendTime);
     }
 
     if (player->IsShootInputTriggered())

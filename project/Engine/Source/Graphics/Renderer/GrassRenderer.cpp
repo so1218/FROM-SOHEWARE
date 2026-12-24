@@ -226,7 +226,7 @@ void GrassRenderer::Draw(
         commandList->SetComputeRootDescriptorTable(3, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 1, handleSize));
         commandList->SetComputeRootDescriptorTable(4, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 2, handleSize));
 
-        // 生成と同じく、1グループ64スレッドでXは1024グループまでとし、シェーダーのkThreadsPerRowと合わせる
+        // 生成と同じ並べ方にしないと、シェーダーがkThreadsPerRowで草の番号に戻すときにずれる
         const uint32_t totalGroups = (totalGeneratedCount_ + 63) / 64;
         const uint32_t groupCountX = std::min(totalGroups, 1024u);
         const uint32_t groupCountY = (totalGroups + 1023) / 1024;

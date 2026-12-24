@@ -54,7 +54,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     animationModel_ = std::make_unique<AnimationModel>(owner->GetEngine(), kMeshName, firstAnimation);
 
     // 体の形に沿って出し、動きについてくる
-    auraEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieAura");
+    auraEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombie_aura");
     if (auraEmitter_)
     {
         auraEmitter_->SetTargetAnimationModel(animationModel_.get());
@@ -96,9 +96,9 @@ void ZombieBehavior::Initialize(Enemy* owner)
         teleportEmitter_->Play();
     }
 
-    explosionEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("floatingEnemyExplosion");
-    deathSparkEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("enemyDeathSpark");
-    headshotZapEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombieHeadshotZap");
+    explosionEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("floating_enemy_explosion");
+    deathSparkEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("enemy_death_spark");
+    headshotZapEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("zombie_headshot_zap");
     jumpWarningEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpWarningParticle);
     jumpImpactEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpImpactParticle);
     jumpExplosionEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter(kJumpExplosionParticle);
@@ -230,7 +230,7 @@ void ZombieBehavior::LandJumpAttack(Enemy* owner)
 
     // 着地の音
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    const char* impactSound = audioPlayer.HasSound(kJumpImpactSound) ? kJumpImpactSound : "floatingEnemyExplosion";
+    const char* impactSound = audioPlayer.HasSound(kJumpImpactSound) ? kJumpImpactSound : "floating_enemy_explosion";
     audioPlayer.Play3D(impactSound, jumpLandingPosition_, { .volume = config_.impactSoundVolume, .maxDistance = config_.emergeSoundMaxDistance });
 
     const Vector3 playerPosition = player_->GetTransform().translation_;
@@ -418,7 +418,7 @@ void ZombieBehavior::UpdateRoar(Enemy* owner, float deltaTime)
     }
     roarTimer_ = GameRandom::Range(config_.roarMinInterval, std::max(config_.roarMinInterval, config_.roarMaxInterval));
 
-    AudioPlayer::GetInstance().Play3D("zombieRoar", owner->GetModelTransform().translation_,
+    AudioPlayer::GetInstance().Play3D("zombie_roar", owner->GetModelTransform().translation_,
         { .volume = config_.roarVolume, .maxDistance = config_.roarMaxDistance });
 }
 
@@ -427,7 +427,7 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     ReleaseEffects();
 
     // 倒れきって消える瞬間に爆発させ、急に消えるのを隠す
-    AudioPlayer::GetInstance().Play("floatingEnemyExplosion", 0.4f);
+    AudioPlayer::GetInstance().Play("floating_enemy_explosion", 0.4f);
     if (explosionEmitter_)
     {
         explosionEmitter_->SetPosition(owner->GetModelTransform().translation_);
@@ -530,7 +530,7 @@ void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
     const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
     if (distance < config_.burnSparkHearingDistance)
     {
-        AudioPlayer::GetInstance().Play("zombieSpark", config_.burnSparkVolume * (1.0f - distance / config_.burnSparkHearingDistance));
+        AudioPlayer::GetInstance().Play("zombie_spark", config_.burnSparkVolume * (1.0f - distance / config_.burnSparkHearingDistance));
     }
 }
 
@@ -540,7 +540,7 @@ void ZombieBehavior::UpdateBurnEffects(Enemy* owner)
     if (shouldPlay && !burnEmbersEmitter_)
     {
         // 見た目はプレイヤーが燃えているときと同じ
-        burnEmbersEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("playerBurnEmbers");
+        burnEmbersEmitter_ = owner->GetEngine()->GetParticleSystem()->SpawnEmitter("player_burn_embers");
         if (burnEmbersEmitter_)
         {
             burnEmbersEmitter_->SetTargetAnimationModel(animationModel_.get());
@@ -634,8 +634,8 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
 
     // 撃った手応えとして、距離に関係なく同じ大きさで鳴らす
     AudioPlayer& audioPlayer = AudioPlayer::GetInstance();
-    audioPlayer.Play("zombieDamaged", config_.damagedSoundVolume);
-    audioPlayer.Play("zombieSpark", config_.sparkSoundVolume);
+    audioPlayer.Play("zombie_damaged", config_.damagedSoundVolume);
+    audioPlayer.Play("zombie_spark", config_.sparkSoundVolume);
 
     if (!wasHeadHit_)
     {
@@ -643,9 +643,9 @@ void ZombieBehavior::OnTakeDamage(Enemy* owner, int damage, const Vector3& hitPo
     }
     wasHeadHit_ = false;
 
-    if (audioPlayer.HasSound("zombieHeadshot"))
+    if (audioPlayer.HasSound("zombie_headshot"))
     {
-        audioPlayer.Play("zombieHeadshot", config_.headshotSoundVolume);
+        audioPlayer.Play("zombie_headshot", config_.headshotSoundVolume);
     }
 
     // 頭の真ん中で、電撃を一瞬だけ走らせる
@@ -827,7 +827,7 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("ImpactRadius", "着地の衝撃の球の半径 (中心は着地点の地面)");
         binder.Draw("ImpactCameraShake", "着地でカメラが揺れる大きさ");
         binder.Draw("ImpactShakeDistance", "カメラが揺れる距離");
-        binder.Draw("ImpactSoundVolume", "着地の音 (zombieImpact) の大きさ");
+        binder.Draw("ImpactSoundVolume", "着地の音 (zombie_impact) の大きさ");
     }
 
     if (EditorGui::Section("アニメーション"))
@@ -849,15 +849,15 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("HeadRadius", "頭の当たり判定の半径");
         binder.Draw("HeadOffset", "頭の骨からのオフセット");
         binder.Draw("HeadDamageRate", "頭に当たったときのダメージ (倍)");
-        binder.Draw("FlinchAnimSpeed", "ひるむアニメーション (humanHit) の速さ (遅いほど長くひるむ)");
+        binder.Draw("FlinchAnimSpeed", "ひるむアニメーション (human_hit) の速さ (遅いほど長くひるむ)");
         binder.Draw("FlinchEndTime", "ひるむアニメーションをどこまで流すか (0 ~ 1)");
-        binder.Draw("HeadshotSoundVolume", "頭に当たったときの音 (zombieHeadshot) の大きさ");
+        binder.Draw("HeadshotSoundVolume", "頭に当たったときの音 (zombie_headshot) の大きさ");
     }
 
     if (EditorGui::Section("燃える"))
     {
         burn.Draw(binder, "Burn");
-        binder.Draw("BurnSparkInterval", "回路が焼ける音 (zombieSpark) の間隔 (秒)");
+        binder.Draw("BurnSparkInterval", "回路が焼ける音 (zombie_spark) の間隔 (秒)");
         binder.Draw("BurnSparkVolume", "回路が焼ける音の大きさ");
         binder.Draw("BurnSparkHearingDistance", "回路が焼ける音が聞こえる距離 (m)");
         binder.Draw("DeathIgniteRadius", "倒されて爆発したときに草に火がつく半径 (0 でつかない)");
@@ -865,10 +865,10 @@ void ZombieConfig::Draw(PropertyBinder& binder)
 
     if (EditorGui::Section("声"))
     {
-        binder.Draw("EmergeSoundVolume", "現れるときの音 (zombieTeleport) の大きさ");
-        binder.Draw("EmergeEndSoundVolume", "現れきったときの音 (zombieTeleportEnd) の大きさ");
+        binder.Draw("EmergeSoundVolume", "現れるときの音 (zombie_teleport) の大きさ");
+        binder.Draw("EmergeEndSoundVolume", "現れきったときの音 (zombie_teleport_end) の大きさ");
         binder.Draw("EmergeSoundMaxDistance", "現れるときの音が聞こえる距離 (m)");
-        binder.Draw("RoarVolume", "吠える声 (zombieRoar) の大きさ");
+        binder.Draw("RoarVolume", "吠える声 (zombie_roar) の大きさ");
         binder.Draw("RoarMaxDistance", "吠える声が聞こえる距離 (m)");
         binder.Draw("RoarMinInterval", "次に吠えるまでの最短 (秒)");
         binder.Draw("RoarMaxInterval", "次に吠えるまでの最長 (秒)");

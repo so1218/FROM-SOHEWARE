@@ -494,7 +494,7 @@ void DebugGuiManager::DrawMenuBarStatus()
     const ImGuiStyle& style = ImGui::GetStyle();
 
     const std::vector<std::string> unsavedFileNames = CollectUnsavedFileNames();
-    const std::string unsavedLabel = std::format("{} 保存していない変更 {}", EditorIcon::kDot, unsavedFileNames.size());
+    const std::string unsavedLabel = std::format("保存していない変更 {}", unsavedFileNames.size());
     const std::string pauseLabel = time.IsPaused() ? EditorGui::WithIcon(EditorIcon::kPlay, "再開") : EditorGui::WithIcon(EditorIcon::kPause, "一時停止");
     const float speedWidth = ImGui::GetFontSize() * 7.0f;
 

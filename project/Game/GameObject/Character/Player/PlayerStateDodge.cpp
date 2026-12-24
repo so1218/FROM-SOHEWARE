@@ -21,7 +21,7 @@ void PlayerStateDodge::Enter(Player* player)
     player->GetTransform().rotation_ = Quaternion::FromEuler({ 0.0f, angleY, 0.0f });
 
     // 回避用のアニメーション
-    constexpr const char* kRollAnimation = "humanRoll";
+    constexpr const char* kRollAnimation = "human_roll";
     const float dodgeDuration = std::max(player->config.dodgeDuration, 0.01f);
     const Animation* rollAnimation = AnimationManager::GetInstance().Get(kRollAnimation);
     const float rollSpeed = (rollAnimation && rollAnimation->duration > 0.0f)
@@ -29,7 +29,7 @@ void PlayerStateDodge::Enter(Player* player)
         : player->config.dodgeAnimSpeed;
     player->PlayAnimation(kRollAnimation, false, rollSpeed, 0.05f);
 
-    AudioPlayer::GetInstance().Play("playerDodge", 0.3f);
+    AudioPlayer::GetInstance().Play("player_dodge", 0.3f);
 }
 
 void PlayerStateDodge::Update(Player* player)

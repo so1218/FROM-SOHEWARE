@@ -27,11 +27,11 @@ void DrawProperties(PropertyBinder& binder)
     binder.Draw("UISoundVolume", "操作音の大きさ (タイトル・ポーズ・ゲームオーバー共通)");
 }
 
-void PlayConfirm() { Play("uiConfirm"); }
-void PlayCancel() { Play("uiCancel"); }
-void PlayCursor() { Play("uiCursor"); }
-void PlayPauseOpen() { Play("uiPauseOpen"); }
-void PlayPauseClose() { Play("uiPauseClose"); }
+void PlayConfirm() { Play("ui_confirm"); }
+void PlayCancel() { Play("ui_cancel"); }
+void PlayCursor() { Play("ui_cursor"); }
+void PlayPauseOpen() { Play("ui_pause_open"); }
+void PlayPauseClose() { Play("ui_pause_close"); }
 
 void PlayIfLoaded(const std::string& name, float volume)
 {

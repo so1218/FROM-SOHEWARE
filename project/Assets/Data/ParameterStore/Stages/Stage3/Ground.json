@@ -1,7 +1,7 @@
 {
     "Stages/Stage3/Ground": {
         "Terrain_AddShadow": 1,
-        "Terrain_AlbedoMap": "forest_leaves_02_diffuse_1k",
+        "Terrain_AlbedoMap": "forest_leaves_02_albedo",
         "Terrain_Color": [
             0.8600000143051147,
             0.6600000262260437,
@@ -10,14 +10,14 @@
         ],
         "Terrain_Emissive": 3.5,
         "Terrain_EnvMapInt": 0.5,
-        "Terrain_EnvMapTex": "pureSky",
+        "Terrain_EnvMapTex": "pure_sky",
         "Terrain_Heightmap": "noise_23",
         "Terrain_MaxHeight": 20.200000762939453,
         "Terrain_Metalness": 0.0,
         "Terrain_NormEnable": 1,
         "Terrain_NormInten": 1.7999999523162842,
         "Terrain_NormTile": 50.0,
-        "Terrain_NormalMapTex": "forest_leaves_02_nor_dx_1k",
+        "Terrain_NormalMapTex": "forest_leaves_02_normal",
         "Terrain_Position": [
             0.0,
             0.0,

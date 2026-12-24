@@ -135,8 +135,8 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"foliage_02_baseColor",
-			"uri":"foliage_02_baseColor.png"
+			"name":"foliage_02_albedo",
+			"uri":"foliage_02_albedo.png"
 		}
 	],
 	"accessors":[

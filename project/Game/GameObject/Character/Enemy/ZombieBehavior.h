@@ -116,22 +116,22 @@ class ZombieBehavior : public IEnemyBehavior
 {
 public:
     // アニメーションと見た目のモデルの名前
-    static constexpr const char* kMeshName = "zombieMesh";
-    static constexpr const char* kIdleAnimation = "zombieIdle";
-    static constexpr const char* kWalkAnimation = "zombieWalk";
-    static constexpr const char* kAttackAnimation = "zombieAttack";
-    static constexpr const char* kDeathAnimation = "zombieDeath";
-    static constexpr const char* kFlinchAnimation = "zombieFlinch";
+    static constexpr const char* kMeshName = "zombie_mesh";
+    static constexpr const char* kIdleAnimation = "zombie_idle";
+    static constexpr const char* kWalkAnimation = "zombie_walk";
+    static constexpr const char* kAttackAnimation = "zombie_attack";
+    static constexpr const char* kDeathAnimation = "zombie_death";
+    static constexpr const char* kFlinchAnimation = "zombie_flinch";
     // 現れるときの音と光の粒
-    static constexpr const char* kEmergeSound = "zombieTeleport";
-    static constexpr const char* kEmergeEndSound = "zombieTeleportEnd";
+    static constexpr const char* kEmergeSound = "zombie_teleport";
+    static constexpr const char* kEmergeEndSound = "zombie_teleport_end";
     // 飛びかかりの着地点の予告と、着地の衝撃
-    static constexpr const char* kJumpWarningParticle = "zombieJumpWarning";
-    static constexpr const char* kJumpImpactParticle = "zombieJumpImpact";
-    static constexpr const char* kJumpExplosionParticle = "zombieImpactExplosion";
-    static constexpr const char* kJumpSparkParticle = "zombieImpactSpark";
-    static constexpr const char* kJumpImpactSound = "zombieImpact";
-    static constexpr const char* kEmergeParticle = "zombieTeleport";
+    static constexpr const char* kJumpWarningParticle = "zombie_jump_warning";
+    static constexpr const char* kJumpImpactParticle = "zombie_jump_impact";
+    static constexpr const char* kJumpExplosionParticle = "zombie_impact_explosion";
+    static constexpr const char* kJumpSparkParticle = "zombie_impact_spark";
+    static constexpr const char* kJumpImpactSound = "zombie_impact";
+    static constexpr const char* kEmergeParticle = "zombie_teleport";
 
     /// materialSourceは全員で共有するマテリアルを持つモデル
     ZombieBehavior(const ZombieConfig& config, const FS::Terrain* terrain, const FS::AnimationModel* materialSource, const FS::Vector3& spawnPosition, float spawnYaw);
@@ -143,7 +143,7 @@ public:
 
     const char* GetMeshName() const override { return kMeshName; }
     const EnemyBodyConfig& GetBodyConfig() const override { return config_.body; }
-    std::string GetDamageParticleName() const override { return "zombieHitBullet"; }
+    std::string GetDamageParticleName() const override { return "zombie_hit_bullet"; }
     bool IsBurning() const override { return burn_.IsBurning(); }
     bool DrawsBodyModel() const override { return false; }
 

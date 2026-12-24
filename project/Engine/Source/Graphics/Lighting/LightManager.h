@@ -68,7 +68,7 @@ public:
         float cosAngle = 0.866f,
         float volumetricScatteringIntensity = 8.0f);
 
-    /// コードが登録したあとの空いた枠に、置いたライトをカメラに近い順で入れる。描く直前に呼ぶ
+    /// 描く直前に呼び、コードが登録したあとの空いた枠に、置いたライトを光の届く端がカメラに近い順で入れる
     void SubmitPlacedLights(const Vector3& cameraPosition);
 
     /// EnvironmentManagerが時刻で平行光源を決めているフレームに呼び、エディターで変えられないようにする

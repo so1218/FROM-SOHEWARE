@@ -1,7 +1,7 @@
 {
     "ObjectiveBanner": {
         "CharactersPerSecond": 12.0,
-        "ClickSound": "radioClick",
+        "ClickSound": "radio_click",
         "ClickVolume": 1.0,
         "CommaPause": 0.11999999731779099,
         "FadeInTime": 0.800000011920929,
@@ -16,7 +16,7 @@
         "Line3": "無能に払う報酬はない。…己の価値を証明してみせろ",
         "LineGap": 42.0,
         "LinePause": 0.4000000059604645,
-        "NoiseSound": "radioNoise",
+        "NoiseSound": "radio_noise",
         "NoiseVolume": 0.44999998807907104,
         "OffsetY": 30.0,
         "PeriodPause": 0.25,
@@ -49,7 +49,7 @@
             1.0,
             1.0
         ],
-        "TypeSound": "radioType",
+        "TypeSound": "radio_type",
         "TypeSoundVolume": 0.6000000238418579
     }
 }

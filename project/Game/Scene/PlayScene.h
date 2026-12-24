@@ -119,7 +119,7 @@ private:
     void UpdateCombatBgm();
     void StopCombatBgm();
     int combatBgmHandle_ = -1;
-    std::string combatBgmSoundName_ = "combatBGM";
+    std::string combatBgmSoundName_ = "combat_bgm";
     float combatBgmVolume_ = 0.2f;
 
     /// 終わりの時刻が近づくと、救助のヘリの音が遠くから大きくなってくる

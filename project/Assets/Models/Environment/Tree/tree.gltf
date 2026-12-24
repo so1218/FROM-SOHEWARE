@@ -145,13 +145,13 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"bark1_normal",
-			"uri":"bark1_normal.png"
+			"name":"bark_01_normal",
+			"uri":"bark_01_normal.png"
 		},
 		{
 			"mimeType":"image/png",
-			"name":"bark1_baseColor",
-			"uri":"bark1_baseColor.png"
+			"name":"bark_01_albedo",
+			"uri":"bark_01_albedo.png"
 		},
 		{
 			"mimeType":"image/png",
@@ -165,8 +165,8 @@
 		},
 		{
 			"mimeType":"image/png",
-			"name":"leaf1_baseColor",
-			"uri":"leaf1_baseColor.png"
+			"name":"leaf_01_albedo",
+			"uri":"leaf_01_albedo.png"
 		},
 		{
 			"mimeType":"image/png",
@@ -327,7 +327,7 @@
 	"buffers":[
 		{
 			"byteLength":267808,
-			"uri":"oakTree1.bin"
+			"uri":"tree.bin"
 		}
 	]
 }
