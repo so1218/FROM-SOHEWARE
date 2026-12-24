@@ -140,7 +140,6 @@ Ctrl のショートカットは、ゲームの操作とぶつからないよう
 - エンジンの更新は `.\Engine\UpdateEngine.ps1 <版>` で行い、先に `Engine/CHANGELOG.md` を読む。ゲーム側で直す必要がある変更は「対応が必要」に書いてある。締め切りの前は更新しない
 - 保存した JSON (`Assets/Data/ParameterStore/`) を手で直すときは、ゲームを閉じてから直す。開いたまま保存すると上書きされる
 - 保存のキー名 (`Bind` の 1 つ目) は後から変えない。変えると保存した値が読まれなくなる。画面に出す名前 (`Draw` の 2 つ目) は変えてよい
-- 名前とコメントは、[名前の付け方](project/Engine/Docs/concepts/naming.md)、[コメントの書き方](project/Engine/Docs/concepts/comments.md)、[コードを書くときに必要なこと](project/Engine/Docs/concepts/conventions.md) に合わせる
 
 ## ドキュメント
 

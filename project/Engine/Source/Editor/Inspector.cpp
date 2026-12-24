@@ -113,8 +113,6 @@ void DrawOutliner()
         return;
     }
 
-    const ImGuiStyle& style = ImGui::GetStyle();
-
     for (const std::string& categoryName : MakeCategoryOrder())
     {
         std::vector<const Entry*> entries;
@@ -161,7 +159,17 @@ void DrawOutliner()
             {
                 flags |= ImGuiTreeNodeFlags_Selected;
             }
+            // 保存していない項目は、インスペクターで変えた値と同じ色で名前を出す
+            const bool hasUnsaved = HasUnsavedChanges(*entry);
+            if (hasUnsaved)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, EditorGui::kUnsavedColor);
+            }
             ImGui::TreeNodeEx(entry->key.c_str(), flags, "%s", entry->name.c_str());
+            if (hasUnsaved)
+            {
+                ImGui::PopStyleColor();
+            }
             if (isRevealTarget && entry->key == selectedKey)
             {
                 ImGui::SetScrollHereY(0.5f);
@@ -172,16 +180,7 @@ void DrawOutliner()
             }
             if (!entry->groupPath.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
             {
-                ImGui::SetTooltip("%s.json", entry->groupPath[0].c_str());
-            }
-
-            if (HasUnsavedChanges(*entry))
-            {
-                const float markWidth = ImGui::CalcTextSize(EditorIcon::kDot).x;
-                ImGui::SameLine(0.0f, 0.0f);
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (std::max)(ImGui::GetContentRegionAvail().x - markWidth - style.ItemSpacing.x, 0.0f));
-                ImGui::TextColored(EditorGui::kUnsavedColor, "%s", EditorIcon::kDot);
-                ImGui::SetItemTooltip("保存していない変更がある");
+                ImGui::SetTooltip(hasUnsaved ? "%s.jsonに保存していない変更がある" : "%s.json", entry->groupPath[0].c_str());
             }
         }
         ImGui::TreePop();

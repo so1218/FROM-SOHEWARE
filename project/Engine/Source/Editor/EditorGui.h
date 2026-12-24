@@ -45,7 +45,6 @@ namespace EditorIcon
 inline constexpr const char* kSearch = "\xEE\xA2\xB6";
 inline constexpr const char* kPause = "\xEE\x80\xB4";
 inline constexpr const char* kPlay = "\xEE\x80\xB7";
-inline constexpr const char* kDot = "\xEE\x81\xA1";
 }
 
 }
