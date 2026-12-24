@@ -42,9 +42,6 @@ static const float kMinSafeDistance = 0.001f;
 static const float kBackScatterAnisotropy = -0.2f;
 static const float kForwardScatterRatio = 0.9f;
 
-// 霧が自分に落とす影
-static const uint kSelfShadowStepCount = 4;
-static const float kSelfShadowFirstStep = 1.0f;
 
 struct FogMedia
 {
@@ -135,8 +132,7 @@ float SampleTrail(float2 uv)
     return NormalizeTrailStrength(gTrailMap.SampleLevel(gClampSampler, uv, 0).a, gFogInteraction.trailThreshold);
 }
 
-// 自分の影を調べるときのようにisDetailedがfalseなら、模様のずれを省いて安くする
-FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
+FogInteraction EvaluateFogInteraction(float3 position)
 {
     FogInteraction result;
     result.groundScale = 1.0f;
@@ -159,22 +155,19 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
                 float2 turbulence = gNoiseVolume.SampleLevel(gSampler, turbulencePosition, 0).rg * 2.0f - 1.0f;
 
                 // 跡の強さの傾きは跡の中心を向くので、その向きに読む位置をずらすと、模様は外へ押しやられて見える
-                if (isDetailed)
+                uint mapWidth, mapHeight;
+                gTrailMap.GetDimensions(mapWidth, mapHeight);
+                float2 texel = 1.0f / float2(mapWidth, mapHeight);
+                float2 gradient = float2(
+                    SampleTrail(uv + float2(texel.x, 0.0f)) - SampleTrail(uv - float2(texel.x, 0.0f)),
+                    SampleTrail(uv + float2(0.0f, texel.y)) - SampleTrail(uv - float2(0.0f, texel.y)));
+                float gradientLength = length(gradient);
+                if (gradientLength > 1e-4f)
                 {
-                    uint mapWidth, mapHeight;
-                    gTrailMap.GetDimensions(mapWidth, mapHeight);
-                    float2 texel = 1.0f / float2(mapWidth, mapHeight);
-                    float2 gradient = float2(
-                        SampleTrail(uv + float2(texel.x, 0.0f)) - SampleTrail(uv - float2(texel.x, 0.0f)),
-                        SampleTrail(uv + float2(0.0f, texel.y)) - SampleTrail(uv - float2(0.0f, texel.y)));
-                    float gradientLength = length(gradient);
-                    if (gradientLength > 1e-4f)
-                    {
-                        // 跡が薄れるほど向きを回して押しのけた霧が巻きながら戻るように見せ、回転角は場所ごとにばらつかせる
-                        float swirlAngle = gFogInteraction.trailSwirl * (1.0f - trail) + turbulence.x * gFogInteraction.swirlTurbulence;
-                        float2 direction = Rotate2D(gradient / gradientLength, swirlAngle);
-                        result.warp.xz += direction * trail * gFogInteraction.trailWarp * heightMask;
-                    }
+                    // 跡が薄れるほど向きを回して押しのけた霧が巻きながら戻るように見せ、回転角は場所ごとにばらつかせる
+                    float swirlAngle = gFogInteraction.trailSwirl * (1.0f - trail) + turbulence.x * gFogInteraction.swirlTurbulence;
+                    float2 direction = Rotate2D(gradient / gradientLength, swirlAngle);
+                    result.warp.xz += direction * trail * gFogInteraction.trailWarp * heightMask;
                 }
 
                 // 中心は削って縁は押しやられた分だけ少し濃くし、境目はノイズでずらして溝の縁をぎざぎざにする
@@ -189,7 +182,7 @@ FogInteraction EvaluateFogInteraction(float3 position, bool isDetailed)
 }
 
 // detailRatioが0に近いほど細かい模様を省く
-FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
+FogMedia EvaluateFogMedia(float3 position, float detailRatio)
 {
     FogMedia media;
     media.density = 0.0f;
@@ -201,18 +194,15 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
     {
         heightFactor = exp(-max(position.y - CalculateFogReferenceHeight(position), 0.0f) * gFogSettings.heightFalloff);
     }
-    FogInteraction interaction = EvaluateFogInteraction(position, isDetailed);
+    FogInteraction interaction = EvaluateFogInteraction(position);
     float globalDensity = gFogSettings.extinction + gFogSettings.heightDensity * heightFactor * interaction.groundScale;
 
     if (gFogSettings.noiseIntensity > 0.0f)
     {
         float3 windOffset = float3(gEnvironmentData.windOffset.x, 0.0f, gEnvironmentData.windOffset.y) * gFogSettings.windSpeedMultiplier;
         float3 noisePosition = position + interaction.warp;
-        if (isDetailed)
-        {
-            float3 warp = gNoiseVolume.SampleLevel(gSampler, position * (gFogSettings.noiseScale * 0.43f) - windOffset * 0.35f, 0).rgb;
-            noisePosition += (warp * 2.0f - 1.0f) * gFogSettings.noiseDistortion;
-        }
+        float3 warp = gNoiseVolume.SampleLevel(gSampler, position * (gFogSettings.noiseScale * 0.43f) - windOffset * 0.35f, 0).rgb;
+        noisePosition += (warp * 2.0f - 1.0f) * gFogSettings.noiseDistortion;
         float4 noise = gNoiseVolume.SampleLevel(gSampler, noisePosition * gFogSettings.noiseScale - windOffset, 0);
         float shape = CalculateNoiseShape(noise, gFogSettings.coverage, gFogSettings.noiseFeather, gFogSettings.erosion * detailRatio);
 
@@ -238,11 +228,8 @@ FogMedia EvaluateFogMedia(float3 position, float detailRatio, bool isDetailed)
             gEnvironmentData.windOffset.y + volume.windDirection.z * gEnvironmentData.windTime) * volume.windSpeed;
 
         float3 noisePosition = (position + interaction.warp) * volume.noiseScale - volumeWind;
-        if (isDetailed)
-        {
-            float3 warp = gNoiseVolume.SampleLevel(gSampler, position * volume.noiseScale * 0.4f - volumeWind * 0.5f, 0).rgb;
-            noisePosition += (warp * 2.0f - 1.0f) * volume.distortionAmount;
-        }
+        float3 warp = gNoiseVolume.SampleLevel(gSampler, position * volume.noiseScale * 0.4f - volumeWind * 0.5f, 0).rgb;
+        noisePosition += (warp * 2.0f - 1.0f) * volume.distortionAmount;
         float4 noise = gNoiseVolume.SampleLevel(gSampler, noisePosition, 0);
 
         // 端ほどcoverageを下げて、輪郭のある塊にする
@@ -278,22 +265,6 @@ float SampleSunShadow(float3 worldPosition, float distanceFromCamera)
         return 1.0f;
 
     return gShadowMap.SampleCmpLevelZero(gShadowSampler, float3(shadowUV, cascadeIndex), shadowPosition.z - kMinSafeDistance);
-}
-
-// 太陽までの霧で、光がどれだけ残るか
-float CalculateFogSelfShadow(float3 position, float3 toSun, float detailRatio)
-{
-    float opticalDepth = 0.0f;
-    float stepStart = 0.0f;
-    float stepLength = kSelfShadowFirstStep;
-    for (uint i = 0; i < kSelfShadowStepCount; ++i)
-    {
-        float3 samplePosition = position + toSun * (stepStart + stepLength * 0.5f);
-        opticalDepth += EvaluateFogMedia(samplePosition, detailRatio, false).density * stepLength;
-        stepStart += stepLength;
-        stepLength *= 2.0f;
-    }
-    return exp(-opticalDepth * gFogSettings.extinctionScale);
 }
 
 [numthreads(8, 8, 4)]
@@ -340,20 +311,16 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 遠くは細かい模様が見えずちらつくだけなので弱める
     float detailRatio = 1.0f - smoothstep(0.1f, 0.6f, saturate(sampleDistance / farDistance));
 
-    FogMedia media = EvaluateFogMedia(samplePosition, detailRatio, true);
+    FogMedia media = EvaluateFogMedia(samplePosition, detailRatio);
     if (media.density <= 0.0f)
     {
         gVoxelInject[dispatchThreadId] = float4(0.0f, 0.0f, 0.0f, kEpsilon);
         return;
     }
 
-    // 完全に影なら自己影を掛けても0なので、自己影の計算を飛ばす
+    // 霧が自分に落とす影は、重いわりに見た目がほとんど変わらないので調べない
     float3 toSun = normalize(-gFrameData.mainLightDirection);
     float sunVisibility = SampleSunShadow(samplePosition, sampleDistance);
-    if (sunVisibility > 0.0f)
-    {
-        sunVisibility *= CalculateFogSelfShadow(samplePosition, toSun, detailRatio);
-    }
     float sunPhase = PhaseDualHenyeyGreenstein(dot(rayDirection, toSun), gFogSettings.anisotropy);
     float3 light = gFrameData.mainLightColor.rgb * gFrameData.mainLightVolumetricScatteringIntensity * sunPhase * sunVisibility;
 

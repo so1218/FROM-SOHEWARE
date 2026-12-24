@@ -4,17 +4,8 @@
 #include "PlayerWeapon.h"
 #include "TimeManager.h"
 #include "GameInput.h"
-#include "TextureManager.h"
 
 using namespace FS;
-
-namespace
-{
-
-// 弾の絵の画像の幅と高さの比で、焼夷弾の炎も同じ大きさの画像に収めてある
-constexpr float kAmmoIconAspect = 160.0f / 256.0f;
-
-}
 
 PlayerAmmoDisplay::PlayerAmmoDisplay(Engine* engine)
     : engine_(engine)
@@ -52,14 +43,6 @@ PlayerAmmoDisplay::PlayerAmmoDisplay(Engine* engine)
     reloadText_->SetAlign(TextAlign::Center);
     reloadText_->SetLayerOrder(12);
 
-    ammoIcon_ = std::make_unique<Sprite>(engine_);
-    ammoIcon_->SetScreenAnchor({ 0.0f, 1.0f });
-    ammoIcon_->SetAnchorPoint({ 1.0f, 0.5f });
-    ammoIcon_->SetLayerOrder(12);
-    // 弾を切り替えるたびに名前で探さないよう、先に番号を引いておく
-    normalAmmoIconHandle_ = TextureManager::GetInstance().Get("ammo_standard");
-    incendiaryAmmoIconHandle_ = TextureManager::GetInstance().Get("ammo_incendiary");
-
     promptIcon_ = std::make_unique<Sprite>(engine_);
     promptIcon_->SetScreenAnchor({ 0.5f, 0.5f });
     promptIcon_->SetAnchorPoint({ 0.5f, 0.5f });
@@ -88,8 +71,6 @@ void PlayerAmmoDisplay::BindProperties(PropertyBinder& binder)
     binder.BindColor("Ammo_IncendiaryColor", &incendiaryColor_, { 1.0f, 0.55f, 0.15f, 0.95f });
     binder.Bind("Ammo_CaptionOffset", &captionOffset_, { 28.0f, -88.0f }, 1.0f);
     binder.Bind("Ammo_CaptionFontSize", &captionFontSize_, 18.0f, 0.5f, 4.0f, 200.0f);
-    binder.Bind("Ammo_IconHeight", &ammoIconHeight_, 32.0f, 0.5f, 1.0f, 200.0f);
-    binder.Bind("Ammo_IconGap", &ammoIconGap_, 6.0f, 0.5f, -100.0f, 100.0f);
     binder.Bind("Ammo_PromptCenterOffset", &promptOffset_, { 0.0f, 90.0f }, 1.0f);
     binder.Bind("Ammo_PromptFontSize", &promptFontSize_, 24.0f, 0.5f, 4.0f, 200.0f);
     binder.Bind("Ammo_PromptIconSize", &promptIconSize_, 36.0f, 0.5f, 4.0f, 200.0f);
@@ -127,8 +108,6 @@ void PlayerAmmoDisplay::DrawProperties(PropertyBinder& binder)
     binder.Draw("Ammo_IncendiaryColor", "見出し: 焼夷弾のときの色");
     binder.Draw("Ammo_CaptionOffset", "見出しの位置 (画面左下から、左端)");
     binder.Draw("Ammo_CaptionFontSize", "見出しの文字の大きさ");
-    binder.Draw("Ammo_IconHeight", "弾の絵の高さ");
-    binder.Draw("Ammo_IconGap", "弾の絵と見出しの間");
     binder.Draw("Ammo_PromptCenterOffset", "弾切れの表示の位置 (画面中央から)");
     binder.Draw("Ammo_PromptFontSize", "弾切れの表示の文字の大きさ");
     binder.Draw("Ammo_PromptIconSize", "ボタン画像の大きさ");
@@ -171,13 +150,6 @@ void PlayerAmmoDisplay::Draw(const PlayerWeapon& weapon)
     captionText_->SetFontSize(captionFontSize_);
     captionText_->SetColor(isIncendiary ? incendiaryColor_ : normalColor_);
     captionText_->Draw();
-
-    const Vector2 captionSize = captionText_->MeasureSize();
-    ammoIcon_->SetTextureHandle(isIncendiary ? incendiaryAmmoIconHandle_ : normalAmmoIconHandle_);
-    ammoIcon_->SetPosition({ captionOffset_.x - ammoIconGap_, captionOffset_.y - captionSize.y * 0.5f });
-    ammoIcon_->SetSize({ ammoIconHeight_ * kAmmoIconAspect, ammoIconHeight_ });
-    ammoIcon_->SetColor({ 1.0f, 1.0f, 1.0f, normalColor_.w });
-    ammoIcon_->Draw();
 
     DrawReloadPrompt(weapon);
     DrawReloadProgress(weapon);

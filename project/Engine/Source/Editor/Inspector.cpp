@@ -435,11 +435,15 @@ void BeginFrame(bool* isOutlinerOpen, bool* isInspectorOpen)
     {
         if (selected)
         {
-            ImGui::TextUnformatted(selected->name.c_str());
+            // アウトライナーと同じく、保存していないときは名前の色を変える
             if (HasUnsavedChanges(*selected))
             {
-                ImGui::TextColored(EditorGui::kUnsavedColor, "*");
+                ImGui::TextColored(EditorGui::kUnsavedColor, "%s", selected->name.c_str());
                 ImGui::SetItemTooltip("保存していない変更がある");
+            }
+            else
+            {
+                ImGui::TextUnformatted(selected->name.c_str());
             }
         }
         else

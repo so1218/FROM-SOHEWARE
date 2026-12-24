@@ -51,11 +51,11 @@ D3D・数学・ゲームを知っている人なら、このプロジェクト�
 - ヘッダーの中で使う定数 (配列の大きさなど) や、クラスの外から使わせる定数は、クラスの `static constexpr` にする
 
 ```cpp
-// PlayerAmmoDisplay.cpp
+// GameUI.cpp
 namespace
 {
 
-constexpr float kAmmoIconAspect = 160.0f / 256.0f;
+constexpr float kMarkerAnchorY = 34.0f / 48.0f;
 
 }
 ```

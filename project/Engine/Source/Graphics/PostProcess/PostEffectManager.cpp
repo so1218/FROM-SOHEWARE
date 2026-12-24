@@ -349,7 +349,6 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
         volumetricFogPass_->BeginFrame();
 
         // 映っていない置いた霧は送らない
-        constexpr float kSelfShadowReach = 15.0f;
         Frustum frustum;
         frustum.ExtractFromMatrix(viewMatrix * projectionMatrix);
         const float fogMaxDistance = volumetricFogPass_->GetSettings()->maxDistance;
@@ -357,8 +356,7 @@ void PostEffectManager::Update(const Matrix4x4& viewMatrix, const Matrix4x4& pro
         for (const auto& volume : volumetricFogPass_->GetFogVolumesData())
         {
             // 球はscale.xが半径
-            float radius = (volume.type == 0) ? volume.scale.x : volume.scale.Length();
-            radius += kSelfShadowReach;
+            const float radius = (volume.type == 0) ? volume.scale.x : volume.scale.Length();
 
             if ((volume.position - cameraPosition).Length() - radius > fogMaxDistance)
             {
