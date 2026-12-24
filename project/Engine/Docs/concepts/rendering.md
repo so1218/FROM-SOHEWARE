@@ -5,21 +5,7 @@
 
 ## 「何を描くか」と「どう描くか」
 
-```mermaid
-flowchart LR
-    subgraph Game["ゲーム側 (Draw の中)"]
-        M[Model] & A[AnimationModel] & S[Sprite] & T[Text]
-    end
-    RM["RendererManager<br/>描く予定を集める"]
-    subgraph Renderers["種類ごとのレンダラー"]
-        MR[ModelRenderer] ~~~ TR[TerrainRenderer] ~~~ GR[GrassRenderer] ~~~ PR[ParticleRenderer] ~~~ SR[SpriteRenderer]
-    end
-    RP["RenderPipeline<br/>描く順番"]
-
-    M & A & S & T -- "Submit" --> RM
-    RM --> Renderers
-    RP -- "影 → 3D → UI" --> RM
-```
+ゲーム側の `Model`・`AnimationModel`・`Sprite`・`Text` は、`Draw()` の中で `RendererManager` に描く予定を登録するだけです。`RendererManager` はそれを、`ModelRenderer`・`TerrainRenderer`・`GrassRenderer`・`ParticleRenderer`・`SpriteRenderer` などの種類ごとのレンダラーに振り分けます。実際に描くのはフレームの最後で、`RenderPipeline` が決めた順番 (影 → 3D → UI) に、レンダラーがまとめて描画コマンドを積みます。
 
 | クラス | 役割 |
 | :--- | :--- |
@@ -35,16 +21,14 @@ flowchart LR
 
 `Engine::EndFrame()` から呼ばれる `RenderPipeline::Render()` が、次の順に描きます。
 
-```mermaid
-flowchart TD
-    A["1. 準備<br/>影の行列・カリング用の視錐台を更新"] --> B
-    B["2. ワールドインタラクション<br/>キャラクターが草を押しのける情報を更新 (地形があるシーンだけ)"] --> C
-    C["3. 影<br/>カスケードごとに深度を描く (3 回)"] --> D
-    D["4. 3D シーン<br/>色・法線・材質の 3 枚に描く"] --> E
-    E["5. 画面全体の効果<br/>SSAO → ブルーム → 被写界深度 → ボリュメトリックフォグ"] --> F
-    F["6. 合成と UI<br/>トーンマップ・画面効果 → スプライトと文字"] --> G
-    G["7. 出力<br/>エディター画面なら Scene ウィンドウへ、ゲーム画面なら全画面へ"]
-```
+1. 準備。影の行列とカリング用の視錐台を更新する
+2. 体の跡。キャラクターが草や霧を押しのける地図を更新する (地形があるシーンだけ)
+3. 草の延焼。燃え具合の地図を進める
+4. 影。カスケードごとに深度を描く (3 回)
+5. 3D シーン。色・法線・材質の 3 枚に描く
+6. 画面全体の効果。SSAO → ブルーム → 被写界深度 → ボリュメトリックフォグ
+7. 合成と UI。トーンマップと画面の効果を掛け、スプライトと文字を描く
+8. 出力。エディター画面なら Scene ウィンドウへ、ゲーム画面なら全画面へ出す
 
 ### 3D シーンを描く順番
 

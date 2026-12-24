@@ -87,7 +87,7 @@ GetSceneManager().SetInitialScene(SceneName::Title);   // 起動したときの�
 ## シーンを切り替える
 
 シーンの中からは、`sceneManager_->RequestSceneChange(シーンの名前)` を呼びます。
-**使う `.cpp` で `#include "SceneManager.h"` が必要です。**
+使う `.cpp` で `#include "SceneManager.h"` が必要です。
 
 `BaseScene.h` は `SceneManager` を名前だけ知っている状態 (前方宣言) で持っていて、中身は読み込んでいません。ヘッダーどうしが読み込み合う形を避けるための一般的な書き方で、関数を呼ぶ `.cpp` の側で `#include` するのが正しい使い方です。
 
@@ -120,13 +120,10 @@ GameObject の中からシーンを切り替えたいときは、シーンが作
 
 ## 呼ばれる順番
 
-```mermaid
-flowchart LR
-    A["コンストラクタ<br/>(入るたびに 1 回)"] --> B["OnInitialize<br/>→ 全オブジェクトの Initialize"]
-    B --> C["毎フレーム<br/>Update / Draw"]
-    C --> D["OnFinalize<br/>(抜けるとき)"]
-    D -. "また入ったとき<br/>(新しく作り直す)" .-> A
-```
+1. シーンに入るたびに、シーンのコンストラクタが呼ばれる (入るたびに作り直す)
+2. `OnInitialize` → 全オブジェクトの `Initialize`
+3. 毎フレーム、`Update` と `Draw`
+4. シーンを抜けるときに `OnFinalize`。また入ったときは 1 から作り直す
 
 毎フレームの中身は次の順です。
 
@@ -135,9 +132,9 @@ flowchart LR
 
 ## つまずきやすい点
 
-- **`sceneManager_->` でエラーになる。** 「不完全な型」のエラーなら、その `.cpp` で `#include "SceneManager.h"` していない
-- **シーンは入るたびに作り直される。** 前に入ったときの状態は残らない。シーンをまたいで残したい値 (スコアなど) は、シーンの外 (`Game` など) に持たせる
-- **`RegisterScene` の名前とシーンの名前をそろえる。** `RegisterScene<TitleScene>(SceneName::Title)` の名前と、`TitleScene` が `BaseScene` に渡す名前が違うと、開発用のエラーが出る
-- **シーンを切り替えると、パーティクルのエミッターはすべて消える。** エミッターは `Initialize()` で作る ([エフェクトとライト](effects.md))
-- **モデルが真っ黒に映る。** シーンに `Environment` を置いていない。太陽の光は `Environment` が決めている ([エフェクトとライト](effects.md#時間帯と天気))
-- **一時停止中はシーンの更新が止まる。** `TimeManager::GetInstance().Pause()` の間は `Update` が呼ばれないが、`Draw` は続く。メニューを開いている間だけゲームを止めたいときは、`SetTimeScale(0.0f)` で時間を止める方が扱いやすい
+- `sceneManager_->` でエラーになる。 「不完全な型」のエラーなら、その `.cpp` で `#include "SceneManager.h"` していない
+- シーンは入るたびに作り直される。 前に入ったときの状態は残らない。シーンをまたいで残したい値 (スコアなど) は、シーンの外 (`Game` など) に持たせる
+- `RegisterScene` の名前とシーンの名前をそろえる。 `RegisterScene<TitleScene>(SceneName::Title)` の名前と、`TitleScene` が `BaseScene` に渡す名前が違うと、開発用のエラーが出る
+- シーンを切り替えると、パーティクルのエミッターはすべて消える。 エミッターは `Initialize()` で作る ([エフェクトとライト](effects.md))
+- モデルが真っ黒に映る。 シーンに `Environment` を置いていない。太陽の光は `Environment` が決めている ([エフェクトとライト](effects.md#時間帯と天気))
+- 一時停止中はシーンの更新が止まる。 `TimeManager::GetInstance().Pause()` の間は `Update` が呼ばれないが、`Draw` は続く。メニューを開いている間だけゲームを止めたいときは、`SetTimeScale(0.0f)` で時間を止める方が扱いやすい

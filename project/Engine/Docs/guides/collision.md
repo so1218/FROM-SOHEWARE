@@ -22,9 +22,7 @@ Collider* body = AddBoxCollider({ 1.0f, 2.0f, 1.0f });    // 箱 (幅・高さ�
 | `SetEnable(bool)` | 一時的に無効にする |
 | `SetRaycastOnly(bool)` | ほかのコライダーとは判定せず、レイだけに当たる。弱点など |
 
-:::{note}
 箱は回転しません。いつもワールドの X・Y・Z の向きに沿った箱です。回るものには球を使うか、少し大きめの箱で包んでください。
-:::
 
 ## 当たったときの処理
 
@@ -66,9 +64,7 @@ collider->SetCollisionLayer(CollisionLayer::Player);                          //
 collider->SetCollisionMask(CollisionLayer::Enemy | CollisionLayer::Item);     // 敵とアイテムに当たる
 ```
 
-:::{important}
-当たるのは「**お互いの**マスクに、相手のレイヤーが入っているとき」だけです。片方のマスクにだけ書いても当たりません。
-:::
+当たるのは「お互いのマスクに、相手のレイヤーが入っているとき」だけです。片方のマスクにだけ書いても当たりません。
 
 レイヤーを設定しないコライダーは、`kDefaultCollisionLayer` (1 ビット目) に属し、同じく設定していないものとだけ当たります。1 ビット目はゲームのレイヤーに使わないでください。
 
@@ -135,6 +131,6 @@ void Wall::OnCollisionStay(Collider* mine, Collider* other)
 
 ## つまずきやすい点
 
-- **当たらない。** まずコライダーの線で形と位置を確認する。次に、両方のマスクに相手のレイヤーが入っているか確認する
-- **当たり判定は、全オブジェクトの `Update()` のあと、`Draw()` の前に行われる。** `OnCollisionEnter` で `Destroy()` したものは、そのフレームから描かれない
-- **止めたオブジェクト (`SetActive(false)`) は当たらない。** 消すつもりがないなら、コライダーだけを `SetEnable(false)` にする方法もある
+- 当たらない。 まずコライダーの線で形と位置を確認する。次に、両方のマスクに相手のレイヤーが入っているか確認する
+- 当たり判定は、全オブジェクトの `Update()` のあと、`Draw()` の前に行われる。 `OnCollisionEnter` で `Destroy()` したものは、そのフレームから描かれない
+- 止めたオブジェクト (`SetActive(false)`) は当たらない。 消すつもりがないなら、コライダーだけを `SetEnable(false)` にする方法もある
