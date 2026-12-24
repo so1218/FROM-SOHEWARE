@@ -13,7 +13,7 @@ public:
     CameraManager(Camera* camera);
 
     /// controllerは持たずResetも呼ばないので、使っている間は呼ぶ側で生かし、補間の途中の値を捨てたいときは自分でResetを呼ぶ
-    void ChangeController(ICameraController* newController);
+    void ChangeController(ICameraController* controller);
 
     /// コントローラーでカメラを動かしてから、揺れを足す
     void Update();

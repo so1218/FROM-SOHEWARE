@@ -13,7 +13,8 @@ public:
     FollowCamera(FS::Engine* engine, const FS::WorldTransform* target, FS::Terrain* terrain);
     void Initialize();
     void UpdateCamera(FS::Camera* camera) override;
-    void DebugGui() override;
+    /// 使っていない間とポーズ中も調整できるよう、CameraManagerではなくシーンから毎フレーム呼ぶ
+    void DrawInspector();
     void Reset(FS::Camera* camera) override;
     /// プレイヤーのすぐ後ろへ置き直す
     void PlaceBehindTarget();
@@ -49,7 +50,7 @@ private:
 
     bool isAiming_ = false;
 
-    // ふだんのカメラ
+    // 普段のカメラ
     float normalDistance_ = 45.0f;
     FS::Vector3 normalLookAtOffset_ = { 0.0f, 1.5f, 0.0f };
     FS::Vector3 normalShoulderOffset_ = { -2.0f, 0.0f, 0.0f };
@@ -93,7 +94,7 @@ private:
     float currentFov_ = 0.45f;
     float fovVelocity_ = 0.0f;
 
-    /// エイム中に被写界深度を消すための強さで、1でふだん、0で無し
+    /// エイム中に被写界深度を消すための強さで、1で普段、0で無し
     float dofStrength_ = 1.0f;
     float dofStrengthVelocity_ = 0.0f;
 

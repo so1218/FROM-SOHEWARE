@@ -1,9 +1,9 @@
 #pragma once
-#include "AnimationData.h" 
-#include "AnimationManager.h" 
-#include "BlendMode.h" 
-#include "RenderCommon.h" 
-#include "Easing.h" 
+#include "AnimationData.h"
+#include "AnimationManager.h"
+#include "BlendMode.h"
+#include "RenderCommon.h"
+#include "Easing.h"
 
 namespace FS
 {
@@ -156,13 +156,13 @@ private:
     EasingType easingType_ = EasingType::EaseLinear;
 
     // 切り替えるときにブレンドする、前のアニメーション
-    const Animation* previousAnimation_ = nullptr; 
-    float previousAnimationTime_ = 0.0f;           
+    const Animation* previousAnimation_ = nullptr;
+    float previousAnimationTime_ = 0.0f;
     bool wasLooping_ = true;
     float previousSpeedScale_ = 1.0f;
-    float blendDuration_ = 0.0f;               
-    float blendTimer_ = 0.0f;                  
-    bool isBlending_ = false;                  
+    float blendDuration_ = 0.0f;
+    float blendTimer_ = 0.0f;
+    bool isBlending_ = false;
 
     // その場で動かす骨と、その骨の親のモデル空間での向き
     std::optional<int32_t> inPlaceJointIndex_;

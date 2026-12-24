@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "FoliageRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -57,7 +58,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
     heapDesc.NumDescriptors = 4 * static_cast<uint32_t>(numTypes) * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_)), "CreateDescriptorHeap");
 
     uint32_t handleSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     D3D12_CPU_DESCRIPTOR_HANDLE destCPU = cullingHeap_->GetCPUDescriptorHandleForHeapStart();
@@ -121,7 +122,7 @@ void FoliageRenderer::Initialize(const RenderEnvironment& env, const std::vector
     commandSignatureDesc.ByteStride = sizeof(D3D12_DRAW_INDEXED_ARGUMENTS);
     commandSignatureDesc.NumArgumentDescs = 1;
     commandSignatureDesc.pArgumentDescs = &argDesc;
-    device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
+    DevError::FatalIfFailed(device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_)), "CreateCommandSignature");
 }
 
 void FoliageRenderer::BeginFrame()
@@ -291,8 +292,8 @@ void FoliageRenderer::Draw(
 
             // Dispatchの数の上限を超えないように切る
             uint32_t maxGroupsX = 1024;
-            uint32_t dispatchX = std::min((uint32_t)(kMaxInstances + 63) / 64, maxGroupsX);
-            uint32_t dispatchY = ((uint32_t)kMaxInstances + 65535) / 65536;
+            uint32_t dispatchX = std::min(static_cast<uint32_t>(kMaxInstances + 63) / 64, maxGroupsX);
+            uint32_t dispatchY = (static_cast<uint32_t>(kMaxInstances) + 65535) / 65536;
             commandList->Dispatch(dispatchX, dispatchY, 1);
         }
     }

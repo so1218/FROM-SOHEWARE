@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "FinalCompositePass.h"
+#include "DevError.h"
 #include "GpuBufferFactory.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
@@ -39,10 +40,10 @@ void FinalCompositePass::Initialize(
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 
-    device->CreateDescriptorHeap(
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(
         &heapDesc,
         IID_PPV_ARGS(&passHeap_)
-    );
+    ), "CreateDescriptorHeap");
 
     passHeap_->SetName(L"FinalCompositePass_Heap");
 }
@@ -89,7 +90,7 @@ void FinalCompositePass::SetupInputViews(
     destHandle.ptr += descriptorSize;
 
     device->CopyDescriptorsSimple(1, destHandle, ssaoSRV, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-    destHandle.ptr += descriptorSize; 
+    destHandle.ptr += descriptorSize;
 }
 
 void FinalCompositePass::Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,

@@ -18,7 +18,6 @@ class TreeField;
 class PlayerWeapon
 {
 public:
-    /// 弾の種類
     enum class AmmoType
     {
         Normal,
@@ -107,10 +106,8 @@ public:
     bool CanFire() const { return !IsReloading() && fireCooldown_ <= 0.0f && GetAmmo() > 0; }
     /// 弾が満タンでなく、リロード中でもなければリロードを始める
     void StartReload();
-    /// リロードを途中でやめる
     void CancelReload() { reloadTimer_ = 0.0f; }
     void Refill();
-    /// 弾の種類を普通の弾に戻す
     void ResetAmmoType() { ammoType_ = AmmoType::Normal; }
     /// 今の弾の種類の弾倉
     int& GetCurrentAmmo() { return ammoType_ == AmmoType::Incendiary ? incendiaryAmmoInMagazine_ : ammoInMagazine_; }

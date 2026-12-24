@@ -106,7 +106,7 @@ public:
 
     void ResetToSpawn();
     /// HPが無くなって倒れている
-    bool IsDead() const;
+    bool IsDefeated() const;
     int GetShotCount() const { return shotCount_; }
 
     // 所持金
@@ -205,6 +205,7 @@ private:
     FS::Vector3 ReadMoveInput() const;
     /// 殴られたり撃たれたりしたときの音
     void PlayDamagedSound();
+    void DrawInspector();
 
     FS::Engine* engine_ = nullptr;
     FS::Camera* camera_ = nullptr;

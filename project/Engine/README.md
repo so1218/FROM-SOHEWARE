@@ -13,7 +13,7 @@ DirectX 12 / C++20 のゲームエンジンです。ゲームのリポジトリ�
 | `Engine.vcxitems` | エンジンのソースの一覧 (共有プロジェクト) |
 | `Engine.props` | エンジンを使うプロジェクトに必要なビルド設定 |
 | `Docs/` | ドキュメント (Markdown。Sphinx でビルドすると API リファレンス付きの HTML になる) |
-| `Template/` | 新しいゲームのひな形。ビルドの対象ではない |
+| `Template/` | 新しいゲームのテンプレート。ビルドの対象ではない |
 | `CHANGELOG.md` | 版ごとの変更点 |
 
 ## 新しいゲームを始める
@@ -23,7 +23,7 @@ git subtree add --prefix=Engine <このリポジトリの URL> <版のタグ> --
 robocopy Engine\Template . /E
 ```
 
-`Game.slnx` を開き、NuGet パッケージを復元し、`Game` をスタートアップ プロジェクトに設定して、Development でビルドします。詳しくは `Docs/start/new-project.md` を見てください。
+`Game.slnx` を開き、NuGet パッケージを復元して、Development でビルドします。詳しくは `Docs/start/new-project.md` を見てください。
 
 ## 更新する
 

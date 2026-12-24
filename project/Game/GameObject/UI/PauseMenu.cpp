@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "PauseMenu.h"
+#include "Inspector.h"
+#include "EditorGui.h"
+#include "GameDefine.h"
 #include "UITextStyle.h"
 #include "ImGuiManager.h"
 #include "TimeManager.h"
@@ -305,20 +308,33 @@ void PauseMenu::DrawItems(const std::vector<std::string>& labels, int cursorInde
 
 void PauseMenu::DebugGui()
 {
-    ImGui::Begin("ポーズメニュー");
-    binder_->Draw("FadeTime", "開くまでの時間 (秒)");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "ポーズメニュー", binder_.get()))
+    {
+        return;
+    }
+
+    binder_->Draw("FadeTime", "開くまで (秒)");
     binder_->Draw("OverlayColor", "背景を暗くする色");
+
+    EditorGui::SubHeading("見出し");
     binder_->Draw("HeaderFontSize", "PAUSE の大きさ");
     binder_->Draw("HeaderOffsetY", "PAUSE の位置 (画面中央から)");
-    binder_->Draw("ItemFontSize", "項目の文字の大きさ");
-    binder_->Draw("ItemSpacing", "項目の間隔");
-    binder_->Draw("CursorBandSize", "選択中の帯の大きさ");
-    binder_->Draw("CursorBandColor", "選択中の帯の色");
-    binder_->Draw("SelectedColor", "選択中の文字の色");
+
+    EditorGui::SubHeading("項目");
+    binder_->Draw("ItemFontSize", "文字の大きさ");
+    binder_->Draw("ItemSpacing", "間隔");
+    binder_->Draw("CursorBandSize", "選んでいる項目の帯の大きさ");
+    binder_->Draw("CursorBandColor", "選んでいる項目の帯の色");
+    binder_->Draw("SelectedColor", "選んでいる項目の文字の色");
     binder_->Draw("UnselectedColor", "ほかの項目の文字の色");
     binder_->Draw("EditorColor", "エディターの項目の色");
-    binder_->Draw("DescriptionFontSize", "説明の文字の大きさ");
-    binder_->Draw("DescriptionOffsetY", "説明の位置 (最後の項目の下から)");
+
+    EditorGui::SubHeading("説明");
+    binder_->Draw("DescriptionFontSize", "文字の大きさ");
+    binder_->Draw("DescriptionOffsetY", "位置 (最後の項目の下から)");
+
+    EditorGui::SubHeading("音");
     UISound::DrawProperties(*binder_);
-    ImGui::End();
+
+    Inspector::End();
 }

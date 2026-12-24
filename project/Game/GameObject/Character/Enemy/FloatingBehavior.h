@@ -166,7 +166,6 @@ private:
     bool CanDetectPlayer(const FS::Vector3& position);
     /// 隠れていて、近すぎもしないので見えない
     bool IsPlayerHiddenFrom(float distance) const;
-    /// 徘徊の次の目的地を決める
     void ChooseWanderTarget(const FS::Vector3& position);
     float GetGroundHeight(float x, float z) const;
     void MoveToward(Enemy* owner, const FS::Vector3& target, float speed, float deltaTime);

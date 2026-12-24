@@ -22,10 +22,10 @@ void SSAOPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOMa
 
     cbData_->radius = 1.0f;
     cbData_->intensity = 2.5f;
-    cbData_->bias = 0.025f;      
-    cbData_->sampleCount = 32;    
+    cbData_->bias = 0.025f;
+    cbData_->sampleCount = 32;
 
-    cbData_->fadeStart = 50.0f;  
+    cbData_->fadeStart = 50.0f;
     cbData_->fadeEnd = 100.0f;
 }
 

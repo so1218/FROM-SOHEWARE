@@ -80,7 +80,6 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
     const FS::Vector3 halfSize = GetHalfSize();
     FS::Vector3 otherPosition = other->GetWorldPosition();
 
-    // 箱と箱
     if (type_ == CollisionShapeType::Box && other->GetType() == CollisionShapeType::Box)
     {
         FS::Vector3 offset = otherPosition - myPosition;
@@ -172,7 +171,6 @@ bool Collider::CalculatePushBackVector(Collider* other, FS::Vector3& outPushVect
         }
     }
 
-    // 球と球
     else if (type_ == CollisionShapeType::Sphere && other->GetType() == CollisionShapeType::Sphere)
     {
         FS::Vector3 offset = otherPosition - myPosition;

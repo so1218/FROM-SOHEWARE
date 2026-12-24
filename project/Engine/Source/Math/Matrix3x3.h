@@ -23,7 +23,7 @@ public:
     Vector3 TransformVector(const Vector3& v) const;
 
     static Matrix3x3 FromBasis(const Vector3& right, const Vector3& up, const Vector3& forward);
- 
+
 };
 
 }

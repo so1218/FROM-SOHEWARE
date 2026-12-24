@@ -21,7 +21,7 @@ std::mt19937& GetRandomEngine()
 Vector3 Project(
     const Vector3 worldPosition,
     float viewportX, float viewportY, float viewportWidth, float viewportHeight,
-    const Matrix4x4 viewProjection)
+    const Matrix4x4& viewProjection)
 {
     Vector4 clipPosition = viewProjection * Vector4(worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 
@@ -32,7 +32,7 @@ Vector3 Project(
         ndcPosition.y = clipPosition.y / clipPosition.w;
         ndcPosition.z = clipPosition.z / clipPosition.w;
     }
-    else 
+    else
     {
         return Vector3(-FLT_MAX, -FLT_MAX, 0.0f);
     }
@@ -99,7 +99,7 @@ Vector2 WorldToScreen(const Vector3& worldPosition, const Matrix4x4& viewProject
         return { -10000.0f, -10000.0f };
     }
 
-    Vector3 ndcPosition = 
+    Vector3 ndcPosition =
     {
         clipPosition.x / clipPosition.w,
         clipPosition.y / clipPosition.w,

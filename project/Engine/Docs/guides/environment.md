@@ -105,7 +105,7 @@ lightningSystem_->Update();
 lightningSystem_->SpawnStrike(skyPosition, groundPosition);
 ```
 
-雷の見た目 (枝分かれ、太さ、光る時間) は、`DebugGui()` を呼ぶと出る画面で調整・保存できます。
+雷の見た目 (枝分かれ、太さ、光る時間) は、自分の `Inspector::Begin` と `Inspector::End` のあいだで `lightningSystem_->DebugGui()` を呼ぶと、インスペクターで調整・保存できます。
 落ちた所の草に火をつけるときは、続けて `SubmitGrassIgnition(groundPosition, 半径)` を呼びます。
 
 ## 時刻と天気をコードから変える
@@ -130,7 +130,7 @@ environment.SetWeatherImmediately(WeatherState::Sunny);         // 切り替え�
 | `GetWetness()` | 地面の濡れ具合 (0 ~ 1)。天気が変わると、時間をかけて近づく |
 | `GetWindDirection()` / `GetWindSpeed()` | 今の天気の風の向きと速さ。草木の揺れや、火が燃え広がる向きに関わる |
 
-天気は `Sunny` (晴れ)・`Rain` (雨)・`Thunderstorm` (雷雨) の 3 つです。天気ごとの空の色・霧・地面の質感は、「環境設定」ウィンドウの「天候」タブで調整します。
+天気は `Sunny` (晴れ)・`Rain` (雨)・`Thunderstorm` (雷雨) の 3 つです。天気ごとの空の色・霧・地面の質感は、アウトライナーの「時間と天気」→「天気」で調整します。
 
 ## 地形と草木を作る
 
@@ -147,7 +147,7 @@ environment.SetWeatherImmediately(WeatherState::Sunny);         // 切り替え�
 
 ## つまずきやすい点
 
-- **炎の強さと燃え進み具合は、1 フレーム遅れる。** GPU の計算結果を読み戻しているため。火をつけた次のフレームから値が増える
-- **押しのけるキャラクターは、1 フレームに 64 まで。** それより多く渡した分は無視される。カメラに近いものだけ渡す
-- **地面の高さが 0 になる。** 地形の外を聞いている。`GetHeightAt` で、地形の中かどうかを確かめる
-- **雷が光らない。** `LightningSystem::Update()` を毎フレーム呼んでいない
+- 炎の強さと燃え進み具合は、1 フレーム遅れる。GPU の計算結果を読み戻しているため。火をつけた次のフレームから値が増える
+- 押しのけるキャラクターは、1 フレームに 64 まで。それより多く渡した分は無視される。カメラに近いものだけ渡す
+- 地面の高さが 0 になる。地形の外を聞いている。`GetHeightAt` で、地形の中かどうかを確かめる
+- 雷が光らない。`LightningSystem::Update()` を毎フレーム呼んでいない

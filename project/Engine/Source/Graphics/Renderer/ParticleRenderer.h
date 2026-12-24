@@ -7,7 +7,7 @@ namespace FS
 {
 
 /// パーティクル1つの描画に要るもの
-struct ParticleRequest 
+struct ParticleRequest
 {
     ParticleInstanceData data;
     BlendMode blendMode;

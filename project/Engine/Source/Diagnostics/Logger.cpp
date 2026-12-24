@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "Logger.h"
-#include "EditorWindowName.h"
 #include "StringUtils.h"
+#include "EditorGui.h"
 #include <strsafe.h>
 #include <DbgHelp.h>
 
@@ -9,6 +9,40 @@
 
 namespace FS
 {
+
+namespace
+{
+
+// 起動するたびに1つ増えるので、新しいものだけ残す
+constexpr size_t kMaxLogFileCount = 20;
+
+// 名前が日時なので、名前の順に並べると古い順になる
+void RemoveOldLogFiles()
+{
+    std::error_code errorCode;
+    std::vector<std::filesystem::path> logFiles;
+    for (const auto& entry : std::filesystem::directory_iterator("logs", errorCode))
+    {
+        if (entry.is_regular_file() && entry.path().extension() == ".log")
+        {
+            logFiles.push_back(entry.path());
+        }
+    }
+    if (errorCode || logFiles.size() < kMaxLogFileCount)
+    {
+        return;
+    }
+
+    std::sort(logFiles.begin(), logFiles.end());
+    // これから作る1つを入れて上限になるように消す
+    const size_t removeCount = logFiles.size() - (kMaxLogFileCount - 1);
+    for (size_t i = 0; i < removeCount; ++i)
+    {
+        std::filesystem::remove(logFiles[i], errorCode);
+    }
+}
+
+}
 
 void Logger::Initialize()
 {
@@ -24,6 +58,8 @@ void Logger::Initialize()
         // まだファイルを開いていないので、ファイルには残らない
         LOG_ERROR("logs フォルダを作れなかったので、ログをファイルに残さない: {}", e.what());
     }
+
+    RemoveOldLogFiles();
 
     // 起動するたびに別のファイルにする
     SYSTEMTIME localTime;
@@ -87,15 +123,6 @@ void Logger::DrawGui(bool* isOpen)
     }
     title += "###Log";
 
-    // 初めて出すときは、全体のデバッグ情報と同じ場所にタブで並べる
-    if (const ImGuiWindow* globalDebugWindow = ImGui::FindWindowByName(EditorWindowName::kGlobalDebug))
-    {
-        if (globalDebugWindow->DockId != 0)
-        {
-            ImGui::SetNextWindowDockID(globalDebugWindow->DockId, ImGuiCond_FirstUseEver);
-        }
-    }
-
     if (!ImGui::Begin(title.c_str(), isOpen))
     {
         ImGui::End();
@@ -123,7 +150,11 @@ void Logger::DrawGui(bool* isOpen)
     ImGui::SameLine();
     ImGui::Checkbox("自動スクロール", &isAutoScroll_);
 
-    filter_.Draw("検索", ImGui::GetFontSize() * 16.0f);
+    // ほかの検索欄と同じ見た目にするため、ImGuiTextFilter::Drawを使わずに入力欄を出して絞り込みを作り直す
+    if (EditorGui::SearchInput("##LogFilter", "ログを絞り込む", filter_.InputBuf, IM_ARRAYSIZE(filter_.InputBuf), ImGui::GetFontSize() * 16.0f))
+    {
+        filter_.Build();
+    }
     ImGui::SetItemTooltip("-を頭に付けた言葉は除く");
 
     // 絞り込んだ行だけを並べ、見えている行だけを描く
@@ -226,6 +257,14 @@ void Logger::DrawGui(bool* isOpen)
         ImGui::TextColored(levelColors[levelIndex], "%s", kLevelNames[levelIndex]);
         ImGui::SameLine();
         ImGui::Text("%.2f  %s", selectedEntry->seconds, selectedEntry->place.c_str());
+        constexpr const char* kCloseLabel = "閉じる";
+        const float closeButtonWidth = ImGui::CalcTextSize(kCloseLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - closeButtonWidth));
+        if (ImGui::SmallButton(kCloseLabel))
+        {
+            selectedSerial_.reset();
+        }
         ImGui::Separator();
         ImGui::TextWrapped("%s", selectedEntry->message.c_str());
         ImGui::EndChild();
@@ -236,7 +275,7 @@ void Logger::DrawGui(bool* isOpen)
 
 std::string Logger::LevelToString(LogLevel level)
 {
-    switch (level) 
+    switch (level)
     {
     case LogLevel::Info:    return "INFO";
     case LogLevel::Warning: return "WARN";

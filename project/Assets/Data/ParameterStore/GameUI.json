@@ -6,53 +6,6 @@
         "IsVisible": true,
         "Lightning_FlashStrength": 0.800000011920929,
         "Lightning_FlashTime": 0.3499999940395355,
-        "MessageText_Align": 0,
-        "MessageText_CharSpacing": 1.0,
-        "MessageText_Color": [
-            0.7782101035118103,
-            0.7600417733192444,
-            0.7600417733192444,
-            1.0
-        ],
-        "MessageText_Content": "Y でメイン・デバッグカメラ切り替え\nデバッグカメラ\n[ホイールボタン] + [Shift] + ドラッグ : 視点平行移動\n[ホイールボタン] +ドラッグ : 視点回転移動\n[ホイール回転] : 視点ズーム",
-        "MessageText_Direction": 0,
-        "MessageText_Font": "Maru",
-        "MessageText_FontSize": 28.5,
-        "MessageText_Layer": 0,
-        "MessageText_LineSpacing": 0.949999988079071,
-        "MessageText_OutlineColor": [
-            0.00311279296875,
-            0.0,
-            0.20000000298023224,
-            1.0
-        ],
-        "MessageText_OutlineWidth": 0.0,
-        "MessageText_Pivot": [
-            1.0,
-            1.0
-        ],
-        "MessageText_Pos": [
-            0.0,
-            -25.0
-        ],
-        "MessageText_ScreenAnchor": [
-            0.9900000095367432,
-            1.0
-        ],
-        "MessageText_ShadowColor": [
-            0.0,
-            0.0,
-            0.0,
-            0.0
-        ],
-        "MessageText_ShadowOffset": [
-            0.0,
-            0.0
-        ],
-        "MessageText_ShadowSoftness": 11.699999809265137,
-        "MessageText_ShadowSpread": 1.7999999523162842,
-        "MessageText_Visible": true,
-        "MessageText_WrapLength": 0.0,
         "MissionStartSound": "missionStart",
         "MissionStartSoundVolume": 0.800000011920929,
         "ObjectiveFadeTime": 0.6000000238418579,
@@ -164,7 +117,6 @@
             0.6000000238418579
         ],
         "Objective_HeaderFontSize": 18.0,
-        "Objective_HeaderGap": 36.0,
         "Objective_MainBulletColor": [
             1.0,
             1.0,
@@ -672,9 +624,6 @@
             1.0
         ],
         "TimeFlashScale": 1.5,
-        "TimeFlashTime": 1.2000000476837158,
-        "TimeFormat": "{}:{:02}",
-        "TimeMinuteStep": 1,
         "TimeText_Align": 0,
         "TimeText_CharSpacing": 4.400000095367432,
         "TimeText_Color": [

@@ -1,7 +1,6 @@
 #pragma once
 #include "Vector2.h"
 
-/// ゲームの操作
 enum class GameAction
 {
     Sprint,
@@ -38,7 +37,6 @@ FS::Vector2 GetLookAxis(float stickDeadzone);
 FS::Vector2 GetMouseLookDelta();
 /// trueの間は、カーソルを隠して閉じ込め、マウスで視点と銃を操作
 void SetCursorLocked(bool isLocked);
-/// 閉じ込める範囲
 void SetCursorLockArea(const FS::Vector2& min, const FS::Vector2& size);
 /// メニューの上下の入力で、-1~1
 float GetMenuVertical();

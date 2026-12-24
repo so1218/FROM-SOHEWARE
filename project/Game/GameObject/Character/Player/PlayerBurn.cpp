@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "PlayerBurn.h"
+#include "EditorGui.h"
 #include "ImGuiManager.h"
 #include "RendererManager.h"
 #include "PostEffectManager.h"
@@ -56,10 +57,10 @@ void PlayerBurn::DrawProperties(PropertyBinder& binder)
 {
     ImGui::Text("燃えている: %s / 強さ: %.2f", status_.IsBurning() ? "はい" : "いいえ", status_.GetStrength());
 
-    ImGui::SeparatorText("ダメージ");
+    EditorGui::SubHeading("ダメージ");
     config_.Draw(binder, "Burn_");
 
-    ImGui::SeparatorText("画面の縁");
+    EditorGui::SubHeading("画面の縁");
     binder.Draw("Burn_VignetteAmount", "強さ");
     binder.Draw("Burn_FlickerAmount", "ちらつきの量");
     binder.Draw("Burn_FlickerSpeed", "ちらつきの速さ");
@@ -70,7 +71,7 @@ void PlayerBurn::DrawProperties(PropertyBinder& binder)
     binder.Draw("Burn_FadeInTime", "燃え始めに出しきるまで (秒)");
     binder.Draw("Burn_FadeOutTime", "消えて戻るまで (秒)");
 
-    ImGui::SeparatorText("ダメージが入った瞬間");
+    EditorGui::SubHeading("ダメージが入った瞬間");
     binder.Draw("Burn_FlashAmount", "縁を強くする量");
     binder.Draw("Burn_FlashTime", "強くした縁が戻るまで (秒)");
     binder.Draw("Burn_VibrationStrength", "振動の強さ");

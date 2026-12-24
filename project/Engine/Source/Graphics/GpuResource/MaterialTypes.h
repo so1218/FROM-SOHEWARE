@@ -10,19 +10,19 @@ namespace FS
 struct MaterialInstance
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-    MaterialData* materialData;
+    MaterialData* materialData = nullptr;
 
-    std::string textureName = "white1x1";      
-    std::string envMapName = "pureSky";  
-    std::string normalMapName = "white1x1";       
-    std::string dissolveMapName = "white1x1";      
-    std::string toonRampName = "toonRamp_01";      
+    std::string textureName = "white1x1";
+    std::string envMapName = "pureSky";
+    std::string normalMapName = "white1x1";
+    std::string dissolveMapName = "white1x1";
+    std::string toonRampName = "toonRamp_01";
 
-    uint32_t textureHandle = 0;     
-    uint32_t envMapHandle = 0;      
-    uint32_t normalMapHandle = 0;  
-    uint32_t dissolveMapHandle = 0; 
-    uint32_t toonRampHandle = 0;    
+    uint32_t textureHandle = 0;
+    uint32_t envMapHandle = 0;
+    uint32_t normalMapHandle = 0;
+    uint32_t dissolveMapHandle = 0;
+    uint32_t toonRampHandle = 0;
 
     UVTransform uvTransformData;
 };
@@ -46,15 +46,15 @@ struct TerrainMaterial
 
 struct TreeMaterial
 {
-    Microsoft::WRL::ComPtr<ID3D12Resource> leafMaterialBuffer; 
+    Microsoft::WRL::ComPtr<ID3D12Resource> leafMaterialBuffer;
     LeafMaterialData* mappedLeafData = nullptr;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> trunkMaterialBuffer; 
+    Microsoft::WRL::ComPtr<ID3D12Resource> trunkMaterialBuffer;
     TrunkMaterialData* mappedTrunkData = nullptr;
 
-    uint32_t trunkTextureHandle = 0;       
-    uint32_t trunkNormalMapHandle = 0;    
-    uint32_t leafTextureHandle = 0;       
+    uint32_t trunkTextureHandle = 0;
+    uint32_t trunkNormalMapHandle = 0;
+    uint32_t leafTextureHandle = 0;
 
     /// falseのときは葉を描かない
     bool isLeafVisible = true;

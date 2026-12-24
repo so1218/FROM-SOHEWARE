@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "FollowCamera.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "GameRandom.h"
 #include "CollisionConfig.h"
 #include "CollisionManager.h"
@@ -236,76 +238,79 @@ void FollowCamera::UpdateCamera(Camera* camera)
     camera->SetRotation(Quaternion::LookRotation(finalCameraForward, { 0.0f, 1.0f, 0.0f }));
 }
 
-void FollowCamera::DebugGui()
+void FollowCamera::DrawInspector()
 {
-    ImGui::Begin("追従カメラ");
-
-    if (ImGui::CollapsingHeader("通常時カメラ設定", ImGuiTreeNodeFlags_DefaultOpen))
+    if (!Inspector::Begin(InspectorCategory::kCamera, "追従カメラ", binder_.get()))
     {
-        binder_->Draw("Normal Distance", "通常時距離");
-        binder_->Draw("Normal LookAt Offset", "通常時注視点オフセット");
-        binder_->Draw("Normal Shoulder Offset", "通常時の肩越しオフセット (プレイヤーを横に寄せる)");
-        binder_->Draw("Normal FOV", "通常時FOV");
-        binder_->Draw("Normal Deadzone", "通常時デッドゾーン");
+        return;
     }
 
-    if (ImGui::CollapsingHeader("エイム時カメラ設定", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::Section("普段", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("Aim Distance", "エイム時距離");
+        binder_->Draw("Normal Distance", "プレイヤーからの距離");
+        binder_->Draw("Normal LookAt Offset", "注視点オフセット");
+        binder_->Draw("Normal Shoulder Offset", "肩越しオフセット (プレイヤーを横に寄せる)");
+        binder_->Draw("Normal FOV", "FOV (ラジアン)");
+        binder_->Draw("Normal Deadzone", "スティックのデッドゾーン");
+    }
+
+    if (EditorGui::Section("構えたとき", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("Aim Distance", "プレイヤーからの距離");
         binder_->Draw("Aim Shoulder Offset", "肩越しオフセット");
-        binder_->Draw("Aim LookAt Offset", "エイム時注視点");
-        binder_->Draw("Aim FOV", "エイム時FOV");
-        binder_->Draw("Aim Transition Time", "エイム切替スピード");
-        binder_->Draw("Aim Deadzone", "エイム時デッドゾーン");
-        binder_->Draw("Aim Sens Multiplier", "エイム時感度倍率");
+        binder_->Draw("Aim LookAt Offset", "注視点オフセット");
+        binder_->Draw("Aim FOV", "FOV (ラジアン)");
+        binder_->Draw("Aim Transition Time", "構えに切り替わる時間 (秒)");
+        binder_->Draw("Aim Deadzone", "スティックのデッドゾーン");
+        binder_->Draw("Aim Sens Multiplier", "スティックで回す速さの倍率");
         binder_->Draw("Aim Assist Enable", "エイムアシスト (スティックだけ)");
         binder_->Draw("Aim Assist Slowdown", "敵に乗っている間の回す速さの倍率");
-        binder_->Draw("Aim Assist Enter Time", "減速を掛けきるまでの秒数");
-        binder_->Draw("Aim Assist Exit Time", "減速を外しきるまでの秒数");
+        binder_->Draw("Aim Assist Enter Time", "減速を掛けきるまで (秒)");
+        binder_->Draw("Aim Assist Exit Time", "減速を外しきるまで (秒)");
     }
 
-    if (ImGui::CollapsingHeader("倒れたとき"))
+    if (EditorGui::Section("倒れたとき"))
     {
-        binder_->Draw("Death Distance", "距離");
-        binder_->Draw("Death LookAt Offset", "注視点 (プレイヤーの足元から)");
+        binder_->Draw("Death Distance", "プレイヤーからの距離");
+        binder_->Draw("Death LookAt Offset", "見る位置 (プレイヤーの足元から)");
         binder_->Draw("Death Pitch", "見下ろす角度 (ラジアン)");
-        binder_->Draw("Death Transition Time", "寄りきるまでの時間 (秒)");
+        binder_->Draw("Death Transition Time", "寄りきるまで (秒)");
     }
 
-    if (ImGui::CollapsingHeader("リコイル設定", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::Section("反動"))
     {
-        binder_->Draw("Recoil Recovery Speed", "反動復元速度");
+        binder_->Draw("Recoil Recovery Speed", "反動から戻る速さ");
     }
 
-    if (ImGui::CollapsingHeader("操作感度・制限"))
+    if (EditorGui::Section("回し方"))
     {
-        binder_->Draw("Rotate Speed Yaw", "左右回転速度");
-        binder_->Draw("Rotate Speed Pitch", "上下回転速度");
-        binder_->Draw("Mouse Sensitivity", "マウス感度 (1 ピクセルで回す角度)");
-        binder_->Draw("Mouse Aim Sens Multiplier", "エイム時のマウス感度倍率");
-        binder_->Draw("Mouse Invert Y", "マウスの上下を反転");
-        binder_->Draw("Rotation Acceleration Time", "回し始めの加速時間 (秒)");
-        binder_->Draw("Rotation Deceleration Time", "止めるときの減速時間 (秒)");
-        binder_->Draw("Position Lerp Speed", "追従スピード");
-        binder_->Draw("Min Pitch", "最小ピッチ(下限)");
-        binder_->Draw("Max Pitch", "最大ピッチ(上限)");
+        binder_->Draw("Rotate Speed Yaw", "スティックで左右に回す速さ");
+        binder_->Draw("Rotate Speed Pitch", "スティックで上下に回す速さ");
+        binder_->Draw("Mouse Sensitivity", "マウスの感度 (1 ピクセルで回す角度)");
+        binder_->Draw("Mouse Aim Sens Multiplier", "構えたときのマウスの感度の倍率");
+        binder_->Draw("Mouse Invert Y", "マウスの上下を逆にする");
+        binder_->Draw("Rotation Acceleration Time", "回し始めの加速の時間 (秒)");
+        binder_->Draw("Rotation Deceleration Time", "止めるときの減速の時間 (秒)");
+        binder_->Draw("Position Lerp Speed", "プレイヤーを追う速さ");
+        binder_->Draw("Min Pitch", "見下ろせる限界 (ラジアン)");
+        binder_->Draw("Max Pitch", "見上げられる限界 (ラジアン)");
     }
 
-    if (ImGui::CollapsingHeader("地形衝突判定"))
+    if (EditorGui::Section("地面との当たり"))
     {
-        binder_->Draw("Min Ground Offset", "地面からの最低高度");
-        binder_->Draw("Ground Check Radius", "地面判定半径");
+        binder_->Draw("Min Ground Offset", "地面から離す高さ");
+        binder_->Draw("Ground Check Radius", "地面を調べる半径");
     }
 
-    if (ImGui::CollapsingHeader("岩や建物との当たり"))
+    if (EditorGui::Section("岩や建物との当たり"))
     {
-        binder_->Draw("Prop Collision Enable", "当たったら寄せる");
-        binder_->Draw("Prop Collision Radius", "カメラの太さ (半径)");
-        binder_->Draw("Prop Collision Min Distance", "寄せるときの最低距離");
-        binder_->Draw("Prop Collision Return Time", "離れたあと戻るまでの時間 (秒)");
+        binder_->Draw("Prop Collision Enable", "当たったら手前に寄せる");
+        binder_->Draw("Prop Collision Radius", "カメラの当たり判定の半径");
+        binder_->Draw("Prop Collision Min Distance", "寄せるときの一番近い距離");
+        binder_->Draw("Prop Collision Return Time", "離れたあと戻るまで (秒)");
     }
 
-    ImGui::End();
+    Inspector::End();
 }
 
 void FollowCamera::Reset(Camera* camera)

@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "Fade.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 #include "Sprite.h"
 #include "PropertyBinder.h"
 #include "TimeManager.h"
@@ -111,27 +113,26 @@ void Fade::Draw()
 
 void Fade::DebugGui()
 {
-    ImGui::Begin("フェード設定");
-
-    if (ImGui::CollapsingHeader("基本設定", ImGuiTreeNodeFlags_DefaultOpen))
+    if (!Inspector::Begin(InspectorCategory::kRendering, "フェード", binder_.get()))
     {
-        binder_->Draw("duration_", "フェード時間(秒)");
-        binder_->Draw("Enable Alpha Fade", "通常フェード有効化");
+        return;
     }
 
-    if (ImGui::CollapsingHeader("ディゾルブ設定", ImGuiTreeNodeFlags_DefaultOpen))
-    {
-        binder_->Draw("Enable Dissolve", "ディゾルブ有効化");
+    binder_->Draw("duration_", "フェードの時間 (秒)");
+    binder_->Draw("Enable Alpha Fade", "黒く暗くするフェードを使う");
 
+    if (EditorGui::Section("ディゾルブ", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("Enable Dissolve", "ディゾルブを使う");
         if (useDissolve_)
         {
-            binder_->Draw("Dissolve Edge Width", "エッジの幅");
-            binder_->Draw("Dissolve Intensity", "エッジの発光強度");
-            binder_->Draw("Dissolve Color", "エッジの色");
+            binder_->Draw("Dissolve Edge Width", "縁の幅");
+            binder_->Draw("Dissolve Intensity", "縁の光の強さ");
+            binder_->Draw("Dissolve Color", "縁の色");
         }
     }
 
-    ImGui::End();
+    Inspector::End();
 }
 
 void Fade::Start(Status status)

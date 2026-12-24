@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GrassFirePass.h"
+#include "DevError.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "RootSignatureManager.h"
@@ -53,8 +54,8 @@ void GrassFirePass::CreateTexture(ID3D12Device* device, DXGI_FORMAT format, uint
 
     const CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(format, size, size, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
     const CD3DX12_HEAP_PROPERTIES heapProperties(D3D12_HEAP_TYPE_DEFAULT);
-    device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc,
-        D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&resource));
+    DevError::FatalIfFailed(device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc,
+        D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&resource)), "CreateCommittedResource");
     resource->SetName(name);
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
@@ -88,7 +89,7 @@ void GrassFirePass::Initialize(Engine* engine, PSOManager* psoManager)
     heapDesc.NumDescriptors = kSlotCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_)), "CreateDescriptorHeap");
     passHeap_->SetName(L"GrassFire_Heap");
 
     CreateTexture(device, kFireMapFormat, kMapResolution, L"GrassFireMap_0", fireMaps_[0], srvIndices_[0], uavIndices_[0]);
@@ -102,8 +103,8 @@ void GrassFirePass::Initialize(Engine* engine, PSOManager* psoManager)
 
     const CD3DX12_HEAP_PROPERTIES readbackHeapProperties(D3D12_HEAP_TYPE_READBACK);
     const CD3DX12_RESOURCE_DESC readbackBufferDesc = CD3DX12_RESOURCE_DESC::Buffer(readbackSize);
-    device->CreateCommittedResource(&readbackHeapProperties, D3D12_HEAP_FLAG_NONE, &readbackBufferDesc,
-        D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&readbackBuffer_));
+    DevError::FatalIfFailed(device->CreateCommittedResource(&readbackHeapProperties, D3D12_HEAP_FLAG_NONE, &readbackBufferDesc,
+        D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&readbackBuffer_)), "CreateCommittedResource");
     readbackBuffer_->SetName(L"GrassFireReadbackBuffer");
 }
 

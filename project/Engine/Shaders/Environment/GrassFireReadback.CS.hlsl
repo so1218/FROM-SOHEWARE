@@ -13,7 +13,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     gFireMap.GetDimensions(sourceWidth, sourceHeight);
     uint2 blockSize = uint2(sourceWidth / width, sourceHeight / height);
     uint2 blockStart = dispatchThreadId.xy * blockSize;
-    
+
     float strongestFire = 0.0f;
     float burnProgressSum = 0.0f;
     for (uint offsetY = 0; offsetY < blockSize.y; ++offsetY)

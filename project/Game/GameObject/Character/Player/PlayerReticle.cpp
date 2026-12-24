@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "PlayerReticle.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "Engine.h"
 #include "TimeManager.h"
 #include "GameInput.h"
@@ -301,31 +304,41 @@ void PlayerReticle::DrawAmmoHint(bool isIncendiary, float centerX, float centerY
 
 void PlayerReticle::DebugGui()
 {
-    if (ImGui::CollapsingHeader("レティクル設定"))
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "レティクル", binder_.get()))
     {
-        ImGui::Indent();
+        return;
+    }
 
+    if (EditorGui::Section("形", ImGuiTreeNodeFlags_DefaultOpen))
+    {
         binder_->Draw("LineThickness", "線の太さ");
         binder_->Draw("LineLength", "線の長さ");
-        binder_->Draw("MaxGap", "最大広がり距離");
-        binder_->Draw("MinGap", "最小収束距離");
-        binder_->Draw("CenterDotSize", "完全収束時の中心ドットサイズ");
+        binder_->Draw("MaxGap", "一番広がったときの間");
+        binder_->Draw("MinGap", "絞りきったときの間");
+        binder_->Draw("CenterDotSize", "絞りきったときの中心の点の大きさ");
+    }
 
-        ImGui::Spacing();
-        binder_->Draw("FocusTime", "フォーカス完了時間");
-        binder_->Draw("ExpandSpeed", "移動時拡散スピード");
-        binder_->Draw("AimStartFocus", "構えた瞬間の絞り具合 (0:広い 1:絞りきり)");
+    if (EditorGui::Section("色"))
+    {
+        binder_->Draw("NormalColor", "通常弾のとき");
+        binder_->Draw("IncendiaryColor", "焼夷弾のとき");
+        binder_->Draw("OnEnemyColor", "真ん中が敵に乗っているとき");
+    }
 
-        ImGui::Separator();
-        ImGui::Text("カーブ調整");
-        binder_->Draw("Threshold", "加速開始タイミング");
-        binder_->Draw("MidRatio", "加速開始時点の収束率");
-        binder_->Draw("FinalExponent", "ラストスパートの急速度");
-        binder_->Draw("NormalColor", "通常弾のときの色");
-        binder_->Draw("IncendiaryColor", "焼夷弾のときの色");
-        binder_->Draw("OnEnemyColor", "真ん中が敵に乗っているときの色");
+    if (EditorGui::Section("絞り方"))
+    {
+        binder_->Draw("FocusTime", "絞りきるまで (秒)");
+        binder_->Draw("ExpandSpeed", "動いたときに広がる速さ");
+        binder_->Draw("AimStartFocus", "構えた瞬間の絞り具合 (0 で広い、1 で絞りきり)");
 
-        ImGui::SeparatorText("レティクルの下の弾の表示");
+        EditorGui::SubHeading("絞り方の曲線");
+        binder_->Draw("Threshold", "速く絞り始める時点");
+        binder_->Draw("MidRatio", "その時点での絞り具合");
+        binder_->Draw("FinalExponent", "最後に絞る速さ");
+    }
+
+    if (EditorGui::Section("下の弾の名前"))
+    {
         binder_->Draw("Hint_NormalName", "通常弾の名前");
         binder_->Draw("Hint_IncendiaryName", "焼夷弾の名前");
         binder_->Draw("Hint_NameGap", "名前と「/」の間");
@@ -335,19 +348,21 @@ void PlayerReticle::DebugGui()
         binder_->Draw("Hint_IconSize", "ボタンの絵の大きさ");
         binder_->Draw("Hint_IconGap", "ボタンの絵と文字の間");
         binder_->Draw("Hint_HoldTime", "濃く出しておく時間 (秒)");
-        binder_->Draw("Hint_FadeTime", "薄くなるまでの時間 (秒)");
+        binder_->Draw("Hint_FadeTime", "薄くなるまで (秒)");
         binder_->Draw("Hint_DimOpacity", "薄くなったときの濃さ");
+    }
 
-        ImGui::SeparatorText("レティクルの横の弾の粒");
+    if (EditorGui::Section("横の弾の粒"))
+    {
         binder_->Draw("Pip_Radius", "レティクルの中心からの距離");
         binder_->Draw("Pip_Size", "粒の大きさ");
         binder_->Draw("Pip_AngleStep", "粒の間の角度 (度)");
         binder_->Draw("Pip_MaxSpread", "並べる範囲の最大の角度 (度)");
-        binder_->Draw("Pip_LowAmmoRatio", "赤くする残りの割合");
+        binder_->Draw("Pip_LowAmmoRatio", "少ないとみなす残りの割合");
         binder_->Draw("Pip_LowAmmoColor", "少ないときの色");
         binder_->Draw("Pip_EmptyColor", "撃った分の粒の色");
         binder_->Draw("Pip_LowAmmoBlinkSpeed", "少ないときの点滅の速さ");
-
-        ImGui::Unindent();
     }
+
+    Inspector::End();
 }

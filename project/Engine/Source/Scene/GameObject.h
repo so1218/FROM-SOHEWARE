@@ -2,14 +2,14 @@
 #include "Engine.h"
 
 namespace FS
-{ 
+{
 
 class Collider;
 class CollisionManager;
 class GameObjectManager;
 
 /// シーンに置く物の土台で、GameObjectManagerに足すと毎フレームUpdateとDrawが呼ばれる
-class GameObject 
+class GameObject
 {
 public:
     GameObject();
@@ -54,6 +54,8 @@ public:
 
     /// ownerをマネージャーに足したあとに呼び、ownerが自分でUpdateなどを呼ぶ子にする
     void AttachAsChild(const GameObject& owner);
+    /// AttachAsChildで渡した持ち主で、子でなければnullptr
+    const GameObject* GetParent() const { return parent_; }
 
     /// マネージャーに足す前と、AttachAsChildした子は0
     uint64_t GetId() const { return id_; }
@@ -76,6 +78,7 @@ private:
     bool isActive_ = true;
     uint64_t id_ = 0;
     GameObjectManager* manager_ = nullptr;
+    const GameObject* parent_ = nullptr;
     CollisionManager* collisionManager_ = nullptr;
     std::vector<std::unique_ptr<Collider>> colliders_;
 };

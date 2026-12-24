@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Input.h"
+#include "DevError.h"
 #include "TimeManager.h"
 
 #pragma comment(lib, "dinput8.lib")
@@ -48,22 +49,22 @@ void Input::Initialize(HINSTANCE hInstance, HWND hwnd)
     hwnd_ = hwnd;
 
     HRESULT hr = DirectInput8Create(hInstance, DIRECTINPUT_VERSION, IID_IDirectInput8, (void**)&directInput_, nullptr);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "DirectInput8Create");
 
-    hr = directInput_->CreateDevice(GUID_SysKeyboard, &keyboard_, NULL);
-    assert(SUCCEEDED(hr));
+    hr = directInput_->CreateDevice(GUID_SysKeyboard, &keyboard_, nullptr);
+    DevError::FatalIfFailed(hr, "CreateDevice");
     hr = keyboard_->SetDataFormat(&c_dfDIKeyboard);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "SetDataFormat");
     hr = keyboard_->SetCooperativeLevel(hwnd_, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE | DISCL_NOWINKEY);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "SetCooperativeLevel");
 
-    hr = directInput_->CreateDevice(GUID_SysMouse, &mouse_, NULL);
-    assert(SUCCEEDED(hr));
+    hr = directInput_->CreateDevice(GUID_SysMouse, &mouse_, nullptr);
+    DevError::FatalIfFailed(hr, "CreateDevice");
     hr = mouse_->SetDataFormat(&c_dfDIMouse);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "SetDataFormat");
     // ほかのアプリを操作しているときのクリックを、ゲームの入力として数えない
     hr = mouse_->SetCooperativeLevel(hwnd_, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "SetCooperativeLevel");
 
     // 起動時にパッドがつながっていれば、パッドで遊ぶものとして始める
     UpdatePads();

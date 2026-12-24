@@ -1,7 +1,7 @@
 #pragma once
 #include "Mesh.h"
-#include "RenderCommon.h" 
-#include "BlendMode.h" 
+#include "RenderCommon.h"
+#include "BlendMode.h"
 #include "TextureLoader.h"
 #include "Structures.h"
 #include "ShadowMap.h"
@@ -15,7 +15,7 @@ namespace FS
 {
 
 /// 体の跡の地図と、その範囲
-struct WorldInteractionData 
+struct WorldInteractionData
 {
     uint32_t srvIndex = 0;
     float worldSize = 40.0f;
@@ -174,7 +174,6 @@ public:
     /// 燃え跡を全部消す
     void ResetGrassFire() { isGrassFireResetRequested_ = true; }
 
-    /// RenderPipelineが燃え具合を進めるのに使う
     const std::vector<GrassFireIgnition>& GetGrassIgnitions() const { return grassIgnitions_; }
     void ClearGrassIgnitions() { grassIgnitions_.clear(); }
     uint32_t GetGrassFireDensityMapSrvIndex() const { return grassFireDensityMapSrvIndex_; }

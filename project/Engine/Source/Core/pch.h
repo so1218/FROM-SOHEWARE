@@ -2,7 +2,7 @@
 
 // 数学定数
 #define _USE_MATH_DEFINES
-#include <cmath> 
+#include <cmath>
 #include <cfloat>
 #include <limits>
 #include <random>
@@ -16,7 +16,7 @@
 #include <string_view>
 #include <sstream>
 #include <vector>
-#include <list>    
+#include <list>
 #include <deque>
 #include <set>
 #include <map>
@@ -29,22 +29,22 @@
 #include <mutex>
 #include <memory>
 #include <filesystem>
-#include <fstream>      
-#include <iostream>  
+#include <fstream>
+#include <iostream>
 #include <ostream>
-#include <functional>   
+#include <functional>
 #include <span>
-#include <format>       
-#include <queue>        
-#include <tuple>   
-#include <utility>       
-#include <optional>      
+#include <format>
+#include <queue>
+#include <tuple>
+#include <utility>
+#include <optional>
 #include <array>
 #include <stdexcept>
 #include <source_location>
 
 // Windows API
-#define NOMINMAX 
+#define NOMINMAX
 #include <Windows.h>
 #include <mmsystem.h>
 #include <wrl/client.h>
@@ -61,9 +61,9 @@
 
 // 開発用のビルドでだけPIXのイベントを出す
 #ifdef ENABLE_DEV_TOOLS
-	#ifndef USE_PIX
-		#define USE_PIX
-	#endif
+    #ifndef USE_PIX
+        #define USE_PIX
+    #endif
 #endif
 #include <pix3.h>
 
@@ -76,19 +76,19 @@
 #include <xaudio2.h>
 #include <x3daudio.h>
 
-// Media Foundation 
-#include <mfapi.h>       
-#include <mfidl.h>       
-#include <mfreadwrite.h> 
-#include <mftransform.h> 
-#include <mfobjects.h>   
+// Media Foundation
+#include <mfapi.h>
+#include <mfidl.h>
+#include <mfreadwrite.h>
+#include <mftransform.h>
+#include <mfobjects.h>
 #include <mferror.h>
 
 // 外部ライブラリ
 #include <json.hpp>
 #include "externals/d3dx12.h"
 #include "DirectXTex.h"
-#include <assimp/Importer.hpp> 
+#include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 

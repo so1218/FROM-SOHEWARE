@@ -15,7 +15,7 @@ struct Plane
 /// カメラから見える範囲を囲む6枚の平面
 struct Frustum
 {
-    Plane planes[6];
+    Plane planes[6] = {};
 
     /// GribbとHartmannの方法で、ビュープロジェクション行列から6枚の平面を取り出す
     void ExtractFromMatrix(const Matrix4x4& vp)
@@ -34,7 +34,7 @@ struct Frustum
         planes[5] = { vp.m[0][3] - vp.m[0][2], vp.m[1][3] - vp.m[1][2], vp.m[2][3] - vp.m[2][2], vp.m[3][3] - vp.m[3][2] };
 
         // 距離として比べられるよう、法線の長さを1にする
-        for (int i = 0; i < 6; ++i) 
+        for (int i = 0; i < 6; ++i)
         {
             float length = std::sqrt(planes[i].a * planes[i].a + planes[i].b * planes[i].b + planes[i].c * planes[i].c);
             planes[i].a /= length;
@@ -47,7 +47,7 @@ struct Frustum
     /// 少しでも視界に入っていればtrueを返すが、視界の外でも角の近くではtrueになることがある
     bool IntersectsAABB(const Vector3& min, const Vector3& max) const
     {
-        for (int i = 0; i < 6; ++i) 
+        for (int i = 0; i < 6; ++i)
         {
             // 法線の向きにいちばん出ている角を選ぶ
             Vector3 p = min;

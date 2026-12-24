@@ -119,10 +119,8 @@ void Gem::OnCollisionEnter(Collider* mine, Collider* other)
 }
 ```
 
-:::{note}
 消すだけなら `Destroy()` もあります。`Destroy()` したオブジェクトはシーンから完全に取り除かれ、シーンに入り直しても戻りません。
 シーンに入り直したときに元に戻したいものは、このように `SetActive(false)` で止めておき、`Initialize()` で `SetActive(true)` に戻します。
-:::
 
 ## ボールにもコライダーを付けて、スコアを数える
 
@@ -175,10 +173,8 @@ void Ball::OnCollisionEnter(Collider* mine, Collider* other)
 }
 ```
 
-:::{important}
 当たるのは「お互いのマスクに、相手のレイヤーが入っているとき」だけです。
 ジェム側に `SetCollisionMask(CollisionLayer::Player)` を書いても、ボール側のマスクに `CollisionLayer::Item` がなければ当たりません。
-:::
 
 ## シーンにジェムを並べる
 
@@ -207,7 +203,7 @@ SampleScene::SampleScene(Engine* engine)
 ## 動かしてみる
 
 ボールでジェムに触れると、ジェムが消えます。
-当たり判定の形は、エディター画面で水色の線で表示されます。見えないときは、「全体のデバッグ情報・設定」ウィンドウの「デバッグ描画」がオンになっているか確認してください。
+当たり判定の形は、エディター画面で水色の線で表示されます。見えないときは、ゲーム画面の上のメニューの「表示」→「デバッグ描画」がオンになっているか確認してください。
 
 ## 詳しく知りたいとき
 

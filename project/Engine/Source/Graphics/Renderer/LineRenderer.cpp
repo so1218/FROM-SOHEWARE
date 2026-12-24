@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "LineRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -20,16 +21,16 @@ void LineRenderer::Initialize(const RenderEnvironment& env)
     lineBatch_.verticesCPU.reserve(kMaxVertices);
 
     lineBatch_.wvpResource = GpuBufferFactory::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
-    lineBatch_.wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&lineBatch_.mappedWvp));
+    DevError::FatalIfFailed(lineBatch_.wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&lineBatch_.mappedWvp)), "Map");
 }
 
-void LineRenderer::BeginFrame() 
+void LineRenderer::BeginFrame()
 {
     lastFrameCount_ = static_cast<uint32_t>(lineBatch_.verticesCPU.size() / 2);
     lineBatch_.verticesCPU.clear();
 }
 
-void LineRenderer::Submit(const Vector3& start, const Vector3& end, uint32_t color) 
+void LineRenderer::Submit(const Vector3& start, const Vector3& end, uint32_t color)
 {
     if (lineBatch_.verticesCPU.size() >= kMaxVertices) return;
 
@@ -38,7 +39,7 @@ void LineRenderer::Submit(const Vector3& start, const Vector3& end, uint32_t col
     lineBatch_.verticesCPU.push_back({ {end.x, end.y, end.z, 1.0f}, colorVec });
 }
 
-void LineRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection) 
+void LineRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection)
 {
     if (lineBatch_.verticesCPU.empty()) return;
 
@@ -49,7 +50,7 @@ void LineRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProje
     lineBatch_.mappedWvp->WVP = viewProjection;
 
     LineVertex* mappedVertices = nullptr;
-    lineBatch_.mesh.GetVertexResource()->Map(0, nullptr, reinterpret_cast<void**>(&mappedVertices));
+    DevError::FatalIfFailed(lineBatch_.mesh.GetVertexResource()->Map(0, nullptr, reinterpret_cast<void**>(&mappedVertices)), "Map");
     std::memcpy(mappedVertices, lineBatch_.verticesCPU.data(), sizeof(LineVertex) * lineBatch_.verticesCPU.size());
     lineBatch_.mesh.GetVertexResource()->Unmap(0, nullptr);
 

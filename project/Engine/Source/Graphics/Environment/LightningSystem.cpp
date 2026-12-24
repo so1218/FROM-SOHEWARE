@@ -2,6 +2,7 @@
 #include "LightningSystem.h"
 #include "Engine.h"
 #include "PropertyBinder.h"
+#include "EditorGui.h"
 #include "TimeManager.h"
 
 namespace FS
@@ -153,36 +154,36 @@ void LightningSystem::GenerateFractalPath(Strike& strike, std::vector<Vector3>& 
 // 呼び出し側が開いたウィンドウやタブの中に書く
 void LightningSystem::DebugGui()
 {
-    if (ImGui::CollapsingHeader("雷の見た目"))
+    if (EditorGui::Section("雷の見た目"))
     {
-        ImGui::SeparatorText("見た目");
+        EditorGui::SubHeading("色と太さ");
         binder_->Draw("CoreColor", "芯の色");
         binder_->Draw("FringeColor", "にじみの色");
-        binder_->Draw("Thickness", "雷全体の太さ");
+        binder_->Draw("Thickness", "全体の太さ");
         binder_->Draw("CoreThickness", "芯の太さ");
         binder_->Draw("CorePower", "芯の鋭さ");
         binder_->Draw("GlowPower", "にじみの広がり");
         binder_->Draw("EmissiveIntensity", "ブルームの強さ");
 
-        ImGui::SeparatorText("形");
-        binder_->Draw("FractalDepth", "分割の回数");
-        binder_->Draw("Displacement", "ジグザグの激しさ");
-        binder_->Draw("BranchProbability", "枝分かれの確率");
+        EditorGui::SubHeading("形");
+        binder_->Draw("FractalDepth", "分ける回数");
+        binder_->Draw("Displacement", "ジグザグの大きさ");
+        binder_->Draw("BranchProbability", "枝分かれする割合");
         binder_->Draw("BranchLengthScale", "枝の長さの割合");
 
-        ImGui::SeparatorText("寿命と明滅");
-        binder_->Draw("DurationMin", "最短の表示時間");
-        binder_->Draw("DurationMax", "最長の表示時間");
-        binder_->Draw("FlickerSpeed", "1秒の明滅回数");
-        binder_->Draw("FlickerMin", "明滅の最小");
-        binder_->Draw("FlickerMax", "明滅の最大");
+        EditorGui::SubHeading("出ている時間と明滅");
+        binder_->Draw("DurationMin", "出ている時間の最短 (秒)");
+        binder_->Draw("DurationMax", "出ている時間の最長 (秒)");
+        binder_->Draw("FlickerSpeed", "1 秒に明滅する回数");
+        binder_->Draw("FlickerMin", "明滅の暗いときの明るさ");
+        binder_->Draw("FlickerMax", "明滅の明るいときの明るさ");
 
-        ImGui::SeparatorText("落ちた場所の光");
-        binder_->Draw("LightColor", "光の色");
-        binder_->Draw("LightIntensityMax", "最大の明るさ");
-        binder_->Draw("LightRadius", "届く半径");
-        binder_->Draw("LightHeightOffset", "地面からの高さ");
-        binder_->Draw("VolumetricScattering", "霧に当たる強さ");
+        EditorGui::SubHeading("落ちた所の光");
+        binder_->Draw("LightColor", "色");
+        binder_->Draw("LightIntensityMax", "一番明るいときの強さ");
+        binder_->Draw("LightRadius", "届く半径 (m)");
+        binder_->Draw("LightHeightOffset", "地面からの高さ (m)");
+        binder_->Draw("VolumetricScattering", "霧を照らす強さ");
     }
 }
 

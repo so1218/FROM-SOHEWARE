@@ -44,7 +44,7 @@ private:
     FoliageCullingData cullingData_{};
 
     /// 植物の種類1つ分
-    struct FoliageTypeInfo 
+    struct FoliageTypeInfo
     {
         uint32_t albedoSrvHandle = 0;
         uint32_t densityMapSrvHandle = 0;

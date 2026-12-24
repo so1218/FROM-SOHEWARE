@@ -28,7 +28,7 @@ public:
         ShadowMap* shadowMap,
         const GrassMaterialData& materialData,
         const GrassCullingData& cullingData,
-        D3D12_GPU_VIRTUAL_ADDRESS interactionCBAddress,  
+        D3D12_GPU_VIRTUAL_ADDRESS interactionCBAddress,
         D3D12_GPU_DESCRIPTOR_HANDLE interactionSrvHandle,
         D3D12_GPU_VIRTUAL_ADDRESS fireCBAddress,
         D3D12_GPU_DESCRIPTOR_HANDLE fireSrvHandle);

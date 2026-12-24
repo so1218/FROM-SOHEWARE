@@ -217,7 +217,7 @@ Quaternion Quaternion::FromAxisAngle(const Vector3& axis, float angle)
         return Identity();
     }
 
-    Vector3 nAxis = axis.Normalize(); 
+    Vector3 nAxis = axis.Normalize();
     float half = angle * 0.5f;
     float s = sinf(half);
     return Quaternion(nAxis.x * s, nAxis.y * s, nAxis.z * s, cosf(half));
@@ -306,11 +306,11 @@ Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
     // upとforwardが平行だと右が決まらないので、別の上を使う
     if (rightLengthSquared < kEpsilon)
     {
-        if (std::abs(upAxis.y) > 0.99f) 
+        if (std::abs(upAxis.y) > 0.99f)
         {
             upAxis = Vector3(0.0f, 0.0f, 1.0f);
         }
-        else 
+        else
         {
             upAxis = Vector3(0.0f, 1.0f, 0.0f);
         }
@@ -333,7 +333,7 @@ Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
     return Quaternion::FromMatrix(matrix);
 }
 
-Matrix4x4 Quaternion::ToMatrix() const 
+Matrix4x4 Quaternion::ToMatrix() const
 {
     Matrix4x4 result;
 

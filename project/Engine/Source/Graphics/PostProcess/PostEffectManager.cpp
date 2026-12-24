@@ -8,6 +8,8 @@
 #include "PSOManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "PropertyBinder.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "DebugDraw.h"
 #include "Frustum.h"
 #include "GpuProfiler.h"
@@ -33,7 +35,7 @@ void PostEffectManager::Initialize(
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
     sceneDepthIndex_ = sceneDepthSrvIndex;
 
-	uint32_t width = Engine::GetClientWidth(); 
+    uint32_t width = Engine::GetClientWidth();
     uint32_t height = Engine::GetClientHeight();
 
     brightPass_ = std::make_unique<BrightExtractPass>();
@@ -658,237 +660,246 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
 {
     std::string p = prefix_.empty() ? "" : prefix_ + "/";
 
-    if (ImGui::CollapsingHeader("ポストエフェクト設定"))
+    if (EditorGui::Section("画面の効果"))
     {
-        ImGui::Spacing();
-
-        if (ImGui::TreeNode("画面演出"))
+        binder.Draw(p + "Vignette/Enable", "ビネットを使う");
+        if (screenEffectSettings_.isVignetteEnabled)
         {
-            binder.Draw(p + "Vignette/Enable", "ビネット");
-            if (screenEffectSettings_.isVignetteEnabled)
-            {
-                ImGui::Indent();
-                binder.Draw(p + "Vignette/Amount", "強度");
-                binder.Draw(p + "Vignette/Radius", "半径");
-                binder.Draw(p + "Vignette/Softness", "ぼかし具合");
-                binder.Draw(p + "Vignette/EllipseScale", "楕円スケール");
-                binder.Draw(p + "Vignette/Color", "色");
-                ImGui::Unindent();
-            }
-
-            ImGui::Spacing();
-            binder.Draw(p + "ChromAberration/Enable", "色収差");
-            if (screenEffectSettings_.isChromaticAberrationEnabled)
-            {
-                ImGui::Indent();
-                binder.Draw(p + "ChromAberration/Offset", "ズレ量 (X, Y)");
-                ImGui::Unindent();
-            }
-
-            ImGui::Spacing();
-            binder.Draw(p + "Pixelation/Enable", "ドット化");
-            if (screenEffectSettings_.isPixelationEnabled)
-            {
-                ImGui::Indent();
-                binder.Draw(p + "Pixelation/Size", "ドットサイズ");
-                ImGui::Unindent();
-            }
-
-            ImGui::Spacing();
-            binder.Draw(p + "RadialBlur/Enable", "ラディアルブラー");
-            if (screenEffectSettings_.isRadialBlurEnabled)
-            {
-                ImGui::Indent();
-                binder.Draw(p + "RadialBlur/Strength", "ブラー強度");
-                binder.Draw(p + "RadialBlur/Center", "中心座標 (UV)");
-                ImGui::Unindent();
-            }
-
-            ImGui::Spacing();
-            binder.Draw(p + "ScreenNoise/Enable", "スクリーンノイズ (砂嵐)");
-            if (screenEffectSettings_.isScreenNoiseEnabled)
-            {
-                ImGui::Indent();
-                binder.Draw(p + "ScreenNoise/Amount", "ノイズ量");
-                binder.Draw(p + "ScreenNoise/Speed", "変化速度");
-                binder.Draw(p + "ScreenNoise/Scale", "粒度スケール");
-                ImGui::Unindent();
-            }
-
-            ImGui::TreePop();
+            ImGui::Indent();
+            binder.Draw(p + "Vignette/Amount", "強さ");
+            binder.Draw(p + "Vignette/Radius", "半径");
+            binder.Draw(p + "Vignette/Softness", "ソフトネス");
+            binder.Draw(p + "Vignette/EllipseScale", "楕円の縦横比");
+            binder.Draw(p + "Vignette/Color", "色");
+            ImGui::Unindent();
         }
 
-        if (ImGui::TreeNode("SSAO"))
+        binder.Draw(p + "ChromAberration/Enable", "色収差を使う");
+        if (screenEffectSettings_.isChromaticAberrationEnabled)
         {
-            binder.Draw(p + "SSAO/Enable", "有効にする");
-            binder.Draw(p + "SSAO/Radius", "サンプリング半径");
-            binder.Draw(p + "SSAO/Intensity", "影の濃さ");
-            binder.Draw(p + "SSAO/Bias", "バイアス");
-            binder.Draw(p + "SSAO/SampleCount", "サンプル数");
-            binder.Draw(p + "SSAO/FadeStart", "フェード開始距離");
-            binder.Draw(p + "SSAO/FadeEnd", "フェード終了距離");
-
-            ImGui::SeparatorText("ノイズ除去");
-            binder.Draw(p + "SSAO/BilateralDepthTolerance", "深度の許容度");
-            binder.Draw(p + "SSAO/BilateralNormalTolerance", "法線の許容度");
-
-            ImGui::TreePop();
+            ImGui::Indent();
+            binder.Draw(p + "ChromAberration/Offset", "オフセット (X, Y)");
+            ImGui::Unindent();
         }
 
-        if (ImGui::TreeNode("ブルーム"))
+        binder.Draw(p + "Pixelation/Enable", "ピクセル化を使う");
+        if (screenEffectSettings_.isPixelationEnabled)
         {
-            binder.Draw(p + "Bloom/Threshold", "しきい値");
-            binder.Draw(p + "Bloom/ExtractIntensity", "抽出強度");
-            binder.Draw(p + "Bloom/Radius", "拡散半径");
-            binder.Draw(p + "Bloom/CompositeIntensity", "合成強度");
-
-            ImGui::TreePop();
+            ImGui::Indent();
+            binder.Draw(p + "Pixelation/Size", "ピクセルサイズ");
+            ImGui::Unindent();
         }
 
-        if (ImGui::TreeNode("被写界深度 (DoF)"))
+        binder.Draw(p + "RadialBlur/Enable", "放射ブラーを使う");
+        if (screenEffectSettings_.isRadialBlurEnabled)
         {
-            binder.Draw(p + "DoF/Enable", "有効にする");
-            binder.Draw(p + "DoF/FocusDistance", "ピント距離");
-            binder.Draw(p + "DoF/FocusRange", "ピント範囲");
-            binder.Draw(p + "DoF/BokehRadius", "ボケの強さ");
-            binder.Draw(p + "DoF/TransitionRange", "ボケ移行距離");
-            binder.Draw(p + "DoF/BokehHighlightThreshold", "玉ボケ閾値");
-            binder.Draw(p + "DoF/BokehHighlightIntensity", "玉ボケ強度");
-
-            ImGui::TreePop();
+            ImGui::Indent();
+            binder.Draw(p + "RadialBlur/Strength", "ブラーの強さ");
+            binder.Draw(p + "RadialBlur/Center", "中心 (UV)");
+            ImGui::Unindent();
         }
 
-        if (ImGui::TreeNode("ボリュメトリックフォグ"))
+        binder.Draw(p + "ScreenNoise/Enable", "画面ノイズを使う");
+        if (screenEffectSettings_.isScreenNoiseEnabled)
         {
-            binder.Draw(p + "VolumetricFog/Enable", "有効にする");
-
-            ImGui::SeparatorText("PBR 光学特性");
-            binder.Draw(p + "VolumetricFog/Albedo", "散乱色");
-            binder.Draw(p + "VolumetricFog/ExtinctionScale", "全体の濃さ倍率");
-            binder.Draw(p + "VolumetricFog/Anisotropy", "前方散乱 (Anisotropy)");
-            binder.Draw(p + "VolumetricFog/AmbientLight", "環境光");
-
-            ImGui::SeparatorText("高さ・密度");
-            binder.Draw(p + "VolumetricFog/Extinction", "一様な濃さ");
-            binder.Draw(p + "VolumetricFog/HeightDensity", "高さフォグ最大密度");
-            binder.Draw(p + "VolumetricFog/BaseHeight", "基準高さ");
-            binder.Draw(p + "VolumetricFog/HeightFalloff", "高さ減衰率");
-            binder.Draw(p + "VolumetricFog/TerrainFollow", "地面に沿わせる割合 (0 = 世界の高さ、1 = 地面から)");
-            binder.Draw(p + "VolumetricFog/TerrainFogOffset", "地面に沿うとき、一番濃い高さ (地面から m)");
-
-            ImGui::SeparatorText("ノイズ・形状");
-            binder.Draw(p + "VolumetricFog/NoiseScale", "ノイズスケール");
-            binder.Draw(p + "VolumetricFog/NoiseDistortion", "ノイズ歪み");
-            binder.Draw(p + "VolumetricFog/WindSpeedMultiplier", "風速影響倍率");
-            binder.Draw(p + "VolumetricFog/Coverage", "霧の量 (Coverage)");
-            binder.Draw(p + "VolumetricFog/Erosion", "縁の削り");
-            binder.Draw(p + "VolumetricFog/NoiseIntensity", "むらの強さ");
-            binder.Draw(p + "VolumetricFog/NoiseFeather", "むらの境目のぼかし");
-
-            ImGui::SeparatorText("描画・TAA");
-            binder.Draw(p + "VolumetricFog/MaxDistance", "最大描画距離");
-            binder.Draw(p + "VolumetricFog/TemporalWeight", "TAA蓄積ウェイト");
-
-            ImGui::SeparatorText("ノイズ除去");
-            binder.Draw(p + "VolumetricFog/BilateralBlurRadius", "ノイズ除去 半径");
-            binder.Draw(p + "VolumetricFog/BilateralSpatialSigma", "ノイズ除去 Spatial Sigma");
-            binder.Draw(p + "VolumetricFog/BilateralDepthSigma", "ノイズ除去 Depth Sigma");
-
-            ImGui::SeparatorText("霧の押しのけ");
-            binder.Draw(p + "VolumetricFog/Interaction/Enable", "体で霧を押しのける");
-            binder.Draw(p + "VolumetricFog/Interaction/TrailThreshold", "通った跡のうち削る所 (大きいほど体の近くだけ)");
-            binder.Draw(p + "VolumetricFog/Interaction/TrailCarve", "通った跡で地面の霧を削る割合");
-            binder.Draw(p + "VolumetricFog/Interaction/TrailWarp", "通った跡から霧の模様を押しやる距離 (m)");
-            binder.Draw(p + "VolumetricFog/Interaction/TrailSwirl", "跡が薄れるときに霧が巻く角度 (ラジアン)");
-            binder.Draw(p + "VolumetricFog/Interaction/TrailHeight", "通った跡が効く高さ (m)");
-            binder.Draw(p + "VolumetricFog/Interaction/RimBoost", "押しのけた縁で霧を濃くする割合");
-            binder.Draw(p + "VolumetricFog/Interaction/TrailResponse", "押しのけている所の反応の速さ (TAA蓄積ウェイトをこの値まで上げる)");
-            binder.Draw(p + "VolumetricFog/Interaction/SwirlTurbulence", "巻く角度の乱れ (ラジアン)");
-            binder.Draw(p + "VolumetricFog/Interaction/CarveBreakup", "削る境目の崩れ");
-            binder.Draw(p + "VolumetricFog/Interaction/TurbulenceScale", "乱れの模様の細かさ (1/m)");
-            binder.Draw(p + "VolumetricFog/Interaction/TurbulenceSpeed", "乱れの模様が変わる速さ");
-
-            if (volumetricFogPass_)
-            {
-                auto& volumes = volumetricFogPass_->GetFogVolumesData();
-                ImGui::Spacing();
-                ImGui::SeparatorText("配置式フォグ");
-
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.55f, 0.15f, 1.00f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.18f, 0.70f, 0.22f, 1.00f));
-                if (ImGui::Button("+ ボリュームを追加", ImVec2(-1, 0)) && volumes.size() < MAX_FOG_VOLUMES)
-                {
-                    volumes.push_back(VolumetricFogPass::FogVolumeData());
-                    int newCount = static_cast<int>(volumes.size());
-
-                    ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
-                    BindFogVolumes(binder);
-                }
-                ImGui::PopStyleColor(2);
-
-                bool isErased = false;
-                for (size_t i = 0; i < volumes.size(); ++i)
-                {
-                    std::string vp = p + "FogVolumes/" + std::to_string(i) + "/";
-                    ImGui::PushID(static_cast<int>(i));
-
-                    bool isNodeOpen = ImGui::TreeNodeEx(("Volume " + std::to_string(i)).c_str(), ImGuiTreeNodeFlags_AllowItemOverlap);
-
-                    ImGui::SameLine(ImGui::GetContentRegionAvail().x - 45.0f);
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.70f, 0.15f, 0.15f, 1.00f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.85f, 0.25f, 0.25f, 1.00f));
-                    if (ImGui::Button("削除", ImVec2(50.0f, 0.0f)))
-                    {
-                        volumes.erase(volumes.begin() + i);
-                        int newCount = static_cast<int>(volumes.size());
-
-                        ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", newCount);
-                        isErased = true;
-                        ImGui::PopStyleColor(2);
-                        if (isNodeOpen)
-                        {
-                            ImGui::TreePop();
-                        }
-                        ImGui::PopID();
-                        break;
-                    }
-                    ImGui::PopStyleColor(2);
-
-                    if (isNodeOpen)
-                    {
-                        binder.Draw(vp + "IsVisible", "デバッグ描画");
-                        binder.Draw(vp + "Type", "タイプ (0:Sphere, 1:Box)");
-                        binder.Draw(vp + "Position", "位置");
-                        binder.Draw(vp + "Rotation", "回転");
-                        binder.Draw(vp + "Scale", "サイズ/半径");
-                        binder.Draw(vp + "Color", "散乱色");
-                        binder.Draw(vp + "Density", "密度");
-                        binder.Draw(vp + "BlendDistance", "境界ボカシ (Blend)");
-                        binder.Draw(vp + "WindDirection", "風向き");
-                        binder.Draw(vp + "WindSpeed", "風速");
-                        binder.Draw(vp + "NoiseScale", "ノイズスケール");
-                        binder.Draw(vp + "NoiseIntensity", "むらの強さ");
-                        binder.Draw(vp + "Coverage", "霧の量 (Coverage)");
-                        binder.Draw(vp + "Erosion", "縁の削り");
-                        binder.Draw(vp + "NoiseFeather", "むらの境目のぼかし");
-                        binder.Draw(vp + "DistortionAmount", "流体歪み強さ");
-                        binder.Draw(vp + "HeightFalloff", "ローカル高さ減衰");
-
-                        ImGui::TreePop();
-                    }
-                    ImGui::PopID();
-                }
-
-                if (isErased)
-                {
-                    BindFogVolumes(binder);
-                }
-            }
-
-            ImGui::TreePop();
+            ImGui::Indent();
+            binder.Draw(p + "ScreenNoise/Amount", "強さ");
+            binder.Draw(p + "ScreenNoise/Speed", "変わる速さ");
+            binder.Draw(p + "ScreenNoise/Scale", "粒の細かさ");
+            ImGui::Unindent();
         }
     }
 
+    if (EditorGui::Section("SSAO"))
+    {
+        binder.Draw(p + "SSAO/Enable", "使う");
+        binder.Draw(p + "SSAO/Radius", "調べる半径 (m)");
+        binder.Draw(p + "SSAO/Intensity", "影の濃さ");
+        binder.Draw(p + "SSAO/Bias", "バイアス");
+        binder.Draw(p + "SSAO/SampleCount", "サンプル数");
+        binder.Draw(p + "SSAO/FadeStart", "薄くし始める距離 (m)");
+        binder.Draw(p + "SSAO/FadeEnd", "消える距離 (m)");
+
+        EditorGui::SubHeading("ノイズ除去");
+        binder.Draw(p + "SSAO/BilateralDepthTolerance", "深度の許容度");
+        binder.Draw(p + "SSAO/BilateralNormalTolerance", "法線の許容度");
+    }
+
+    if (EditorGui::Section("ブルーム"))
+    {
+        binder.Draw(p + "Bloom/Threshold", "しきい値");
+        binder.Draw(p + "Bloom/ExtractIntensity", "抽出の強さ");
+        binder.Draw(p + "Bloom/Radius", "広がる半径");
+        binder.Draw(p + "Bloom/CompositeIntensity", "合成の強さ");
+    }
+
+    if (EditorGui::Section("被写界深度"))
+    {
+        binder.Draw(p + "DoF/Enable", "使う");
+        binder.Draw(p + "DoF/FocusDistance", "ピントの距離 (m)");
+        binder.Draw(p + "DoF/FocusRange", "ピントが合う幅 (m)");
+        binder.Draw(p + "DoF/BokehRadius", "ぼけの大きさ");
+        binder.Draw(p + "DoF/TransitionRange", "ぼけきるまでの距離 (m)");
+        binder.Draw(p + "DoF/BokehHighlightThreshold", "ボケになる明るさ");
+        binder.Draw(p + "DoF/BokehHighlightIntensity", "ボケの強さ");
+    }
+
+    if (EditorGui::Section("ボリュメトリックフォグ"))
+    {
+        binder.Draw(p + "VolumetricFog/Enable", "使う");
+
+        EditorGui::SubHeading("散乱");
+        binder.Draw(p + "VolumetricFog/Albedo", "散乱の色");
+        binder.Draw(p + "VolumetricFog/ExtinctionScale", "全体の濃さの倍率");
+        binder.Draw(p + "VolumetricFog/Anisotropy", "異方性 (-1 ~ 1、正で前方に散乱)");
+        binder.Draw(p + "VolumetricFog/AmbientLight", "環境光");
+
+        EditorGui::SubHeading("高さと濃さ");
+        binder.Draw(p + "VolumetricFog/Extinction", "どこでも同じ濃さ");
+        binder.Draw(p + "VolumetricFog/HeightDensity", "高さの霧の一番濃い所");
+        binder.Draw(p + "VolumetricFog/BaseHeight", "基準の高さ (m)");
+        binder.Draw(p + "VolumetricFog/HeightFalloff", "上へ薄くなる速さ");
+        binder.Draw(p + "VolumetricFog/TerrainFollow", "地面に沿わせる割合 (0 = 世界の高さ、1 = 地面から)");
+        binder.Draw(p + "VolumetricFog/TerrainFogOffset", "地面に沿うときの一番濃い高さ (地面から m)");
+
+        EditorGui::SubHeading("ノイズ");
+        binder.Draw(p + "VolumetricFog/NoiseScale", "ノイズの大きさ");
+        binder.Draw(p + "VolumetricFog/NoiseDistortion", "ノイズのゆがみ");
+        binder.Draw(p + "VolumetricFog/WindSpeedMultiplier", "風で流れる速さの倍率");
+        binder.Draw(p + "VolumetricFog/Coverage", "霧の量");
+        binder.Draw(p + "VolumetricFog/Erosion", "縁の削り");
+        binder.Draw(p + "VolumetricFog/NoiseIntensity", "ノイズの強さ");
+        binder.Draw(p + "VolumetricFog/NoiseFeather", "ノイズの境目のぼかし");
+
+        EditorGui::SubHeading("描画");
+        binder.Draw(p + "VolumetricFog/MaxDistance", "描く距離 (m)");
+        binder.Draw(p + "VolumetricFog/TemporalWeight", "テンポラルの合成率");
+
+        EditorGui::SubHeading("ノイズ除去");
+        binder.Draw(p + "VolumetricFog/BilateralBlurRadius", "半径");
+        binder.Draw(p + "VolumetricFog/BilateralSpatialSigma", "距離の重み (σ)");
+        binder.Draw(p + "VolumetricFog/BilateralDepthSigma", "深度の重み (σ)");
+
+        EditorGui::SubHeading("体で霧を押しのける");
+        binder.Draw(p + "VolumetricFog/Interaction/Enable", "押しのける");
+        binder.Draw(p + "VolumetricFog/Interaction/TrailThreshold", "通った跡のうち削る所 (大きいほど体の近くだけ)");
+        binder.Draw(p + "VolumetricFog/Interaction/TrailCarve", "通った跡で地面の霧を削る割合");
+        binder.Draw(p + "VolumetricFog/Interaction/TrailWarp", "通った跡から霧の模様を押しやる距離 (m)");
+        binder.Draw(p + "VolumetricFog/Interaction/TrailSwirl", "跡が薄れるときに霧が巻く角度 (ラジアン)");
+        binder.Draw(p + "VolumetricFog/Interaction/TrailHeight", "通った跡が効く高さ (m)");
+        binder.Draw(p + "VolumetricFog/Interaction/RimBoost", "押しのけた縁で霧を濃くする割合");
+        binder.Draw(p + "VolumetricFog/Interaction/TrailResponse", "押しのけている所の反応の速さ");
+        binder.Draw(p + "VolumetricFog/Interaction/SwirlTurbulence", "巻く角度の乱れ (ラジアン)");
+        binder.Draw(p + "VolumetricFog/Interaction/CarveBreakup", "削る境目の崩れ");
+        binder.Draw(p + "VolumetricFog/Interaction/TurbulenceScale", "乱れの模様の細かさ (1/m)");
+        binder.Draw(p + "VolumetricFog/Interaction/TurbulenceSpeed", "乱れの模様が変わる速さ");
+    }
+
+    if (volumetricFogPass_ && EditorGui::Section("置いた霧"))
+    {
+        auto& volumes = volumetricFogPass_->GetFogVolumesData();
+
+        const bool canAdd = volumes.size() < MAX_FOG_VOLUMES;
+        if (!canAdd)
+        {
+            ImGui::BeginDisabled();
+        }
+        if (ImGui::Button("霧を足す", ImVec2(-FLT_MIN, 0.0f)))
+        {
+            volumes.push_back(VolumetricFogPass::FogVolumeData());
+            ParameterStore::GetInstance().SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", static_cast<int>(volumes.size()));
+            BindFogVolumes(binder);
+        }
+        if (!canAdd)
+        {
+            ImGui::EndDisabled();
+        }
+
+        bool isErased = false;
+        for (size_t i = 0; i < volumes.size(); ++i)
+        {
+            std::string vp = p + "FogVolumes/" + std::to_string(i) + "/";
+            ImGui::PushID(static_cast<int>(i));
+
+            if (Inspector::IsFiltering())
+            {
+                ImGui::SetNextItemOpen(true);
+            }
+            const bool isNodeOpen = ImGui::TreeNodeEx(("霧 " + std::to_string(i)).c_str(), ImGuiTreeNodeFlags_AllowOverlap);
+
+            const float deleteButtonWidth = ImGui::GetFontSize() * 3.5f;
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - deleteButtonWidth);
+            if (EditorGui::DangerButton("消す", ImVec2(deleteButtonWidth, 0.0f)))
+            {
+                volumes.erase(volumes.begin() + i);
+                // 詰めた値を保存データにも書いてから登録し直さないと、消す前の同じ番号の値が読まれ、最後の霧が消えたように見える
+                ParameterStore& parameterStore = ParameterStore::GetInstance();
+                for (size_t shiftedIndex = i; shiftedIndex < volumes.size(); ++shiftedIndex)
+                {
+                    const std::string shiftedKey = p + "FogVolumes/" + std::to_string(shiftedIndex) + "/";
+                    const VolumetricFogPass::FogVolumeData& shifted = volumes[shiftedIndex];
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Type", shifted.type);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "IsVisible", shifted.isVisible);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Position", shifted.position);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Rotation", shifted.rotation);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Scale", shifted.scale);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Color", shifted.color);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Density", shifted.density);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "BlendDistance", shifted.blendDistance);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "WindDirection", shifted.windDirection);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "WindSpeed", shifted.windSpeed);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "NoiseScale", shifted.noiseScale);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "NoiseIntensity", shifted.noiseIntensity);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Coverage", shifted.coverage);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "Erosion", shifted.erosion);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "NoiseFeather", shifted.noiseFeather);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "DistortionAmount", shifted.distortionAmount);
+                    parameterStore.SetValue(binder.GetGroupPath(), shiftedKey + "HeightFalloff", shifted.heightFalloff);
+                }
+                parameterStore.SetValue(binder.GetGroupPath(), p + "FogVolumes/Count", static_cast<int>(volumes.size()));
+                isErased = true;
+                if (isNodeOpen)
+                {
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+                break;
+            }
+
+            if (isNodeOpen)
+            {
+                binder.Draw(vp + "IsVisible", "デバッグ描画で形を出す");
+                binder.Draw(vp + "Type", "形 (0 = 球、1 = 箱)");
+                binder.Draw(vp + "Position", "位置");
+                binder.Draw(vp + "Rotation", "回転 (度)");
+                binder.Draw(vp + "Scale", "大きさ (球は半径)");
+                binder.Draw(vp + "Color", "散乱の色");
+                binder.Draw(vp + "Density", "濃さ");
+                binder.Draw(vp + "BlendDistance", "境目のぼかし");
+                binder.Draw(vp + "WindDirection", "風の向き");
+                binder.Draw(vp + "WindSpeed", "風の速さ");
+                binder.Draw(vp + "NoiseScale", "ノイズの大きさ");
+                binder.Draw(vp + "NoiseIntensity", "ノイズの強さ");
+                binder.Draw(vp + "Coverage", "霧の量");
+                binder.Draw(vp + "Erosion", "縁の削り");
+                binder.Draw(vp + "NoiseFeather", "ノイズの境目のぼかし");
+                binder.Draw(vp + "DistortionAmount", "流れのゆがみ");
+                binder.Draw(vp + "HeightFalloff", "上へ薄くなる速さ");
+
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
+        }
+
+        if (isErased)
+        {
+            BindFogVolumes(binder);
+        }
+    }
+}
+
+void PostEffectManager::DrawFogVolumeShapes() const
+{
     if (!volumetricFogPass_) return;
 
     const auto& volumes = volumetricFogPass_->GetFogVolumesData();

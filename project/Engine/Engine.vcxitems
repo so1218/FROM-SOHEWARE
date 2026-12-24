@@ -49,6 +49,8 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Diagnostics\DevError.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\Grid.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\ImGuiManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\Inspector.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Source\Editor\EditorGui.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\PropertyBinder.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Source\Parameter\PropertyBinderObject.cpp" />
@@ -217,11 +219,12 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugLayerManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Graphics\Device\DebugUtils.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\DevError.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EnvironmentWindow.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\Grid.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\ImGuiManager.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorWindowName.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorTable.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\Inspector.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Source\Editor\EditorGui.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Diagnostics\Logger.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Parameter\PropertyBinder.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Source\Camera\ShakeEffect.h" />

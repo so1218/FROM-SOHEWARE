@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "TextureLoader.h"
+#include "DevError.h"
 #include "StringUtils.h"
 #include "GpuBufferFactory.h"
 #include "ShaderDescriptorHeap.h"
@@ -225,7 +226,10 @@ DirectX::ScratchImage TextureLoader::LoadTexture(const std::string& filePath)
         }
     }
 
-    assert(SUCCEEDED(hr) && "Failed to load texture file.");
+    if (FAILED(hr))
+    {
+        DevError::Fatal(std::format("テクスチャ \"{}\" を読めなかった\nファイルが壊れていないか、画像の形式を確かめる", filePath));
+    }
     return image;
 }
 
@@ -253,7 +257,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> TextureLoader::CreateTextureResource(ID3D
         D3D12_RESOURCE_STATE_COPY_DEST,
         nullptr,
         IID_PPV_ARGS(&resource));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommittedResource");
     resource->SetName(L"TextureResource");
 
     return resource;

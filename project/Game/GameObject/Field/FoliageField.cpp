@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "FoliageField.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "ImGuiManager.h"
 
 FoliageField::FoliageField(FS::Engine* engine, FS::Terrain* terrain, const std::string& groupName) : FS::GameObject(), engine_(engine), terrain_(terrain)
@@ -90,9 +92,9 @@ void FoliageField::AddFoliageLayer(const std::string& layerName, const std::stri
     layers_.push_back(layer);
 }
 
-void FoliageField::SetupBinderForLayer(size_t index)
+void FoliageField::SetupBinderForLayer(size_t layerIndex)
 {
-    auto& layer = layers_[index];
+    auto& layer = layers_[layerIndex];
     std::string prefix = layer.name + "_";
 
     binder_->Bind(prefix + "MaxInstances", &layer.uiMaxInstances, 50000, 1000, 1000, 500000);
@@ -102,7 +104,7 @@ void FoliageField::SetupBinderForLayer(size_t index)
     binder_->Bind(prefix + "ColorIntensity", &layer.material.colorIntensity, 1.0f, 0.05f, 0.1f, 5.0f);
     binder_->Bind(prefix + "AlphaCutoff", &layer.material.alphaCutoff, 0.5f, 0.01f, 0.0f, 1.0f);
     binder_->Bind(prefix + "WindResponse", &layer.material.windResponse, 1.0f, 0.01f, 0.0f, 5.0f);
-   
+
     binder_->Bind(prefix + "FlutterSpeed", &layer.material.flutterSpeed, 2.0f, 0.1f, 0.0f, 10.0f);
     binder_->Bind(prefix + "FlutterScale", &layer.material.flutterScale, 0.1f, 0.01f, 0.0f, 1.0f);
     binder_->Bind(prefix + "PlantHeight", &layer.material.plantHeight, 1.0f, 0.1f, 0.1f, 10.0f);
@@ -175,20 +177,21 @@ void FoliageField::Update()
     foliageSystem_->Update();
 }
 
-void FoliageField::Draw() {}
-
 void FoliageField::DebugGui()
 {
-    ImGui::Begin("植物プロシージャル");
+    if (!FS::Inspector::Begin(FS::InspectorCategory::kEnvironment, "植物", binder_.get()))
+    {
+        return;
+    }
 
     // 生える範囲とハイトマップは地形から取る
-    if (ImGui::CollapsingHeader("全体設定 (カリング)", ImGuiTreeNodeFlags_DefaultOpen))
+    if (FS::EditorGui::Section("描画距離と間引き", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("MaxDrawDistance", "描画限界距離");
+        binder_->Draw("MaxDrawDistance", "最大描画距離");
         binder_->Draw("ThinStartDistance", "間引き開始距離");
         binder_->Draw("MaxThinningRate", "最大間引き率");
 
-        if (ImGui::Button("強制再生成"))
+        if (ImGui::Button("今すぐ作り直す"))
         {
             needsRegenerate_ = true;
         }
@@ -196,42 +199,38 @@ void FoliageField::DebugGui()
 
     for (size_t i = 0; i < layers_.size(); ++i)
     {
-        auto& layer = layers_[i];
-        std::string prefix = layer.name + "_";
+        FS::FoliageLayer& layer = layers_[i];
+        const std::string prefix = layer.name + "_";
 
-        ImGui::PushID(static_cast<int>(i)); 
-        if (ImGui::CollapsingHeader((layer.name + " の設定").c_str()))
+        ImGui::PushID(static_cast<int>(i));
+        if (FS::EditorGui::Section(layer.name.c_str()))
         {
-            ImGui::Text("配置・スケール");
-            needsRegenerate_ |= binder_->Draw(prefix + "MaxInstances", "最大生成数");
-            needsRegenerate_ |= binder_->Draw(prefix + "GridSpacing", "配置間隔");
-            needsRegenerate_ |= binder_->Draw(prefix + "MinScale", "最小スケール");
-            needsRegenerate_ |= binder_->Draw(prefix + "MaxScale", "最大スケール");
-
-            ImGui::Separator();
-            ImGui::Text("テクスチャ・マテリアル");
-            binder_->Draw(prefix + "Albedo", "アルベド");
+            FS::EditorGui::SubHeading("生やし方 (変えると作り直す)");
+            needsRegenerate_ |= binder_->Draw(prefix + "MaxInstances", "数の上限");
+            needsRegenerate_ |= binder_->Draw(prefix + "GridSpacing", "間隔");
+            needsRegenerate_ |= binder_->Draw(prefix + "MinScale", "大きさ (最小)");
+            needsRegenerate_ |= binder_->Draw(prefix + "MaxScale", "大きさ (最大)");
             needsRegenerate_ |= binder_->Draw(prefix + "DensityMap", "密度マップ");
 
-            binder_->Draw(prefix + "BaseColor", "基本色");
-            binder_->Draw(prefix + "ColorIntensity", "明るさ倍率");
-
-            binder_->Draw(prefix + "AlphaCutoff", "抜き透過 ");
-
-            ImGui::Text("風の揺れ・シャドウ");
-            binder_->Draw(prefix + "WindResponse", "風の影響度");
-            binder_->Draw(prefix + "FlutterSpeed", "細かな揺れの速度");
-            binder_->Draw(prefix + "FlutterScale", "細かな揺れの幅");
-            binder_->Draw(prefix + "PlantHeight", "植物の高さ基準");
+            FS::EditorGui::SubHeading("見た目");
+            binder_->Draw(prefix + "Albedo", "テクスチャ");
+            binder_->Draw(prefix + "BaseColor", "色");
+            binder_->Draw(prefix + "ColorIntensity", "明るさの倍率");
+            binder_->Draw(prefix + "AlphaCutoff", "アルファのしきい値");
             binder_->Draw(prefix + "ShadowDensity", "影の濃さ");
 
-            ImGui::Separator();
-            ImGui::Text("インタラクション");
-            binder_->Draw(prefix + "InteractStrength", "物理干渉強度");
-            binder_->Draw(prefix + "TrailFlattenWeight", "軌跡の押しつぶし影響度");
+            FS::EditorGui::SubHeading("風");
+            binder_->Draw(prefix + "WindResponse", "風を受ける強さ");
+            binder_->Draw(prefix + "FlutterSpeed", "細かい揺れの速さ");
+            binder_->Draw(prefix + "FlutterScale", "細かい揺れの幅");
+            binder_->Draw(prefix + "PlantHeight", "揺れの基準にする高さ");
+
+            FS::EditorGui::SubHeading("踏んだときの倒れ方");
+            binder_->Draw(prefix + "InteractStrength", "押し倒す強さ");
+            binder_->Draw(prefix + "TrailFlattenWeight", "通った跡が倒れたまま残る割合");
         }
         ImGui::PopID();
     }
 
-    ImGui::End();
+    FS::Inspector::End();
 }

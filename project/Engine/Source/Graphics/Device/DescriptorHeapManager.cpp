@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "DescriptorHeapManager.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -17,7 +18,7 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DescriptorHeapManager::CreateDescri
         : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
 
     HRESULT hr = device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&descriptorHeap));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateDescriptorHeap");
 
     std::wstring heapName = L"DescriptorHeap_";
     switch (heapType)

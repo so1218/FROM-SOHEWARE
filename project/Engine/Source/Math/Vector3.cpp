@@ -39,7 +39,7 @@ Vector3& Vector3::operator/=(float scalar)
     }
     else
     {
-        x = y = z = 0; 
+        x = y = z = 0;
     }
     return *this;
 }
@@ -80,7 +80,7 @@ bool Vector3::operator==(const Vector3& other) const
     return x == other.x && y == other.y && z == other.z;
 }
 
-bool Vector3::operator!=(const Vector3& other) const 
+bool Vector3::operator!=(const Vector3& other) const
 {
     return !(*this == other);
 }
@@ -138,11 +138,11 @@ Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t)
     Vector3 endN = end.Normalize();
 
     float dot = startN.Dot(endN);
-    dot = std::clamp(dot, -1.0f, 1.0f); 
+    dot = std::clamp(dot, -1.0f, 1.0f);
     float theta = std::acos(dot);
 
     const float EPSILON = 1e-6f;
-    if (theta < EPSILON) 
+    if (theta < EPSILON)
     {
         return startN * (1.0f - t) + endN * t;
     }
@@ -162,24 +162,24 @@ Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t)
 Vector3 Vector3::MoveTowards(const Vector3& current, const Vector3& target, float maxDelta)
 {
     Vector3 delta = target - current;
-    float distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z; 
+    float distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
 
     if (distanceSq <= maxDelta * maxDelta)
-    { 
+    {
         return target;
     }
 
     float distance = std::sqrt(distanceSq);
     float scale = maxDelta / distance;
 
-    return current + delta * scale; 
+    return current + delta * scale;
 }
 
 Vector3 Vector3::CatmullRomInterpolation(const std::vector<Vector3>& controlPoints, float globalProgress)
 {
     size_t count = controlPoints.size();
 
-    if (count < 4) 
+    if (count < 4)
     {
         return Vector3();
     }

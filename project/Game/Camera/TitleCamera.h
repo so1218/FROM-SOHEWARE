@@ -5,7 +5,7 @@
 
 class FollowCamera;
 
-/// タイトルでのカメラ挙動を制御する
+/// タイトルでカメラをゆっくり揺らし、始めるとプレイヤーの後ろへ寄せる
 class TitleCamera : public FS::ICameraController
 {
 public:
@@ -13,7 +13,8 @@ public:
 
     void Initialize();
     void UpdateCamera(FS::Camera* camera) override;
-    void DrawProperties();
+    /// 使っていない間とポーズ中も調整できるよう、CameraManagerではなくシーンから毎フレーム呼ぶ
+    void DrawInspector();
 
     /// 今のカメラから、FollowCameraの位置へ移り始める
     void StartTransition(FS::Camera* camera);

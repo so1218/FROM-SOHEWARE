@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GraphicsDevice.h"
+#include "DevError.h"
 #include "Logger.h"
 #include "StringUtils.h"
 
@@ -17,17 +18,17 @@ void GraphicsDevice::Initialize()
 void GraphicsDevice::CreateFactory()
 {
     HRESULT hr = CreateDXGIFactory(IID_PPV_ARGS(&dxgiFactory_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateDXGIFactory");
 }
 void GraphicsDevice::SelectAdapter()
 {
-   
+
     // 性能の高い順に並べてもらい、ソフトウェアではない最初のGPUを使う
     for (uint32_t i = 0; dxgiFactory_->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&useAdapter_)) != DXGI_ERROR_NOT_FOUND; i++)
     {
         DXGI_ADAPTER_DESC3 adapterDesc{};
         HRESULT hr = useAdapter_->GetDesc3(&adapterDesc);
-        assert(SUCCEEDED(hr));
+        DevError::FatalIfFailed(hr, "GetDesc3");
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE))
         {
             LOG_INFO("使う GPU: {}、VRAM {} MB", StringUtils::ConvertString(adapterDesc.Description), adapterDesc.DedicatedVideoMemory / (1024 * 1024));
@@ -36,12 +37,14 @@ void GraphicsDevice::SelectAdapter()
         useAdapter_ = nullptr;
     }
 
-    // 適切なアダプタが見つからなかったので起動できない
-    assert(useAdapter_ != nullptr);
+    if (useAdapter_ == nullptr)
+    {
+        DevError::Fatal("DirectX 12で使えるGPUが見つからなかったので起動できない\nGPUのドライバーを新しくする");
+    }
 }
 void GraphicsDevice::CreateDevice()
 {
-    
+
     D3D_FEATURE_LEVEL featureLevels[] =
     {
         D3D_FEATURE_LEVEL_12_2,D3D_FEATURE_LEVEL_12_1,D3D_FEATURE_LEVEL_12_0
@@ -91,7 +94,7 @@ void GraphicsDevice::ConfigureInfoQueue()
         filter.DenyList.NumSeverities = _countof(severities);
         filter.DenyList.pSeverityList = severities;
         infoQueue_->PushStorageFilter(&filter);
-       
+
     }
 #endif
 }

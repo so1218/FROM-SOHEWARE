@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "GameUI.h"
-#include "ImGuiManager.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "EnvironmentManager.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
@@ -25,9 +27,6 @@ void StyleTimelineLabel(Text& text)
 GameUI::GameUI(Engine* engine) : engine_(engine)
 {
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "GameUI");
-
-    // 文字の配置と見た目は、Initializeで登録して保存している値を使う
-    messageText_ = std::make_unique<Text>(engine_, "Maru");
 
     // 左上に、四角の印をつけて目的を出す
     objectiveTitleText_ = std::make_unique<Text>(engine_, "Maru");
@@ -82,7 +81,6 @@ void GameUI::Initialize()
 {
     binder_->Bind("IsVisible", &isVisible_, true);
 
-    binder_->BindTextElement("MessageText", messageText_.get());
     // 中身は遊ぶ時刻から決めるので、保存しない
     binder_->BindTextElement("ObjectiveTitleText", objectiveTitleText_.get(), false);
     binder_->BindTextElement("ObjectiveSubText", objectiveSubText_.get(), false);
@@ -146,12 +144,6 @@ void GameUI::Draw()
 {
     if (!isVisible_) return;
 
-    // カメラの操作説明なので、エディター表示のときだけ出す
-    if (ImGuiManager::IsGuiVisible())
-    {
-        messageText_->Draw();
-    }
-
     if (!isGameplayVisible_) return;
 
     const float timeOfDay = EnvironmentManager::GetInstance().GetTimeOfDay();
@@ -203,68 +195,81 @@ void GameUI::DrawObjective()
 
 void GameUI::DebugGui()
 {
-    ImGui::Begin("ゲームUI調整");
-    binder_->Draw("IsVisible", "表示切り替え");
-
-    ImGui::SeparatorText("テキスト");
-    binder_->DrawTextElement("MessageText", "メッセージ");
-    binder_->DrawTextElement("ObjectiveTitleText", "目的の見出し");
-    binder_->DrawTextElement("ObjectiveSubText", "目的");
-
-    ImGui::SeparatorText("目的と制限時間");
-    binder_->Draw("ObjectiveFadeTime", "出るまで (秒)");
-    binder_->Draw("ObjectiveIntroTime", "本番の始まりに強調する時間 (秒)");
-    binder_->Draw("ObjectiveIntroSlide", "左から滑り込む距離");
-    binder_->Draw("ObjectiveIntroColor", "強調の色");
-    binder_->Draw("Objective_BulletGap", "四角の印を文字から左にずらす量");
-    binder_->Draw("Objective_MainBulletSize", "大事な目的の印の大きさ");
-    binder_->Draw("Objective_SubBulletSize", "おまけの目的の印の大きさ");
-    binder_->Draw("Objective_MainBulletColor", "大事な目的の印の色");
-    binder_->Draw("Objective_SubBulletColor", "おまけの目的の印の色");
-    binder_->Draw("MissionStartSound", "始まりの音");
-    binder_->Draw("MissionStartSoundVolume", "始まりの音の大きさ");
-    if (ImGui::Button("本番の始まりを試す"))
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "ゲーム中の表示", binder_.get()))
     {
-        PlayMissionStart();
+        return;
+    }
+    binder_->Draw("IsVisible", "表示する");
+
+    if (EditorGui::Section("文字", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->DrawTextElement("ObjectiveTitleText", "目的の見出し");
+        binder_->DrawTextElement("ObjectiveSubText", "目的");
     }
 
-    ImGui::SeparatorText("画面の中央上の時間の帯");
-    binder_->Draw("Timeline_Position", "帯の位置 (画面の中央上から)");
-    binder_->Draw("Timeline_Size", "帯の長さと太さ");
-    binder_->Draw("Timeline_NightHour", "夜になる時刻");
-    binder_->Draw("Timeline_DayColor", "昼の区間の色");
-    binder_->Draw("Timeline_NightColor", "夜の区間の色");
-    binder_->Draw("Timeline_StormSegmentColor", "雷雨の区間の色");
-    binder_->Draw("Timeline_FutureAlpha", "これからの部分の濃さ");
-    binder_->Draw("Timeline_PassedAlpha", "過ぎた部分の濃さ");
-    binder_->Draw("Timeline_SegmentLabelFontSize", "区間の名前の大きさ");
-    binder_->Draw("Timeline_SegmentLabelOffsetY", "区間の名前を帯から上下にずらす量");
-    binder_->Draw("Timeline_SegmentLabelColor", "区間の名前の色");
-    binder_->Draw("Timeline_TickSize", "目盛りの太さと高さ");
-    binder_->Draw("Timeline_TickColor", "まだ来ていない目盛りの色");
-    binder_->Draw("Timeline_HourLabelFontSize", "時刻の数字の大きさ");
-    binder_->Draw("Timeline_HourLabelOffsetY", "時刻の数字を帯から下にずらす量");
-    binder_->Draw("Timeline_HourLabelColor", "時刻の数字の色");
-    binder_->Draw("Timeline_MarkerLineSize", "今の時刻の縦線の太さと高さ");
-    binder_->Draw("Timeline_MarkerColor", "今の時刻の縦線の色");
-
-    ImGui::SeparatorText("毎時の目盛りの跳ね");
-    binder_->Draw("Clock_HourPopTime", "毎時ちょうどに跳ねる時間 (秒)");
-    binder_->Draw("Clock_HourTickSound", "毎時の音");
-    binder_->Draw("Clock_HourTickSoundVolume", "毎時の音の大きさ");
-    if (ImGui::Button("毎時の跳ねを試す"))
+    if (EditorGui::Section("目的と制限時間"))
     {
-        hourPopTimer_ = 0.0f;
+        binder_->Draw("ObjectiveFadeTime", "出るまで (秒)");
+        binder_->Draw("ObjectiveIntroTime", "本番の始まりに強調する時間 (秒)");
+        binder_->Draw("ObjectiveIntroSlide", "左から滑り込む距離");
+        binder_->Draw("ObjectiveIntroColor", "強調の色");
+        binder_->Draw("Objective_BulletGap", "四角の印を文字から左にずらす量");
+        binder_->Draw("Objective_MainBulletSize", "大事な目的の印の大きさ");
+        binder_->Draw("Objective_SubBulletSize", "おまけの目的の印の大きさ");
+        binder_->Draw("Objective_MainBulletColor", "大事な目的の印の色");
+        binder_->Draw("Objective_SubBulletColor", "おまけの目的の印の色");
+        binder_->Draw("MissionStartSound", "始まりの音");
+        binder_->Draw("MissionStartSoundVolume", "始まりの音の大きさ");
+        if (ImGui::Button("本番の始まりを試す"))
+        {
+            PlayMissionStart();
+        }
     }
 
-    ImGui::SeparatorText("雷の光");
-    binder_->Draw("Lightning_FlashTime", "光っている時間 (秒)");
-    binder_->Draw("Lightning_FlashStrength", "光の強さ");
-    if (ImGui::Button("雷の光を試す"))
+    if (EditorGui::Section("画面の上の時間の帯"))
     {
-        lightningFlashTimer_ = 0.0f;
+        binder_->Draw("Timeline_Position", "帯の位置 (画面の中央上から)");
+        binder_->Draw("Timeline_Size", "帯の長さと太さ");
+        binder_->Draw("Timeline_NightHour", "夜になる時刻");
+        binder_->Draw("Timeline_DayColor", "昼の区間の色");
+        binder_->Draw("Timeline_NightColor", "夜の区間の色");
+        binder_->Draw("Timeline_StormSegmentColor", "雷雨の区間の色");
+        binder_->Draw("Timeline_FutureAlpha", "これからの部分の濃さ");
+        binder_->Draw("Timeline_PassedAlpha", "過ぎた部分の濃さ");
+        binder_->Draw("Timeline_SegmentLabelFontSize", "区間の名前の大きさ");
+        binder_->Draw("Timeline_SegmentLabelOffsetY", "区間の名前を帯から上下にずらす量");
+        binder_->Draw("Timeline_SegmentLabelColor", "区間の名前の色");
+        binder_->Draw("Timeline_TickSize", "目盛りの太さと高さ");
+        binder_->Draw("Timeline_TickColor", "まだ来ていない目盛りの色");
+        binder_->Draw("Timeline_HourLabelFontSize", "時刻の数字の大きさ");
+        binder_->Draw("Timeline_HourLabelOffsetY", "時刻の数字を帯から下にずらす量");
+        binder_->Draw("Timeline_HourLabelColor", "時刻の数字の色");
+        binder_->Draw("Timeline_MarkerLineSize", "今の時刻の縦線の太さと高さ");
+        binder_->Draw("Timeline_MarkerColor", "今の時刻の縦線の色");
     }
-    ImGui::End();
+
+    if (EditorGui::Section("毎時の目盛りの跳ね"))
+    {
+        binder_->Draw("Clock_HourPopTime", "毎時ちょうどに跳ねる時間 (秒)");
+        binder_->Draw("Clock_HourTickSound", "毎時の音");
+        binder_->Draw("Clock_HourTickSoundVolume", "毎時の音の大きさ");
+        if (ImGui::Button("毎時の跳ねを試す"))
+        {
+            hourPopTimer_ = 0.0f;
+        }
+    }
+
+    if (EditorGui::Section("雷の光"))
+    {
+        binder_->Draw("Lightning_FlashTime", "光っている時間 (秒)");
+        binder_->Draw("Lightning_FlashStrength", "光の強さ");
+        if (ImGui::Button("雷の光を試す"))
+        {
+            lightningFlashTimer_ = 0.0f;
+        }
+    }
+
+    Inspector::End();
 }
 
 void GameUI::PrepareHourMarks()

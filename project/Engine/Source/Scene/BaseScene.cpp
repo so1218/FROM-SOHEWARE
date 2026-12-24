@@ -1,6 +1,11 @@
 #include "pch.h"
 #include "BaseScene.h"
 #include "ParticleSystemObject.h"
+#include "Inspector.h"
+#include "TimeManager.h"
+#include "DebugCamera.h"
+#include "PostEffectManager.h"
+#include "LightManager.h"
 
 namespace FS
 {
@@ -69,26 +74,39 @@ void BaseScene::Draw()
 
 void BaseScene::DebugGui()
 {
+    // 撃つなどの左クリックとぶつからないよう、一時停止中かデバッグカメラのときだけクリックで選ぶ
+    const DebugCamera* debugCamera = engine_->GetDebugCamera();
+    const bool canPick = TimeManager::GetInstance().IsPaused() || (debugCamera && debugCamera->IsEnabled());
+    Inspector::UpdatePicking(collisionManager_.get(), canPick);
+
     objectManager_.DebugGui();
     if (cameraManager_)
     {
         cameraManager_->DebugGui();
     }
 
-    ImGui::Begin(sceneName_.c_str());
-    if (camera_)
+    if (camera_ && Inspector::Begin(InspectorCategory::kCamera, "シーンのカメラ", binder_.get()))
     {
         camera_->DebugGui(*binder_);
+        Inspector::End();
     }
-    if (engine_->GetPostEffectManager())
+    if (PostEffectManager* postEffectManager = engine_->GetPostEffectManager())
     {
-        engine_->GetPostEffectManager()->DebugGui(*binder_);
+        if (Inspector::Begin(InspectorCategory::kRendering, "ポストエフェクト", binder_.get()))
+        {
+            postEffectManager->DebugGui(*binder_);
+            Inspector::End();
+        }
+        postEffectManager->DrawFogVolumeShapes();
     }
-    if (engine_->GetLightManager())
+    if (LightManager* lightManager = engine_->GetLightManager())
     {
-        engine_->GetLightManager()->DebugGui(*binder_);
+        if (Inspector::Begin(InspectorCategory::kRendering, "ライトと影", binder_.get()))
+        {
+            lightManager->DebugGui(*binder_);
+            Inspector::End();
+        }
     }
-    ImGui::End();
 
     OnDebugGui();
 }

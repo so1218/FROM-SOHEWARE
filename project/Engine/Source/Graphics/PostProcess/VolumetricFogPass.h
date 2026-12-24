@@ -25,7 +25,7 @@ public:
     struct InteractionSettings
     {
         bool isEnabled = true;
-        // プレイヤーなどの通った跡 
+        // プレイヤーなどの通った跡
         float trailThreshold = 0.85f;
         float trailCarve = 0.9f;
         float trailWarp = 1.5f;

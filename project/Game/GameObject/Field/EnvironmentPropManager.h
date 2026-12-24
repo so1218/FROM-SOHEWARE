@@ -30,7 +30,6 @@ public:
     /// プレハブのプロップを1つ足す
     void AddPropToGroup(const std::string& prefabName);
 
-    /// 番号を指定してプロップを消す
     void RemoveEnvironmentProp(int targetId);
 
     /// 拾って消えたプロップを、置いたときの状態に戻す
@@ -42,6 +41,8 @@ private:
 
     /// グループのPropertyBinderに、モデル名と元のモデルを結び付ける
     void BindGroup(PropGroup& group);
+
+    void DrawPropList();
 
     /// ImGuiで選んだモデルへの差し替えを、次のフレームの頭で行う
     void ExecutePrefabModelChange();
@@ -56,6 +57,8 @@ private:
     std::string pendingModelChangeNewName_;
 
     EnvironmentProp* selectedProp_ = nullptr;
+    /// ゲーム画面で選んだプロップの行を、次に一覧を描くときに開く
+    bool isRevealSelectedRequested_ = false;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     int propCount_ = 0;

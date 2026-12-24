@@ -1,7 +1,7 @@
 #pragma once
 #include "WorldTransform.h"
-#include "BlendMode.h" 
-#include "RenderCommon.h" 
+#include "BlendMode.h"
+#include "RenderCommon.h"
 
 namespace FS
 {

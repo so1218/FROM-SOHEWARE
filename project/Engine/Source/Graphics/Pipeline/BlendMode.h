@@ -3,19 +3,19 @@
 namespace FS
 {
 
-/// モデルやパーティクルの重ね方
+/// モデルやパーティクルのブレンドモード
 enum BlendMode
 {
-	kBlendModeNone,
-	kBlendModeNormal,
-	kBlendModeAdd,
-	kBlendModeSubtract,
-	kBlendModeMultiply,
-	kBlendModeScreen,
-	kBlendModeExclusion,
+    kBlendModeNone,
+    kBlendModeNormal,
+    kBlendModeAdd,
+    kBlendModeSubtract,
+    kBlendModeMultiply,
+    kBlendModeScreen,
+    kBlendModeExclusion,
 
-	/// 種類の数で、重ね方としては使わない
-	kCountOfBlendMode,
+    /// 種類の数で、ブレンドモードとしては使わない
+    kCountOfBlendMode,
 };
 
 }

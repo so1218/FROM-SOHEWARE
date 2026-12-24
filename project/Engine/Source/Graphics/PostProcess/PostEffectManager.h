@@ -50,7 +50,7 @@ struct ScreenEffectValues
     float radialBlurStrength = 0.0f;
     Vector2 radialBlurCenter = { 0.5f, 0.5f };
 
-    /// 色収差のずれ 
+    /// 色収差のずれ
     Vector2 chromaOffset = { 0.0f, 0.0f };
 
     // 画面の縁を暗くする
@@ -61,7 +61,7 @@ struct ScreenEffectValues
 
     /// 1より大きいときだけ、その大きさのドットにする
     float pixelationSize = 0.0f;
-    /// 砂嵐の量
+    /// 画面ノイズの量
     float noiseAmount = 0.0f;
 };
 
@@ -143,6 +143,8 @@ public:
     void BindProperties(PropertyBinder& binder, const std::string& prefix = "PostEffect");
 
     void DebugGui(PropertyBinder& binder);
+    /// 置いた霧のうち、形を出すものをデバッグ描画で囲む
+    void DrawFogVolumeShapes() const;
     /// 置いた霧を足したり消したりしたら、登録し直す
     void BindFogVolumes(PropertyBinder& binder);
 

@@ -47,6 +47,7 @@
         ],
         "DryingTime": 120.0,
         "DuskStartHour": 17.0,
+        "IsSunDrivenByTime": true,
         "NightHour": 18.5,
         "Night_AmbientGround": [
             0.0742255300283432,

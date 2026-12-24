@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "Application.h"
-#include "EditorWindowName.h"
+#include "DebugGuiManager.h"
 #include "Engine.h"
 #include "BaseScene.h"
 #include "TimeManager.h"
@@ -31,7 +31,7 @@ void Application::Run()
     while (message.message != WM_QUIT && !engine_->IsQuitRequested())
     {
         // ウィンドウにメッセージが来ていたら最優先で処理する
-        if (PeekMessage(&message, NULL, 0, 0, PM_REMOVE))
+        if (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE))
         {
             TranslateMessage(&message);
             DispatchMessage(&message);
@@ -75,17 +75,14 @@ void Application::Update()
 
 void Application::DebugGui()
 {
-    if (ImGui::Begin(EditorWindowName::kSceneSelect))
+    // シーンの切り替えはメニューバーの「シーン」から行う
+    DebugGuiManager* debugGuiManager = engine_->GetDebugGuiManager();
+    const BaseScene* currentScene = sceneManager_.GetCurrentScene();
+    debugGuiManager->SetSceneList(sceneManager_.GetSceneNames(), currentScene ? currentScene->GetSceneName() : "");
+    if (std::optional<std::string> requestedSceneName = debugGuiManager->TakeSceneChangeRequest())
     {
-        for (const std::string& name : sceneManager_.GetSceneNames())
-        {
-            if (ImGui::Button(name.c_str()))
-            {
-                sceneManager_.RequestSceneChange(name);
-            }
-        }
+        sceneManager_.RequestSceneChange(*requestedSceneName);
     }
-    ImGui::End();
 
     sceneManager_.DebugGui();
 }

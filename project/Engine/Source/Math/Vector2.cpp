@@ -8,7 +8,7 @@ Vector2::Vector2() : x(0), y(0) {}
 
 Vector2::Vector2(float x, float y) : x(x), y(y) {}
 
-Vector2& Vector2::operator+=(const Vector2& other) 
+Vector2& Vector2::operator+=(const Vector2& other)
 {
     x += other.x; y += other.y; return *this;
 }
@@ -18,19 +18,19 @@ Vector2& Vector2::operator-=(const Vector2& other)
     x -= other.x; y -= other.y; return *this;
 }
 
-Vector2& Vector2::operator*=(float scalar) 
+Vector2& Vector2::operator*=(float scalar)
 {
     x *= scalar; y *= scalar; return *this;
 }
 
-Vector2& Vector2::operator/=(float scalar) 
+Vector2& Vector2::operator/=(float scalar)
 {
     if (scalar != 0) { x /= scalar; y /= scalar; }
     else { x = y = 0; }
     return *this;
 }
 
-Vector2 Vector2::operator+(const Vector2& other) const 
+Vector2 Vector2::operator+(const Vector2& other) const
 {
     return Vector2(x + other.x, y + other.y);
 }
@@ -46,22 +46,22 @@ Vector2 Vector2::operator*(float scalar) const
 
 }
 
-Vector2 Vector2::operator/(float scalar) const 
+Vector2 Vector2::operator/(float scalar) const
 {
     return scalar != 0 ? Vector2(x / scalar, y / scalar) : Vector2(0, 0);
 }
 
-bool Vector2::operator==(const Vector2& other) const 
+bool Vector2::operator==(const Vector2& other) const
 {
     return x == other.x && y == other.y;
 }
 
-bool Vector2::operator!=(const Vector2& other) const 
+bool Vector2::operator!=(const Vector2& other) const
 {
     return !(*this == other);
 }
 
-float Vector2::Length() const 
+float Vector2::Length() const
 {
     return std::sqrtf(x * x + y * y);
 }
@@ -71,13 +71,13 @@ float Vector2::LengthSq() const
     return x * x + y * y;
 }
 
-Vector2 Vector2::Normalize() const 
+Vector2 Vector2::Normalize() const
 {
     float length = Length();
     return length != 0 ? Vector2(x / length, y / length) : Vector2(0, 0);
 }
 
-float Vector2::Dot(const Vector2& other) const 
+float Vector2::Dot(const Vector2& other) const
 {
     return x * other.x + y * other.y;
 }

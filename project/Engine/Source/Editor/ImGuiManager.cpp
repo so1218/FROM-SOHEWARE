@@ -4,6 +4,7 @@
 #include "WorldTransform.h"
 #include "Camera.h"
 #include "DebugDraw.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -15,8 +16,7 @@ bool ImGuiManager::isGuiVisible_ = true;
 bool ImGuiManager::isGuiVisible_ = false;
 #endif
 bool ImGuiManager::isDockInitialized_ = false;
-int ImGuiManager::framesSinceGuiShown_ = 0;
-bool ImGuiManager::isSceneResetRequested_ = false;
+bool ImGuiManager::isDefaultLayoutBuilt_ = false;
 int ImGuiManager::gizmoOperation_ = ImGuizmo::TRANSLATE;
 Vector2 ImGuiManager::sceneRectMin_ = { 0.0f, 0.0f };
 Vector2 ImGuiManager::sceneRectSize_ = { 0.0f, 0.0f };
@@ -53,8 +53,8 @@ void ImGuiManager::Initialize(
     const float dpiScale = static_cast<float>(GetDpiForWindow(hwnd)) / USER_DEFAULT_SCREEN_DPI;
     float fontSize = 16.0f * dpiScale;
 
-    ImFontConfig font_config;
-    font_config.PixelSnapH = true; 
+    ImFontConfig fontConfig;
+    fontConfig.PixelSnapH = true;
 
     static const ImWchar ranges[] =
     {
@@ -71,12 +71,25 @@ void ImGuiManager::Initialize(
         0,
     };
 
-    ImFont* font = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), fontSize, &font_config, ranges);
+    ImFont* font = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), fontSize, &fontConfig, ranges);
 
     if (!font)
     {
         io.Fonts->AddFontDefault();
-        OutputDebugStringA("Failed to load font. Using default.\n");
+        DevError::Report(std::format("エディターのフォントを読めなかったので、ImGuiの既定のフォントを使う: {}\nこの場所にフォントのファイルを置く", fontPath));
+    }
+
+    // アイコンは文字の真ん中にそろうよう少し下げ、幅を文字の高さにそろえて混ぜる
+    const std::string iconFontPath = "Engine/Assets/Fonts/MaterialIcons-Regular.ttf";
+    ImFontConfig iconConfig;
+    iconConfig.MergeMode = true;
+    iconConfig.PixelSnapH = true;
+    iconConfig.GlyphMinAdvanceX = fontSize;
+    iconConfig.GlyphOffset = ImVec2(0.0f, fontSize * 0.2f);
+    static const ImWchar iconRanges[] = { 0xE000, 0xF8FF, 0 };
+    if (!io.Fonts->AddFontFromFileTTF(iconFontPath.c_str(), fontSize, &iconConfig, iconRanges))
+    {
+        DevError::Report(std::format("エディターのアイコンのフォントを読めなかったので、アイコンが出ない: {}\nこの場所にフォントのファイルを置く", iconFontPath));
     }
 
     ImGuiStyle& style = ImGui::GetStyle();
@@ -85,88 +98,87 @@ void ImGuiManager::Initialize(
     ImGui::StyleColorsDark();
 
     // 色
-    const ImVec4 bgDark = ImVec4(0.03f, 0.03f, 0.03f, 0.95f); 
-    const ImVec4 bgPanel = ImVec4(0.05f, 0.05f, 0.05f, 0.85f); 
-    const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f); 
-    const ImVec4 textDisabled = ImVec4(0.45f, 0.43f, 0.40f, 1.00f); 
+    const ImVec4 bgDark = ImVec4(0.03f, 0.03f, 0.03f, 0.95f);
+    const ImVec4 bgPanel = ImVec4(0.05f, 0.05f, 0.05f, 0.85f);
+    const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f);
+    const ImVec4 textDisabled = ImVec4(0.45f, 0.43f, 0.40f, 1.00f);
 
-    const ImVec4 navyBase = ImVec4(0.03f, 0.07f, 0.15f, 1.00f); 
-    const ImVec4 navyHover = ImVec4(0.06f, 0.12f, 0.25f, 1.00f); 
-    const ImVec4 navyActive = ImVec4(0.10f, 0.18f, 0.35f, 1.00f);
-    const ImVec4 navyBorder = ImVec4(0.08f, 0.14f, 0.26f, 0.85f);
+    const ImVec4 greenBase = ImVec4(0.023f, 0.084f, 0.035f, 1.00f);
+    const ImVec4 greenHover = ImVec4(0.046f, 0.143f, 0.065f, 1.00f);
+    const ImVec4 greenActive = ImVec4(0.078f, 0.211f, 0.104f, 1.00f);
+    const ImVec4 greenBorder = ImVec4(0.064f, 0.163f, 0.084f, 0.85f);
 
     // ウィンドウと背景
     style.Colors[ImGuiCol_WindowBg] = bgDark;
     style.Colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     style.Colors[ImGuiCol_PopupBg] = ImVec4(0.04f, 0.04f, 0.04f, 0.96f);
-    // 確認のポップアップを出している間に後ろへかぶせる色
     // ポップアップに目が行くよう、後ろを暗く沈める
     style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.6f);
-    style.Colors[ImGuiCol_Border] = navyBorder;
+    style.Colors[ImGuiCol_Border] = greenBorder;
     style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
 
     // フレーム
-    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.05f, 0.05f, 0.05f, 0.90f); 
-    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.04f, 0.08f, 0.16f, 0.90f);
-    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.06f, 0.12f, 0.22f, 0.95f);
+    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.05f, 0.05f, 0.05f, 0.90f);
+    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.031f, 0.094f, 0.044f, 0.90f);
+    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.049f, 0.139f, 0.067f, 0.95f);
 
     // タイトルバーとメニュー
     style.Colors[ImGuiCol_TitleBg] = ImVec4(0.02f, 0.02f, 0.02f, 1.00f);
-    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.04f, 0.07f, 0.14f, 1.00f);
+    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.031f, 0.083f, 0.041f, 1.00f);
     style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.02f, 0.02f, 0.02f, 0.75f);
     style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
 
     // ボタン
-    style.Colors[ImGuiCol_Button] = navyBase;
-    style.Colors[ImGuiCol_ButtonHovered] = navyHover;
-    style.Colors[ImGuiCol_ButtonActive] = navyActive;
+    style.Colors[ImGuiCol_Button] = greenBase;
+    style.Colors[ImGuiCol_ButtonHovered] = greenHover;
+    style.Colors[ImGuiCol_ButtonActive] = greenActive;
 
     // ヘッダー
-    style.Colors[ImGuiCol_Header] = ImVec4(0.04f, 0.08f, 0.16f, 0.75f);
-    style.Colors[ImGuiCol_HeaderHovered] = navyHover;
-    style.Colors[ImGuiCol_HeaderActive] = navyActive;
+    style.Colors[ImGuiCol_Header] = ImVec4(0.031f, 0.094f, 0.044f, 0.75f);
+    style.Colors[ImGuiCol_HeaderHovered] = greenHover;
+    style.Colors[ImGuiCol_HeaderActive] = greenActive;
 
     // タブ
     style.Colors[ImGuiCol_Tab] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
-    style.Colors[ImGuiCol_TabHovered] = navyHover;
-    style.Colors[ImGuiCol_TabActive] = ImVec4(0.05f, 0.10f, 0.20f, 1.00f);
+    style.Colors[ImGuiCol_TabHovered] = greenHover;
+    style.Colors[ImGuiCol_TabActive] = ImVec4(0.039f, 0.118f, 0.054f, 1.00f);
     style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.03f, 0.03f, 0.03f, 1.00f);
-    style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.03f, 0.06f, 0.12f, 1.00f);
+    style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.024f, 0.071f, 0.033f, 1.00f);
 
     // スライダーと区切り線、チェックマーク
-    style.Colors[ImGuiCol_SliderGrab] = navyBase;
-    style.Colors[ImGuiCol_SliderGrabActive] = navyActive;
-    style.Colors[ImGuiCol_CheckMark] = navyActive;
-    style.Colors[ImGuiCol_Separator] = navyBorder;
-    style.Colors[ImGuiCol_SeparatorHovered] = navyHover;
-    style.Colors[ImGuiCol_SeparatorActive] = navyActive;
-    style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.04f, 0.08f, 0.16f, 0.50f);
-    style.Colors[ImGuiCol_ResizeGripHovered] = navyHover;
-    style.Colors[ImGuiCol_ResizeGripActive] = navyActive;
+    style.Colors[ImGuiCol_SliderGrab] = greenBase;
+    style.Colors[ImGuiCol_SliderGrabActive] = greenActive;
+    style.Colors[ImGuiCol_CheckMark] = greenActive;
+    style.Colors[ImGuiCol_Separator] = greenBorder;
+    style.Colors[ImGuiCol_SeparatorHovered] = greenHover;
+    style.Colors[ImGuiCol_SeparatorActive] = greenActive;
+    style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.031f, 0.094f, 0.044f, 0.50f);
+    style.Colors[ImGuiCol_ResizeGripHovered] = greenHover;
+    style.Colors[ImGuiCol_ResizeGripActive] = greenActive;
 
     // スクロールバー
     style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.02f, 0.02f, 0.02f, 0.60f);
-    style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.04f, 0.08f, 0.15f, 0.80f);
-    style.Colors[ImGuiCol_ScrollbarGrabHovered] = navyHover;
-    style.Colors[ImGuiCol_ScrollbarGrabActive] = navyActive;
+    style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.033f, 0.093f, 0.044f, 0.80f);
+    style.Colors[ImGuiCol_ScrollbarGrabHovered] = greenHover;
+    style.Colors[ImGuiCol_ScrollbarGrabActive] = greenActive;
 
     // テキスト
     style.Colors[ImGuiCol_Text] = textParchment;
     style.Colors[ImGuiCol_TextDisabled] = textDisabled;
 
     // ドッキングプレビュー
-    style.Colors[ImGuiCol_DockingPreview] = ImVec4(0.08f, 0.14f, 0.26f, 0.40f);
+    style.Colors[ImGuiCol_DockingPreview] = ImVec4(0.064f, 0.163f, 0.084f, 0.40f);
 
-    // 表とグラフも、ImGuiの灰色と明るい青を使わず紺と生成りにそろえる
-    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.04f, 0.07f, 0.14f, 1.00f);
-    style.Colors[ImGuiCol_TableBorderStrong] = navyBorder;
-    style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.06f, 0.10f, 0.18f, 1.00f);
+    // 表とグラフも、ImGuiの灰色と明るい青を使わず暗い緑と生成りにそろえる
+    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.031f, 0.083f, 0.041f, 1.00f);
+    style.Colors[ImGuiCol_TableBorderStrong] = greenBorder;
+    style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.048f, 0.115f, 0.062f, 1.00f);
     style.Colors[ImGuiCol_TableRowBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     style.Colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.96f, 0.94f, 0.88f, 0.03f);
     style.Colors[ImGuiCol_PlotLines] = ImVec4(0.72f, 0.70f, 0.64f, 1.00f);
     style.Colors[ImGuiCol_PlotLinesHovered] = textParchment;
-    style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.16f, 0.27f, 0.45f, 0.85f);
-    style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.22f, 0.35f, 0.56f, 0.90f);
+    style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.134f, 0.306f, 0.170f, 0.85f);
+    style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.187f, 0.393f, 0.230f, 0.90f);
 
     // 余白と角の丸み、枠線
     style.Alpha = 1.0f;
@@ -191,7 +203,7 @@ void ImGuiManager::Initialize(
 
     style.WindowTitleAlign = ImVec2(0.5f, 0.5f);
 
-    io.FontGlobalScale = 1.0f; 
+    io.FontGlobalScale = 1.0f;
 
     // 余白やボタンの大きさも拡大率に合わせる
     style.ScaleAllSizes(dpiScale);
@@ -225,60 +237,29 @@ void ImGuiManager::BeginFrame()
     ImGuizmo::BeginFrame();
     ImGuizmo::SetImGuiContext(ImGui::GetCurrentContext());
 
-    // F1キーでエディター表示とゲーム画面を切り替える
     if (ImGui::IsKeyPressed(ImGuiKey_F1, false))
     {
         ToggleGui();
     }
 
-    if (isGuiVisible_)
-    {
-        DrawMenuBar();
-    }
-
+    // メニューバーはフレームの終わりに描くので、前のフレームのWorkSizeでメニューバーの下に並べる
     ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
+    const ImVec2 dockPosition = isGuiVisible_ ? viewport->WorkPos : viewport->Pos;
+    const ImVec2 dockSize = isGuiVisible_ ? viewport->WorkSize : viewport->Size;
+    const ImGuiID dockSpaceId = ImGui::GetID("MainDockSpace");
 
-    ImVec2 dockPosition = viewport->Pos;
-    ImVec2 dockSize = viewport->Size;
-
-    // メニューバーが出ているときは、その下からDockSpaceを置く
-    if (isGuiVisible_ && ImGui::GetItemRectSize().y > 0.0f)
-    {
-        dockPosition.y += ImGui::GetItemRectSize().y;
-        dockSize.y -= ImGui::GetItemRectSize().y;
-    }
-
-    ImGuiIO& io = ImGui::GetIO();
-    bool hasIniFile = (io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename));
-
-    // 保存したレイアウトが無いときだけ、最初の並びを作る
-    if (!isDockInitialized_ && !hasIniFile)
+    if (!isDockInitialized_)
     {
         isDockInitialized_ = true;
 
-        ImGui::DockBuilderRemoveNode(dockspace_id);
-        ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockspace_id, dockSize);
-
-        ImGuiID dock_main_id = dockspace_id;
-        ImGuiID dock_id_down, dock_id_right;
-
-        ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Right, 0.35f, &dock_id_right, &dock_main_id);
-        ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Down, 0.3f, &dock_id_down, &dock_main_id);
-
-        ImGui::DockBuilderDockWindow(EditorWindowName::kGlobalDebug, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kScene, dock_main_id);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kParticleEditor, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kParameterStore, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kSceneSelect, dock_id_down);
-        ImGui::DockBuilderDockWindow(EditorWindowName::kLog, dock_id_down);
-
-        ImGui::DockBuilderFinish(dockspace_id);
-    }
-    else if (!isDockInitialized_ && hasIniFile)
-    {
-        isDockInitialized_ = true;
+        // 保存したレイアウトが無いときと、アウトライナーのできる前のレイアウトのときは、最初の並びを作る
+        ImGuiIO& io = ImGui::GetIO();
+        const bool hasIniFile = io.IniFilename != nullptr && std::filesystem::exists(io.IniFilename);
+        const bool hasOutlinerSettings = ImGui::FindWindowSettingsByID(ImHashStr(EditorWindowName::kOutliner)) != nullptr;
+        if (!hasIniFile || !hasOutlinerSettings)
+        {
+            BuildDefaultLayout(dockSpaceId, dockSize);
+        }
     }
 
     // エディターを隠している間も、DockSpaceは作り続ける
@@ -286,7 +267,7 @@ void ImGuiManager::BeginFrame()
     ImGui::SetNextWindowSize(dockSize);
     ImGui::SetNextWindowViewport(viewport->ID);
 
-    ImGuiWindowFlags window_flags =
+    const ImGuiWindowFlags windowFlags =
         ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
@@ -295,69 +276,72 @@ void ImGuiManager::BeginFrame()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::Begin("DockSpaceWindow", nullptr, window_flags);
+    ImGui::Begin("DockSpaceWindow", nullptr, windowFlags);
     ImGui::PopStyleVar(3);
 
-    ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
+    // 閉じるのはタブの×だけにし、タブの並びの左のメニューと右端の×は出さない
+    // 後の2つのフラグはimgui_internalの別の列挙なので、|でつながず1つずつ足す
+    ImGuiDockNodeFlags dockSpaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
+    dockSpaceFlags |= ImGuiDockNodeFlags_NoWindowMenuButton;
+    dockSpaceFlags |= ImGuiDockNodeFlags_NoCloseButton;
+    ImGui::DockSpace(dockSpaceId, ImVec2(0.0f, 0.0f), dockSpaceFlags);
 
     ImGui::End();
-
-    // 並んだタブはあとから出たウィンドウが選ばれるので、エディターを出してから少し待って全体のデバッグ情報を前に出す
-    constexpr int kFramesBeforeSelectingTab = 3;
-    if (!isGuiVisible_)
-    {
-        framesSinceGuiShown_ = 0;
-    }
-    else if (framesSinceGuiShown_ < kFramesBeforeSelectingTab)
-    {
-        ++framesSinceGuiShown_;
-        if (framesSinceGuiShown_ == kFramesBeforeSelectingTab)
-        {
-            ImGui::SetWindowFocus(EditorWindowName::kGlobalDebug);
-        }
-    }
 #endif
 }
 
-void ImGuiManager::DrawMenuBar()
+void ImGuiManager::BuildDefaultLayout(ImGuiID dockSpaceId, const ImVec2& dockSize)
 {
 #ifdef ENABLE_IMGUI
-    if (ImGui::BeginMainMenuBar())
+    ImGui::DockBuilderRemoveNode(dockSpaceId);
+    ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderSetNodeSize(dockSpaceId, dockSize);
+
+    // 左にアウトライナー、右にインスペクター、真ん中にゲーム画面、その下にツールのタブを並べる
+    ImGuiID centerId = dockSpaceId;
+    ImGuiID leftId = 0;
+    ImGuiID rightId = 0;
+    ImGuiID bottomId = 0;
+    ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Left, 0.16f, &leftId, &centerId);
+    ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Right, 0.30f, &rightId, &centerId);
+    ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Down, 0.28f, &bottomId, &centerId);
+
+    ImGui::DockBuilderDockWindow(EditorWindowName::kOutliner, leftId);
+    ImGui::DockBuilderDockWindow(EditorWindowName::kInspector, rightId);
+    ImGui::DockBuilderDockWindow(EditorWindowName::kScene, centerId);
+    for (const char* toolWindowName : {
+        EditorWindowName::kLog, EditorWindowName::kGpuProfiler, EditorWindowName::kRenderStatistics,
+        EditorWindowName::kParticleEditor, EditorWindowName::kBufferViewer, EditorWindowName::kParameterStore,
+        EditorWindowName::kDevError })
     {
-        if (ImGui::BeginMenu("ファイル"))
-        {
-            if (ImGui::MenuItem("終了", "Alt+F4"))
-            {
-                // メッセージループがWM_QUITを受け取って終了処理に進む
-                PostQuitMessage(0);
-            }
-            ImGui::EndMenu();
-        }
-
-        if (ImGui::BeginMenu("ビュー"))
-        {
-            if (ImGui::MenuItem("レイアウトの初期化")) 
-            {
-                ImGuiIO& io = ImGui::GetIO();
-                if (io.IniFilename != nullptr)
-                {
-                    std::filesystem::remove(io.IniFilename);
-                }
-
-                // 次のフレームで最初の並びを作り直す
-                isDockInitialized_ = false;
-                framesSinceGuiShown_ = 0;
-            }
-
-            if (ImGui::MenuItem("シーン表示サイズのリセット"))
-            {
-                isSceneResetRequested_ = true; 
-            }
-            ImGui::EndMenu();
-        }
-        
-        ImGui::EndMainMenuBar();
+        ImGui::DockBuilderDockWindow(toolWindowName, bottomId);
     }
+
+    ImGui::DockBuilderFinish(dockSpaceId);
+    isDefaultLayoutBuilt_ = true;
+#else
+    (void)dockSpaceId;
+    (void)dockSize;
+#endif
+}
+
+bool ImGuiManager::TakeDefaultLayoutBuilt()
+{
+    const bool isBuilt = isDefaultLayoutBuilt_;
+    isDefaultLayoutBuilt_ = false;
+    return isBuilt;
+}
+
+void ImGuiManager::RequestLayoutReset()
+{
+#ifdef ENABLE_IMGUI
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.IniFilename != nullptr)
+    {
+        std::error_code errorCode;
+        std::filesystem::remove(io.IniFilename, errorCode);
+    }
+    isDockInitialized_ = false;
 #endif
 }
 

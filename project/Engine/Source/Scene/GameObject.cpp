@@ -23,10 +23,10 @@ GameObject::~GameObject()
 void GameObject::SetUpdatePriority(int priority)
 {
     updatePriority_ = priority;
-    if (manager_) 
+    if (manager_)
     {
         manager_->RequestSort();
-    }   
+    }
 }
 
 Collider* GameObject::AddSphereCollider(float radius)
@@ -70,6 +70,7 @@ void GameObject::AttachAsChild(const GameObject& owner)
     assert(manager_ == nullptr && "GameObject は 1 つのマネージャーにしか追加できない");
     assert(owner.manager_ != nullptr && "持ち主がマネージャーに足されてから呼ぶ");
     manager_ = owner.manager_;
+    parent_ = &owner;
     JoinCollisionManager(owner.collisionManager_);
 }
 

@@ -4,8 +4,8 @@
 
 ## 手順
 
-1. **Development** でビルドして一度起動し、使うシーンを一通り表示してから閉じる
-2. ビルド構成を **Release** にしてビルドする
+1. Development でビルドして一度起動し、使うシーンをすべて表示してから閉じる
+2. ビルド構成を Release にしてビルドする
 3. 出力ウィンドウに「配布用のフォルダを作った」と出たら完了。表示された場所 (`generated/outputs/Release/Package/`) のフォルダを、そのまま zip にして渡す
 4. 渡す前に、`Package` の中の exe をダブルクリックして起動を確かめる
 
@@ -28,5 +28,5 @@ Release はシェーダーをその場でコンパイルせず、`Cache/Shaders/
 
 ## つまずきやすい点
 
-- **シェーダーを変えたのに反映されない。** Development で起動し直してから Release をビルドする
-- **exe を `Package` の外に出すと起動しない。** exe は、自分と同じ場所にある `Engine/`・`Assets/`・`Cache/` を読む。フォルダごと渡す
+- シェーダーを変えたのに反映されない。Development で起動し直してから Release をビルドする
+- exe を `Package` の外に出すと起動しない。exe は、自分と同じ場所にある `Engine/`・`Assets/`・`Cache/` を読む。フォルダごと渡す

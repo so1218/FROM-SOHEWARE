@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "EnvironmentPropManager.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "ParameterStore.h"
 #include "ImGuiManager.h"
 
@@ -60,7 +62,6 @@ void EnvironmentPropManager::Initialize()
 
         CreateGroup(prefabName, fallbackModel);
 
-        // プロップを作り、元のモデルを渡す
         auto prop = std::make_unique<EnvironmentProp>(engine_, i, managerGroupName_);
         prop->SetPrefabName(prefabName);
         prop->SetMasterModel(groups_[prefabName].masterModel.get());
@@ -81,7 +82,6 @@ void EnvironmentPropManager::CreateGroup(const std::string& prefabName, const st
     const std::string masterGroupName = "Master_" + prefabName;
     auto* parameterStore = &FS::ParameterStore::GetInstance();
 
-    // このグループで使うモデル名を読む
     std::string loadedModel = parameterStore->GetStringValue({ managerGroupName_, masterGroupName }, "ModelName");
     if (!loadedModel.empty())
     {
@@ -257,114 +257,29 @@ void EnvironmentPropManager::ExecutePrefabModelChange()
 
 void EnvironmentPropManager::DebugGui()
 {
-    ImGui::Begin("環境オブジェクトマネージャー");
-
-    int deleteRequestID = -1;
-
-    for (auto& [prefabName, group] : groups_)
+    // ゲーム画面でクリックしたプロップを選び、一覧のその行を開いて見せる
+    if (FS::GameObject* pickedObject = FS::Inspector::GetPickedObject())
     {
-        ImGui::PushID(prefabName.c_str());
-
-        const std::string groupHeader = prefabName + " (" + std::to_string(group.instances.size()) + " 個)";
-
-        if (ImGui::CollapsingHeader(groupHeader.c_str()))
+        for (const auto& [prefabName, group] : groups_)
         {
-            ImGui::Indent();
-
-            if (ImGui::TreeNode("共通マテリアル設定 (Prefab)"))
+            for (const auto& prop : group.instances)
             {
-                group.binder->Draw("ModelName", "ベース3Dモデル");
-
-                const bool isMaterialChanged = group.binder->DrawModel("MasterModel", "マテリアル");
-                if (isMaterialChanged)
-                {
-                    for (auto& inst : group.instances)
-                    {
-                        inst->GetModel()->ShareMaterialsFrom(group.masterModel.get());
-                    }
-                }
-                ImGui::TreePop();
-            }
-
-            ImGui::Separator();
-            ImGui::TextDisabled("配置済みインスタンス一覧");
-
-            for (size_t i = 0; i < group.instances.size(); ++i)
-            {
-                auto& prop = group.instances[i];
-                ImGui::PushID(prop->GetID());
-
-                ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-                if (selectedProp_ == prop.get())
-                {
-                    flags |= ImGuiTreeNodeFlags_Selected;
-                }
-
-                const std::string instName = "[" + std::to_string(prop->GetID()) + "] " + prop->GetDisplayName();
-                const bool isOpen = ImGui::TreeNodeEx(instName.c_str(), flags);
-
-                // クリックしたら、ギズモで動かせるようにする
-                if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+                if (prop.get() == pickedObject)
                 {
                     selectedProp_ = prop.get();
+                    isRevealSelectedRequested_ = true;
                 }
-
-                // 開いたら、そのプロップの設定を出す
-                if (isOpen)
-                {
-                    ImGui::Spacing();
-                    prop->DebugGui();
-
-                    ImGui::Spacing();
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.6f, 0.2f, 0.2f, 1.0f));
-                    if (ImGui::Button("このオブジェクトを削除", ImVec2(-1, 0)))
-                    {
-                        deleteRequestID = prop->GetID();
-                    }
-                    ImGui::PopStyleColor();
-
-                    ImGui::TreePop();
-                }
-                ImGui::PopID();
             }
-
-            ImGui::Spacing();
-            if (ImGui::Button("+ 新規インスタンスを追加", ImVec2(-1, 0)))
-            {
-                AddPropToGroup(prefabName);
-            }
-
-            ImGui::Unindent();
         }
-        ImGui::PopID();
     }
 
-    // 消すボタンが押されたプロップは、一覧を出し終わってから消す
-    if (deleteRequestID != -1)
+    if (FS::Inspector::Begin(FS::InspectorCategory::kEnvironment, "配置物", binder_.get(), this))
     {
-        RemoveEnvironmentProp(deleteRequestID);
+        DrawPropList();
+        FS::Inspector::End();
     }
 
-    ImGui::Separator();
-
-    if (ImGui::TreeNode("新規 Prefab の登録"))
-    {
-        static char newPrefabName[128] = "MyNewPrefab";
-        static char baseModelName[128] = "cube";
-
-        ImGui::InputText("Prefab識別名", newPrefabName, sizeof(newPrefabName));
-        ImGui::InputText("初期3Dモデル名", baseModelName, sizeof(baseModelName));
-
-        if (ImGui::Button("Prefabを作成", ImVec2(-1, 0)))
-        {
-            CreateGroup(newPrefabName, baseModelName);
-        }
-        ImGui::TreePop();
-    }
-
-    ImGui::End();
-
-    // 選んでいるプロップをギズモで動かす
+    // 選んでいるプロップは、インスペクターで別の物を見ていてもギズモで動かせる
     if (selectedProp_ != nullptr)
     {
         auto& targetTransform = selectedProp_->GetTransformRef();
@@ -388,27 +303,143 @@ void EnvironmentPropManager::DebugGui()
         }
     }
 
-    // ImGuiで選ばれたモデルに差し替える
     ExecutePrefabModelChange();
+}
+
+void EnvironmentPropManager::DrawPropList()
+{
+    const bool isFiltering = FS::Inspector::IsFiltering();
+    int deleteRequestId = -1;
+
+    if (selectedProp_ != nullptr)
+    {
+        ImGui::Text("選んでいる物: [%d] %s", selectedProp_->GetID(), selectedProp_->GetDisplayName().c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton("選ぶのをやめる"))
+        {
+            selectedProp_ = nullptr;
+        }
+    }
+
+    for (auto& [prefabName, group] : groups_)
+    {
+        ImGui::PushID(prefabName.c_str());
+
+        const bool hasSelectedProp = std::any_of(group.instances.begin(), group.instances.end(),
+            [this](const std::unique_ptr<EnvironmentProp>& prop) { return prop.get() == selectedProp_; });
+        // 絞り込み中は見出しを描かないので、開く指定が次の項目に移らないようにする
+        if (isRevealSelectedRequested_ && hasSelectedProp && !isFiltering)
+        {
+            ImGui::SetNextItemOpen(true);
+        }
+
+        const std::string groupHeader = prefabName + " (" + std::to_string(group.instances.size()) + ")";
+        if (FS::EditorGui::Section(groupHeader))
+        {
+            if (FS::EditorGui::TreeNode("同じプレハブで共通の見た目"))
+            {
+                group.binder->Draw("ModelName", "モデル");
+
+                const bool isMaterialChanged = group.binder->DrawModel("MasterModel", "マテリアル");
+                if (isMaterialChanged)
+                {
+                    for (auto& instance : group.instances)
+                    {
+                        instance->GetModel()->ShareMaterialsFrom(group.masterModel.get());
+                    }
+                }
+                FS::EditorGui::TreePop();
+            }
+
+            FS::EditorGui::SubHeading("置いている物");
+            for (auto& prop : group.instances)
+            {
+                ImGui::PushID(prop->GetID());
+
+                // 絞り込み中は行を畳まず、合う項目をすべて並べる
+                bool isOpen = true;
+                if (!isFiltering)
+                {
+                    ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
+                    if (selectedProp_ == prop.get())
+                    {
+                        flags |= ImGuiTreeNodeFlags_Selected;
+                        if (isRevealSelectedRequested_)
+                        {
+                            ImGui::SetNextItemOpen(true);
+                        }
+                    }
+
+                    const std::string rowLabel = "[" + std::to_string(prop->GetID()) + "] " + prop->GetDisplayName();
+                    isOpen = ImGui::TreeNodeEx(rowLabel.c_str(), flags);
+
+                    // 行をクリックしたら、ギズモで動かせるようにする
+                    if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+                    {
+                        selectedProp_ = prop.get();
+                    }
+                    if (selectedProp_ == prop.get() && isRevealSelectedRequested_)
+                    {
+                        ImGui::SetScrollHereY(0.3f);
+                    }
+                }
+
+                if (isOpen)
+                {
+                    prop->DebugGui();
+
+                    if (!isFiltering)
+                    {
+                        if (FS::EditorGui::DangerButton("このプロップを消す", ImVec2(-1.0f, 0.0f)))
+                        {
+                            deleteRequestId = prop->GetID();
+                        }
+                        ImGui::TreePop();
+                    }
+                }
+                ImGui::PopID();
+            }
+
+            if (!isFiltering && ImGui::Button("このプレハブを 1 つ置く", ImVec2(-1.0f, 0.0f)))
+            {
+                AddPropToGroup(prefabName);
+            }
+        }
+        ImGui::PopID();
+    }
+    isRevealSelectedRequested_ = false;
+
+    // 消すボタンが押されたプロップは、一覧を出し終わってから消す
+    if (deleteRequestId != -1)
+    {
+        RemoveEnvironmentProp(deleteRequestId);
+    }
+
+    if (!isFiltering && FS::EditorGui::Section("プレハブを作る"))
+    {
+        static char newPrefabName[128] = "MyNewPrefab";
+        static char baseModelName[128] = "cube";
+
+        ImGui::InputText("プレハブの名前", newPrefabName, sizeof(newPrefabName));
+        ImGui::InputText("最初に使うモデル", baseModelName, sizeof(baseModelName));
+
+        if (ImGui::Button("作る", ImVec2(-1.0f, 0.0f)))
+        {
+            CreateGroup(newPrefabName, baseModelName);
+        }
+    }
 }
 
 void EnvironmentProp::ChangeMasterModel(FS::Model* newMaster)
 {
     masterModel_ = newMaster;
 
-    // 作り直す前に位置を覚えておく
     const auto currentTransform = model_->GetTransform();
-
-    // 新しい元のモデルで、モデルを作り直す
     modelName_ = masterModel_->GetName();
     model_ = std::make_unique<FS::Model>(engine_, modelName_);
-
-    // マテリアルを借りる
     model_->ShareMaterialsFrom(masterModel_);
-
-    // 覚えておいた位置に戻す
     model_->SetTransform(currentTransform);
 
-    // モデルを作り直したので、PropertyBinderも登録し直す
+    // PropertyBinderは作り直す前のモデルを指しているので、登録し直す
     SetupProperties();
 }

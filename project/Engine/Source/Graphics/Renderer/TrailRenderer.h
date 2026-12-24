@@ -7,14 +7,14 @@
 namespace FS
 {
 
-/// パーティクルの跡の帯を、同じ設定ごとにまとめて描く
+/// パーティクルのトレイルを、同じ設定ごとにまとめて描く
 class TrailRenderer
 {
 public:
     void Initialize(const RenderEnvironment& env);
     void BeginFrame();
 
-    void Submit(const std::vector<TrailPoint>& points, const TrailModule& config, const Vector3& cameraPosition,       
+    void Submit(const std::vector<TrailPoint>& points, const TrailModule& config, const Vector3& cameraPosition,
         float instanceSeed);
 
     void Draw(const RenderEnvironment& env, const Matrix4x4& viewProjection);

@@ -3,6 +3,7 @@
 #include "GameDefine.h"
 #include "PlayScene.h"
 #include "ProjectConfig.h"
+#include "Inspector.h"
 
 using namespace FS;
 
@@ -30,6 +31,15 @@ ProjectConfig MakeConfig()
 Game::Game()
     : Application(MakeConfig())
 {
+    // エディターのアウトライナーに並べる種類の順番
+    Inspector::DefineCategory(InspectorCategory::kEnvironment);
+    Inspector::DefineCategory(InspectorCategory::kTimeAndWeather);
+    Inspector::DefineCategory(InspectorCategory::kRendering);
+    Inspector::DefineCategory(InspectorCategory::kCamera);
+    Inspector::DefineCategory(GameInspectorCategory::kCharacter);
+    Inspector::DefineCategory(GameInspectorCategory::kUI);
+    Inspector::DefineCategory(GameInspectorCategory::kGame);
+
     GetSceneManager().RegisterScene<PlayScene>(SceneName::Play);
     GetSceneManager().SetInitialScene(SceneName::Play);
 }

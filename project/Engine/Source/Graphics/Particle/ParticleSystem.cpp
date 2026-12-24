@@ -63,7 +63,7 @@ void ParticleSystem::SpawnParticle(
     if (!config.trail.enabled && (isAlphaInvisible || isScaleInvisible)) return;
 
     ParticleState particle;
-    particle.config = &config; 
+    particle.config = &config;
 
     Vector3 localOffset = config.shape.GetInitialPositionOffset();
     Matrix4x4 transformMatrix = Matrix4x4::MakeAffine(transform.scale_, transform.rotation_, { 0.0f, 0.0f, 0.0f });
@@ -395,9 +395,9 @@ void ParticleSystem::Draw()
 
 }
 
-void ParticleSystem::DebugGui()
+void ParticleSystem::DebugGui(bool* isOpen)
 {
-    editor_->ShowEditor();
+    editor_->ShowEditor(isOpen);
 }
 
 void ParticleSystem::ReleaseAttractionTarget(const WorldTransform* target)

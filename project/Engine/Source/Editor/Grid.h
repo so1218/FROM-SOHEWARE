@@ -9,8 +9,6 @@ public:
     Grid(FS::Engine* engine);
     ~Grid() override = default;
 
-    void Initialize() override {};
-    void Update() override {}
     void Draw() override;
 
 private:

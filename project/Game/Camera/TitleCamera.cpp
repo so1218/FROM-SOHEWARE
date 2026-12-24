@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "TitleCamera.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 #include "FollowCamera.h"
 #include "TimeManager.h"
 
@@ -95,13 +97,22 @@ void TitleCamera::StartTransition(Camera* camera)
     transitionTimer_ = 0.0f;
 }
 
-void TitleCamera::DrawProperties()
+void TitleCamera::DrawInspector()
 {
+    if (!Inspector::Begin(InspectorCategory::kCamera, "タイトルのカメラ", binder_.get()))
+    {
+        return;
+    }
+
     binder_->Draw("Position", "位置");
     binder_->Draw("Rotation", "向き (度)");
-    binder_->Draw("Fov", "画角");
+    binder_->Draw("Fov", "FOV (ラジアン)");
     binder_->Draw("SwayAmount", "揺れの大きさ");
     binder_->Draw("SwaySpeed", "揺れの速さ");
-    binder_->Draw("TransitionTime", "プレイヤーに寄る時間 (秒)");
-    binder_->Draw("ArcHeight", "寄る途中で持ち上げる高さ");
+
+    EditorGui::SubHeading("始めたときにプレイヤーへ寄る");
+    binder_->Draw("TransitionTime", "寄りきるまで (秒)");
+    binder_->Draw("ArcHeight", "途中で持ち上げる高さ");
+
+    Inspector::End();
 }

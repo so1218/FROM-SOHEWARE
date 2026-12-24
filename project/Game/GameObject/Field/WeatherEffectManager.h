@@ -39,10 +39,10 @@ private:
     std::vector<FS::ParticleEmitter*> thunderStrikeEmitters_;
 
     /// 次の雷までの残り時間
-    float thunderIntervalTimer_ = 0.0f; 
+    float thunderIntervalTimer_ = 0.0f;
 
-    float thunderMinInterval_ = 3.0f;    
-    float thunderMaxInterval_ = 8.0f;  
+    float thunderMinInterval_ = 3.0f;
+    float thunderMaxInterval_ = 8.0f;
 
     std::unique_ptr<FS::LightningSystem> lightningSystem_;
     int thunderStrikeCount_ = 0;

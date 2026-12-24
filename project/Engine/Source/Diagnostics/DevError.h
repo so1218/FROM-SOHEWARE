@@ -9,6 +9,9 @@ void Report(const std::string& message, std::source_location location = std::sou
 /// 続けられない間違いをメッセージボックスで知らせ、ゲームを終了する
 [[noreturn]] void Fatal(const std::string& message, std::source_location location = std::source_location::current());
 
+/// resultが失敗のときは、失敗した関数の名前とHRESULTを出してゲームを終了する
+void FatalIfFailed(HRESULT result, std::string_view functionName, std::source_location location = std::source_location::current());
+
 /// Reportで出したエラーの一覧をImGuiに出す
 void DrawGui();
 

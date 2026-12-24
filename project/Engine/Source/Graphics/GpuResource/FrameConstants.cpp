@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "FrameConstants.h"
-#include "GpuBufferFactory.h" 
+#include "DevError.h"
+#include "GpuBufferFactory.h"
 #include "Frustum.h"
 #include "TimeManager.h"
 #include "Engine.h"
@@ -12,7 +13,7 @@ void FrameConstants::Initialize(ID3D12Device* device)
 {
     constantBuffer_ = GpuBufferFactory::CreateBufferResource(device, sizeof(FrameData));
 
-    constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&frameData_));
+    DevError::FatalIfFailed(constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&frameData_)), "Map");
 
     memset(frameData_, 0, sizeof(FrameData));
 
@@ -84,7 +85,7 @@ void FrameConstants::Update(
     frameData_->mainLightDirection = { direction.x / length, direction.y / length, direction.z / length };
 
     // シェーダーで掛けなくていいように、色に強さを掛けて送る
-    frameData_->mainLightColor = 
+    frameData_->mainLightColor =
     {
         mainLight.color.x * mainLight.intensity,
         mainLight.color.y * mainLight.intensity,

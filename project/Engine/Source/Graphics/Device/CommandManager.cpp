@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CommandManager.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -23,14 +24,14 @@ void CommandManager::Initialize(ID3D12Device* device)
         &commandQueueDesc,
         IID_PPV_ARGS(&commandQueue_)
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommandQueue");
 
     commandAllocator_ = nullptr;
     hr = device->CreateCommandAllocator(
         D3D12_COMMAND_LIST_TYPE_DIRECT,
         IID_PPV_ARGS(&commandAllocator_)
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommandAllocator");
 
     commandList_ = nullptr;
     hr = device->CreateCommandList(
@@ -40,10 +41,10 @@ void CommandManager::Initialize(ID3D12Device* device)
         nullptr,
         IID_PPV_ARGS(&commandList_)
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommandList");
 
     hr = device->CreateFence(fenceValue_, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateFence");
 
     fenceEvent_ = CreateEvent(nullptr, FALSE, FALSE, nullptr);
     assert(fenceEvent_ != nullptr);

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "PlayerStamina.h"
+#include "EditorGui.h"
 #include "TimeManager.h"
 #include "Engine.h"
 #include "Camera.h"
@@ -78,7 +79,7 @@ void PlayerStamina::DrawProperties(PropertyBinder& binder)
     binder.Draw("Stamina_ExhaustedBlinkSpeed", "息切れ中の点滅の速さ (1 秒あたりの回数)");
     binder.Draw("Stamina_ExhaustedBlinkMinAlpha", "息切れ中に一番薄くなったときの濃さ");
 
-    ImGui::SeparatorText("キャラクターの横の円いゲージ");
+    EditorGui::SubHeading("キャラクターの横の円いゲージ");
     binder.Draw("Stamina_WheelHeight", "足元からの高さ (m)");
     binder.Draw("Stamina_WheelScreenOffset", "画面上でずらす量");
     binder.Draw("Stamina_WheelSize", "大きさ");

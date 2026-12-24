@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "PlayerMoneyDisplay.h"
+#include "EditorGui.h"
 #include "UITextStyle.h"
 #include "TimeManager.h"
 #include "ImGuiManager.h"
@@ -49,7 +50,7 @@ void PlayerMoneyDisplay::DrawProperties(PropertyBinder& binder)
     binder.Draw("Money_Color", "所持金の色");
     binder.Draw("Money_Font", "所持金のフォント");
 
-    ImGui::SeparatorText("アイコン");
+    EditorGui::SubHeading("アイコン");
     binder.Draw("Money_IconTexture", "画像");
     binder.Draw("Money_IconScale", "大きさ (数字の文字の大きさに対して)");
     binder.Draw("Money_IconGap", "数字との間");

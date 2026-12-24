@@ -22,7 +22,6 @@ public:
     /// 左上に出す目的と制限時間を決める
     void SetObjective(int startHour, int stormHour, int endHour);
     void SetObjectiveVisible(bool isVisible) { isObjectiveVisible_ = isVisible; }
-    /// 本番の始まり
     void PlayMissionStart();
     /// 雷が落ちた瞬間に時間の帯を光らせるために使う
     void SetWeatherEffect(const WeatherEffectManager* weatherEffect) { weatherEffect_ = weatherEffect; }
@@ -31,7 +30,6 @@ private:
     FS::Engine* engine_;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
-    std::unique_ptr<FS::Text> messageText_;
     std::unique_ptr<FS::Text> objectiveTitleText_;
     std::unique_ptr<FS::Text> objectiveSubText_;
     /// 大事な目的とおまけの目的の左に置く四角の印

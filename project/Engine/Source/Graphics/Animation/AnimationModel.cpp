@@ -39,9 +39,9 @@ AnimationModel::AnimationModel(Engine* engine, const ModelData* modelData, const
         auto& textureManager = TextureManager::GetInstance();
 
         newMaterial.textureHandle = textureManager.Get("white1x1");
-        newMaterial.envMapHandle = textureManager.Get("pureSky"); 
-        newMaterial.toonRampHandle = textureManager.Get("toonRamp_01");    
-        newMaterial.dissolveMapHandle = textureManager.Get("white1x1"); 
+        newMaterial.envMapHandle = textureManager.Get("pureSky");
+        newMaterial.toonRampHandle = textureManager.Get("toonRamp_01");
+        newMaterial.dissolveMapHandle = textureManager.Get("white1x1");
         newMaterial.normalMapHandle = textureManager.Get("white1x1");
 
         if (newMaterial.materialData)

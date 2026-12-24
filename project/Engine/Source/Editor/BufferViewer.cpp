@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "BufferViewer.h"
+#include "DevError.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "ShaderDescriptorHeap.h"
@@ -74,7 +75,7 @@ void BufferViewer::Initialize(Engine* engine)
     heapDesc.NumDescriptors = 2;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_)), "CreateDescriptorHeap");
 }
 
 bool BufferViewer::FindTarget(const Inputs& inputs, Target& target) const

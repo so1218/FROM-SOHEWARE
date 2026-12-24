@@ -17,6 +17,7 @@ public:
 
     void Initialize();
     void Update();
+    /// 雷の見た目の見出しを描き、持ち主のインスペクターの中から呼ぶ
     void DebugGui();
 
     void SpawnStrike(const Vector3& start, const Vector3& end);
@@ -24,11 +25,11 @@ public:
 private:
     struct Strike
     {
-        std::vector<LightningPath> paths; 
+        std::vector<LightningPath> paths;
         Vector3 lightPosition;
         float duration = 0.0f;
         float remainingTime = 0.0f;
-        float flickerPhase = 0.0f;       
+        float flickerPhase = 0.0f;
     };
 
     /// 中点を少しずつずらして分割し、ジグザグの線と枝を作る

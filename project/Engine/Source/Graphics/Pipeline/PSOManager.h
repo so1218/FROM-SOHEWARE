@@ -18,9 +18,9 @@ struct PSODescription
     std::string BlendState;
     std::string RasterizerState;
     std::string DepthStencilState;
-    std::string Topology = "Triangle";                  
+    std::string Topology = "Triangle";
     std::vector<std::string> RTVFormats;
-    std::string DSVFormat = "D24_UNORM_S8_UINT";        
+    std::string DSVFormat = "D24_UNORM_S8_UINT";
 };
 
 /// PSOをJSONの定義から初めて頼まれたときに作るので、そのフレームは少し止まる
@@ -39,7 +39,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreatePSO(const std::string& psoName);
 
     // JSONに書いた名前を、D3D12の設定に直す
-    PSODescription LoadPSODefinition(const std::string& psoName); 
+    PSODescription LoadPSODefinition(const std::string& psoName);
     D3D12_INPUT_LAYOUT_DESC GetInputLayout(const std::string& name);
     D3D12_BLEND_DESC GetBlendState(const std::string& name);
     D3D12_RASTERIZER_DESC GetRasterizerState(const std::string& name);
@@ -69,7 +69,7 @@ private:
     /// 入力レイアウトがこの配列を指すので、作ったあとに変えない
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDefault_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsSkinning_;
-    std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDepth_; 
+    std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsDepth_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsSkybox_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsTrail_;
     std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementsLine_;

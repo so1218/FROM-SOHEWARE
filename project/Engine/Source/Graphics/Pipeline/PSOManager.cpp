@@ -25,7 +25,7 @@ void PSOManager::Initialize(
         { "TANGENT",  0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "TEXCOORD", 1, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescDefault_ = { inputElementsDefault_.data(), (uint32_t)inputElementsDefault_.size() };
+    inputLayoutDescDefault_ = { inputElementsDefault_.data(), static_cast<uint32_t>(inputElementsDefault_.size()) };
 
     inputElementsSkinning_ =
     {
@@ -37,7 +37,7 @@ void PSOManager::Initialize(
         { "TANGENT",  0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "TEXCOORD", 1, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescSkinning_ = { inputElementsSkinning_.data(), (uint32_t)inputElementsSkinning_.size() };
+    inputLayoutDescSkinning_ = { inputElementsSkinning_.data(), static_cast<uint32_t>(inputElementsSkinning_.size()) };
 
     inputLayoutDescDepth_ = inputLayoutDescDefault_;
 
@@ -45,7 +45,7 @@ void PSOManager::Initialize(
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescSkybox_ = { inputElementsSkybox_.data(), (uint32_t)inputElementsSkybox_.size() };
+    inputLayoutDescSkybox_ = { inputElementsSkybox_.data(), static_cast<uint32_t>(inputElementsSkybox_.size()) };
 
     inputElementsTrail_ =
     {
@@ -53,14 +53,14 @@ void PSOManager::Initialize(
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "COLOR",    0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescTrail_ = { inputElementsTrail_.data(), (uint32_t)inputElementsTrail_.size() };
+    inputLayoutDescTrail_ = { inputElementsTrail_.data(), static_cast<uint32_t>(inputElementsTrail_.size()) };
 
     inputElementsLine_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0,  D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "COLOR",    0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 16, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescLine_ = { inputElementsLine_.data(), (uint32_t)inputElementsLine_.size() };
+    inputLayoutDescLine_ = { inputElementsLine_.data(), static_cast<uint32_t>(inputElementsLine_.size()) };
 
     inputElementsGrass_ =
     {
@@ -68,7 +68,7 @@ void PSOManager::Initialize(
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescGrass_ = { inputElementsGrass_.data(), (uint32_t)inputElementsGrass_.size() };
+    inputLayoutDescGrass_ = { inputElementsGrass_.data(), static_cast<uint32_t>(inputElementsGrass_.size()) };
 
     inputElementsTree_ =
     {
@@ -77,20 +77,20 @@ void PSOManager::Initialize(
         { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "TANGENT",  0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescTree_ = { inputElementsTree_.data(), (uint32_t)inputElementsTree_.size() };
+    inputLayoutDescTree_ = { inputElementsTree_.data(), static_cast<uint32_t>(inputElementsTree_.size()) };
 
     inputElementsSkydome_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescSkydome_ = { inputElementsSkydome_.data(), (uint32_t)inputElementsSkydome_.size() };
+    inputLayoutDescSkydome_ = { inputElementsSkydome_.data(), static_cast<uint32_t>(inputElementsSkydome_.size()) };
 
     inputElementsTerrain_ =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32_UINT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescTerrain_ = { inputElementsTerrain_.data(), (uint32_t)inputElementsTerrain_.size() };
+    inputLayoutDescTerrain_ = { inputElementsTerrain_.data(), static_cast<uint32_t>(inputElementsTerrain_.size()) };
 
     inputElementsLightning_ =
     {
@@ -98,7 +98,7 @@ void PSOManager::Initialize(
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "BRIGHTNESS", 0, DXGI_FORMAT_R32_FLOAT,      0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
     };
-    inputLayoutDescLightning_ = { inputElementsLightning_.data(), (uint32_t)inputElementsLightning_.size() };
+    inputLayoutDescLightning_ = { inputElementsLightning_.data(), static_cast<uint32_t>(inputElementsLightning_.size()) };
 }
 
 ID3D12PipelineState* PSOManager::GetPSO(const std::string& psoName)
@@ -146,7 +146,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PSOManager::CreatePSO(const std::str
             DevError::Fatal(std::format("PSO {} を作れなかった\nデバッグレイヤーの出力を見る", psoName));
         }
 
-        return pso; 
+        return pso;
     }
 
     std::wstring vsPath(desc.VertexShader.begin(), desc.VertexShader.end());
@@ -399,7 +399,7 @@ D3D12_BLEND_DESC PSOManager::GetBlendState(const std::string& name)
     if (name == "OpaqueA2C")
     {
         D3D12_BLEND_DESC blendDesc{};
-        blendDesc.AlphaToCoverageEnable = TRUE; 
+        blendDesc.AlphaToCoverageEnable = TRUE;
         blendDesc.IndependentBlendEnable = FALSE;
 
         blendDesc.RenderTarget[0].BlendEnable = FALSE;
@@ -512,7 +512,7 @@ D3D12_DEPTH_STENCIL_DESC PSOManager::GetDepthStencilState(const std::string& nam
     {
         D3D12_DEPTH_STENCIL_DESC desc{};
         desc.DepthEnable = true;
-        desc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL; 
+        desc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
         desc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
         return desc;
     }
@@ -566,7 +566,7 @@ DXGI_FORMAT PSOManager::GetRTVFormat(const std::string& name)
         return DXGI_FORMAT_R16G16_FLOAT;
     }
     if (name == "R8G8B8A8_UNORM")
-    { 
+    {
         return DXGI_FORMAT_R8G8B8A8_UNORM;
     }
     if (name == "R8_UNORM")

@@ -31,7 +31,7 @@ void FloatingStatePatrol::Update(FloatingBehavior* floating)
     // 目的地に着いたとみなす水平距離
     constexpr float kArriveDistance = 4.0f;
 
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
     if (!floating->hasWanderTarget_)
     {
         floating->ChooseWanderTarget(position);
@@ -63,7 +63,7 @@ void FloatingStatePatrol::Update(FloatingBehavior* floating)
         if (offsetX * offsetX + offsetZ * offsetZ < kArriveDistance * kArriveDistance)
         {
             floating->wanderPauseTimer_ = GameRandom::Range(floating->config_.wanderPauseMinTime, std::max(floating->config_.wanderPauseMinTime, floating->config_.wanderPauseMaxTime));
-            const Vector3 forward = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
+            const Vector3 forward = owner->GetModelTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
             floating->scanAngle_ = std::atan2(forward.x, forward.z);
             floating->scanDirection_ = GameRandom::Range(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
         }
@@ -80,7 +80,7 @@ void FloatingStateChase::Update(FloatingBehavior* floating)
     Enemy* owner = floating->owner_;
     const float deltaTime = floating->deltaTime_;
 
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
     const Vector3 playerCenter = floating->player_->GetColliderCenter();
     const float distance = (playerCenter - position).Length();
 
@@ -129,7 +129,7 @@ void FloatingStateLockOn::Enter(FloatingBehavior* floating)
     // 今向いている先から追いかけ始める
     const Vector3 muzzle = floating->GetMuzzlePosition(owner);
     const Vector3 toPlayer = floating->player_->GetColliderCenter() - muzzle;
-    const Vector3 forward = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
+    const Vector3 forward = owner->GetModelTransform().rotation_.RotateVector({ 0.0f, 0.0f, -1.0f });
     floating->aimDirection_ = (forward.LengthSq() > 0.0001f) ? forward.Normalize() : toPlayer.Normalize();
 
     floating->PlayIfLoaded3D("floatingLockOn", muzzle, floating->config_.lockOnSoundVolume);
@@ -158,7 +158,7 @@ void FloatingStateLockOn::Update(FloatingBehavior* floating)
     const float deltaTime = floating->deltaTime_;
 
     // 狙っている間はほとんど止まる
-    floating->MoveToward(owner, owner->GetTransform().translation_, floating->config_.moveSpeed, deltaTime);
+    floating->MoveToward(owner, owner->GetModelTransform().translation_, floating->config_.moveSpeed, deltaTime);
 
     const float lockOnTime = std::max(floating->config_.lockOnTime, 0.01f);
     const float trackEndTime = std::max(lockOnTime - floating->config_.lockFreezeTime, 0.0f);
@@ -196,7 +196,7 @@ void FloatingStateFire::Update(FloatingBehavior* floating)
     Enemy* owner = floating->owner_;
     const float deltaTime = floating->deltaTime_;
 
-    floating->MoveToward(owner, owner->GetTransform().translation_, floating->config_.moveSpeed, deltaTime);
+    floating->MoveToward(owner, owner->GetModelTransform().translation_, floating->config_.moveSpeed, deltaTime);
 
     if (floating->stateTimer_ < floating->config_.shotInterval)
     {
@@ -221,7 +221,7 @@ void FloatingStateCrash::Update(FloatingBehavior* floating)
     constexpr float kSpinSpeed = 8.0f;
 
     floating->velocity_.y -= floating->config_.crashGravity * deltaTime;
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     transform.translation_ += floating->velocity_ * deltaTime;
     transform.SetRotation(Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, kSpinSpeed * deltaTime) * transform.rotation_);
 

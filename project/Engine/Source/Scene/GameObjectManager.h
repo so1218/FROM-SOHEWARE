@@ -90,7 +90,7 @@ private:
     std::vector<std::unique_ptr<GameObject>> objects_;
     std::vector<std::unique_ptr<GameObject>> pendingObjects_;
     std::unordered_map<uint64_t, GameObject*> idMap_;
-    uint64_t nextId_ = 1;                              
+    uint64_t nextId_ = 1;
 
     /// UpdateとDrawとDebugGuiでobjects_を回している間はtrueで、その間に作られた物はpendingObjects_に入れる
     bool isIterating_ = false;

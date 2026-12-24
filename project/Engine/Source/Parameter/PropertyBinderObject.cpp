@@ -8,6 +8,8 @@
 #include "FontManager.h"
 #include "ShaderDescriptorHeap.h"
 #include "Engine.h"
+#include "Inspector.h"
+#include "EditorGui.h"
 
 namespace FS
 {
@@ -128,20 +130,20 @@ bool PropertyBinder::DrawModel(const std::string& groupName, const std::string& 
 #ifdef ENABLE_IMGUI
     std::string prefix = groupName + "_";
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
+    // 絞り込んでいる間は見出しが消えるので、どのモデルの項目かを名前の前に付ける
+    const std::string labelPrefix = Inspector::IsFiltering() ? displayLabel + ": " : "";
 
     Model* targetModel = modelBindMap_.count(groupName) ? modelBindMap_[groupName].model : nullptr;
     bool isChanged = false;
 
     ImGui::PushID(groupName.c_str());
-    if (ImGui::CollapsingHeader(displayLabel.c_str()))
+    if (EditorGui::Section(displayLabel))
     {
-        ImGui::Spacing();
-        ImGui::SeparatorText("トランスフォーム");
-        isChanged |= Draw(prefix + "Trans", "位置");
-        isChanged |= Draw(prefix + "Rot", "回転");
-        isChanged |= Draw(prefix + "Scale", "スケール");
+        EditorGui::SubHeading("トランスフォーム");
+        isChanged |= Draw(prefix + "Trans", labelPrefix + "位置");
+        isChanged |= Draw(prefix + "Rot", labelPrefix + "回転 (ラジアン)");
+        isChanged |= Draw(prefix + "Scale", labelPrefix + "大きさ (倍)");
 
-        ImGui::Spacing();
         isChanged |= DrawMaterialUI(targetModel, prefix, &ParameterStore::GetInstance(), groupPath_);
     }
     ImGui::PopID();
@@ -157,20 +159,18 @@ void PropertyBinder::DrawAnimationModel(const std::string& groupName, const std:
 #ifdef ENABLE_IMGUI
     std::string prefix = groupName + "_";
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
+    const std::string labelPrefix = Inspector::IsFiltering() ? displayLabel + ": " : "";
 
     AnimationModel* targetModel = animationBindMap_.count(groupName) ? animationBindMap_[groupName].model : nullptr;
 
     ImGui::PushID(groupName.c_str());
-    if (ImGui::CollapsingHeader(displayLabel.c_str()))
+    if (EditorGui::Section(displayLabel))
     {
+        EditorGui::SubHeading("トランスフォーム");
+        Draw(prefix + "Trans", labelPrefix + "位置");
+        Draw(prefix + "Rot", labelPrefix + "回転 (ラジアン)");
+        Draw(prefix + "Scale", labelPrefix + "大きさ (倍)");
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("トランスフォーム");
-        Draw(prefix + "Trans", "位置");
-        Draw(prefix + "Rot", "回転");
-        Draw(prefix + "Scale", "スケール");
-
-        ImGui::Spacing();
         DrawMaterialUI(targetModel, prefix, &ParameterStore::GetInstance(), groupPath_);
     }
     ImGui::PopID();
@@ -205,7 +205,7 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
     Bind(prefix + "Visible", sprite->GetVisiblePointer(), true);
     Bind(prefix + "Layer", sprite->GetLayerOrderPointer(), 0, 1.0f);
 
-    // UV 
+    // UV
     Bind(prefix + "UVTrans", &uvTransform.translation, { 0.0f, 0.0f, 0.0f }, 0.01f);
     Bind(prefix + "UVRot", &uvTransform.rotation, { 0.0f, 0.0f, 0.0f }, 0.01f);
     Bind(prefix + "UVScale", &uvTransform.scale, { 1.0f, 1.0f, 1.0f }, 0.01f);
@@ -269,65 +269,59 @@ void PropertyBinder::DrawTextElement(const std::string& groupName, const std::st
 #ifdef ENABLE_IMGUI
     std::string prefix = groupName + "_";
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
+    const std::string labelPrefix = Inspector::IsFiltering() ? displayLabel + ": " : "";
 
     ImGui::PushID(groupName.c_str());
 
-    if (ImGui::CollapsingHeader(displayLabel.c_str(), ImGuiTreeNodeFlags_None))
+    if (EditorGui::Section(displayLabel))
     {
         ImGui::Indent(12.0f);
-        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("基本設定");
-        Draw(prefix + "Visible", "表示");
-        Draw(prefix + "Layer", "描画順");
+        EditorGui::SubHeading("基本");
+        Draw(prefix + "Visible", labelPrefix + "表示する");
+        Draw(prefix + "Layer", labelPrefix + "描画順");
 
         auto foundText = textBindMap_.find(groupName);
         Text* text = (foundText != textBindMap_.end()) ? foundText->second.text : nullptr;
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("文字");
+        EditorGui::SubHeading("文字");
         if (foundText != textBindMap_.end() && foundText->second.shouldBindContent)
         {
-            Draw(prefix + "Content", "文字列");
+            Draw(prefix + "Content", labelPrefix + "文字列");
         }
-        Draw(prefix + "Font", "フォント");
+        Draw(prefix + "Font", labelPrefix + "フォント");
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("配置");
-        if (text != nullptr)
+        EditorGui::SubHeading("配置");
+        if (text != nullptr && !Inspector::IsFiltering())
         {
             DrawAnchorPreset(prefix + "ScreenAnchor", text->GetScreenAnchorPointer(), prefix + "Pivot", text->GetPivotPointer());
         }
-        Draw(prefix + "ScreenAnchor", "画面基準 (0,0=左上 1,1=右下)");
-        Draw(prefix + "Pos", "位置 (画面基準からのずれ)");
-        Draw(prefix + "Pivot", "文章の基準点 (0,0=左上 1,1=右下)");
-        Draw(prefix + "Direction", "書く向き");
-        Draw(prefix + "Align", "行の揃え");
-        Draw(prefix + "WrapLength", "折り返す長さ (0 = 折り返さない)");
-        if (text != nullptr)
+        Draw(prefix + "ScreenAnchor", labelPrefix + "画面基準 (0,0=左上 1,1=右下)");
+        Draw(prefix + "Pos", labelPrefix + "位置 (画面基準からのずれ)");
+        Draw(prefix + "Pivot", labelPrefix + "文章の基準点 (0,0=左上 1,1=右下)");
+        Draw(prefix + "Direction", labelPrefix + "書く向き");
+        Draw(prefix + "Align", labelPrefix + "行の揃え");
+        Draw(prefix + "WrapLength", labelPrefix + "折り返す長さ (0 = 折り返さない)");
+        if (text != nullptr && !Inspector::IsFiltering())
         {
             const Vector2 textSize = text->MeasureSize();
-            ImGui::TextDisabled("大きさ: %.0f x %.0f", textSize.x, textSize.y);
+            ImGui::Text("大きさ: %.0f x %.0f", textSize.x, textSize.y);
         }
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("見た目");
-        Draw(prefix + "FontSize", "文字の大きさ");
-        Draw(prefix + "LineSpacing", "行間 (倍率)");
-        Draw(prefix + "CharSpacing", "字間 (ピクセル)");
-        Draw(prefix + "Color", "文字色");
-        Draw(prefix + "OutlineWidth", "縁取りの太さ");
-        Draw(prefix + "OutlineColor", "縁取りの色");
+        EditorGui::SubHeading("見た目");
+        Draw(prefix + "FontSize", labelPrefix + "文字の大きさ");
+        Draw(prefix + "LineSpacing", labelPrefix + "行間 (倍)");
+        Draw(prefix + "CharSpacing", labelPrefix + "字間 (ピクセル)");
+        Draw(prefix + "Color", labelPrefix + "文字の色");
+        Draw(prefix + "OutlineWidth", labelPrefix + "アウトラインの太さ");
+        Draw(prefix + "OutlineColor", labelPrefix + "アウトラインの色");
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("影");
-        Draw(prefix + "ShadowColor", "色 (アルファ 0 で出さない)");
-        Draw(prefix + "ShadowOffset", "ずらす量 (ピクセル)");
-        Draw(prefix + "ShadowSoftness", "ぼかし (ピクセル)");
-        Draw(prefix + "ShadowSpread", "太らせる量 (ピクセル)");
+        EditorGui::SubHeading("影");
+        Draw(prefix + "ShadowColor", labelPrefix + "影の色 (アルファ 0 で出さない)");
+        Draw(prefix + "ShadowOffset", labelPrefix + "影のオフセット (ピクセル)");
+        Draw(prefix + "ShadowSoftness", labelPrefix + "影のぼかし (ピクセル)");
+        Draw(prefix + "ShadowSpread", labelPrefix + "影の広がり (ピクセル)");
 
-        ImGui::PopItemWidth();
         ImGui::Unindent(12.0f);
     }
 
@@ -341,75 +335,61 @@ void PropertyBinder::DrawSprite(const std::string& groupName, const std::string&
     std::string prefix = groupName + "_";
     ParameterStore* parameterStore = &ParameterStore::GetInstance();
     std::string displayLabel = customLabel.empty() ? groupName : customLabel;
+    const std::string labelPrefix = Inspector::IsFiltering() ? displayLabel + ": " : "";
 
     ImGui::PushID(groupName.c_str());
 
-    if (ImGui::CollapsingHeader(displayLabel.c_str(), ImGuiTreeNodeFlags_None))
+    if (EditorGui::Section(displayLabel))
     {
         ImGui::Indent(12.0f);
-        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("基本設定");
-        Draw(prefix + "Visible", "表示");
-        Draw(prefix + "Layer", "描画順");
+        EditorGui::SubHeading("基本");
+        Draw(prefix + "Visible", labelPrefix + "表示する");
+        Draw(prefix + "Layer", labelPrefix + "描画順");
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("トランスフォーム");
-        if (auto foundSprite = spriteBindMap_.find(groupName); foundSprite != spriteBindMap_.end())
+        EditorGui::SubHeading("トランスフォーム");
+        if (auto foundSprite = spriteBindMap_.find(groupName); foundSprite != spriteBindMap_.end() && !Inspector::IsFiltering())
         {
             Sprite* sprite = foundSprite->second;
             DrawAnchorPreset(prefix + "ScreenAnchor", sprite->GetScreenAnchorPointer(), prefix + "Anchor", sprite->GetAnchorPointPointer());
         }
-        Draw(prefix + "Pos", "位置");
-        Draw(prefix + "Size", "サイズ");
-        Draw(prefix + "Rot", "回転");
-        Draw(prefix + "Anchor", "基準点");
-        Draw(prefix + "ScreenAnchor", "画面基準 (0,0=左上 1,1=右下)");
+        Draw(prefix + "Pos", labelPrefix + "位置");
+        Draw(prefix + "Size", labelPrefix + "大きさ");
+        Draw(prefix + "Rot", labelPrefix + "回転 (ラジアン)");
+        Draw(prefix + "Anchor", labelPrefix + "基準点 (0,0=左上 1,1=右下)");
+        Draw(prefix + "ScreenAnchor", labelPrefix + "画面基準 (0,0=左上 1,1=右下)");
 
-        ImGui::Spacing();
-        ImGui::SeparatorText("見た目");
-        Draw(prefix + "Color", "カラー");
-        Draw(prefix + "Tex", "メインテクスチャ");
+        EditorGui::SubHeading("見た目");
+        Draw(prefix + "Color", labelPrefix + "色");
+        Draw(prefix + "Tex", labelPrefix + "テクスチャ");
 
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
-
-        ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth;
-
-        if (ImGui::TreeNodeEx("UVTransform", nodeFlags, "UV"))
+        const ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth;
+        if (EditorGui::TreeNode("UV###UVTransform", nodeFlags))
         {
-            ImGui::Spacing();
-            Draw(prefix + "UVRect", "切り出し範囲 (u0, v0, u1, v1)");   
-            Draw(prefix + "UVTrans", "UV 位置");
-            Draw(prefix + "UVRot", "UV 回転");
-            Draw(prefix + "UVScale", "UV スケール");
-            ImGui::TreePop();
+            Draw(prefix + "UVRect", labelPrefix + "切り出す範囲 (u0, v0, u1, v1)");
+            Draw(prefix + "UVTrans", labelPrefix + "UV の位置");
+            Draw(prefix + "UVRot", labelPrefix + "UV の回転");
+            Draw(prefix + "UVScale", labelPrefix + "UV の大きさ");
+            EditorGui::TreePop();
         }
 
-        if (ImGui::TreeNodeEx("Dissolve", nodeFlags, "ディゾルブ"))
+        if (EditorGui::TreeNode("ディゾルブ###Dissolve", nodeFlags))
         {
-            ImGui::Spacing();
-            Draw(prefix + "DisEnable", "有効化");
+            Draw(prefix + "DisEnable", labelPrefix + "ディゾルブを使う");
 
             if (parameterStore->GetIntValue(groupPath_, prefix + "DisEnable") > 0)
             {
                 ImGui::Indent(10.0f);
-                Draw(prefix + "DisTex", "ノイズマップ");
-                Draw(prefix + "DisThres", "進行度");
-
-                ImGui::Separator();
-                ImGui::TextDisabled("エッジ設定");
-                Draw(prefix + "EdgeWidth", "エッジ幅");
-                Draw(prefix + "EdgeInten", "エッジ発光強度");
-                Draw(prefix + "EdgeColor", "エッジ色");
+                Draw(prefix + "DisTex", labelPrefix + "ノイズのテクスチャ");
+                Draw(prefix + "DisThres", labelPrefix + "進み具合");
+                Draw(prefix + "EdgeWidth", labelPrefix + "縁の幅");
+                Draw(prefix + "EdgeInten", labelPrefix + "縁の光の強さ");
+                Draw(prefix + "EdgeColor", labelPrefix + "縁の色");
                 ImGui::Unindent(10.0f);
             }
-            ImGui::TreePop();
+            EditorGui::TreePop();
         }
 
-        ImGui::PopItemWidth();
         ImGui::Unindent(12.0f);
     }
 
@@ -431,7 +411,7 @@ void PropertyBinder::BindTexture(
     parameterStore->AddItem(groupPath_, key, valueToSave);
 
     std::string savedValue = parameterStore->GetStringValue(groupPath_, key);
-    if (onValueChanged) 
+    if (onValueChanged)
     {
         // 保存されていた名前のテクスチャがなければ、どのJSONのどの項目かを出す
         DevError::ScopedContext context(DescribeKey(key));
@@ -449,7 +429,7 @@ void PropertyBinder::BindTexture(
     // 項目名と画像を縦に並べて自分で描くので、Drawに項目名を左へ描かせない
     selfLabeledKeys_.insert(key);
 
-    items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride) 
+    items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride)
         {
         auto& textureManager = TextureManager::GetInstance();
         auto* shaderDescriptorHeap = this->engine_->GetShaderDescriptorHeap();
@@ -486,20 +466,19 @@ void PropertyBinder::BindTexture(
                 shouldOpenPopup = true;
             }
         }
-        else 
+        else
         {
-            if (ImGui::Button("Null", previewSize))
+            if (ImGui::Button("なし", previewSize))
             {
                 shouldOpenPopup = true;
             }
         }
         ImGui::PopStyleColor();
 
-        // ツールチップ
         if (ImGui::IsItemHovered())
         {
             ImGui::BeginTooltip();
-            ImGui::Text("Name: %s", currentName.c_str());
+            ImGui::Text("名前: %s", currentName.c_str());
             if (!isCubeMap && currentGpuHandle.ptr != 0)
             {
                 ImGui::Image((ImTextureID)currentGpuHandle.ptr, ImVec2(128.0f, 128.0f));
@@ -521,20 +500,20 @@ void PropertyBinder::BindTexture(
 
         // 一覧から選ぶポップアップ
         std::string popupId = "Popup_" + key;
-        if (shouldOpenPopup) 
+        if (shouldOpenPopup)
         {
             ImGui::OpenPopup(popupId.c_str());
         }
 
         ImGui::SetNextWindowSizeConstraints(ImVec2(300, 200), ImVec2(800, 600));
-        if (ImGui::BeginPopup(popupId.c_str())) 
+        if (ImGui::BeginPopup(popupId.c_str()))
         {
             const auto& allTextures = textureManager.GetAllTextures();
             ImVec2 btnSize(48.0f, 48.0f);
             float windowVisibleX2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
             int displayedCount = 0;
 
-            for (size_t i = 0; i < allTextures.size(); i++) 
+            for (size_t i = 0; i < allTextures.size(); i++)
             {
                 const auto& data = allTextures[i];
                 if (data.type != filterType) continue;
@@ -547,14 +526,14 @@ void PropertyBinder::BindTexture(
                 ImGui::PushStyleColor(ImGuiCol_Button, isSelected ? ImVec4(1.0f, 1.0f, 0.0f, 1.0f) : ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
 
                 bool isClicked = false;
-                if (isItemCube) 
+                if (isItemCube)
                 {
                     if (ImGui::Button("CUBE", btnSize))
                     {
                         isClicked = true;
                     }
                 }
-                else 
+                else
                 {
                     if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize))
                     {
@@ -563,17 +542,17 @@ void PropertyBinder::BindTexture(
                 }
                 ImGui::PopStyleColor();
 
-                if (isClicked) 
+                if (isClicked)
                 {
                     newName = data.name;
                     hasValueChanged = true;
                     ImGui::CloseCurrentPopup();
                 }
 
-                if (ImGui::IsItemHovered()) 
+                if (ImGui::IsItemHovered())
                 {
                     ImGui::BeginTooltip();
-                    ImGui::Text("Name: %s", data.name.c_str());
+                    ImGui::Text("名前: %s", data.name.c_str());
                     ImGui::Separator();
                     if (!isItemCube && hGPU.ptr != 0)
                     {
@@ -585,7 +564,7 @@ void PropertyBinder::BindTexture(
 
                 // 入りきらなくなったら次の行へ折り返す
                 float nextBtnX2 = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + btnSize.x;
-                if (nextBtnX2 < windowVisibleX2) 
+                if (nextBtnX2 < windowVisibleX2)
                 {
                     ImGui::SameLine();
                 }
@@ -594,7 +573,7 @@ void PropertyBinder::BindTexture(
 
             if (displayedCount == 0)
             {
-                ImGui::TextDisabled("No textures found.");
+                ImGui::TextUnformatted("この種類のテクスチャはない");
             }
             ImGui::EndPopup();
         }
@@ -624,7 +603,7 @@ void PropertyBinder::BindTexture(
     if (!currentTextureName || !currentTextureHandle) return;
 
     BindTexture(key, *currentTextureName,
-        [currentTextureName, currentTextureHandle, callback](const std::string& newName) 
+        [currentTextureName, currentTextureHandle, callback](const std::string& newName)
         {
             *currentTextureName = newName;
             *currentTextureHandle = TextureManager::GetInstance().Get(newName);
@@ -711,12 +690,15 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
     size_t materialCount = targetModel->GetMaterialCount();
 
     // すべてのマテリアルにまとめて掛ける操作
-    if (materialCount > 1 && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "一括操作 (全マテリアル適用)"))
+    ImGui::PushStyleColor(ImGuiCol_Header, EditorGui::kSectionHeaderColor);
+    const bool isBatchOpen = materialCount > 1 && !Inspector::IsFiltering() && ImGui::TreeNodeEx("BatchOperations", ImGuiTreeNodeFlags_Framed, "まとめて変える (すべてのマテリアル)");
+    ImGui::PopStyleColor();
+    if (isBatchOpen)
     {
         static Vector4 batchColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-        ImGui::ColorEdit4("カラー##BatchColor", &batchColor.x, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview);
+        ImGui::ColorEdit4("色##BatchColor", &batchColor.x, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview);
         ImGui::SameLine();
-        if (ImGui::Button("適用##ApplyBatchColor", ImVec2(60, 0)))
+        if (ImGui::Button("すべてに掛ける##ApplyBatchColor"))
         {
             targetModel->SetColor(batchColor);
             isChanged = true;
@@ -731,8 +713,8 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
             targetModel->SetEnableOutline(isBatchOutlineEnabled);
             isChanged = true;
         }
-        ImGui::SameLine(130.0f);
-        ImGui::SetNextItemWidth(100.0f);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
         if (ImGui::DragFloat("太さ##BatchWidth", &batchOutlineWidth, 0.1f, 0.0f, 10.0f))
         {
             targetModel->SetOutlineWidth(batchOutlineWidth);
@@ -742,143 +724,139 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
         ImGui::TreePop();
     }
 
-    ImGui::Spacing();
-    ImGui::SeparatorText("マテリアル");
+    EditorGui::SubHeading("マテリアル");
 
-    if (materialCount > 0)
-    {
-        if (ImGui::BeginTabBar("MaterialTabs", ImGuiTabBarFlags_FittingPolicyScroll))
+    auto isOn = [&](const std::string& key) { return parameterStore->GetIntValue(groupPath, key) > 0; };
+    auto drawMaterial = [&](const std::string& materialPrefix, const std::string& labelPrefix)
         {
-            for (size_t i = 0; i < materialCount; ++i)
+            EditorGui::SubHeading("基本と質感");
+            isChanged |= Draw(materialPrefix + "Color", labelPrefix + "色");
+            isChanged |= Draw(materialPrefix + "Lighting", labelPrefix + "ライティングを使う");
+            isChanged |= Draw(materialPrefix + "LightMode", labelPrefix + "照明の計算");
+
+            const int currentMode = parameterStore->GetIntValue(groupPath, materialPrefix + "LightMode");
+            ImGui::Indent(10.0f);
+            if (currentMode == 3)
             {
-                std::string materialPrefix = (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(i) + "_";
-                std::string materialTabName = (materialCount == 1) ? "マテリアル" : "マテリアル " + std::to_string(i);
-
-                if (ImGui::BeginTabItem(materialTabName.c_str()))
-                {
-                    ImGui::Spacing();
-
-                    ImGui::TextColored(ImVec4(0.8f, 0.8f, 1.0f, 1.0f), "基本 & 質感");
-                    isChanged |= Draw(materialPrefix + "Color", "カラー");
-                    isChanged |= Draw(materialPrefix + "Lighting", "ライティング有効");
-                    isChanged |= Draw(materialPrefix + "LightMode", "照明モード");
-
-                    int currentMode = parameterStore->GetIntValue(groupPath, materialPrefix + "LightMode");
-                    ImGui::Indent(10.0f);
-                    if (currentMode == 3)
-                    {
-                        isChanged |= Draw(materialPrefix + "Roughness", "粗さ");
-                        isChanged |= Draw(materialPrefix + "Metalness", "金属度");
-                    }
-                    else
-                    {
-                        isChanged |= Draw(materialPrefix + "Shininess", "光沢度");
-                        isChanged |= Draw(materialPrefix + "SpecColor", "スペキュラ色");
-                        isChanged |= Draw(materialPrefix + "DiffuseRef", "拡散反射率");
-                    }
-                    ImGui::Unindent(10.0f);
-
-                    ImGui::Spacing();
-                    isChanged |= Draw(materialPrefix + "EnvMapInt", "環境マップ強度");
-                    isChanged |= Draw(materialPrefix + "Emissive", "自己発光強度");
-                    isChanged |= Draw(materialPrefix + "AlphaThres", "透過カット閾値(アルファテスト)");
-                    isChanged |= Draw(materialPrefix + "Wet", "雨で濡れる");
-
-                    ImGui::Spacing();
-                    ImGui::TextColored(ImVec4(0.8f, 0.8f, 1.0f, 1.0f), "テクスチャマップ");
-                    isChanged |= Draw(materialPrefix + "AlbedoMap", "メインテクスチャ");
-                    isChanged |= Draw(materialPrefix + "EnvMapTex", "環境マップ");
-                    isChanged |= Draw(materialPrefix + "ToonRampTex", "トゥーンランプ");
-
-                    ImGui::Spacing();
-                    ImGui::Separator();
-                    ImGui::Spacing();
-
-                    ImGuiTreeNodeFlags optFlags = ImGuiTreeNodeFlags_SpanAvailWidth;
-
-                    if (ImGui::TreeNodeEx("ShadowSettings", optFlags, "影設定"))
-                    {
-                        isChanged |= Draw(materialPrefix + "AddShadow", "影を受ける");
-                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "AddShadow") > 0)
-                        {
-                            isChanged |= Draw(materialPrefix + "ShadowDens", "影の濃さ");
-                            isChanged |= Draw(materialPrefix + "ShadowEnv", "環境光の影の強さ");
-                            isChanged |= Draw(materialPrefix + "ShadowBias", "バイアス");
-                            isChanged |= Draw(materialPrefix + "ShadowSoft", "柔らかさ");
-                        }
-                        ImGui::TreePop();
-                    }
-
-                    ImGui::Separator();
-
-                    if (ImGui::TreeNodeEx("NormalMapSettings", optFlags, "法線マップ"))
-                    {
-                        isChanged |= Draw(materialPrefix + "NormEnable", "有効化");
-                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "NormEnable") > 0)
-                        {
-                            isChanged |= Draw(materialPrefix + "NormalMapTex", "テクスチャ");
-                            isChanged |= Draw(materialPrefix + "NormInten", "凹凸の強さ");
-                            isChanged |= Draw(materialPrefix + "NormTile", "タイリング");
-                        }
-                        ImGui::TreePop();
-                    }
-
-                    ImGui::Separator();
-
-                    if (ImGui::TreeNodeEx("RimLightSettings", optFlags, "リムライト"))
-                    {
-                        isChanged |= Draw(materialPrefix + "RimEnable", "有効化");
-                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "RimEnable") > 0)
-                        {
-                            isChanged |= Draw(materialPrefix + "RimColor", "発光色");
-                            isChanged |= Draw(materialPrefix + "RimInten", "強度");
-                            isChanged |= Draw(materialPrefix + "RimPower", "鋭さ");
-                            isChanged |= Draw(materialPrefix + "RimUseDir", "ライト方向依存");
-                        }
-                        ImGui::TreePop();
-                    }
-
-                    ImGui::Separator();
-
-                    if (ImGui::TreeNodeEx("EffectSettings", optFlags, "アウトライン / ディゾルブ"))
-                    {
-                        isChanged |= Draw(materialPrefix + "OutlineEnable", "アウトライン有効");
-                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "OutlineEnable") > 0)
-                        {
-                            isChanged |= Draw(materialPrefix + "OutlineWidth", "線の太さ");
-                            isChanged |= Draw(materialPrefix + "OutlineColor", "線の色");
-                        }
-                        ImGui::Separator();
-                        isChanged |= Draw(materialPrefix + "DisEnable", "ディゾルブ有効");
-                        if (parameterStore->GetIntValue(groupPath_, materialPrefix + "DisEnable") > 0)
-                        {
-                            isChanged |= Draw(materialPrefix + "DissolveTex", "ノイズマップ");
-                            isChanged |= Draw(materialPrefix + "DisThres", "進行度");
-                            isChanged |= Draw(materialPrefix + "EdgeWidth", "エッジ幅");
-                            isChanged |= Draw(materialPrefix + "EdgeInten", "エッジ強度");
-                            isChanged |= Draw(materialPrefix + "EdgeColor", "エッジ色");
-                        }
-                        ImGui::TreePop();
-                    }
-
-                    ImGui::Separator();
-
-                    if (ImGui::TreeNodeEx("UVSettings", optFlags, "UV トランスフォーム"))
-                    {
-                        Draw(materialPrefix + "UVTrans", "UV 位置");
-                        Draw(materialPrefix + "UVRot", "UV 回転");
-                        Draw(materialPrefix + "UVScale", "UV スケール");
-                        
-                        ImGui::TreePop();
-                    }
-
-                    ImGui::Separator();
-
-                    ImGui::EndTabItem();
-                }
+                isChanged |= Draw(materialPrefix + "Roughness", labelPrefix + "ラフネス");
+                isChanged |= Draw(materialPrefix + "Metalness", labelPrefix + "メタリック");
             }
-            ImGui::EndTabBar();
+            else
+            {
+                isChanged |= Draw(materialPrefix + "Shininess", labelPrefix + "スペキュラの鋭さ");
+                isChanged |= Draw(materialPrefix + "SpecColor", labelPrefix + "スペキュラの色");
+                isChanged |= Draw(materialPrefix + "DiffuseRef", labelPrefix + "ディフューズの反射率");
+            }
+            ImGui::Unindent(10.0f);
+
+            isChanged |= Draw(materialPrefix + "EnvMapInt", labelPrefix + "環境マップの映り込み");
+            isChanged |= Draw(materialPrefix + "Emissive", labelPrefix + "発光の強さ");
+            isChanged |= Draw(materialPrefix + "AlphaThres", labelPrefix + "アルファテストのしきい値");
+            isChanged |= Draw(materialPrefix + "Wet", labelPrefix + "雨で濡れる");
+
+            EditorGui::SubHeading("テクスチャ");
+            isChanged |= Draw(materialPrefix + "AlbedoMap", labelPrefix + "メインテクスチャ");
+            isChanged |= Draw(materialPrefix + "EnvMapTex", labelPrefix + "環境マップ");
+            isChanged |= Draw(materialPrefix + "ToonRampTex", labelPrefix + "トゥーンランプ");
+
+            const ImGuiTreeNodeFlags optionFlags = ImGuiTreeNodeFlags_SpanAvailWidth;
+            if (EditorGui::TreeNode("影###ShadowSettings", optionFlags))
+            {
+                isChanged |= Draw(materialPrefix + "AddShadow", labelPrefix + "影を受ける");
+                if (isOn(materialPrefix + "AddShadow"))
+                {
+                    isChanged |= Draw(materialPrefix + "ShadowDens", labelPrefix + "影の濃さ");
+                    isChanged |= Draw(materialPrefix + "ShadowEnv", labelPrefix + "環境光の影の強さ");
+                    isChanged |= Draw(materialPrefix + "ShadowBias", labelPrefix + "影のバイアス");
+                    isChanged |= Draw(materialPrefix + "ShadowSoft", labelPrefix + "影の柔らかさ");
+                }
+                EditorGui::TreePop();
+            }
+
+            if (EditorGui::TreeNode("法線マップ###NormalMapSettings", optionFlags))
+            {
+                isChanged |= Draw(materialPrefix + "NormEnable", labelPrefix + "法線マップを使う");
+                if (isOn(materialPrefix + "NormEnable"))
+                {
+                    isChanged |= Draw(materialPrefix + "NormalMapTex", labelPrefix + "法線マップ");
+                    isChanged |= Draw(materialPrefix + "NormInten", labelPrefix + "凹凸の強さ");
+                    isChanged |= Draw(materialPrefix + "NormTile", labelPrefix + "法線マップの繰り返し");
+                }
+                EditorGui::TreePop();
+            }
+
+            if (EditorGui::TreeNode("リムライト###RimLightSettings", optionFlags))
+            {
+                isChanged |= Draw(materialPrefix + "RimEnable", labelPrefix + "リムライトを使う");
+                if (isOn(materialPrefix + "RimEnable"))
+                {
+                    isChanged |= Draw(materialPrefix + "RimColor", labelPrefix + "リムライトの色");
+                    isChanged |= Draw(materialPrefix + "RimInten", labelPrefix + "リムライトの強さ");
+                    isChanged |= Draw(materialPrefix + "RimPower", labelPrefix + "リムライトの鋭さ");
+                    isChanged |= Draw(materialPrefix + "RimUseDir", labelPrefix + "ライトの向きに合わせる");
+                }
+                EditorGui::TreePop();
+            }
+
+            if (EditorGui::TreeNode("アウトラインとディゾルブ###EffectSettings", optionFlags))
+            {
+                isChanged |= Draw(materialPrefix + "OutlineEnable", labelPrefix + "アウトラインを使う");
+                if (isOn(materialPrefix + "OutlineEnable"))
+                {
+                    isChanged |= Draw(materialPrefix + "OutlineWidth", labelPrefix + "アウトラインの太さ");
+                    isChanged |= Draw(materialPrefix + "OutlineColor", labelPrefix + "アウトラインの色");
+                }
+                isChanged |= Draw(materialPrefix + "DisEnable", labelPrefix + "ディゾルブを使う");
+                if (isOn(materialPrefix + "DisEnable"))
+                {
+                    isChanged |= Draw(materialPrefix + "DissolveTex", labelPrefix + "ノイズのテクスチャ");
+                    isChanged |= Draw(materialPrefix + "DisThres", labelPrefix + "進み具合");
+                    isChanged |= Draw(materialPrefix + "EdgeWidth", labelPrefix + "縁の幅");
+                    isChanged |= Draw(materialPrefix + "EdgeInten", labelPrefix + "縁の光の強さ");
+                    isChanged |= Draw(materialPrefix + "EdgeColor", labelPrefix + "縁の色");
+                }
+                EditorGui::TreePop();
+            }
+
+            if (EditorGui::TreeNode("UV###UVSettings", optionFlags))
+            {
+                Draw(materialPrefix + "UVTrans", labelPrefix + "UV の位置");
+                Draw(materialPrefix + "UVRot", labelPrefix + "UV の回転");
+                Draw(materialPrefix + "UVScale", labelPrefix + "UV の大きさ");
+                EditorGui::TreePop();
+            }
+        };
+
+    auto makeMaterialPrefix = [&](size_t materialIndex)
+        {
+            return (materialCount == 1) ? prefix : prefix + "Mat" + std::to_string(materialIndex) + "_";
+        };
+    auto makeMaterialName = [&](size_t materialIndex)
+        {
+            return (materialCount == 1) ? std::string("マテリアル") : "マテリアル " + std::to_string(materialIndex);
+        };
+
+    if (Inspector::IsFiltering())
+    {
+        // タブの中は見えないので、どのマテリアルかを名前の前に付けて全部並べる
+        for (size_t i = 0; i < materialCount; ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            drawMaterial(makeMaterialPrefix(i), makeMaterialName(i) + ": ");
+            ImGui::PopID();
         }
+    }
+    else if (materialCount > 0 && ImGui::BeginTabBar("MaterialTabs", ImGuiTabBarFlags_FittingPolicyScroll))
+    {
+        for (size_t i = 0; i < materialCount; ++i)
+        {
+            if (ImGui::BeginTabItem(makeMaterialName(i).c_str()))
+            {
+                drawMaterial(makeMaterialPrefix(i), "");
+                ImGui::EndTabItem();
+            }
+        }
+        ImGui::EndTabBar();
     }
 
     return isChanged;

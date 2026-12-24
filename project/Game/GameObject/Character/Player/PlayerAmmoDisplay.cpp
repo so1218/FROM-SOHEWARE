@@ -121,7 +121,7 @@ void PlayerAmmoDisplay::DrawProperties(PropertyBinder& binder)
     binder.Draw("Ammo_EmptyRoundColor", "リロードのゲージの背景の色");
     binder.Draw("Ammo_LowRatio", "残り少ないとみなす割合");
     binder.Draw("Ammo_NumberFont", "数字 (残弾と装弾数) のフォント");
-    binder.Draw("Ammo_LabelFont", "文字 (リロードの表示) のフォント。Title は日本語が出ない");
+    binder.Draw("Ammo_LabelFont", "文字 (リロードの表示) のフォント (Title は日本語が出ない)");
 }
 
 void PlayerAmmoDisplay::Draw(const PlayerWeapon& weapon)

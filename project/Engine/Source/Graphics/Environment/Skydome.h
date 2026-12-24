@@ -15,10 +15,11 @@ public:
     Skydome(Engine* engine, const std::string& groupName = "Skydome");
     ~Skydome();
 
-    void Initialize(); 
+    void Initialize();
     void Update();
     void Draw();
-    void DebugGui();  
+    /// インスペクターの「時間と天気」に空を出す
+    void DebugGui();
 
 private:
     Engine* engine_ = nullptr;

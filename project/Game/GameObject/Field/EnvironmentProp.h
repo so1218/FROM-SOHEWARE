@@ -5,7 +5,7 @@
 #include "Model.h"
 #include "ParticleEmitter.h"
 
-enum class PropBehavior 
+enum class PropBehavior
 {
     None = 0,
     Disappear = 1, // 拾って消える
@@ -85,7 +85,7 @@ private:
     std::string propCustomName_;
 
     std::unique_ptr<FS::Model> model_;
-    FS::Collider* collider_ = nullptr; 
+    FS::Collider* collider_ = nullptr;
     std::unique_ptr<FS::PropertyBinder> binder_;
 
     FS::Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };

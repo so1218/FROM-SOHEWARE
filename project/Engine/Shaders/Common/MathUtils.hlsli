@@ -19,15 +19,6 @@ float3 Pow5(float3 x)
 
 // Dave HoskinsのHash without Sineによる、入力から決まる乱数
 
-// 1つの値から、0~1を1つ
-float Hash11(float seed)
-{
-    seed = frac(seed * 0.1031f);
-    seed *= seed + 33.33f;
-    seed *= seed + seed;
-    return frac(seed);
-}
-
 // 2次元の座標から、0~1を1つ
 float Hash12(float2 seed)
 {

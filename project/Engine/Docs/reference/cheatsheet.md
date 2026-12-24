@@ -48,7 +48,9 @@
 | 画像を出す | `std::make_unique<Sprite>(engine_)` → `SetTexture("名前")` → `Draw()` | [UI](../guides/ui.md) |
 | 文字を出す | `std::make_unique<Text>(engine_)` → `SetText("...")` → `Draw()` | [UI](../guides/ui.md) |
 | UI を画面の端に寄せる | `SetAnchor(UIAnchor::TopRight)` | [UI](../guides/ui.md) |
-| 明かりを置く (毎フレーム) | `engine_->GetLightManager()->SubmitPointLight(位置, 色, 強さ, 距離)` | [エフェクト](../guides/effects.md) |
+| 動かない明かりを置く | 「描画」→「ライトと影」→「置いたライト」で足して保存する | [エフェクト](../guides/effects.md#ライトを置く) |
+| 動く明かりを出す (毎フレーム) | `engine_->GetLightManager()->SubmitPointLight(位置, 色, 強さ, 距離)` | [エフェクト](../guides/effects.md#ライトを置く) |
+| 平行光源の向きを決める | `engine_->GetLightManager()->SetDirectionalLight(0, 向き, 色, 強さ)` (「時刻で太陽を動かす」はオフにする) | [エフェクト](../guides/effects.md#平行光源) |
 | エフェクトを出す | `engine_->GetParticleSystem()->SpawnEmitter("プリセット名")` (Initialize で) → `SetPosition` → `Play()` | [エフェクト](../guides/effects.md) |
 | 画面を揺らす | `cameraManager_->RequestShake(秒, 強さ)` | [カメラ](../guides/camera.md) |
 

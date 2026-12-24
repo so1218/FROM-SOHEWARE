@@ -1,6 +1,6 @@
 #include "pch.h"
-#include "Matrix4x4.h" 
-#include "WorldTransform.h" 
+#include "Matrix4x4.h"
+#include "WorldTransform.h"
 
 namespace FS
 {
@@ -16,7 +16,7 @@ Matrix4x4::Matrix4x4()
     }
 }
 
-Matrix4x4::Matrix4x4(float values[4][4]) 
+Matrix4x4::Matrix4x4(float values[4][4])
 {
     for (int i = 0; i < 4; ++i)
     {
@@ -30,7 +30,7 @@ Matrix4x4::Matrix4x4(float values[4][4])
 Matrix4x4 Matrix4x4::operator+(const Matrix4x4& other) const
 {
     Matrix4x4 result;
-    for (int i = 0; i < 4; ++i) 
+    for (int i = 0; i < 4; ++i)
     {
         for (int j = 0; j < 4; ++j)
         {
@@ -40,7 +40,7 @@ Matrix4x4 Matrix4x4::operator+(const Matrix4x4& other) const
     return result;
 }
 
-Matrix4x4 Matrix4x4::operator*(const Matrix4x4& other) const 
+Matrix4x4 Matrix4x4::operator*(const Matrix4x4& other) const
 {
     Matrix4x4 result;
     for (int i = 0; i < 4; ++i)
@@ -57,7 +57,7 @@ Matrix4x4 Matrix4x4::operator*(const Matrix4x4& other) const
     return result;
 }
 
-Matrix4x4 Matrix4x4::Transpose() const 
+Matrix4x4 Matrix4x4::Transpose() const
 {
     Matrix4x4 result;
     for (int i = 0; i < 4; ++i)
@@ -70,7 +70,7 @@ Matrix4x4 Matrix4x4::Transpose() const
     return result;
 }
 
-Matrix4x4 Matrix4x4::MakeIdentity() 
+Matrix4x4 Matrix4x4::MakeIdentity()
 {
     Matrix4x4 matrix = {};
     matrix.m[0][0] = 1.0f;
@@ -80,7 +80,7 @@ Matrix4x4 Matrix4x4::MakeIdentity()
     return matrix;
 }
 
-Matrix4x4 Matrix4x4::MakeTranslate(const Vector3& translate) 
+Matrix4x4 Matrix4x4::MakeTranslate(const Vector3& translate)
 {
     Matrix4x4 matrix = MakeIdentity();
     matrix.m[3][0] = translate.x;
@@ -139,7 +139,7 @@ Matrix4x4 Matrix4x4::MakeRotateXYZ(const Vector3& rotate)
     Matrix4x4 rotateX = MakeRotateX(rotate.x);
     Matrix4x4 rotateY = MakeRotateY(rotate.y);
     Matrix4x4 rotateZ = MakeRotateZ(rotate.z);
-    return rotateX * rotateY * rotateZ; 
+    return rotateX * rotateY * rotateZ;
 }
 
 Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Vector3& rotate, const Vector3& translate)
@@ -150,7 +150,7 @@ Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Vector3& rotate, con
     return scaleM * rotateM * translateM;
 }
 
-Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Quaternion& rotation, const Vector3& translation) 
+Matrix4x4 Matrix4x4::MakeAffine(const Vector3& scale, const Quaternion& rotation, const Vector3& translation)
 {
     Matrix4x4 rotationMatrix = rotation.ToMatrix();
     Matrix4x4 scaleMatrix = Matrix4x4::MakeScale(scale);
@@ -181,7 +181,7 @@ Matrix4x4 Matrix4x4::MakeOrthographic(float width, float height, float nearClip,
     return MakeOrthographic(-halfWidth, halfHeight, halfWidth, -halfHeight, nearClip, farClip);
 }
 
-Matrix4x4 Matrix4x4::MakePerspectiveFov(float fovY, float aspectRatio, float nearClip, float farClip) 
+Matrix4x4 Matrix4x4::MakePerspectiveFov(float fovY, float aspectRatio, float nearClip, float farClip)
 {
     Matrix4x4 matrix = {};
     float f = 1.0f / std::tanf(fovY * 0.5f);
@@ -361,7 +361,7 @@ Matrix4x4 Matrix4x4::Inverse(const Matrix4x4& m)
     Matrix4x4 resultMatrix;
     for (int i = 0; i < 16; ++i)
     {
-        ((float*)resultMatrix.m)[i] = inv[i] * det;
+        resultMatrix.m[i / 4][i % 4] = inv[i] * det;
     }
 
     return resultMatrix;
@@ -417,7 +417,7 @@ void Matrix4x4::Decompose(
     Vector3& outScale,
     Quaternion& outRotation,
     Vector3& outTranslation
-) 
+)
 {
     outTranslation = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
 

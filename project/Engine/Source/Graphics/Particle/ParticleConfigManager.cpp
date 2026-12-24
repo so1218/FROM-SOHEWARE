@@ -1,6 +1,6 @@
 #include "pch.h"
-#include "ParticleConfigManager.h" 
-#include "ParticleSystem.h" 
+#include "ParticleConfigManager.h"
+#include "ParticleSystem.h"
 #include "Logger.h"
 #include "DevError.h"
 
@@ -20,7 +20,7 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
     if (j.contains("ParticleConfig"))
     {
         auto& configJson = j["ParticleConfig"];
-        auto& config = definition.particleConfig; 
+        auto& config = definition.particleConfig;
 
         config.intensity = configJson.value("intensity", 1.0f);
 
@@ -44,20 +44,20 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
         }
         if (configJson.contains("physicsModule"))
         {
-            auto& physJson = configJson["physicsModule"];
-            config.physics.enabled = physJson.value("enabled", false);
-            if (physJson.contains("gravity") && physJson["gravity"].is_array())
+            auto& physicsJson = configJson["physicsModule"];
+            config.physics.enabled = physicsJson.value("enabled", false);
+            if (physicsJson.contains("gravity") && physicsJson["gravity"].is_array())
             {
                 config.physics.gravity =
                 {
-                    physJson["gravity"][0].get<float>(),
-                    physJson["gravity"][1].get<float>(),
-                    physJson["gravity"][2].get<float>()
+                    physicsJson["gravity"][0].get<float>(),
+                    physicsJson["gravity"][1].get<float>(),
+                    physicsJson["gravity"][2].get<float>()
                 };
             }
-            config.physics.drag = physJson.value("drag", 0.0f);
-            config.physics.affectedByWind = physJson.value("affectedByWind", false);
-            config.physics.windInfluence = physJson.value("windInfluence", 1.0f);
+            config.physics.drag = physicsJson.value("drag", 0.0f);
+            config.physics.affectedByWind = physicsJson.value("affectedByWind", false);
+            config.physics.windInfluence = physicsJson.value("windInfluence", 1.0f);
         }
 
         if (configJson.contains("rotationModule"))
@@ -215,7 +215,7 @@ void ReadDefinition(nlohmann::json& j, ParticleDefinition& definition)
     if (j.contains("EmitterConfig"))
     {
         auto& emitterJson = j["EmitterConfig"];
-        auto& emitterConfig = definition.emitterConfig; 
+        auto& emitterConfig = definition.emitterConfig;
 
         if (emitterJson.contains("position") && emitterJson["position"].is_array())
         {
@@ -289,9 +289,8 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
     LOG_INFO("パーティクルの設定を {} 個読んだ", particleSystem_->definitions_.size());
 }
 
-void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& presetName)
+nlohmann::json ParticleConfigManager::MakeDefinitionJson(const ParticleDefinition& definition)
 {
-    const auto& definition = particleSystem_->definitions_.at(presetName);
     const auto& config = definition.particleConfig;
     const auto& emitterConfig = definition.emitterConfig;
 
@@ -422,16 +421,23 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         { "ParticleConfig", particleConfigJson },
         { "EmitterConfig", emitterConfigJson }
     };
+    return rootJson;
+}
+
+bool ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& presetName)
+{
+    const nlohmann::json rootJson = MakeDefinitionJson(particleSystem_->definitions_.at(presetName));
 
     std::string filename = particleSystem_->kConfigDirectoryPath + presetName + ".json";
     std::ofstream ofs(filename);
     if (!ofs)
     {
         DevError::Report(std::format("パーティクルの設定を保存できなかった: {}\nファイルが読み取り専用になっていないか確認する", filename));
-        return;
+        return false;
     }
 
     ofs << rootJson.dump(4);
+    return true;
 }
 
 }

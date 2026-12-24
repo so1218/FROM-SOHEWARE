@@ -9,44 +9,44 @@ Vector4::Vector4() : x(0), y(0), z(0), w(0) {}
 
 Vector4::Vector4(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
 
-Vector4& Vector4::operator+=(const Vector4& other) 
+Vector4& Vector4::operator+=(const Vector4& other)
 {
     x += other.x; y += other.y; z += other.z; w += other.w; return *this;
 }
 
-Vector4& Vector4::operator-=(const Vector4& other) 
+Vector4& Vector4::operator-=(const Vector4& other)
 {
     x -= other.x; y -= other.y; z -= other.z; w -= other.w; return *this;
 }
 
-Vector4& Vector4::operator*=(float scalar) 
+Vector4& Vector4::operator*=(float scalar)
 {
     x *= scalar; y *= scalar; z *= scalar; w *= scalar; return *this;
 }
 
-Vector4& Vector4::operator/=(float scalar) 
+Vector4& Vector4::operator/=(float scalar)
 {
     if (scalar != 0) { x /= scalar; y /= scalar; z /= scalar; w /= scalar; }
     else { x = y = z = w = 0; }
     return *this;
 }
 
-Vector4 Vector4::operator+(const Vector4& other) const 
+Vector4 Vector4::operator+(const Vector4& other) const
 {
     return Vector4(x + other.x, y + other.y, z + other.z, w + other.w);
 }
 
-Vector4 Vector4::operator-(const Vector4& other) const 
+Vector4 Vector4::operator-(const Vector4& other) const
 {
     return Vector4(x - other.x, y - other.y, z - other.z, w - other.w);
 }
 
-Vector4 Vector4::operator*(float scalar) const 
+Vector4 Vector4::operator*(float scalar) const
 {
     return Vector4(x * scalar, y * scalar, z * scalar, w * scalar);
 }
 
-Vector4 Vector4::operator/(float scalar) const 
+Vector4 Vector4::operator/(float scalar) const
 {
     return scalar != 0 ? Vector4(x / scalar, y / scalar, z / scalar, w / scalar) : Vector4(0, 0, 0, 0);
 }
@@ -72,7 +72,7 @@ Vector4 Vector4::Normalize() const
     return length != 0 ? Vector4(x / length, y / length, z / length, w / length) : Vector4(0, 0, 0, 0);
 }
 
-float Vector4::Dot(const Vector4& other) const 
+float Vector4::Dot(const Vector4& other) const
 {
     return x * other.x + y * other.y + z * other.z + w * other.w;
 }

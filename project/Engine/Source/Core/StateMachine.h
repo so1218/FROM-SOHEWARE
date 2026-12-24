@@ -1,6 +1,6 @@
 #pragma once
 
-/// 状態の基底クラス
+/// StateMachineで切り替える1つの状態
 template <class T>
 class State
 {

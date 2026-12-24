@@ -11,6 +11,7 @@
 | [GameObject](gameobject.md) | キャラクターやアイテムを作りたい。ほかのオブジェクトを探したい・消したい |
 | [入力](input.md) | キーボード・マウス・パッドで操作したい。操作を足したい |
 | [パラメータの調整と保存](parameters.md) | 数値や色をエディター画面で調整して保存したい |
+| [エディター画面](editor.md) | エディター画面の見方を知りたい。自分のオブジェクトをアウトライナーに出したい |
 
 ## 見た目と音
 
@@ -50,6 +51,7 @@ scene
 gameobject
 input
 parameters
+editor
 model
 ui
 camera

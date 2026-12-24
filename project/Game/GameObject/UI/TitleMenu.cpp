@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "TitleMenu.h"
+#include "EditorGui.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
 #include "GameInput.h"
@@ -358,10 +361,15 @@ void TitleMenu::DrawStageSelect(float opacity)
 
 void TitleMenu::DebugGui()
 {
-    ImGui::Begin("タイトル");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "タイトル画面", binder_.get()))
+    {
+        return;
+    }
+
     binder_->DrawTextElement("TitleText", "タイトル");
     binder_->DrawTextElement("SubtitleText", "サブタイトル");
-    if (ImGui::TreeNode("START GAME"))
+
+    if (EditorGui::Section("START GAME"))
     {
         binder_->Draw("StartPrefix", "絵の前の文字");
         binder_->Draw("StartSuffix", "絵の後ろの文字");
@@ -369,11 +377,11 @@ void TitleMenu::DebugGui()
         binder_->Draw("StartIconSize", "決定のボタンの絵の大きさ");
         binder_->Draw("StartIconGap", "絵と前後の文字の間");
         binder_->Draw("StartIconOffsetY", "絵の上下のずれ");
-        ImGui::TreePop();
     }
-    if (ImGui::TreeNode("ステージ選択"))
+
+    if (EditorGui::Section("ステージを選ぶ"))
     {
-        binder_->DrawTextElement("StageLabelText", "見出しSTAGE");
+        binder_->DrawTextElement("StageLabelText", "見出し (STAGE)");
         binder_->Draw("StageLabelOpacity", "見出しの濃さ");
         binder_->DrawTextElement("StageText", "ステージ名 (中身は選んでいるステージから作る)");
         for (const StageDefinition& stage : StageCatalog::GetStages())
@@ -385,9 +393,9 @@ void TitleMenu::DebugGui()
         binder_->Draw("StageArrowGap", "ステージ名から絵までの間");
         binder_->Draw("StageArrowBobDistance", "絵を揺らす幅");
         binder_->Draw("StageArrowBobSpeed", "絵を揺らす速さ");
-        ImGui::TreePop();
     }
-    if (ImGui::TreeNode("最高記録"))
+
+    if (EditorGui::Section("最高記録"))
     {
         binder_->Draw("BestText_FontSize", "金額の大きさ");
         binder_->Draw("BestText_Pos", "位置 (お金の絵と金額をまとめた中心)");
@@ -396,20 +404,24 @@ void TitleMenu::DebugGui()
         binder_->Draw("BestIconSize", "お金の絵の大きさ");
         binder_->Draw("BestIconGap", "お金の絵と金額の間");
         binder_->Draw("BestIconOffsetY", "お金の絵の上下のずれ");
-        ImGui::TreePop();
     }
-    if (ImGui::TreeNode("パッド推奨"))
+
+    if (EditorGui::Section("パッドをすすめる表示"))
     {
         binder_->DrawTextElement("PadHintText", "文字");
         binder_->Draw("PadHintIconPos", "パッドの絵の位置 (右上から)");
         binder_->Draw("PadHintIconSize", "パッドの絵の大きさ");
-        ImGui::TreePop();
     }
-    binder_->Draw("FadeInTime", "黒い画面が明けるまで (秒)");
-    binder_->Draw("TextFadeInDelay", "文字が出始めるまで (秒)");
-    binder_->Draw("TextFadeTime", "文字が出きるまで (秒)");
-    binder_->Draw("FadeOutTime", "決定後に文字が消えるまで (秒)");
-    binder_->Draw("BlinkSpeed", "点滅の速さ");
-    binder_->Draw("BlinkMinOpacity", "点滅で一番薄いとき");
-    ImGui::End();
+
+    if (EditorGui::Section("出方と消え方"))
+    {
+        binder_->Draw("FadeInTime", "黒い画面が明けるまで (秒)");
+        binder_->Draw("TextFadeInDelay", "文字が出始めるまで (秒)");
+        binder_->Draw("TextFadeTime", "文字が出きるまで (秒)");
+        binder_->Draw("FadeOutTime", "決めてから文字が消えるまで (秒)");
+        binder_->Draw("BlinkSpeed", "点滅の速さ");
+        binder_->Draw("BlinkMinOpacity", "点滅で一番薄いときの濃さ");
+    }
+
+    Inspector::End();
 }

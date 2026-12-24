@@ -294,8 +294,6 @@ void RenderStatistics::DrawGui(uint32_t screenWidth, uint32_t screenHeight) cons
     const std::pair<const char*, std::string> rows[] = {
         { "入力した三角形", FormatCount(statistics.IAPrimitives) },
         { "クリップ後の三角形", FormatCount(statistics.CPrimitives) },
-        { "頂点シェーダーの実行", FormatCount(statistics.VSInvocations) },
-        { "ピクセルシェーダーの実行", FormatCount(statistics.PSInvocations) },
         { "1ピクセルあたりの塗り回数", overdrawText },
     };
     if (ImGui::BeginTable("PipelineStatistics", 2, EditorTable::kFlags))

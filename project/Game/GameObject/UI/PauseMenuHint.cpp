@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "PauseMenuHint.h"
+#include "Inspector.h"
+#include "GameDefine.h"
 #include "UITextStyle.h"
 #include "ImGuiManager.h"
 
@@ -92,14 +94,18 @@ void PauseMenuHint::Draw()
 
 void PauseMenuHint::DebugGui()
 {
-    ImGui::Begin("操作の案内");
+    if (!Inspector::Begin(GameInspectorCategory::kUI, "操作の案内", binder_.get()))
+    {
+        return;
+    }
     binder_->Draw("Position", "位置 (画面左上から)");
     binder_->Draw("FontSize", "文字の大きさ");
-    binder_->Draw("IconSize", "ボタン画像の大きさ");
+    binder_->Draw("IconSize", "ボタンの絵の大きさ");
     binder_->Draw("Spacing", "間隔");
     binder_->Draw("Padding", "背景の余白");
     binder_->Draw("TextColor", "文字の色");
     binder_->Draw("EditorColor", "エディターの案内の色");
     binder_->Draw("BackgroundColor", "背景の色");
-    ImGui::End();
+
+    Inspector::End();
 }

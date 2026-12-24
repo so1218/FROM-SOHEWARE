@@ -22,10 +22,6 @@ public:
 
     bool IsDead() const { return currentHP_ <= 0; }
     int GetCurrent() const { return currentHP_; }
-    /// スタミナのゲージを真下に並べるために使う
-    const FS::Vector2& GetGaugeOffset() const { return gaugeOffset_; }
-    const FS::Vector2& GetGaugeSize() const { return gaugeSize_; }
-
 private:
     int maxHP_ = 100;
     int currentHP_ = 100;

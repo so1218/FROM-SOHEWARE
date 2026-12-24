@@ -17,3 +17,11 @@ namespace SceneName
 {
     inline const std::string Play = "PlayScene";
 }
+
+/// アウトライナーの種類の名前で、エンジンにある種類はFS::InspectorCategoryの名前を使う
+namespace GameInspectorCategory
+{
+    inline constexpr const char* kCharacter = "キャラクター";
+    inline constexpr const char* kUI = "UI";
+    inline constexpr const char* kGame = "ゲーム";
+}

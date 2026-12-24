@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "DoFPass.h"
 #include "GpuBufferFactory.h"
-#include "Engine.h" 
+#include "Engine.h"
 #include "GraphicsDevice.h"
 #include "FrameConstants.h"
 #include "RootSignatureManager.h"

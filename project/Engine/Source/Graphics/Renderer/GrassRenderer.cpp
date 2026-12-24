@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GrassRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -81,7 +82,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     heapDesc.NumDescriptors = 16 * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_)), "CreateDescriptorHeap");
 
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
@@ -90,7 +91,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     commandSignatureDesc.ByteStride = sizeof(D3D12_DRAW_ARGUMENTS);
     commandSignatureDesc.NumArgumentDescs = 1;
     commandSignatureDesc.pArgumentDescs = &argDesc;
-    device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
+    DevError::FatalIfFailed(device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_)), "CreateCommandSignature");
 }
 
 void GrassRenderer::BeginFrame()
@@ -225,10 +226,11 @@ void GrassRenderer::Draw(
         commandList->SetComputeRootDescriptorTable(3, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 1, handleSize));
         commandList->SetComputeRootDescriptorTable(4, CD3DX12_GPU_DESCRIPTOR_HANDLE(destGPU, 2, handleSize));
 
-        uint32_t totalGroups = (totalGeneratedCount_ + 63) / 64;
-        uint32_t groupX = 1024;
-        uint32_t groupY = (totalGroups + groupX - 1) / groupX;
-        commandList->Dispatch(groupX, groupY, 1);
+        // 生成と同じく、1グループ64スレッドでXは1024グループまでとし、シェーダーのkThreadsPerRowと合わせる
+        const uint32_t totalGroups = (totalGeneratedCount_ + 63) / 64;
+        const uint32_t groupCountX = std::min(totalGroups, 1024u);
+        const uint32_t groupCountY = (totalGroups + 1023) / 1024;
+        commandList->Dispatch(groupCountX, std::max(groupCountY, 1u), 1);
     }
 
     {
@@ -272,7 +274,7 @@ void GrassRenderer::Draw(
         commandList->SetGraphicsRootConstantBufferView(12, fireCBAddress);
 
         commandList->ExecuteIndirect(commandSignature_.Get(), 1, indirectArgsBuffer_[currentFrameIndex_].Get(), 0, nullptr, 0);
-    
+
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
 

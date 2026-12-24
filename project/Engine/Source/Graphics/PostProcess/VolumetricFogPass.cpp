@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "VolumetricFogPass.h"
+#include "DevError.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
@@ -53,7 +54,7 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     heapDesc.NumDescriptors = 16;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_)), "CreateDescriptorHeap");
     passHeap_->SetName(L"VolumetricFog_Heap");
 
     injectTexture_ = CreateFroxelTexture(device, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, L"VoxelInject");
@@ -98,7 +99,7 @@ VolumetricFogPass::FroxelTexture VolumetricFogPass::CreateFroxelTexture(ID3D12De
     CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex3D(
         DXGI_FORMAT_R16G16B16A16_FLOAT, kFroxelWidth, kFroxelHeight, kFroxelDepth, 1,
         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-    device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr, IID_PPV_ARGS(&texture.resource));
+    DevError::FatalIfFailed(device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr, IID_PPV_ARGS(&texture.resource)), "CreateCommittedResource");
     texture.resource->SetName(name);
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
@@ -152,7 +153,7 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
             commandList->ResourceBarrier(1, &barrier);
         };
 
-    // 結果は次のコンピュート(ぼかし)と合成のピクセルシェーダーの両方で読む
+    // 結果は次のぼかしのコンピュートと、合成のピクセルシェーダーの両方で読む
     constexpr D3D12_RESOURCE_STATES kOutputReadState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
 
     const bool isFirstFrame = (frameCounter_ == 0);
@@ -186,11 +187,11 @@ void VolumetricFogPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
         CopyToHeap(1, engine_->GetShadowMap()->GetCopySourceHandleCPU());
         CopyToHeap(2, shaderDescriptorHeap->GetCopySourceHandleCPU(noiseTexture_.srvIndex));
         CopyToHeap(3, shaderDescriptorHeap->GetCopySourceHandleCPU(injectTexture_.uavIndex));
-        // 地形が渡されていないフレームも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
+        // シェーダーは読まないがつなぎ先は空にできないので、地形が無いフレームも何かの2Dテクスチャをつなぐ
         CopyToHeap(14, settings_->hasTerrain != 0
             ? shaderDescriptorHeap->GetCopySourceHandleCPU(terrainHeightMapSrvIndex_)
             : context.GetCopySourceHandleCPU(context.sceneDepthSrvIndex));
-        // 跡の地図が無いシーンも、何かの2Dテクスチャをつないでおく(シェーダーは読まない)
+        // 跡の地図が無いシーンも、同じ理由で何かの2Dテクスチャをつなぐ
         UpdateInteractionData();
         const uint32_t trailMapSrvIndex = engine_->GetRendererManager()->GetWorldInteractionData().srvIndex;
         CopyToHeap(15, interactionData_->hasTrailMap != 0

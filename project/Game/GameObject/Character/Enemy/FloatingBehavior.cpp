@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "FloatingBehavior.h"
+#include "EditorGui.h"
 #include "GameRandom.h"
 #include "Enemy.h"
 #include "Player.h"
@@ -86,7 +87,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
     }
 
     // 最初の目的地の方を向いて出てくる
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     transform.translation_ = spawnPosition_;
     const Vector3 toTarget = { wanderTarget_.x - spawnPosition_.x, 0.0f, wanderTarget_.z - spawnPosition_.z };
     if (toTarget.LengthSq() > 0.0001f)
@@ -127,7 +128,7 @@ void FloatingBehavior::Update(Enemy* owner)
     // 狙っている間や撃っている間も数え、隠れ続ければ見失う
     if (player_ && (IsInState<FloatingStateChase>() || IsInState<FloatingStateLockOn>() || IsInState<FloatingStateFire>()))
     {
-        const float distance = (player_->GetColliderCenter() - owner->GetTransform().translation_).Length();
+        const float distance = (player_->GetColliderCenter() - owner->GetModelTransform().translation_).Length();
         hiddenTimer_ = IsPlayerHiddenFrom(distance) ? hiddenTimer_ + deltaTime : 0.0f;
     }
 
@@ -141,7 +142,7 @@ void FloatingBehavior::Update(Enemy* owner)
 
     owner->SyncTransform();
     UpdateThrusters(owner);
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
 
     if (soundHandleID_ >= 0)
     {
@@ -168,7 +169,7 @@ void FloatingBehavior::Update(Enemy* owner)
     // 狙っている間は狙いの向きへ当てる
     const Vector3 spotDirection = isAiming
         ? aimDirection_
-        : owner->GetTransform().rotation_.RotateVector(config_.spotLocalDirection).Normalize();
+        : owner->GetModelTransform().rotation_.RotateVector(config_.spotLocalDirection).Normalize();
     engine_->GetLightManager()->SubmitSpotLight(
         position,
         currentSpotColor_,
@@ -249,7 +250,7 @@ void FloatingBehavior::PlayIfLoaded3D(const std::string& name, const Vector3& po
 void FloatingBehavior::StartChase(Enemy* owner)
 {
     // 今いる方向から回り始める
-    const Vector3 fromPlayer = owner->GetTransform().translation_ - player_->GetTransform().translation_;
+    const Vector3 fromPlayer = owner->GetModelTransform().translation_ - player_->GetTransform().translation_;
     orbitAngle_ = std::atan2(fromPlayer.z, fromPlayer.x);
     hiddenTimer_ = 0.0f;
     ChangeState<FloatingStateChase>();
@@ -282,7 +283,7 @@ bool FloatingBehavior::IsPlayerHiddenFrom(float distance) const
 
 void FloatingBehavior::MoveToward(Enemy* owner, const Vector3& target, float speed, float deltaTime)
 {
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     const Vector3 toTarget = target - position;
     const float distance = toTarget.Length();
 
@@ -318,7 +319,7 @@ void FloatingBehavior::FaceDirection(Enemy* owner, const Vector3& direction, flo
     }
 
     // モデルは-Zが正面
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     const Quaternion targetRotation = Quaternion::LookRotation(-forward, { 0.0f, 1.0f, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
 }
@@ -471,7 +472,7 @@ void FloatingBehavior::StartCrash()
 
 Vector3 FloatingBehavior::GetMuzzlePosition(Enemy* owner) const
 {
-    const WorldTransform& transform = owner->GetTransform();
+    const WorldTransform& transform = owner->GetModelTransform();
     // スラスターと同じく、機体の大きさを変えても銃口がずれないようにスケールを掛ける
     return transform.translation_ + transform.rotation_.RotateVector(Vector3::Scale(config_.muzzleOffset, transform.scale_));
 }
@@ -486,7 +487,7 @@ Vector3 FloatingBehavior::GetThrusterLocalPosition(int thrusterIndex) const
 // 調整中にImGuiで位置や大きさを変えても、すぐ当たり判定と見た目に反映されるよう毎フレーム設定する
 void FloatingBehavior::UpdateThrusters(Enemy* owner)
 {
-    const WorldTransform& body = owner->GetTransform();
+    const WorldTransform& body = owner->GetModelTransform();
 
     // コライダーは回転だけ反映するので、機体のスケールはここで掛けておく
     const Vector3 colliderSize = Vector3::Scale(config_.thrusterColliderSize, body.scale_);
@@ -534,14 +535,14 @@ void FloatingBehavior::OnDeath(Enemy* owner)
 
     if (explosionEmitter_)
     {
-        explosionEmitter_->SetPosition(owner->GetTransform().translation_);
+        explosionEmitter_->SetPosition(owner->GetModelTransform().translation_);
         explosionEmitter_->Play();
     }
 
     // 爆発と一緒に火花を降らせる
     if (deathSparkEmitter_)
     {
-        deathSparkEmitter_->SetPosition(owner->GetTransform().translation_);
+        deathSparkEmitter_->SetPosition(owner->GetModelTransform().translation_);
         deathSparkEmitter_->Play();
     }
 
@@ -562,7 +563,7 @@ void FloatingBehavior::OnDeath(Enemy* owner)
     }
 
     // 地面の近くで爆発したら草に火がつく
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
     float groundHeight = 0.0f;
     if (config_.deathIgniteRadius > 0.0f && terrain_ && terrain_->GetHeightAt(position.x, position.z, groundHeight) &&
         position.y - groundHeight <= config_.deathIgniteGroundReach)
@@ -768,17 +769,16 @@ void FloatingEnemyConfig::Bind(PropertyBinder& binder)
 
 void FloatingEnemyConfig::Draw(PropertyBinder& binder)
 {
-    if (ImGui::TreeNode("本体"))
+    if (EditorGui::Section("本体"))
     {
         binder.Draw("HP", "HP");
-        binder.Draw("Scale", "スケール");
+        binder.Draw("Scale", "大きさ");
         binder.Draw("ColliderSize", "当たり判定の大きさ");
         binder.Draw("ColliderOffset", "当たり判定の位置");
         binder.Draw("TurnSpeed", "向きを変える速さ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("出現"))
+    if (EditorGui::Section("出現"))
     {
         binder.Draw("IsSpawnEnabled", "出す");
         binder.Draw("MaxAliveCount", "フィールドにいる上限");
@@ -787,10 +787,9 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("SpawnMaxDistance", "出す距離 (プレイヤーから、最大)");
         binder.Draw("SpawnHeight", "出す高さ (地面から)");
         binder.Draw("InitialMinDistance", "遊び始めにいる機体をプレイヤーから離す距離");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("徘徊"))
+    if (EditorGui::Section("徘徊"))
     {
         binder.Draw("WanderSpeed", "速さ");
         binder.Draw("WanderHeight", "飛ぶ高さ (地面から)");
@@ -800,10 +799,9 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("WanderPauseMinTime", "目的地で見回す時間 (最小、秒)");
         binder.Draw("WanderPauseMaxTime", "目的地で見回す時間 (最大、秒)");
         binder.Draw("ScanTurnSpeed", "見回す速さ (ラジアン/秒)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("発見"))
+    if (EditorGui::Section("発見"))
     {
         binder.Draw("SightRange", "気づく距離");
         binder.Draw("HearingRange", "銃声に気づく距離");
@@ -811,10 +809,9 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("HiddenSightRange", "隠れているプレイヤーに気づく距離");
         binder.Draw("HiddenLoseTime", "隠れ続けると見失うまで (秒)");
         binder.Draw("ScreamVolume", "気づいたときの叫び声の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("追跡"))
+    if (EditorGui::Section("追跡"))
     {
         binder.Draw("MoveSpeed", "最高速度");
         binder.Draw("Acceleration", "加速 (大きいほど機敏)");
@@ -823,10 +820,9 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("OrbitSpeed", "周回の速さ (ラジアン/秒)");
         binder.Draw("WobbleAmount", "ふらつき");
         binder.Draw("AttackInterval", "攻撃の間隔 (秒)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("攻撃"))
+    if (EditorGui::Section("攻撃"))
     {
         binder.Draw("LockOnTime", "ロックオン時間 (秒)");
         binder.Draw("BurstCount", "連射数");
@@ -834,56 +830,52 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("DamagePerShot", "1 発のダメージ");
         binder.Draw("ShotSpread", "ばらつき (ラジアン)");
         binder.Draw("MaxFireDistance", "射程");
-        binder.Draw("MuzzleOffset", "銃口の位置 (機体のスケールが掛かる。-Z が正面)");
+        binder.Draw("MuzzleOffset", "銃口の位置 (機体の大きさが掛かり、-Z が正面)");
         binder.Draw("ShowMuzzleMarker", "銃口の位置に印を出す");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("狙い・撃ったとき"))
+    if (EditorGui::Section("狙い・撃ったとき"))
     {
-        ImGui::SeparatorText("狙い");
+        EditorGui::SubHeading("狙い");
         binder.Draw("AimTrackSharpness", "追いかける速さ (大きいほどぴったり付いてくる)");
         binder.Draw("LockFreezeTime", "撃つ前に狙いを止める時間 (秒)");
-        ImGui::SeparatorText("ため (floatingCharge)");
+        EditorGui::SubHeading("ため (floatingCharge)");
         binder.Draw("ChargeRateStart", "狙い始めの吸い込む量 (倍)");
         binder.Draw("ChargeRateEnd", "撃つ直前の吸い込む量 (倍)");
-        ImGui::SeparatorText("音 (置いたときだけ鳴る)");
+        EditorGui::SubHeading("音 (置いたときだけ鳴る)");
         binder.Draw("ShotSoundVolume", "銃声 (floatingEnemyShot) の大きさ");
         binder.Draw("LockOnSoundVolume", "狙い始めの音 (floatingLockOn) の大きさ");
-        binder.Draw("ThrusterExplosionVolume", "スラスターが壊れたときの爆発音 (floatingThrusterExplosion。無ければ floatingEnemyExplosion) の大きさ");
+        binder.Draw("ThrusterExplosionVolume", "スラスターが壊れたときの爆発音 (floatingThrusterExplosion) の大きさ");
         binder.Draw("BodyHitSoundVolume", "本体に当たったときの音 (floatingBodyHit) の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("弱点・墜落"))
+    if (EditorGui::Section("弱点・墜落"))
     {
         binder.Draw("ThrusterOffset", "スラスターの位置 (1 基目)");
-        binder.Draw("ThrusterScale", "スラスターのスケール");
+        binder.Draw("ThrusterScale", "スラスターの大きさ");
         binder.Draw("ThrusterColliderSize", "スラスターの当たり判定の大きさ");
         binder.Draw("ThrusterHP", "スラスター 1 基の HP");
-        binder.Draw("PropellerSpeed", "プロペラの回る速さ (ラジアン / 秒)");
-        binder.Draw("BodyDamageRate", "本体へのダメージ倍率");
+        binder.Draw("PropellerSpeed", "プロペラの回る速さ (ラジアン/秒)");
+        binder.Draw("BodyDamageRate", "本体に当たったときのダメージ (倍)");
         binder.Draw("ThrustersToCrash", "墜落するまでに壊す数");
         binder.Draw("CrashTime", "地面に届かないときに爆発するまで (秒)");
-        binder.Draw("CrashGravity", "墜落の重力");
+        binder.Draw("CrashGravity", "落ちるときの重力");
         binder.Draw("DeathIgniteRadius", "爆発した所の草に火がつく半径 (0 でつかない)");
-        binder.Draw("DeathIgniteGroundReach", "火がつく、地面からの爆発の高さの上限");
-        ImGui::TreePop();
+        binder.Draw("DeathIgniteGroundReach", "火がつく爆発の高さ (地面から、これより低いとき)");
     }
 
-    if (ImGui::TreeNode("スポットライト"))
+    if (EditorGui::Section("スポットライト"))
     {
-        binder.Draw("SpotIntensity", "ライト輝度");
+        binder.Draw("SpotIntensity", "明るさ");
         binder.Draw("SpotDistance", "届く距離");
-        binder.Draw("SpotAngle", "照射角");
-        binder.Draw("SpotVolumetric", "ボリュームフォグ輝度");
-        binder.Draw("SpotLocalDirection", "照射方向 (機体から見て。-Z が正面)");
-        ImGui::SeparatorText("状態ごとの色");
+        binder.Draw("SpotAngle", "照らす角度");
+        binder.Draw("SpotVolumetric", "ボリュメトリックの強さ");
+        binder.Draw("SpotLocalDirection", "照らす向き (機体から見て -Z が正面)");
+        EditorGui::SubHeading("状態ごとの色");
         binder.Draw("SpotColor", "巡回中の色");
         binder.Draw("SpotAlertColor", "見つけて追いかけている間の色");
         binder.Draw("SpotLockColor", "狙っている間の色");
-        binder.Draw("SpotLockAngle", "狙っている間の照射角 (絞る)");
+        binder.Draw("SpotLockAngle", "狙っている間の照らす角度 (絞る)");
         binder.Draw("SpotChangeSpeed", "色と絞りが移り変わる速さ");
-        ImGui::TreePop();
     }
 }

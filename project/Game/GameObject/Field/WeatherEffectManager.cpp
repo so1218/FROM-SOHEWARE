@@ -1,11 +1,12 @@
 #include "pch.h"
 #include "WeatherEffectManager.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "GameRandom.h"
 #include "EnvironmentManager.h"
 #include "TimeManager.h"
 #include "AudioPlayer.h"
 #include "RendererManager.h"
-#include "EnvironmentWindow.h"
 
 using namespace FS;
 
@@ -145,7 +146,7 @@ void WeatherEffectManager::Update()
             AudioPlayer::GetInstance().StopBgm(currentBgmName_);
         }
 
-        if (!nextBgm.empty()) 
+        if (!nextBgm.empty())
         {
             AudioPlayer::GetInstance().PlayBgm(nextBgm, nextBgmVolume);
         }
@@ -234,54 +235,51 @@ void WeatherEffectManager::Update()
 
 void WeatherEffectManager::DebugGui()
 {
-    if (!FS::BeginEnvironmentTab("雷"))
+    if (!FS::Inspector::Begin(FS::InspectorCategory::kTimeAndWeather, "雷", binder_.get()))
     {
         return;
     }
 
-    if (ImGui::CollapsingHeader("天気の音"))
+    if (FS::EditorGui::Section("落ちる間隔と本数", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("SunnyBgmVolume", "晴れの音の大きさ");
-        binder_->Draw("RainBgmVolume", "雨と雷雨の音の大きさ");
-    }
-
-    if (ImGui::CollapsingHeader("落雷の発生", ImGuiTreeNodeFlags_DefaultOpen))
-    {
-        binder_->Draw("ThunderMinInterval", "最小インターバル (秒)");
-        binder_->Draw("ThunderMaxInterval", "最大インターバル (秒)");
-
-        ImGui::Separator();
-        ImGui::Text("同時発生数");
-        binder_->Draw("MinStrikeCount", "最小本数");
-        binder_->Draw("MaxStrikeCount", "最大本数");
-        if (minStrikeCount_ > maxStrikeCount_) 
-        {
-            maxStrikeCount_ = minStrikeCount_;
-        }
-
+        binder_->Draw("ThunderMinInterval", "次が落ちるまで (最短、秒)");
+        binder_->Draw("ThunderMaxInterval", "次が落ちるまで (最長、秒)");
+        binder_->Draw("MinStrikeCount", "一度に落ちる本数 (最小)");
+        binder_->Draw("MaxStrikeCount", "一度に落ちる本数 (最大)");
         if (thunderMinInterval_ > thunderMaxInterval_)
         {
             thunderMaxInterval_ = thunderMinInterval_;
         }
+        if (minStrikeCount_ > maxStrikeCount_)
+        {
+            maxStrikeCount_ = minStrikeCount_;
+        }
+    }
 
-        ImGui::Separator();
-        ImGui::Text("落雷の発生範囲");
-        binder_->Draw("StrikeRadiusMin", "最小発生距離");
-        binder_->Draw("StrikeRadiusMax", "最大発生距離");
-        binder_->Draw("StrikeHeight", "雷雲の高さ(Y)");
+    if (FS::EditorGui::Section("落ちる場所", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("StrikeRadiusMin", "プレイヤーからの距離 (最小)");
+        binder_->Draw("StrikeRadiusMax", "プレイヤーからの距離 (最大)");
+        binder_->Draw("StrikeHeight", "雷雲の高さ");
         binder_->Draw("ThunderIgniteRadius", "落ちた所の草に火がつく半径 (0 でつかない)");
         binder_->Draw("ThunderIgniteChance", "1 本の雷が火をつける割合 (0 ~ 1)");
-
         if (strikeRadiusMin_ > strikeRadiusMax_)
         {
             strikeRadiusMax_ = strikeRadiusMin_;
         }
+    }
 
-        ImGui::Separator();
-        ImGui::Text("落雷時のカメラシェイク");
-        binder_->Draw("ThunderShakeDuration", "シェイク時間 ");
-        binder_->Draw("ThunderShakeIntensity", "シェイク強度");
-        binder_->Draw("ThunderShakeMaxDist", "揺れが届く最大距離");
+    if (FS::EditorGui::Section("カメラの揺れ"))
+    {
+        binder_->Draw("ThunderShakeDuration", "揺れる長さ (秒)");
+        binder_->Draw("ThunderShakeIntensity", "揺れの強さ");
+        binder_->Draw("ThunderShakeMaxDist", "揺れが届く距離");
+    }
+
+    if (FS::EditorGui::Section("天気の音"))
+    {
+        binder_->Draw("SunnyBgmVolume", "晴れの音の大きさ");
+        binder_->Draw("RainBgmVolume", "雨と雷雨の音の大きさ");
     }
 
     if (lightningSystem_)
@@ -289,5 +287,5 @@ void WeatherEffectManager::DebugGui()
         lightningSystem_->DebugGui();
     }
 
-    FS::EndEnvironmentTab();
+    FS::Inspector::End();
 }

@@ -14,7 +14,6 @@ public:
 
     void Initialize() override;
     void Update() override;
-    void Draw() override;
     void DebugGui() override;
 
 private:

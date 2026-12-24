@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ZombieBehavior.h"
+#include "EditorGui.h"
 #include "GameRandom.h"
 #include "Enemy.h"
 #include "Player.h"
@@ -80,7 +81,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     bodyHeight_ = (headHeight > 0.1f) ? headHeight : config_.body.colliderSize.y;
 
     const float groundHeight = GetGroundHeight(spawnPosition_.x, spawnPosition_.z);
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     transform.translation_ = { spawnPosition_.x, groundHeight, spawnPosition_.z };
     transform.SetRotation(Quaternion::FromEuler({ 0.0f, spawnYaw_, 0.0f }));
     owner->SyncTransform();
@@ -171,7 +172,7 @@ void ZombieBehavior::Update(Enemy* owner)
     owner->SyncTransform();
 
     // 見た目は本体の位置と向きに合わせる
-    const WorldTransform& body = owner->GetTransform();
+    const WorldTransform& body = owner->GetModelTransform();
     WorldTransform& visual = animationModel_->GetTransform();
     visual.translation_ = body.translation_;
     visual.rotation_ = body.rotation_;
@@ -190,7 +191,7 @@ void ZombieBehavior::Update(Enemy* owner)
 
 void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
 {
-    const Vector3 position = owner->GetTransform().translation_;
+    const Vector3 position = owner->GetModelTransform().translation_;
     const Vector3 velocity = (deltaTime > 0.0001f) ? (position - previousPosition_) * (1.0f / deltaTime) : Vector3{ 0.0f, 0.0f, 0.0f };
     previousPosition_ = position;
 
@@ -253,7 +254,7 @@ void ZombieBehavior::LandJumpAttack(Enemy* owner)
     Vector3 knockbackDirection = { playerPosition.x - jumpLandingPosition_.x, 0.0f, playerPosition.z - jumpLandingPosition_.z };
     if (knockbackDirection.LengthSq() < 0.0001f)
     {
-        knockbackDirection = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
+        knockbackDirection = owner->GetModelTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
     }
     player_->TakeHit(config_.attackDamage, knockbackDirection);
 }
@@ -273,7 +274,7 @@ void ZombieBehavior::ApplyDissolve(Enemy* owner)
     }
 
     const float threshold = GetEmergeThreshold();
-    const float groundHeight = owner->GetTransform().translation_.y;
+    const float groundHeight = owner->GetModelTransform().translation_.y;
     for (size_t i = 0; i < animationModel_->GetMaterialCount(); ++i)
     {
         MaterialInstance* material = animationModel_->GetMaterial(i);
@@ -310,7 +311,7 @@ void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
 
     const Matrix4x4 headMatrix = animationModel_->GetJointWorldMatrix(headJointName_);
     const Vector3 headPosition = Vector3(headMatrix.m[3][0], headMatrix.m[3][1], headMatrix.m[3][2]) + config_.headOffset;
-    headCollider_->SetCenterOffset(headPosition - owner->GetTransform().GetWorldPosition());
+    headCollider_->SetCenterOffset(headPosition - owner->GetModelTransform().GetWorldPosition());
     headCollider_->SetRadius(config_.headRadius);
 }
 
@@ -341,7 +342,7 @@ bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
 
 bool ZombieBehavior::MoveToward(Enemy* owner, const Vector3& target, float speed, float deltaTime)
 {
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     const Vector3 toTarget = { target.x - position.x, 0.0f, target.z - position.z };
     const float distance = toTarget.Length();
 
@@ -366,7 +367,7 @@ void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float
     }
 
     // モデルは+Zが正面
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     const float targetYaw = std::atan2(direction.x, direction.z);
     const Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetYaw, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
@@ -417,7 +418,7 @@ void ZombieBehavior::UpdateRoar(Enemy* owner, float deltaTime)
     }
     roarTimer_ = GameRandom::Range(config_.roarMinInterval, std::max(config_.roarMinInterval, config_.roarMaxInterval));
 
-    AudioPlayer::GetInstance().Play3D("zombieRoar", owner->GetTransform().translation_,
+    AudioPlayer::GetInstance().Play3D("zombieRoar", owner->GetModelTransform().translation_,
         { .volume = config_.roarVolume, .maxDistance = config_.roarMaxDistance });
 }
 
@@ -429,14 +430,14 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     AudioPlayer::GetInstance().Play("floatingEnemyExplosion", 0.4f);
     if (explosionEmitter_)
     {
-        explosionEmitter_->SetPosition(owner->GetTransform().translation_);
+        explosionEmitter_->SetPosition(owner->GetModelTransform().translation_);
         explosionEmitter_->Play();
     }
 
     // 爆発と一緒に火花を降らせる
     if (deathSparkEmitter_)
     {
-        deathSparkEmitter_->SetPosition(owner->GetTransform().translation_);
+        deathSparkEmitter_->SetPosition(owner->GetModelTransform().translation_);
         deathSparkEmitter_->Play();
     }
 
@@ -453,7 +454,7 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     // 足元の草に火がつく
     if (config_.deathIgniteRadius > 0.0f)
     {
-        const Vector3& position = owner->GetTransform().translation_;
+        const Vector3& position = owner->GetModelTransform().translation_;
         owner->GetEngine()->GetRendererManager()->SubmitGrassIgnition(
             { position.x, GetGroundHeight(position.x, position.z), position.z }, config_.deathIgniteRadius);
     }
@@ -499,7 +500,7 @@ void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
         return;
     }
 
-    const int damage = burn_.Update(owner->GetEngine()->GetRendererManager(), owner->GetTransform().translation_, config_.burn, deltaTime);
+    const int damage = burn_.Update(owner->GetEngine()->GetRendererManager(), owner->GetModelTransform().translation_, config_.burn, deltaTime);
     if (damage > 0)
     {
         owner->TakeDamageOverTime(damage);
@@ -525,7 +526,7 @@ void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
     {
         return;
     }
-    const Vector3 toPlayer = player_->GetTransform().translation_ - owner->GetTransform().translation_;
+    const Vector3 toPlayer = player_->GetTransform().translation_ - owner->GetModelTransform().translation_;
     const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
     if (distance < config_.burnSparkHearingDistance)
     {
@@ -614,7 +615,7 @@ int ZombieBehavior::ModifyDamage(Enemy* owner, int damage, const Collider* hitCo
         damage = static_cast<int>(static_cast<float>(damage) * config_.headDamageRate);
     }
 
-    // 撃たれたら、隠れていてもそちらへ向かう
+    // 撃たれたら、隠れていても撃った方へ向かう
     if (player_ && player_->CanBeNoticed() && (IsInState<ZombieStateSearch>() || IsInState<ZombieStateWander>()))
     {
         lastKnownPlayerPosition_ = player_->GetTransform().translation_;
@@ -763,42 +764,39 @@ void ZombieConfig::Bind(PropertyBinder& binder)
 
 void ZombieConfig::Draw(PropertyBinder& binder)
 {
-    if (ImGui::TreeNode("本体"))
+    if (EditorGui::Section("本体"))
     {
         binder.Draw("HP", "HP");
-        binder.Draw("Scale", "スケール");
+        binder.Draw("Scale", "大きさ");
         binder.Draw("ColliderSize", "当たり判定の大きさ");
         binder.Draw("ColliderOffset", "当たり判定の位置");
         binder.Draw("TurnSpeed", "向きを変える速さ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("出現"))
+    if (EditorGui::Section("出現"))
     {
         binder.Draw("SpawnEnable", "出す");
         binder.Draw("MaxAliveCount", "同時に出ている数の上限");
         binder.Draw("SpawnInterval", "出す間隔 (秒)");
-        binder.Draw("SpawnMinDistance", "プレイヤーから一番近くて");
-        binder.Draw("SpawnMaxDistance", "プレイヤーから一番遠くて");
-        binder.Draw("DespawnDistance", "これより離れたら消す");
-        binder.Draw("EmergeTime", "転送されて現れきるまでの秒数");
+        binder.Draw("SpawnMinDistance", "出す距離 (プレイヤーから、最小)");
+        binder.Draw("SpawnMaxDistance", "出す距離 (プレイヤーから、最大)");
+        binder.Draw("DespawnDistance", "これより離れたら消す距離");
+        binder.Draw("EmergeTime", "転送されて現れきるまで (秒)");
         binder.Draw("DissolveEdgeColor", "現れるときの光る縁の色");
         binder.Draw("DissolveEdgeIntensity", "光る縁の明るさ");
         binder.Draw("DissolveEdgeWidth", "光る縁の太さ (0 ~ 1)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("発見"))
+    if (EditorGui::Section("発見"))
     {
         binder.Draw("SightRange", "見えているプレイヤーに気づく距離");
         binder.Draw("CloseNoticeRange", "隠れていても気づく距離");
         binder.Draw("HearingRange", "銃声に気づく距離");
         binder.Draw("LoseTime", "見えなくなってから見失うまで (秒)");
-        binder.Draw("SearchTime", "最後に見た場所を探す秒数");
-        ImGui::TreePop();
+        binder.Draw("SearchTime", "最後に見た場所を探す時間 (秒)");
     }
 
-    if (ImGui::TreeNode("移動"))
+    if (EditorGui::Section("移動"))
     {
         binder.Draw("ChaseSpeed", "追いかける速さ (m/秒)");
         binder.Draw("WanderSpeed", "うろつく速さ (m/秒)");
@@ -806,23 +804,21 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("SeparationRadius", "ゾンビどうしの間隔");
         binder.Draw("PlayerSeparationRadius", "プレイヤーとの間隔");
         binder.Draw("HoldDistance", "チュートリアルで立ち止まる距離");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("草と霧を押しのける"))
+    if (EditorGui::Section("草と霧を押しのける"))
     {
         binder.Draw("InteractionRadius", "押しのける半径");
         binder.Draw("InteractionForce", "押しのける強さ");
         binder.Draw("InteractionMaxVerticalDist", "地面からこの高さまで離れても押しのける");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("攻撃"))
+    if (EditorGui::Section("攻撃"))
     {
         binder.Draw("AttackRange", "飛びかかりを始める距離");
         binder.Draw("AttackDamage", "ダメージ");
-        binder.Draw("JumpTakeoffTime", "跳ぶ瞬間 (アニメーションの 0 ~ 1)。ここで止まって踏ん張る");
-        binder.Draw("JumpHoldTime", "跳ぶ前に踏ん張る秒数。この間は着地点がプレイヤーを追う");
+        binder.Draw("JumpTakeoffTime", "跳ぶ瞬間 (アニメーションの 0 ~ 1、ここで止まって踏ん張る)");
+        binder.Draw("JumpHoldTime", "跳ぶ前に踏ん張る時間 (秒、この間は着地点がプレイヤーを追う)");
         binder.Draw("JumpLeadRate", "着地点の先読みの強さ (0 で先読みしない、1 で歩く速さの通り)");
         binder.Draw("JumpLandTime", "着地の瞬間 (アニメーションの 0 ~ 1)");
         binder.Draw("JumpMaxDistance", "一番遠くまで跳ぶ距離");
@@ -832,47 +828,42 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("ImpactCameraShake", "着地でカメラが揺れる大きさ");
         binder.Draw("ImpactShakeDistance", "カメラが揺れる距離");
         binder.Draw("ImpactSoundVolume", "着地の音 (zombieImpact) の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("アニメーション"))
+    if (EditorGui::Section("アニメーション"))
     {
         binder.Draw("WalkAnimSpeed", "歩く速さ");
         binder.Draw("AttackAnimSpeed", "飛びかかりの溜めと空中の速さ");
         binder.Draw("AttackRecoverAnimSpeed", "着地から起き上がる速さ");
-        binder.Draw("AnimBlendTime", "切り替えの補間時間 (秒)");
-        ImGui::TreePop();
+        binder.Draw("AnimBlendTime", "切り替わる時間 (秒)");
     }
 
-    if (ImGui::TreeNode("撃たれたときの音"))
+    if (EditorGui::Section("撃たれたときの音"))
     {
         binder.Draw("DamagedSoundVolume", "当たる音の大きさ");
         binder.Draw("SparkSoundVolume", "ショートする音の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("頭"))
+    if (EditorGui::Section("頭"))
     {
         binder.Draw("HeadRadius", "頭の当たり判定の半径");
-        binder.Draw("HeadOffset", "頭の骨からのずれ");
+        binder.Draw("HeadOffset", "頭の骨からのオフセット");
         binder.Draw("HeadDamageRate", "頭に当たったときのダメージ (倍)");
-        binder.Draw("FlinchAnimSpeed", "ひるむ速さ (humanHit)。遅いほど長くひるむ");
+        binder.Draw("FlinchAnimSpeed", "ひるむアニメーション (humanHit) の速さ (遅いほど長くひるむ)");
         binder.Draw("FlinchEndTime", "ひるむアニメーションをどこまで流すか (0 ~ 1)");
         binder.Draw("HeadshotSoundVolume", "頭に当たったときの音 (zombieHeadshot) の大きさ");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("燃える"))
+    if (EditorGui::Section("燃える"))
     {
         burn.Draw(binder, "Burn");
         binder.Draw("BurnSparkInterval", "回路が焼ける音 (zombieSpark) の間隔 (秒)");
         binder.Draw("BurnSparkVolume", "回路が焼ける音の大きさ");
         binder.Draw("BurnSparkHearingDistance", "回路が焼ける音が聞こえる距離 (m)");
         binder.Draw("DeathIgniteRadius", "倒されて爆発したときに草に火がつく半径 (0 でつかない)");
-        ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("声"))
+    if (EditorGui::Section("声"))
     {
         binder.Draw("EmergeSoundVolume", "現れるときの音 (zombieTeleport) の大きさ");
         binder.Draw("EmergeEndSoundVolume", "現れきったときの音 (zombieTeleportEnd) の大きさ");
@@ -881,6 +872,5 @@ void ZombieConfig::Draw(PropertyBinder& binder)
         binder.Draw("RoarMaxDistance", "吠える声が聞こえる距離 (m)");
         binder.Draw("RoarMinInterval", "次に吠えるまでの最短 (秒)");
         binder.Draw("RoarMaxInterval", "次に吠えるまでの最長 (秒)");
-        ImGui::TreePop();
     }
 }

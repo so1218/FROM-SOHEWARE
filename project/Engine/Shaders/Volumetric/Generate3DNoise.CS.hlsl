@@ -3,7 +3,7 @@
 RWTexture3D<float4> gOutputNoise : register(u0);
 
 static const uint kOctaveCount = 4;
-static const float kBaseFrequency = 2.0f; 
+static const float kBaseFrequency = 2.0f;
 static const float kWarpStrength = 0.15f;
 
 // periodごとに繰り返すパーリン
@@ -96,6 +96,6 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float perlin = smoothstep(0.1f, 0.9f, pow(CalculateFractalPerlinNoise(uvw), 1.2f));
     float largeWorley = 1.0f - PeriodicWorleyNoise(uvw * 4.0f, 4.0f);
     float smallWorley = 1.0f - PeriodicWorleyNoise(uvw * 8.0f, 8.0f);
-    
+
     gOutputNoise[dispatchThreadId] = float4(perlin, largeWorley, smallWorley, 0.0f);
 }

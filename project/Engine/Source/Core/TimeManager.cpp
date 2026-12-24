@@ -60,7 +60,7 @@ void TimeManager::Update()
     deltaTime_ = std::min(realDeltaTime, kMaxDeltaTime);
     totalTime_ = totalDuration.count();
 
-    if (realDeltaTime > 0.0001f) 
+    if (realDeltaTime > 0.0001f)
     {
         fps_ = 1.0f / realDeltaTime;
     }

@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "GrassFireEffects.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "ImGuiManager.h"
 #include "RendererManager.h"
 #include "LightManager.h"
@@ -428,44 +430,59 @@ void GrassFireEffects::UpdateFlamesAndSmoke(const std::vector<float>& readback, 
 
 void GrassFireEffects::DebugGui()
 {
-    ImGui::Begin("延焼の演出");
+    if (!Inspector::Begin(InspectorCategory::kEnvironment, "延焼の演出", binder_.get()))
+    {
+        return;
+    }
 
     ImGui::Text("燃えている塊: %d / 炎: 約 %d / 煙: 約 %d", static_cast<int>(peaks_.size()), estimatedFlameCount_, estimatedSmokeCount_);
 
-    ImGui::SeparatorText("燃えている塊の見つけ方");
-    binder_->Draw("PeakThreshold", "これより弱い炎は数えない");
-    binder_->Draw("PeakSeparation", "塊どうしの最短の間隔 (m)");
+    if (EditorGui::Section("燃えている塊の見つけ方", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("PeakThreshold", "これより弱い炎は数えない");
+        binder_->Draw("PeakSeparation", "塊どうしの最短の間隔 (m)");
+    }
 
-    ImGui::SeparatorText("炎の光");
-    binder_->Draw("LightColor", "色");
-    binder_->Draw("LightIntensity", "強さ");
-    binder_->Draw("LightRadius", "届く距離");
-    binder_->Draw("LightHeight", "地面からの高さ");
-    binder_->Draw("LightVolumetricIntensity", "霧の中の光の筋の強さ");
-    binder_->Draw("LightGatherRadius", "一番強い所からまとめる範囲 (m)");
-    binder_->Draw("LightSpreadRadiusRate", "火の広がりに応じて届く距離を伸ばす割合");
+    if (EditorGui::Section("炎の光"))
+    {
+        binder_->Draw("LightColor", "色");
+        binder_->Draw("LightIntensity", "強さ");
+        binder_->Draw("LightRadius", "届く距離");
+        binder_->Draw("LightHeight", "地面からの高さ");
+        binder_->Draw("LightVolumetricIntensity", "ボリュメトリックの強さ");
+        binder_->Draw("LightGatherRadius", "一番強い所からまとめる範囲 (m)");
+        binder_->Draw("LightSpreadRadiusRate", "火の広がりに応じて届く距離を伸ばす割合");
+    }
 
-    ImGui::SeparatorText("火の粉");
-    binder_->Draw("MaxEmberEmitterCount", "出す場所の数");
+    if (EditorGui::Section("火の粉"))
+    {
+        binder_->Draw("MaxEmberEmitterCount", "出す場所の数");
+    }
 
-    ImGui::SeparatorText("炎 (grassFireFlame)");
-    binder_->Draw("FlameThreshold", "これより弱いマスには出さない");
-    binder_->Draw("FlameRatePerSquareMeter", "1 m² で 1 秒に出す数 (炎が一番強いとき)");
-    binder_->Draw("FlameSpawnHeight", "出す高さ (m)");
-    binder_->Draw("MaxFlameCount", "同時に出す数の上限");
+    if (EditorGui::Section("炎 (grassFireFlame)"))
+    {
+        binder_->Draw("FlameThreshold", "これより弱いマスには出さない");
+        binder_->Draw("FlameRatePerSquareMeter", "1 m² で 1 秒に出す数 (炎が一番強いとき)");
+        binder_->Draw("FlameSpawnHeight", "出す高さ (m)");
+        binder_->Draw("MaxFlameCount", "同時に出す数の上限");
+    }
 
-    ImGui::SeparatorText("煙 (grassFireSmoke)");
-    binder_->Draw("SmokeRatePerSquareMeter", "1 m² で 1 秒に出す数 (燃えている間)");
-    binder_->Draw("SmokeDuration", "燃え尽きてから出し続ける秒数");
-    binder_->Draw("SmokeSpawnHeight", "出す高さ (m)");
-    binder_->Draw("MaxSmokeCount", "同時に出す数の上限");
+    if (EditorGui::Section("煙 (grassFireSmoke)"))
+    {
+        binder_->Draw("SmokeRatePerSquareMeter", "1 m² で 1 秒に出す数 (燃えている間)");
+        binder_->Draw("SmokeDuration", "燃え尽きてから出し続ける秒数");
+        binder_->Draw("SmokeSpawnHeight", "出す高さ (m)");
+        binder_->Draw("MaxSmokeCount", "同時に出す数の上限");
+    }
 
-    ImGui::SeparatorText("燃える音");
-    binder_->Draw("MaxFireSoundCount", "同時に鳴らす数");
-    binder_->Draw("FireSoundVolume", "大きさ");
-    binder_->Draw("FireSoundMaxDistance", "聞こえる距離 (m)");
-    binder_->Draw("FireSoundFadeTime", "鳴り始めと消えるときの秒数");
-    binder_->Draw("FireSoundHeight", "地面からの高さ (m)");
+    if (EditorGui::Section("燃える音"))
+    {
+        binder_->Draw("MaxFireSoundCount", "同時に鳴らす数");
+        binder_->Draw("FireSoundVolume", "大きさ");
+        binder_->Draw("FireSoundMaxDistance", "聞こえる距離 (m)");
+        binder_->Draw("FireSoundFadeTime", "鳴り始めと消えるときの秒数");
+        binder_->Draw("FireSoundHeight", "地面からの高さ (m)");
+    }
 
-    ImGui::End();
+    Inspector::End();
 }

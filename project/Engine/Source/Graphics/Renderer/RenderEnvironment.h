@@ -11,7 +11,7 @@ class TextureLoader;
 class ShaderDescriptorHeap;
 class LightManager;
 class FrameConstants;
-class PostEffectManager; 
+class PostEffectManager;
 class RenderStatistics;
 class GpuProfiler;
 

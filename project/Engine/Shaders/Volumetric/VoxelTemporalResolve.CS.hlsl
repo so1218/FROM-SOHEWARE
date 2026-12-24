@@ -88,15 +88,18 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 worldPosition = gFrameData.cameraWorldPosition
                          + GetViewRayDirection(screenUV, gFrameData.invViewProj, gFrameData.cameraWorldPosition) * distanceFromCamera;
 
-    float4 previousClip = mul(float4(worldPosition, 1.0f), gFrameData.prevViewProj);
-    float2 previousUV = previousClip.xy / previousClip.w * float2(0.5f, -0.5f) + 0.5f;
-    float previousDistance = length(worldPosition - gFrameData.prevCameraWorldPosition);
-    float3 previousUVW = float3(previousUV, FroxelDistanceToDepthUV(previousDistance, nearDistance, farDistance));
-
     float4 history = current;
-    if (all(previousUVW >= 0.0f) && all(previousUVW <= 1.0f))
+    float4 previousClip = mul(float4(worldPosition, 1.0f), gFrameData.prevViewProj);
+    // 前のフレームのカメラの後ろにあった所は、wで割ると画面の中に映ってしまうので履歴を読まない
+    if (previousClip.w > 0.0f)
     {
-        history = gVoxelHistory.SampleLevel(gLinearClampSampler, previousUVW, 0);
+        float2 previousUV = previousClip.xy / previousClip.w * float2(0.5f, -0.5f) + 0.5f;
+        float previousDistance = length(worldPosition - gFrameData.prevCameraWorldPosition);
+        float3 previousUVW = float3(previousUV, FroxelDistanceToDepthUV(previousDistance, nearDistance, farDistance));
+        if (all(previousUVW >= 0.0f) && all(previousUVW <= 1.0f))
+        {
+            history = gVoxelHistory.SampleLevel(gLinearClampSampler, previousUVW, 0);
+        }
     }
     history = clamp(history, clipMin, clipMax);
 

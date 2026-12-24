@@ -23,7 +23,7 @@ public:
 
 private:
     static constexpr uint32_t kMaxInstanceCount = 16384;
-    static constexpr uint32_t kFrameBufferCount = 2;  
+    static constexpr uint32_t kFrameBufferCount = 2;
 
     /// Submitされた1枚分と、その重なり順
     struct SubmittedSprite

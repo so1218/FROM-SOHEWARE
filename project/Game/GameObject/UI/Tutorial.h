@@ -37,12 +37,12 @@ private:
         Dodge,
         Jump,
         Crawl,
-        Hide,         
+        Hide,
         Aim,
         Shoot,
         Reload,
         SwitchAmmo,
-        Ignite,      
+        Ignite,
         BurnZombie,
         Complete,
         Finished,
@@ -51,17 +51,17 @@ private:
     /// 1つの説明の表示の流れ
     enum class Phase
     {
-        Delay,     
+        Delay,
         FadeIn,
-        Waiting,  
-        Cleared,  
+        Waiting,
+        Cleared,
         FadeOut,
     };
 
     /// 説明1つ分の文章と、キーとボタンの画像
     struct StepContent
     {
-        std::string saveKey;   
+        std::string saveKey;
         std::string message;
         std::string keyboardIcons;
         std::string controllerIcons;
@@ -103,8 +103,8 @@ private:
     Step resumeStep_ = Step::Move;
     Phase phase_ = Phase::Delay;
     float phaseTimer_ = 0.0f;
-    float visibility_ = 0.0f;      
-    float heldTime_ = 0.0f;       
+    float visibility_ = 0.0f;
+    float heldTime_ = 0.0f;
     int shotCountAtStart_ = 0;
     int reloadCountAtStart_ = 0;
     int igniteCountAtStart_ = 0;
@@ -113,11 +113,11 @@ private:
 
     // 調整する値
     bool isEnabled_ = true;
-    float startDelay_ = 1.0f;      
+    float startDelay_ = 1.0f;
     float fadeTime_ = 0.3f;
-    float clearedWaitTime_ = 0.6f;  
-    float requiredHoldTime_ = 1.0f; 
-    float completeShowTime_ = 2.0f; 
+    float clearedWaitTime_ = 0.6f;
+    float requiredHoldTime_ = 1.0f;
+    float completeShowTime_ = 2.0f;
     /// ゾンビに火がついてから次へ進むまで
     float burnZombieWaitTime_ = 5.0f;
     float skipHoldTime_ = 1.0f;
@@ -134,12 +134,12 @@ private:
     FS::Vector2 panelOffset_ = { 0.0f, 200.0f };
     FS::Vector2 panelSize_ = { 1280.0f, 130.0f };
     FS::Vector4 panelColor_ = { 0.0f, 0.0f, 0.0f, 0.7f };
-    float panelEdgeFade_ = 0.35f;   
+    float panelEdgeFade_ = 0.35f;
 
     FS::Vector4 textColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     float fontSize_ = 28.0f;
-    float textOffsetY_ = -24.0f;   
+    float textOffsetY_ = -24.0f;
     float iconSize_ = 48.0f;
     float iconSpacing_ = 8.0f;
-    float iconOffsetY_ = 26.0f;     
+    float iconOffsetY_ = 26.0f;
 };

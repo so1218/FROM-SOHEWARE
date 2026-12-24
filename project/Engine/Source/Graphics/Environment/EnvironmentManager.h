@@ -25,11 +25,11 @@ struct TimeOfDayProfile
     Vector3 ambientGroundColor;
 };
 
-enum class WeatherState 
+enum class WeatherState
 {
-    Sunny,          
-    Rain,             
-    Thunderstorm    
+    Sunny,
+    Rain,
+    Thunderstorm
 };
 
 /// ボリュームフォグの見た目
@@ -43,7 +43,7 @@ struct FogProfile
     float extinction = 0.005f;
     float erosion = 0.0f;
     float windSpeedMultiplier = 1.0f;
-    float sunScattering = 13.0f; 
+    float sunScattering = 13.0f;
 };
 
 /// 天候で変わる地形の質感と霧
@@ -64,17 +64,17 @@ struct WeatherVisualParams
 /// 天候ごとの雲と光と風、空の色
 struct WeatherProfile
 {
-    float cloudThreshold;       
+    float cloudThreshold;
     float cloudShadowBrightness;
-    float lightDimmer;          
-    float atmosphereGlowDimmer; 
+    float lightDimmer;
+    float atmosphereGlowDimmer;
     float wetness;
     float rainIntensity;
     Vector2 windDirection;
     float windSpeed;
     float windTurbulence;
-    Vector3 skyZenithColor;     
-    Vector3 skyHorizonColor;    
+    Vector3 skyZenithColor;
+    Vector3 skyHorizonColor;
     float skyColorBlendWeight;
     float transitionSpeed;
 
@@ -111,6 +111,7 @@ public:
     void LoadSettings(const std::string& groupName);
 
     void Update(LightManager* lightManager);
+    /// インスペクターの「時間と天気」に、時間帯と天気を出す
     void DebugGui();
 
     void Finalize();
@@ -155,12 +156,15 @@ private:
     EnvironmentManager& operator=(const EnvironmentManager&) = delete;
 
     const WeatherProfile& GetWeatherProfile(WeatherState state) const;
-    /// 霧の設定をImGuiに並べる
-    void DrawFogSettings(const std::string& prefix);
+    // インスペクターの「時間帯」と「天気」の中身
+    void DrawTimeOfDaySettings();
+    void DrawWeatherSettings();
+    /// 霧の設定を並べ、labelPrefixは絞り込んでいるときにどの霧かを見分けるため名前の前に付ける
+    void DrawFogSettings(const std::string& prefix, const std::string& labelPrefix);
 
     Engine* engine_ = nullptr;
     std::unique_ptr<PropertyBinder> binder_;
-    int32_t startWeather_ = 0; 
+    int32_t startWeather_ = 0;
 
     float timeOfDay_ = 12.0f;
     float timeSpeedMultiplier_ = 24.0f;
@@ -171,12 +175,14 @@ private:
     /// 時刻を、夕方の移り変わりの時刻に合わせて見た目の時刻に変える
     float CalculateVisualTime(float time) const;
     bool isTimeFlowEnabled_ = true;
+    /// falseの間は平行光源を手で決め、空の太陽はその向きに合わせる
+    bool isSunDrivenByTime_ = true;
     Vector3 sunDirection_ = { 0.0f, -1.0f, 0.0f };
 
-    TimeOfDayProfile profileNight_;   
-    TimeOfDayProfile profileSunrise_; 
-    TimeOfDayProfile profileDay_;     
-    TimeOfDayProfile profileSunset_; 
+    TimeOfDayProfile profileNight_;
+    TimeOfDayProfile profileSunrise_;
+    TimeOfDayProfile profileDay_;
+    TimeOfDayProfile profileSunset_;
 
     /// 時刻で混ぜた今の色
     TimeOfDayProfile currentProfile_;
@@ -187,7 +193,7 @@ private:
 
     WeatherState currentWeather_ = WeatherState::Sunny;
     WeatherState targetWeather_ = WeatherState::Sunny;
-    float weatherTransitionT_ = 1.0f; 
+    float weatherTransitionT_ = 1.0f;
     float accumulatedWindTime_ = 0.0f;
     Vector2 windOffset_ = { 0.0f, 0.0f };
 
@@ -207,7 +213,7 @@ private:
     WeatherProfile transitionFrom_;
     bool hasTransitionFrom_ = false;
 
-    WeatherState editingWeather_ = WeatherState::Sunny; 
+    WeatherState editingWeather_ = WeatherState::Sunny;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
     GlobalEnvironmentData* cbData_ = nullptr;

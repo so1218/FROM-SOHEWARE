@@ -16,7 +16,7 @@ inline constexpr float PI = std::numbers::pi_v<float>;
 Vector3 Project(const Vector3 worldPosition,
     float viewportX, float viewportY,
     float viewportWidth, float viewportHeight,
-    const Matrix4x4 viewProjection);
+    const Matrix4x4& viewProjection);
 
 // colorは0xRRGGBBAA
 Vector4 Uint32ToColorVector(uint32_t color);
@@ -36,6 +36,13 @@ template <typename T>
 inline T Lerp(const T& a, const T& b, float t)
 {
     return a * (1.0f - t) + b * t;
+}
+
+/// edge0からedge1の間を0~1にして、両端がなめらかになるようにつなぐ
+inline float SmoothStep(float edge0, float edge1, float value)
+{
+    const float ratio = std::clamp((value - edge0) / (edge1 - edge0), 0.0f, 1.0f);
+    return ratio * ratio * (3.0f - 2.0f * ratio);
 }
 
 }

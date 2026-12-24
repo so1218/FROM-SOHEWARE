@@ -2,6 +2,7 @@
 #include "WorldInteractionSystem.h"
 #include "Engine.h"
 #include "PropertyBinder.h"
+#include "Inspector.h"
 #include "Terrain.h"
 #include "WorldInteractionPass.h"
 
@@ -25,7 +26,7 @@ void WorldInteractionSystem::Initialize()
 void WorldInteractionSystem::Update()
 {
     // 地形があれば、ハイトマップの中心と大きさを合わせる
-    if (terrain_) 
+    if (terrain_)
     {
         constants_.terrainCenter = terrain_->GetCenterXZ();
         constants_.terrainSize = terrain_->GetSizeXZ();
@@ -40,14 +41,15 @@ void WorldInteractionSystem::Draw()
 
 void WorldInteractionSystem::DebugGui()
 {
-    ImGui::Begin("ワールドインタラクション");
+    if (!Inspector::Begin(InspectorCategory::kEnvironment, "草と霧の押しのけ", binder_.get()))
+    {
+        return;
+    }
 
-    binder_->Draw("TrailDuration", "足跡の持続時間 (秒)");
-    binder_->Draw("WorldSize", "カバーするワールド範囲 (m)");
-    ImGui::TextDisabled("マップの中身はバッファビューアーの「体の跡」で見る");
+    binder_->Draw("TrailDuration", "跡が消えるまでの時間 (秒)");
+    binder_->Draw("WorldSize", "地図が覆う広さ (m)");
 
-    ImGui::End();
-
+    Inspector::End();
 }
 
 }

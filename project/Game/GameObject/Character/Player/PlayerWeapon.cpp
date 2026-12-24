@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "PlayerWeapon.h"
+#include "EditorGui.h"
+#include "Inspector.h"
 #include "GameRandom.h"
 #include "Engine.h"
 #include "CollisionManager.h"
@@ -529,7 +531,7 @@ void PlayerWeapon::BindEjectSettings(const std::string& prefix, EjectSettings& s
 void PlayerWeapon::DrawEjectSettings(const std::string& prefix)
 {
     binder_->Draw(prefix + " Offset", "出る位置 (銃から見て)");
-    binder_->Draw(prefix + " Direction", "飛ぶ向き (カメラから見て。x 右, y 上, z 奥)");
+    binder_->Draw(prefix + " Direction", "飛ぶ向き (カメラから見て x 右、y 上、z 奥)");
     binder_->Draw(prefix + " Scale", "大きさ");
     binder_->Draw(prefix + " Eject Speed", "飛び出す速さ");
     binder_->Draw(prefix + " Spread", "向きのばらつき");
@@ -540,62 +542,68 @@ void PlayerWeapon::DrawEjectSettings(const std::string& prefix)
 
 void PlayerWeapon::DebugGui()
 {
-    if (ImGui::CollapsingHeader("武器設定"))
+    if (!Inspector::Begin(GameInspectorCategory::kCharacter, "プレイヤーの銃", binder_.get()))
     {
-        ImGui::Indent();
+        return;
+    }
 
-        binder_->DrawModel("P365Model", "モデル・オフセット調整");
+    ImGui::Text("残り: %d / %d %s", GetAmmo(), GetMagazineSize(), IsReloading() ? "(リロード中)" : "");
 
-        ImGui::Spacing();
-        ImGui::TextDisabled("マズルフラッシュ設定");
-        binder_->Draw("Muzzle Flash Color", "発光色");
-        binder_->Draw("Muzzle Flash Intensity", "発光強度");
-        binder_->Draw("Muzzle Flash Radius", "照射半径");
-        binder_->Draw("Muzzle Flash Volumetric", "ボリュメトリック散乱強度");
-        binder_->Draw("Muzzle Flash Duration", "発光時間");
-        binder_->Draw("Muzzle Offset", "銃口位置オフセット");
+    if (EditorGui::Section("性能", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        binder_->Draw("BaseDamage", "1 発のダメージ");
+        binder_->Draw("MaxDistance", "届く距離");
+        binder_->Draw("FireInterval", "1 発ごとの間隔 (秒)");
+        binder_->Draw("MagazineSize", "装弾数");
+        binder_->Draw("ReloadTime", "リロードにかかる時間 (秒)");
 
-        ImGui::Spacing();
-        ImGui::TextDisabled("銃声");
-        binder_->Draw("Shot Sound Volume", "本体の破裂音 (gunShot) の大きさ");
+        EditorGui::SubHeading("焼夷弾");
+        binder_->Draw("IncendiaryMagazineSize", "装弾数");
+        binder_->Draw("IncendiaryRadius", "火をつける範囲");
+        binder_->Draw("IncendiaryGroundReach", "地面に火をつけられる高さ");
+    }
+
+    binder_->DrawModel("P365Model", "モデル");
+
+    if (EditorGui::Section("銃口の光"))
+    {
+        binder_->Draw("Muzzle Offset", "銃口の位置");
+        binder_->Draw("Muzzle Flash Color", "色");
+        binder_->Draw("Muzzle Flash Intensity", "強さ");
+        binder_->Draw("Muzzle Flash Radius", "届く距離");
+        binder_->Draw("Muzzle Flash Volumetric", "ボリュメトリックの強さ");
+        binder_->Draw("Muzzle Flash Duration", "光っている時間 (秒)");
+    }
+
+    if (EditorGui::Section("音"))
+    {
+        binder_->Draw("Shot Sound Volume", "破裂音 (gunShot) の大きさ");
         binder_->Draw("Shot Boom Volume", "低い音 (gunShotBoom) の大きさ");
         binder_->Draw("Shot Trail Volume", "遠くへ響く音 (gunShotTrail) の大きさ");
-        binder_->Draw("Shot Incendiary Volume", "焼夷弾のときに重ねる燃える音 (gunShotIncendiary) の大きさ");
-        binder_->Draw("AmmoSwitchVolume", "弾を切り替えたときの音 (ammoSwitch) の大きさ");
+        binder_->Draw("Shot Incendiary Volume", "焼夷弾で重ねる燃える音 (gunShotIncendiary) の大きさ");
+        binder_->Draw("AmmoSwitchVolume", "弾を切り替える音 (ammoSwitch) の大きさ");
+    }
 
-        ImGui::Spacing();
-        ImGui::TextDisabled("性能設定");
-        binder_->Draw("BaseDamage", "基本ダメージ");
-        binder_->Draw("MaxDistance", "最大射程");
-        binder_->Draw("IncendiaryRadius", "焼夷弾で火をつける範囲");
-        binder_->Draw("IncendiaryGroundReach", "焼夷弾が地面に火をつける高さ");
-        binder_->Draw("MagazineSize", "装弾数");
-        binder_->Draw("IncendiaryMagazineSize", "焼夷弾の装弾数");
-        binder_->Draw("FireInterval", "1 発ごとの間隔 (秒)");
-        binder_->Draw("ReloadTime", "リロード時間 (秒)");
-        ImGui::Text("残り: %d / %d %s", GetAmmo(), GetMagazineSize(), IsReloading() ? "(リロード中)" : "");
-
-        ImGui::Spacing();
-        ImGui::TextDisabled("リロードの演出");
+    if (EditorGui::Section("リロードの動き"))
+    {
         binder_->Draw("Reload Tilt Axis", "銃を傾ける軸 (手から見て)");
         binder_->Draw("Reload Tilt Angle", "傾ける角度 (度)");
         binder_->Draw("Reload Tilt In Time", "傾けるまで (秒)");
         binder_->Draw("Reload Tilt Out Time", "戻すまで (秒)");
 
-        if (ImGui::TreeNode("マガジン"))
+        if (EditorGui::TreeNode("落ちるマガジン"))
         {
             DrawEjectSettings("Magazine");
-            binder_->DrawModel("MagazineModel", "マガジンの見た目 (色や質感だけを使う)");
-            ImGui::TreePop();
+            binder_->DrawModel("MagazineModel", "マガジンの見た目 (色と質感だけを使う)");
+            EditorGui::TreePop();
         }
-
-        if (ImGui::TreeNode("薬莢"))
-        {
-            DrawEjectSettings("Casing");
-            binder_->DrawModel("CasingModel", "薬莢の見た目 (色や質感だけを使う)");
-            ImGui::TreePop();
-        }
-
-        ImGui::Unindent();
     }
+
+    if (EditorGui::Section("飛び出す薬莢"))
+    {
+        DrawEjectSettings("Casing");
+        binder_->DrawModel("CasingModel", "薬莢の見た目 (色と質感だけを使う)");
+    }
+
+    Inspector::End();
 }
