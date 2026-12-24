@@ -103,10 +103,10 @@ void ImGuiManager::Initialize(
     const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f);
     const ImVec4 textDisabled = ImVec4(0.45f, 0.43f, 0.40f, 1.00f);
 
-    const ImVec4 navyBase = ImVec4(0.03f, 0.07f, 0.15f, 1.00f);
-    const ImVec4 navyHover = ImVec4(0.06f, 0.12f, 0.25f, 1.00f);
-    const ImVec4 navyActive = ImVec4(0.10f, 0.18f, 0.35f, 1.00f);
-    const ImVec4 navyBorder = ImVec4(0.08f, 0.14f, 0.26f, 0.85f);
+    const ImVec4 greenBase = ImVec4(0.023f, 0.084f, 0.035f, 1.00f);
+    const ImVec4 greenHover = ImVec4(0.046f, 0.143f, 0.065f, 1.00f);
+    const ImVec4 greenActive = ImVec4(0.078f, 0.211f, 0.104f, 1.00f);
+    const ImVec4 greenBorder = ImVec4(0.064f, 0.163f, 0.084f, 0.85f);
 
     // ウィンドウと背景
     style.Colors[ImGuiCol_WindowBg] = bgDark;
@@ -114,71 +114,71 @@ void ImGuiManager::Initialize(
     style.Colors[ImGuiCol_PopupBg] = ImVec4(0.04f, 0.04f, 0.04f, 0.96f);
     // ポップアップに目が行くよう、後ろを暗く沈める
     style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.6f);
-    style.Colors[ImGuiCol_Border] = navyBorder;
+    style.Colors[ImGuiCol_Border] = greenBorder;
     style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
 
     // フレーム
     style.Colors[ImGuiCol_FrameBg] = ImVec4(0.05f, 0.05f, 0.05f, 0.90f);
-    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.04f, 0.08f, 0.16f, 0.90f);
-    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.06f, 0.12f, 0.22f, 0.95f);
+    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.031f, 0.094f, 0.044f, 0.90f);
+    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.049f, 0.139f, 0.067f, 0.95f);
 
     // タイトルバーとメニュー
     style.Colors[ImGuiCol_TitleBg] = ImVec4(0.02f, 0.02f, 0.02f, 1.00f);
-    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.04f, 0.07f, 0.14f, 1.00f);
+    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.031f, 0.083f, 0.041f, 1.00f);
     style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.02f, 0.02f, 0.02f, 0.75f);
     style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
 
     // ボタン
-    style.Colors[ImGuiCol_Button] = navyBase;
-    style.Colors[ImGuiCol_ButtonHovered] = navyHover;
-    style.Colors[ImGuiCol_ButtonActive] = navyActive;
+    style.Colors[ImGuiCol_Button] = greenBase;
+    style.Colors[ImGuiCol_ButtonHovered] = greenHover;
+    style.Colors[ImGuiCol_ButtonActive] = greenActive;
 
     // ヘッダー
-    style.Colors[ImGuiCol_Header] = ImVec4(0.04f, 0.08f, 0.16f, 0.75f);
-    style.Colors[ImGuiCol_HeaderHovered] = navyHover;
-    style.Colors[ImGuiCol_HeaderActive] = navyActive;
+    style.Colors[ImGuiCol_Header] = ImVec4(0.031f, 0.094f, 0.044f, 0.75f);
+    style.Colors[ImGuiCol_HeaderHovered] = greenHover;
+    style.Colors[ImGuiCol_HeaderActive] = greenActive;
 
     // タブ
     style.Colors[ImGuiCol_Tab] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
-    style.Colors[ImGuiCol_TabHovered] = navyHover;
-    style.Colors[ImGuiCol_TabActive] = ImVec4(0.05f, 0.10f, 0.20f, 1.00f);
+    style.Colors[ImGuiCol_TabHovered] = greenHover;
+    style.Colors[ImGuiCol_TabActive] = ImVec4(0.039f, 0.118f, 0.054f, 1.00f);
     style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.03f, 0.03f, 0.03f, 1.00f);
-    style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.03f, 0.06f, 0.12f, 1.00f);
+    style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.024f, 0.071f, 0.033f, 1.00f);
 
     // スライダーと区切り線、チェックマーク
-    style.Colors[ImGuiCol_SliderGrab] = navyBase;
-    style.Colors[ImGuiCol_SliderGrabActive] = navyActive;
-    style.Colors[ImGuiCol_CheckMark] = navyActive;
-    style.Colors[ImGuiCol_Separator] = navyBorder;
-    style.Colors[ImGuiCol_SeparatorHovered] = navyHover;
-    style.Colors[ImGuiCol_SeparatorActive] = navyActive;
-    style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.04f, 0.08f, 0.16f, 0.50f);
-    style.Colors[ImGuiCol_ResizeGripHovered] = navyHover;
-    style.Colors[ImGuiCol_ResizeGripActive] = navyActive;
+    style.Colors[ImGuiCol_SliderGrab] = greenBase;
+    style.Colors[ImGuiCol_SliderGrabActive] = greenActive;
+    style.Colors[ImGuiCol_CheckMark] = greenActive;
+    style.Colors[ImGuiCol_Separator] = greenBorder;
+    style.Colors[ImGuiCol_SeparatorHovered] = greenHover;
+    style.Colors[ImGuiCol_SeparatorActive] = greenActive;
+    style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.031f, 0.094f, 0.044f, 0.50f);
+    style.Colors[ImGuiCol_ResizeGripHovered] = greenHover;
+    style.Colors[ImGuiCol_ResizeGripActive] = greenActive;
 
     // スクロールバー
     style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.02f, 0.02f, 0.02f, 0.60f);
-    style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.04f, 0.08f, 0.15f, 0.80f);
-    style.Colors[ImGuiCol_ScrollbarGrabHovered] = navyHover;
-    style.Colors[ImGuiCol_ScrollbarGrabActive] = navyActive;
+    style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.033f, 0.093f, 0.044f, 0.80f);
+    style.Colors[ImGuiCol_ScrollbarGrabHovered] = greenHover;
+    style.Colors[ImGuiCol_ScrollbarGrabActive] = greenActive;
 
     // テキスト
     style.Colors[ImGuiCol_Text] = textParchment;
     style.Colors[ImGuiCol_TextDisabled] = textDisabled;
 
     // ドッキングプレビュー
-    style.Colors[ImGuiCol_DockingPreview] = ImVec4(0.08f, 0.14f, 0.26f, 0.40f);
+    style.Colors[ImGuiCol_DockingPreview] = ImVec4(0.064f, 0.163f, 0.084f, 0.40f);
 
-    // 表とグラフも、ImGuiの灰色と明るい青を使わず紺と生成りにそろえる
-    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.04f, 0.07f, 0.14f, 1.00f);
-    style.Colors[ImGuiCol_TableBorderStrong] = navyBorder;
-    style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.06f, 0.10f, 0.18f, 1.00f);
+    // 表とグラフも、ImGuiの灰色と明るい青を使わず暗い緑と生成りにそろえる
+    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.031f, 0.083f, 0.041f, 1.00f);
+    style.Colors[ImGuiCol_TableBorderStrong] = greenBorder;
+    style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.048f, 0.115f, 0.062f, 1.00f);
     style.Colors[ImGuiCol_TableRowBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     style.Colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.96f, 0.94f, 0.88f, 0.03f);
     style.Colors[ImGuiCol_PlotLines] = ImVec4(0.72f, 0.70f, 0.64f, 1.00f);
     style.Colors[ImGuiCol_PlotLinesHovered] = textParchment;
-    style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.16f, 0.27f, 0.45f, 0.85f);
-    style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.22f, 0.35f, 0.56f, 0.90f);
+    style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.134f, 0.306f, 0.170f, 0.85f);
+    style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.187f, 0.393f, 0.230f, 0.90f);
 
     // 余白と角の丸み、枠線
     style.Alpha = 1.0f;

@@ -10,7 +10,7 @@ RWStructuredBuffer<GrassInstanceData> gOutputGrassData : register(u0);
 // 描画引数で、InstanceCountに見えた本数を足していく
 RWByteAddressBuffer gIndirectDrawArgs : register(u1);
 
-// DispatchのXは65535までなので、Yに折り返している
+// DispatchのXは65535グループまでなので、64スレッドのグループを1024個並べたらYに折り返す
 static const uint kThreadsPerRow = 65536;
 // D3D12_DRAW_ARGUMENTSのInstanceCountの位置(バイト)
 static const uint kInstanceCountOffset = 4;

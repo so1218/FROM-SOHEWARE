@@ -104,7 +104,7 @@ float CalculateVolumeMask(FogVolume volume, float3 localPosition)
     float distanceFromCenter = length(localPosition);
     if (distanceFromCenter >= 1.0f)
         return 0.0f;
-    return smoothstep(1.0f, 1.0f - volume.blendDistance, distanceFromCenter);
+    return smoothstep(1.0f, 1.0f - max(volume.blendDistance, kMinSafeDistance), distanceFromCenter);
 }
 
 // 高さの霧が一番濃い高さ

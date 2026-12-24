@@ -7,12 +7,13 @@ namespace FS
 namespace EditorGui
 {
 
-inline constexpr ImVec4 kUnsavedColor = { 1.0f, 0.90f, 0.30f, 1.0f };
+/// 描画先がsRGBなので、画面で#FFE033に見える値にしてある
+inline constexpr ImVec4 kUnsavedColor = { 1.000f, 0.745f, 0.033f, 1.0f };
 inline constexpr ImVec4 kSelectionColor = { 1.0f, 0.82f, 0.35f, 1.0f };
 inline constexpr ImVec4 kWarningColor = { 0.95f, 0.55f, 0.35f, 1.0f };
 inline constexpr ImVec4 kDangerButtonColor = { 0.45f, 0.14f, 0.12f, 1.0f };
-/// 選んだ行の紺と見分けるため、見出しの帯は彩度を落とした暗い紺にする
-inline constexpr ImVec4 kSectionHeaderColor = { 0.040f, 0.050f, 0.080f, 1.0f };
+/// 選んだ行の緑と見分けるため、見出しの帯は彩度を落とした暗い緑にする
+inline constexpr ImVec4 kSectionHeaderColor = { 0.032f, 0.056f, 0.038f, 1.0f };
 
 /// CollapsingHeaderの代わり
 bool Section(const char* label, ImGuiTreeNodeFlags flags = 0);
