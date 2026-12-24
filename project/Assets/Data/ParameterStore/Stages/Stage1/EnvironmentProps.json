@@ -362,6 +362,328 @@
             ],
             "ModelName": "bonfire"
         },
+        "Master_bonfire": {
+            "MasterModel_Mat0_AddShadow": 1,
+            "MasterModel_Mat0_AlbedoMap": "white1x1",
+            "MasterModel_Mat0_AlphaThres": 0.009999999776482582,
+            "MasterModel_Mat0_Color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat0_DiffuseRef": 4.0,
+            "MasterModel_Mat0_DisEnable": 0,
+            "MasterModel_Mat0_DisThres": 0.5,
+            "MasterModel_Mat0_DissolveTex": "white1x1",
+            "MasterModel_Mat0_EdgeColor": [
+                1.0,
+                0.5,
+                0.0
+            ],
+            "MasterModel_Mat0_EdgeInten": 2.0,
+            "MasterModel_Mat0_EdgeWidth": 0.05000000074505806,
+            "MasterModel_Mat0_Emissive": 1.0,
+            "MasterModel_Mat0_EnvMapInt": 0.0,
+            "MasterModel_Mat0_EnvMapTex": "pure_sky",
+            "MasterModel_Mat0_LightMode": 1,
+            "MasterModel_Mat0_Lighting": 1,
+            "MasterModel_Mat0_Metalness": 0.0,
+            "MasterModel_Mat0_NormEnable": 0,
+            "MasterModel_Mat0_NormInten": 1.0,
+            "MasterModel_Mat0_NormTile": 1.0,
+            "MasterModel_Mat0_NormalMapTex": "white1x1",
+            "MasterModel_Mat0_OutlineColor": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ],
+            "MasterModel_Mat0_OutlineEnable": 0,
+            "MasterModel_Mat0_OutlineWidth": 1.0,
+            "MasterModel_Mat0_RimColor": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat0_RimEnable": 0,
+            "MasterModel_Mat0_RimInten": 1.0,
+            "MasterModel_Mat0_RimPower": 3.0,
+            "MasterModel_Mat0_RimUseDir": 0,
+            "MasterModel_Mat0_Roughness": 0.5,
+            "MasterModel_Mat0_ShadowBias": 0.0005000000237487257,
+            "MasterModel_Mat0_ShadowDens": 0.800000011920929,
+            "MasterModel_Mat0_ShadowEnv": 0.0,
+            "MasterModel_Mat0_ShadowSoft": 0.0,
+            "MasterModel_Mat0_Shininess": 50.0,
+            "MasterModel_Mat0_SpecColor": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat0_ToonRampTex": "toon_ramp_01",
+            "MasterModel_Mat0_UVRot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat0_UVScale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat0_UVTrans": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat0_Wet": 0,
+            "MasterModel_Mat1_AddShadow": 1,
+            "MasterModel_Mat1_AlbedoMap": "white1x1",
+            "MasterModel_Mat1_AlphaThres": 0.009999999776482582,
+            "MasterModel_Mat1_Color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat1_DiffuseRef": 4.0,
+            "MasterModel_Mat1_DisEnable": 0,
+            "MasterModel_Mat1_DisThres": 0.5,
+            "MasterModel_Mat1_DissolveTex": "white1x1",
+            "MasterModel_Mat1_EdgeColor": [
+                1.0,
+                0.5,
+                0.0
+            ],
+            "MasterModel_Mat1_EdgeInten": 2.0,
+            "MasterModel_Mat1_EdgeWidth": 0.05000000074505806,
+            "MasterModel_Mat1_Emissive": 1.0,
+            "MasterModel_Mat1_EnvMapInt": 0.0,
+            "MasterModel_Mat1_EnvMapTex": "pure_sky",
+            "MasterModel_Mat1_LightMode": 1,
+            "MasterModel_Mat1_Lighting": 1,
+            "MasterModel_Mat1_Metalness": 0.0,
+            "MasterModel_Mat1_NormEnable": 0,
+            "MasterModel_Mat1_NormInten": 1.0,
+            "MasterModel_Mat1_NormTile": 1.0,
+            "MasterModel_Mat1_NormalMapTex": "white1x1",
+            "MasterModel_Mat1_OutlineColor": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ],
+            "MasterModel_Mat1_OutlineEnable": 0,
+            "MasterModel_Mat1_OutlineWidth": 1.0,
+            "MasterModel_Mat1_RimColor": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat1_RimEnable": 0,
+            "MasterModel_Mat1_RimInten": 1.0,
+            "MasterModel_Mat1_RimPower": 3.0,
+            "MasterModel_Mat1_RimUseDir": 0,
+            "MasterModel_Mat1_Roughness": 0.5,
+            "MasterModel_Mat1_ShadowBias": 0.0005000000237487257,
+            "MasterModel_Mat1_ShadowDens": 0.800000011920929,
+            "MasterModel_Mat1_ShadowEnv": 0.0,
+            "MasterModel_Mat1_ShadowSoft": 0.0,
+            "MasterModel_Mat1_Shininess": 50.0,
+            "MasterModel_Mat1_SpecColor": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat1_ToonRampTex": "toon_ramp_01",
+            "MasterModel_Mat1_UVRot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat1_UVScale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat1_UVTrans": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat1_Wet": 0,
+            "MasterModel_Mat2_AddShadow": 1,
+            "MasterModel_Mat2_AlbedoMap": "white1x1",
+            "MasterModel_Mat2_AlphaThres": 0.009999999776482582,
+            "MasterModel_Mat2_Color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat2_DiffuseRef": 4.0,
+            "MasterModel_Mat2_DisEnable": 0,
+            "MasterModel_Mat2_DisThres": 0.5,
+            "MasterModel_Mat2_DissolveTex": "white1x1",
+            "MasterModel_Mat2_EdgeColor": [
+                1.0,
+                0.5,
+                0.0
+            ],
+            "MasterModel_Mat2_EdgeInten": 2.0,
+            "MasterModel_Mat2_EdgeWidth": 0.05000000074505806,
+            "MasterModel_Mat2_Emissive": 1.0,
+            "MasterModel_Mat2_EnvMapInt": 0.0,
+            "MasterModel_Mat2_EnvMapTex": "pure_sky",
+            "MasterModel_Mat2_LightMode": 1,
+            "MasterModel_Mat2_Lighting": 1,
+            "MasterModel_Mat2_Metalness": 0.0,
+            "MasterModel_Mat2_NormEnable": 0,
+            "MasterModel_Mat2_NormInten": 1.0,
+            "MasterModel_Mat2_NormTile": 1.0,
+            "MasterModel_Mat2_NormalMapTex": "white1x1",
+            "MasterModel_Mat2_OutlineColor": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ],
+            "MasterModel_Mat2_OutlineEnable": 0,
+            "MasterModel_Mat2_OutlineWidth": 1.0,
+            "MasterModel_Mat2_RimColor": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat2_RimEnable": 0,
+            "MasterModel_Mat2_RimInten": 1.0,
+            "MasterModel_Mat2_RimPower": 3.0,
+            "MasterModel_Mat2_RimUseDir": 0,
+            "MasterModel_Mat2_Roughness": 0.5,
+            "MasterModel_Mat2_ShadowBias": 0.0005000000237487257,
+            "MasterModel_Mat2_ShadowDens": 0.800000011920929,
+            "MasterModel_Mat2_ShadowEnv": 0.0,
+            "MasterModel_Mat2_ShadowSoft": 0.0,
+            "MasterModel_Mat2_Shininess": 50.0,
+            "MasterModel_Mat2_SpecColor": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat2_ToonRampTex": "toon_ramp_01",
+            "MasterModel_Mat2_UVRot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat2_UVScale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat2_UVTrans": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat2_Wet": 0,
+            "MasterModel_Mat3_AddShadow": 1,
+            "MasterModel_Mat3_AlbedoMap": "white1x1",
+            "MasterModel_Mat3_AlphaThres": 0.009999999776482582,
+            "MasterModel_Mat3_Color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat3_DiffuseRef": 4.0,
+            "MasterModel_Mat3_DisEnable": 0,
+            "MasterModel_Mat3_DisThres": 0.5,
+            "MasterModel_Mat3_DissolveTex": "white1x1",
+            "MasterModel_Mat3_EdgeColor": [
+                1.0,
+                0.5,
+                0.0
+            ],
+            "MasterModel_Mat3_EdgeInten": 2.0,
+            "MasterModel_Mat3_EdgeWidth": 0.05000000074505806,
+            "MasterModel_Mat3_Emissive": 1.0,
+            "MasterModel_Mat3_EnvMapInt": 0.0,
+            "MasterModel_Mat3_EnvMapTex": "pure_sky",
+            "MasterModel_Mat3_LightMode": 1,
+            "MasterModel_Mat3_Lighting": 1,
+            "MasterModel_Mat3_Metalness": 0.0,
+            "MasterModel_Mat3_NormEnable": 0,
+            "MasterModel_Mat3_NormInten": 1.0,
+            "MasterModel_Mat3_NormTile": 1.0,
+            "MasterModel_Mat3_NormalMapTex": "white1x1",
+            "MasterModel_Mat3_OutlineColor": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ],
+            "MasterModel_Mat3_OutlineEnable": 0,
+            "MasterModel_Mat3_OutlineWidth": 1.0,
+            "MasterModel_Mat3_RimColor": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat3_RimEnable": 0,
+            "MasterModel_Mat3_RimInten": 1.0,
+            "MasterModel_Mat3_RimPower": 3.0,
+            "MasterModel_Mat3_RimUseDir": 0,
+            "MasterModel_Mat3_Roughness": 0.5,
+            "MasterModel_Mat3_ShadowBias": 0.0005000000237487257,
+            "MasterModel_Mat3_ShadowDens": 0.800000011920929,
+            "MasterModel_Mat3_ShadowEnv": 0.0,
+            "MasterModel_Mat3_ShadowSoft": 0.0,
+            "MasterModel_Mat3_Shininess": 50.0,
+            "MasterModel_Mat3_SpecColor": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat3_ToonRampTex": "toon_ramp_01",
+            "MasterModel_Mat3_UVRot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat3_UVScale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Mat3_UVTrans": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Mat3_Wet": 0,
+            "MasterModel_Rot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_Trans": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "ModelName": "bonfire"
+        },
         "Master_building_01": {
             "MasterModel_AddShadow": 1,
             "MasterModel_AlbedoMap": "white1x1",
@@ -1167,6 +1489,100 @@
                 0.0
             ],
             "MasterModel_TriScale": 0.10000000149011612,
+            "MasterModel_UVRot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_UVScale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_UVTrans": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Wet": 0,
+            "ModelName": "rock_01"
+        },
+        "Master_rock_01": {
+            "MasterModel_AddShadow": 1,
+            "MasterModel_AlbedoMap": "white1x1",
+            "MasterModel_AlphaThres": 0.009999999776482582,
+            "MasterModel_Color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_DiffuseRef": 4.0,
+            "MasterModel_DisEnable": 0,
+            "MasterModel_DisThres": 0.5,
+            "MasterModel_DissolveTex": "white1x1",
+            "MasterModel_EdgeColor": [
+                1.0,
+                0.5,
+                0.0
+            ],
+            "MasterModel_EdgeInten": 2.0,
+            "MasterModel_EdgeWidth": 0.05000000074505806,
+            "MasterModel_Emissive": 1.0,
+            "MasterModel_EnvMapInt": 0.0,
+            "MasterModel_EnvMapTex": "pure_sky",
+            "MasterModel_LightMode": 1,
+            "MasterModel_Lighting": 1,
+            "MasterModel_Metalness": 0.0,
+            "MasterModel_NormEnable": 0,
+            "MasterModel_NormInten": 1.0,
+            "MasterModel_NormTile": 1.0,
+            "MasterModel_NormalMapTex": "white1x1",
+            "MasterModel_OutlineColor": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ],
+            "MasterModel_OutlineEnable": 0,
+            "MasterModel_OutlineWidth": 1.0,
+            "MasterModel_RimColor": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_RimEnable": 0,
+            "MasterModel_RimInten": 1.0,
+            "MasterModel_RimPower": 3.0,
+            "MasterModel_RimUseDir": 0,
+            "MasterModel_Rot": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "MasterModel_Roughness": 0.5,
+            "MasterModel_Scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_ShadowBias": 0.0005000000237487257,
+            "MasterModel_ShadowDens": 0.800000011920929,
+            "MasterModel_ShadowEnv": 0.0,
+            "MasterModel_ShadowSoft": 0.0,
+            "MasterModel_Shininess": 50.0,
+            "MasterModel_SpecColor": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "MasterModel_ToonRampTex": "toon_ramp_01",
+            "MasterModel_Trans": [
+                0.0,
+                0.0,
+                0.0
+            ],
             "MasterModel_UVRot": [
                 0.0,
                 0.0,
