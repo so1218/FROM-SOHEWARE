@@ -44,6 +44,8 @@ public:
     /// すべてを戻す確認に、PropertyBinderの外で保存している物の名前を並べ、「戻す」でrevertを呼ぶ
     /// 外すときは空の関数を渡す
     static void SetRevertAllExtension(std::function<std::vector<std::string>()> collectNames, std::function<void()> revert);
+    /// 保存データのウィンドウで値を変えたあとに呼び、同じ項目をBindしている変数に入れて元に戻す履歴にも入れる
+    static void ApplyEditFromParameterStore(const std::vector<std::string>& groupPath, const std::string& key, const std::any& valueBefore);
 
     // Drawで変えた値を、変えた順に戻したりやり直したりする
     static void Undo();

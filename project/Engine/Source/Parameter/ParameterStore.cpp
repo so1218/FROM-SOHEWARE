@@ -142,51 +142,64 @@ void ParameterStore::DrawGroupRecursive(const std::vector<std::string>& groupPat
             ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.5f, 1.0f), "%s", statusMessage_.c_str());
         }
 
-        bool isEdited = false;
+        // onChangeが項目を足すとこのループが壊れるので、変えた項目はループのあとで変数に入れる
+        std::vector<std::pair<std::string, std::any>> editedItems;
         for (auto& [itemName, value] : group.items)
         {
             std::string label = itemName;
+            const std::any valueBefore = value;
+            bool isItemEdited = false;
 
             if (value.type() == typeid(int32_t))
             {
                 int32_t* typedValue = std::any_cast<int32_t>(&value);
-                isEdited |= ImGui::DragInt(label.c_str(), typedValue, static_cast<float>(dragSensitivity_));
+                isItemEdited = ImGui::DragInt(label.c_str(), typedValue, static_cast<float>(dragSensitivity_));
             }
             else if (value.type() == typeid(float))
             {
                 float* typedValue = std::any_cast<float>(&value);
-                isEdited |= ImGui::DragFloat(label.c_str(), typedValue, dragSensitivity_);
+                isItemEdited = ImGui::DragFloat(label.c_str(), typedValue, dragSensitivity_);
             }
             else if (value.type() == typeid(bool))
             {
                 bool* typedValue = std::any_cast<bool>(&value);
-                isEdited |= ImGui::Checkbox(label.c_str(), typedValue);
+                isItemEdited = ImGui::Checkbox(label.c_str(), typedValue);
             }
             else if (value.type() == typeid(Vector2))
             {
                 Vector2* typedValue = std::any_cast<Vector2>(&value);
-                isEdited |= ImGui::DragFloat2(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
+                isItemEdited = ImGui::DragFloat2(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
             }
             else if (value.type() == typeid(Vector3))
             {
                 Vector3* typedValue = std::any_cast<Vector3>(&value);
-                isEdited |= ImGui::DragFloat3(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
+                isItemEdited = ImGui::DragFloat3(label.c_str(), reinterpret_cast<float*>(typedValue), dragSensitivity_);
             }
             else if (value.type() == typeid(Vector4))
             {
                 Vector4* typedValue = std::any_cast<Vector4>(&value);
-                isEdited |= ImGui::ColorEdit4(label.c_str(), reinterpret_cast<float*>(typedValue));
+                isItemEdited = ImGui::ColorEdit4(label.c_str(), reinterpret_cast<float*>(typedValue));
             }
             else if (value.type() == typeid(std::string))
             {
                 std::string* typedValue = std::any_cast<std::string>(&value);
-                isEdited |= InputString(label.c_str(), typedValue);
+                isItemEdited = InputString(label.c_str(), typedValue);
+            }
+
+            if (isItemEdited)
+            {
+                editedItems.emplace_back(itemName, valueBefore);
             }
         }
 
-        if (isEdited)
+        if (!editedItems.empty())
         {
             MarkChanged(groupPath);
+        }
+        // ここではParameterStoreの値しか変わらないので、Bindしている変数にも入れる
+        for (const auto& [itemName, valueBefore] : editedItems)
+        {
+            PropertyBinder::ApplyEditFromParameterStore(groupPath, itemName, valueBefore);
         }
 
         ImGui::Spacing();
@@ -568,15 +581,34 @@ void ParameterStore::SaveFile(const std::vector<std::string>& groupPath)
         std::filesystem::create_directories(directory);
     }
 
-    std::ofstream ofs(filePath);
-
-    if (ofs.fail())
+    // 書いている途中で止まっても元のファイルが残るよう、別のファイルに書いてから置きかえる
+    std::filesystem::path temporaryPath = filePath;
+    temporaryPath += ".tmp";
+    std::error_code errorCode;
     {
-        DevError::Report(std::format("{} を開けなかったので、保存しなかった\n読み取り専用になっていないか、ほかのアプリで開いていないか確認する", filePathString));
+        std::ofstream ofs(temporaryPath);
+        if (ofs.fail())
+        {
+            DevError::Report(std::format("{}.tmp を開けなかったので、保存しなかった\nフォルダが読み取り専用になっていないか確認する", filePathString));
+            return;
+        }
+        ofs << std::setw(4) << rootJson << std::endl;
+        ofs.close();
+        if (ofs.fail())
+        {
+            DevError::Report(std::format("{}.tmp に書き込めなかったので、保存しなかった\nディスクの空きを確認する", filePathString));
+            std::filesystem::remove(temporaryPath, errorCode);
+            return;
+        }
+    }
+
+    std::filesystem::rename(temporaryPath, filePath, errorCode);
+    if (errorCode)
+    {
+        DevError::Report(std::format("{} を置きかえられなかったので、保存しなかった\n読み取り専用になっていないか、ほかのアプリで開いていないか確認する", filePathString));
+        std::filesystem::remove(temporaryPath, errorCode);
         return;
     }
-    ofs << std::setw(4) << rootJson << std::endl;
-    ofs.close();
     LOG_INFO("調整値を保存した: {}", filePathString);
 
     // 保存した階層だけ、保存した値として覚え直す

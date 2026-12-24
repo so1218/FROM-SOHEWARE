@@ -450,6 +450,35 @@ namespace
 #endif
     }
 
+    void PropertyBinder::ApplyEditFromParameterStore(const std::vector<std::string>& groupPath, const std::string& key, const std::any& valueBefore)
+    {
+        const std::any valueAfter = ParameterStore::GetInstance().GetAnyValue(groupPath, key);
+        bool isEditRecorded = false;
+        // onChangeがPropertyBinderを作ると一覧が伸びて範囲forが壊れるので、番号で回す
+        const std::vector<PropertyBinder*>& instances = GetInstances();
+        for (size_t index = 0; index < instances.size(); ++index)
+        {
+            PropertyBinder* binder = instances[index];
+            if (binder->groupPath_ != groupPath) continue;
+
+            auto revertIt = binder->revertInfos_.find(key);
+            if (revertIt == binder->revertInfos_.end()) continue;
+
+            if (revertIt->second.applyFromStore)
+            {
+                revertIt->second.applyFromStore();
+            }
+            binder->changedOutsideDrawKeys_.insert(key);
+
+            // 同じグループを複数がBindしているとき、全部に入れるとドラッグ中の変化が1つにまとまらないので、最初の1つだけに入れる
+            if (!isEditRecorded)
+            {
+                binder->PushEdit(key, valueBefore, valueAfter);
+                isEditRecorded = true;
+            }
+        }
+    }
+
     void PropertyBinder::RegisterRevert(const std::string& key, std::any defaultValue, std::function<void()> applyFromStore)
     {
         revertInfos_[key] = { std::move(defaultValue), std::move(applyFromStore) };
@@ -715,10 +744,9 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, uint32_t* target, uint32_t defaultValue, float speed, uint32_t min, uint32_t max)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
-            {
-            return static_cast<uint32_t>(parameterStore->GetIntValue(path, k));
-            });
+        // GroupToJsonとGetIntValueはuint32_tを扱わないので、int32_tにして入れる
+        RegisterItem(key, static_cast<int32_t>(defaultValue), static_cast<int32_t*>(nullptr));
+        *target = static_cast<uint32_t>(ParameterStore::GetInstance().GetIntValue(groupPath_, key));
         // 保存するとint32_tで読み込まれるので、初期値もint32_tで持つ
         RegisterRevert(key, std::any(static_cast<int32_t>(defaultValue)), [this, key, target]()
             {
