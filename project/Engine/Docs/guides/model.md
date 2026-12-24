@@ -46,7 +46,7 @@ model_->Draw();
 
 ### エディター画面で調整する
 
-色・粗さ・金属感などは、コードで決めるより [PropertyBinder](parameters.md) に登録して画面を見ながら決める方が早いです。
+色・ラフネス・メタリックなどは、コードで決めるより [PropertyBinder](parameters.md) に登録して画面を見ながら決める方が早いです。
 
 ```cpp
 binder_->BindModel("Body", model_.get());   // Initialize で

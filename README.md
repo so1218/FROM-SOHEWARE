@@ -2,190 +2,326 @@
 
 # FromSoheWare Engine
 
-**DirectX 12 と C++ で構築された、自然環境表現とパフォーマンスを追求する自作ゲームエンジン**
+**C++20 と DirectX 12 で作った、チームでゲームを作るための自作ゲームエンジン**
 
 [![DebugBuild](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/DebugBuild.yml/badge.svg)](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/DebugBuild.yml)
 [![DevelopmentBuild](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/DevelopmentBuild.yml/badge.svg)](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/DevelopmentBuild.yml)
 [![ReleaseBuild](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/ReleaseBuild.yml/badge.svg)](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/ReleaseBuild.yml)
+[![Docs](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/Docs.yml/badge.svg)](https://github.com/so1218/FROM-SOHEWARE/actions/workflows/Docs.yml)
 
 <br />
 
-<img src="project/Engine/Docs/textures/scene_01.png" width="88%" alt="Engine Demo Header" />
+<img src="project/Engine/Docs/textures/scene_01.png" width="88%" alt="FromSoheWare で描いた森と霧" />
 
 </div>
+
+このリポジトリには、エンジンと、エンジンで作っている TPS『LAST BLOOD』が入っています。エンジンを使ってゲームを作る人は、この README を上から順に読んでください。最初の 1 時間で、ゲームを動かし、エディターで値を変え、自分のゲームを作り始めるところまで進めます。
 
 ---
 
 ## 目次
-1. [概要](#1-概要)
-2. [主な技術的強み](#2-主な技術的強み)
-3. [開発ドキュメント (マニュアル)](#3-開発ドキュメント-マニュアル)
-4. [ディレクトリ構成](#4-ディレクトリ構成)
-5. [開発に使用した技術・ツール一覧](#5-開発に使用した技術--ツール一覧)
-6. [ビルド構成 & 動作環境](#6-ビルド構成--動作環境)
-7. [使用アセット & 参考資料](#7-使用アセット--参考資料)
+
+1. [まずやること](#まずやること)
+2. [エンジンの考え方](#エンジンの考え方)
+3. [エディターの使い方](#エディターの使い方)
+4. [チームで守ること](#チームで守ること)
+5. [やりたいことから探す](#やりたいことから探す)
+6. [LAST BLOOD を参考にする](#last-blood-を参考にする)
+7. [ビルド構成](#ビルド構成)
+8. [フォルダの構成](#フォルダの構成)
+9. [困ったとき](#困ったとき)
+10. [使っているライブラリと素材](#使っているライブラリと素材)
 
 ---
 
-## 1. 概要
+## まずやること
 
-**FromSoheWare**は、美しい自然環境と広い世界の表現を目指して個人開発している C++ / DirectX 12 のゲームエンジンです。
+次の 3 つを順に進めると、エンジンでゲームを作る流れが一通り分かります。
 
-ボリュメトリックフォグをはじめとする表現技術と、ゲームを動かしながら値を調整して保存できるツールを統合しています。
+| | やること | 目安 | 読むところ |
+| :---: | :--- | :--- | :--- |
+| 1 | このリポジトリをビルドして、LAST BLOOD を動かす | 15 分 | 下の「動かす」 |
+| 2 | チュートリアルで、ボールを転がしてジェムを集める小さなゲームを作る | 2〜3 時間 | [チュートリアル](project/Engine/Docs/tutorial/index.md) |
+| 3 | テンプレートから自分のゲームを始める | 15 分 | [新しいゲームを始める](project/Engine/Docs/start/new-project.md) |
 
-### このエンジンで作っているゲーム『LAST BLOOD』
+### 動かす
 
-就職作品として、このエンジンで TPS『LAST BLOOD』を一人で制作しています (`project/Game`)。
-- **目的**: 救助ヘリが来る 20 時まで生き残る。時間は昼から夜へ進み、19 時からは雷雨になる
-- **敵**: 地面から現れて飛びかかる暴走したロボットと、空から狙って撃ってくるドローン
-- **草を燃やす**: 焼夷弾で草を撃つと燃え広がり、燃えている草に誘い込んだロボットも燃やせる。雷が落ちた所からも火がつく
-- **隠れる**: 草むらで這ったり、濃い霧に入ったりすると、敵に見つかりにくくなる。燃えて焼けた草むらには隠れられない
-- **スコア**: 敵を倒して落とした金を拾うとスコアになる
-- **ステージ**: 地形・草木・天候・時間の設定が違う 3 つのステージ
-
----
-
-## 2. 主な技術的強み
-
-### 2.1. ボリュメトリックフォグ (Volumetric Fog)
-- **視錐台ボクセル（Froxel）サンプリング**: 視錐台を 160×90×64 のボクセルに分割し、奥行きは指数で割り振る。画面のピクセルごとではなくボクセルごとに光と濃さを計算するため、高精度な霧表現を低負荷で実現。
-- **時間方向の蓄積とノイズ除去**: 前フレームの結果と混ぜ (テンポラル再投影)、隣のボクセルとならすことで、少ないサンプル数でもちらつかない霧にしている。
-- **ライトシャフト**: Directional / Point / Spot Light から漏れ出る光の筋（ライトシャフト）をリアルタイム計算。
-- **ボリュームフォグ**: 空間全体のフォグに加え、Box 型および Sphere 型のローカルフォグ配置に対応。エディタで置くだけでなく、ゲーム中に毎フレーム生成・移動・削除できる。
-- **3D ノイズ連携**: 単純な距離フォグではなく、ノイズテクスチャによる空気の揺らぎや密度の濃淡を表現。
-- **時間帯と天候による変化**: 晴れの霧を昼と夜で別に持ち、朝夕に滑らかに切り替える。雨・雷雨は天候ごとの霧へ移り変わる。
-
-### 2.2. GPU で計算する草の延焼
-- **コンピュートシェーダーによる燃え広がり**: 草原を覆う 1024×1024 の燃え具合の地図を毎フレーム GPU で進める。各マスが隣の炎から熱を受けて燃え移る仕組みで、風下ほど燃え広がりやすく、雨で地面が濡れているほど燃え広がる距離が短くなる。草の生えていない所で火は止まる。
-- **見た目への反映**: 草は燃えるにつれて枯れ、先端から炭になって縮む。地面は焦げて黒くなる。
-- **ゲームロジックとの連携**: 地図を 256×256 に縮めて CPU へ読み戻し (炎の強さは最大値、燃え跡は平均値で縮める)、燃えている所でのダメージ、焼けた草むらに隠れられない判定、炎や煙のパーティクル・音・ライトの配置に使う。
-
-### 2.3. プレイヤーと敵に反応する草と霧
-- **通った跡の地図**: プレイヤーや敵の周りの草と霧を押しのける向きと強さを、プレイヤーを中心に動く地図へコンピュートシェーダーで書き込む。進む向きと外向きを混ぜ、船の引き波のように押しのける。
-- **跡が残って薄れる**: 地図の中心が動いても前のフレームの跡をずらして読み、だんだん薄くするので、通った所の草がしばらく倒れたまま残る。霧の押しのけにはノイズを混ぜ、形が単調にならないようにしている。
-
-### 2.4. 実ゲームを見据えたパフォーマンス最適化 (60 FPS 維持)
-- **カリング処理**: 視錐台カリングおよび距離カリングにより、遠景の草木や 3D モデルの不要な GPU 描画を自動カット。
-- **エンジン内の GPU プロファイラー**: 描画パスごとの GPU 時間をタイムスタンプで測り、エディターの表に割合の帯つきで出す。PIX の Timing Capture の値と突き合わせて、正しく測れていることを確かめている。
-- **PIX プロファイリング & パスマーカー**: `WinPixEventRuntime` を統合し、描画パスごとのプロファイリングと可視化を実施。多数のパスを通しながらも、PIX の Timing Capture で **GPU 時間約 6.4ms** (開発 PC で計測) に収めている。
-
-### 2.5. データ保存と UI 化を一括で行う `PropertyBinder`
-- **わずか 2 行でのデータバインド**: 変数登録と描画呼び出しの最小コードで、JSON への自動保存/読み込みと Dear ImGui でのデバッグ UI 表示を同期。
-- **マルチマテリアルリアルタイム調整**: モデル単位・マテリアル単位でカラー、法線マップ、粗さ、リムライト等のパラメータを画面上で即座に調整可能。
-- **ステージごとの設定**: 保存先をフォルダで分けられ (`Stages/Stage1/Ground` など)、地形・草木・天候・時間・ポストエフェクトをステージごとに持てる。ステージを切り替えるとシーンを作り直し、その設定で読み込み直す。
-
-### 2.6. カスタムパーティクルシステム & インゲームエディタ
-- **モジュール構造**: Unity のパーティクルシステムを参考に設計。エミッターを作成・追加し、インゲームのパーティクルエディタ上でパラメータを調整しながら各種エフェクトを制作可能。
-
-### 2.7. その他のグラフィックス & 環境表現機能
-- **PBR (物理ベースレンダリング)**: 金属度 (Metalness)・粗さ (Roughness) に基づくリアルな材質表現。
-- **地形 & 植生システム**: 地形描画および草木の大量描画 (木は最大 8000)。歩ける地形の外には、影を落とさない遠景の地形を描き、質感と模様の位置をそろえてつなぐ。
-- **カスケードシャドウ**: 影を落とす距離をカメラの描画距離と分け (初期値 300m)、その範囲を手前ほど細かく割り振る。距離の端では影をだんだん消し、切れ目を見せない。
-- **動的天候・時間変化**: 太陽位置・天空カラーのグラデーション・雷などの天候・時間推移の連動。
-- **夜空の星**: 空を立方体の 6 面のマス目に分け、マスごとの乱数で星の位置・明るさ・色を決めて手続き的に生成。星ごとにずらして瞬き、空と一緒に回る。
-- **ポストエフェクト**: ブルーム、トーンマッピング、被写界深度、SSAO、ビネット等の表現。ゲームの状態 (隠れている・燃えているなど) を伝える画面の縁の色を、保存する設定とは別に毎フレーム重ねられる。
-- **SDF フォントによる文字描画**: TrueType フォントから距離場 (SDF) の文字アトラスを作り、大きさを変えても輪郭がぼけない。縁取り・影・縦書きに対応。
-- **3D サウンド**: XAudio2 / X3DAudio による距離減衰と定位。ループ音の音量を後から変えられる。
-
-### 2.8. 開発を支える仕組み
-- **開発用のエラー (`DevError`)**: シェーダーのコンパイルの失敗やアセットの間違いを、落ちずに画面へ出し、直し方も添える。続けられない間違いだけ `DevError::Fatal` で止める。
-- **ログの画面**: 時刻・種類・内容を一覧で出し、選んだ行の全文と出した場所を下に表示する。
-- **ステートマシン (`StateMachine`)**: プレイヤーや敵の状態を、状態ごとのクラスに分けて切り替える。
-
----
-
-## 3. 開発ドキュメント (マニュアル)
-
-FromSoheWare エンジンでゲームを作るためのドキュメントです。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。
-
-| 目的 | 読むところ |
-| :--- | :--- |
-| まず動かしたい | [はじめに](project/Engine/Docs/start/index.md) |
-| ゲームの作り方を一通り知りたい | [チュートリアル: ジェム集めゲームを作る](project/Engine/Docs/tutorial/index.md) |
-| やりたいことのやり方を知りたい | [機能別ガイド](project/Engine/Docs/guides/index.md) |
-| 仕組みを知りたい・エンジンを改造したい | [エンジンの仕組み](project/Engine/Docs/concepts/index.md) |
-| 関数を調べたい | [早見表](project/Engine/Docs/reference/cheatsheet.md) / [API リファレンス](project/Engine/Docs/reference/api.md) |
-
----
-
-## 4. ディレクトリ構成
-
-プロジェクトの主要なファイル構造は以下の通りです。
-
-```text
-FromSoheWare/
-├── .github/          # GitHub Actions のワークフロー定義
-├── generated/        # 自動生成ファイル
-├── project/          # プロジェクト本体 (ソースコードおよびアセット)
-│   ├── Assets/       # ゲームの3Dモデル, テクスチャ, 音などのアセット群
-│   ├── Engine/       # エンジン (git subtree で取り込む)
-│   │   ├── Source/       # エンジンのソース (Core, Graphics, Audio, Scene, Editor など)
-│   │   ├── Shaders/      # シェーダー(HLSL)
-│   │   ├── Assets/       # エンジンが使うテクスチャ, モデル, フォント, PSO 定義
-│   │   ├── Docs/         # 開発ドキュメント (Sphinx)
-│   │   ├── Template/     # 新しいゲームのひな形
-│   │   ├── CHANGELOG.md  # エンジンの版ごとの変更点
-│   │   └── externals/    # ImGui, DirectXTex などの外部ライブラリ
-│   ├── Game/         # ゲーム側のアプリケーション層 (シーン, プレイヤー, 敵, UI など)
-│   ├── packages/     # WinPixEventRuntime (PIXプロファイリング用 NuGet パッケージ)
-│   ├── Cache/        # キャッシュファイル
-│   ├── Dumps/        # クラッシュダンプ
-│   └── logs/         # 実行ログ
-├── .editorconfig     # コーディングスタイル設定
-├── .gitignore        # Gitの管理除外設定
-└── README.md         # 本ドキュメント
-```
-
----
-
-## 5. 開発に使用した技術 & ツール一覧
-
-| カテゴリ | 内容 / 使用ツール |
-| :--- | :--- |
-| **使用言語** | C++20 |
-| **グラフィックス API** | DirectX 12 / HLSL |
-| **プロファイリング・デバッグ** | ImGui, PIX for Windows (`WinPixEventRuntime`) |
-| **サウンド** | XAudio2 / X3DAudio |
-| **外部ライブラリ** | ImGui, ImGuizmo, DirectXTex, Assimp, nlohmann_json, FastNoiseLite, stb_truetype / stb_rect_pack (ImGui 同梱) |
-| **アセット制作・編集** | Blender, Mixamo, EffectTextureMaker |
-| **自動ビルド (CI)** | GitHub Actions (Debug / Development / Release のビルドと、ドキュメントのビルド) |
-
----
-
-## 6. ビルド構成 & 動作環境
-
-### ビルド構成
-
-| 構成 | 特徴と使いどころ |
-| :--- | :--- |
-| **Debug** | **エンジンコア開発・グラフィックス検証用**<br>最適化をオフにし、DirectX 12 のデバッグレイヤーを有効化。API のエラーやメモリリーク、描画パイプラインの警告を詳細にチェック。 |
-| **Development** | **ゲーム制作・機能テスト用**<br>適切な最適化を行い軽量動作を維持しつつ、インゲームエディタや ImGui、検証用テストシーンが使用可能。普段のゲーム開発に最適。 |
-| **Release** | **最終チェック・配布用**<br>デバッグ用 UI やログ機能をオフにし、最高速度で実行。 |
-
-### 動作環境
+**必要なもの**
 
 | 項目 | 条件 |
 | :--- | :--- |
-| **OS** | Windows 10 または Windows 11 |
-| **開発ツール** | Visual Studio 2026 (プラットフォームツールセット v145) |
-| **グラフィック** | DirectX 12 に対応した GPU |
+| OS | Windows 10 / 11 (64 bit) |
+| 開発ツール | Visual Studio 2026 (「C++ によるデスクトップ開発」を入れたもの。プラットフォームツールセット v145) |
+| GPU | DirectX 12 と Shader Model 6.0 に対応したもの |
+
+**手順**
+
+1. このリポジトリをクローンする
+2. `project/FromSoheWare.slnx` を Visual Studio で開く
+3. ソリューションを右クリック →「NuGet パッケージの復元」
+4. ソリューションエクスプローラーで `FromSoheWare` を右クリック →「スタートアップ プロジェクトに設定」
+5. 上のビルド構成を **Development**、プラットフォームを **x64** にして F5 で起動する
+
+初回はシェーダーのコンパイルとテクスチャの変換をするので、起動に時間がかかります。2 回目からは `Cache/` に残った結果を使うので速くなります。
+
+> [!TIP]
+> 起動したら、エディターの「ヘルプ」→「ショートカット」で操作の一覧を見られます。F1 でエディターを消すと、実際のゲームの画面になります。
 
 ---
 
-## 7. 使用アセット & 参考資料
+## エンジンの考え方
 
-### 使用アセット
-本エンジンのデモ・検証シーン作成において、以下の素材およびツールを活用させていただいています。
-- **3D モデル / アニメーション**: [Sketchfab](https://sketchfab.com/), [Mixamo](https://www.mixamo.com/)
-- **テクスチャ / 環境マップ (HDRI)**: [Poly Haven](https://polyhaven.com/)
-- **フォント**: Noto Sans JP, Shippori Mincho, Zen Kaku Gothic New, Cinzel ([Google Fonts](https://fonts.google.com/), SIL Open Font License)
-- **エフェクトテクスチャ作成**: EffectTextureMaker
+ゲームのコードは、次の 4 つを覚えれば書けます。
 
-### 参考資料
-- **レンダリング技術・ポストエフェクト**
-  - SIGGRAPH / GDC 講演論文
-  - NVIDIA Developer Graphics Articles
-  - Zenn (技術コミュニティ記事)
-- **エンジン設計・アーキテクチャ**
-  - **Unity**: モジュール型パーティクルシステムの設計思想
-  - **Unreal Engine**: Property Binding およびマテリアルパラメータ調整構造
+```mermaid
+flowchart TD
+    Game["Game<br/>ウィンドウの設定とシーンの登録"] --> Scenes["SceneManager<br/>シーンの切り替え"]
+    Scenes --> Scene["シーン<br/>タイトル画面、ゲーム画面など"]
+    Scene --> Objects["GameObject<br/>キャラクター、敵、アイテム、UI"]
+    Objects -. 使う .-> Engine["Engine<br/>モデル、音、ライト、パーティクルなどの機能"]
+```
+
+| もの | 役目 | 書く所 |
+| :--- | :--- | :--- |
+| **Game** | ウィンドウの設定と、どのシーンがあるかを決める | `Game/Game.cpp` |
+| **シーン** | 画面 1 つ分。そのシーンに置く GameObject を作る | `Game/Scene/` |
+| **GameObject** | シーンに置く物すべて。`Initialize`・`Update`・`Draw`・`DebugGui` をエンジンが呼ぶ | `Game/GameObject/` |
+| **Engine** | モデルや音などの機能の入口。GameObject に `Engine*` を渡して使う | 書かない (`Engine/` は直さない) |
+
+GameObject は、だいたい次の形になります。
+
+```cpp
+class Ball : public FS::GameObject
+{
+public:
+    explicit Ball(FS::Engine* engine);
+
+    void Initialize() override;   // シーンに入るたびに 1 回
+    void Update() override;       // 毎フレーム。動きを書く
+    void Draw() override;         // 毎フレーム。描く物を登録する
+    void DebugGui() override;     // 毎フレーム。エディターに調整項目を出す
+
+private:
+    FS::Engine* engine_ = nullptr;
+    std::unique_ptr<FS::Model> model_;
+    std::unique_ptr<FS::PropertyBinder> binder_;
+    float moveSpeed_ = 6.0f;
+};
+```
+
+ゲームで調整したい数値は、コードに書き込まずに `PropertyBinder` に登録します。登録するとエディターで変えられるようになり、保存すると JSON に残ります。
+
+```cpp
+// Initialize で登録する。保存した値があればそれを読み、なければ 6.0 から始める
+binder_->Bind("MoveSpeed", &moveSpeed_, 6.0f, 0.1f, 0.0f, 50.0f);
+
+// DebugGui でインスペクターに出す
+if (Inspector::Begin("ゲーム", "ボール", binder_.get(), this))
+{
+    binder_->Draw("MoveSpeed", "動く速さ");
+    Inspector::End();
+}
+```
+
+この 3 つ (GameObject、PropertyBinder、Inspector) が分かれば、ほかの機能は必要になったときにガイドを読めば足ります。1 フレームの中で何がどの順に呼ばれるかは [全体の構成と 1 フレームの流れ](project/Engine/Docs/concepts/architecture.md) にあります。
+
+---
+
+## エディターの使い方
+
+Debug と Development で起動すると、ゲーム画面のまわりに調整用のウィンドウが並んだエディターの画面になります。並びは Unity や Unreal Engine と同じです。
+
+| 場所 | できること |
+| :--- | :--- |
+| アウトライナー (左) | 調整できる物が種類ごとに並ぶ。クリックした物の項目が右に出る |
+| インスペクター (右) | 選んだ物の調整項目。上の欄に入れた文字に合う項目だけを並べられる |
+| ゲーム画面 (中央) | 上のツールバーで、ギズモ・表示する物・デバッグカメラを切り替える |
+| 下のタブ | ログ、GPU 時間、描画の統計、バッファビューアー、パーティクルエディター、保存データ |
+
+**よく使う操作**
+
+| 操作 | 内容 |
+| :--- | :--- |
+| F1 | エディターを消して、ゲームの画面だけにする。もう一度押すと戻る |
+| Ctrl+S | 保存していない変更をすべて保存する |
+| Ctrl+Z / Ctrl+Y | インスペクターで変えた値を戻す・やり直す |
+| 項目を右クリック | 保存した値か初期値に戻す |
+| Y | デバッグカメラを使う・やめる。中ボタンのドラッグで回り、Shift を押しながらで平行移動、ホイールで寄る |
+| 1 / 2 / 3 | ギズモを移動・回転・拡大にする |
+| ゲーム画面で左クリック | 一時停止中かデバッグカメラのとき、物を選ぶ |
+
+Ctrl のショートカットは、ゲームの操作とぶつからないよう、ゲーム画面以外を触っているときだけ使えます。
+
+**値の保存について**
+
+- 変えた値はすぐゲームに反映される。ファイルには保存するまで書かれない
+- 保存していない項目は名前が黄色になり、アウトライナーの名前の横にも印が出る。右上には保存していない変更の数が出る
+- 保存した値はコードの初期値より優先される。コードの初期値を変えても動きが変わらないときは、保存した値が残っている
+
+詳しくは [エディター画面](project/Engine/Docs/guides/editor.md) と [パラメータの調整と保存](project/Engine/Docs/guides/parameters.md) を見てください。
+
+---
+
+## チームで守ること
+
+| 決まり | 理由 |
+| :--- | :--- |
+| **`Engine/` の中は直さない**。不具合や欲しい機能はエンジンの担当者に伝える | 直した所は、エンジンを更新したときにぶつかる |
+| エンジンの更新は `.\Engine\UpdateEngine.ps1 <版>` で行い、先に `Engine/CHANGELOG.md` を読む | ゲーム側で直す必要がある変更は、CHANGELOG の「対応が必要」に書いてある |
+| 保存した JSON (`Assets/Data/ParameterStore/`) を手で直すときは、ゲームを閉じてから | ゲームを開いたまま保存すると、手で直した内容が上書きされる |
+| 保存のキー名 (`Bind` の 1 つ目) は後から変えない。画面に出す名前 (`Draw` の 2 つ目) は変えてよい | キー名を変えると、保存した値が読まれなくなる |
+| 締め切りの前はエンジンを更新しない | 更新で動きが変わることがある |
+| 名前とコメントは決まりに合わせる | [名前の付け方](project/Engine/Docs/concepts/naming.md)、[コメントの書き方](project/Engine/Docs/concepts/comments.md)、[コードを書くときに必要なこと](project/Engine/Docs/concepts/conventions.md) |
+
+---
+
+## やりたいことから探す
+
+| やりたいこと | 読むところ |
+| :--- | :--- |
+| タイトル画面とゲーム画面を作って切り替えたい | [シーン](project/Engine/Docs/guides/scene.md) |
+| キャラクターやアイテムを作りたい。ほかの物を探したい・消したい | [GameObject](project/Engine/Docs/guides/gameobject.md) |
+| キーボード・マウス・パッドで操作したい | [入力](project/Engine/Docs/guides/input.md) |
+| 数値や色をエディターで調整して保存したい | [パラメータの調整と保存](project/Engine/Docs/guides/parameters.md) |
+| 自分の物をアウトライナーとインスペクターに出したい | [エディター画面](project/Engine/Docs/guides/editor.md) |
+| モデルを出したい。色を変えたい。アニメーションさせたい | [3D モデルとアニメーション](project/Engine/Docs/guides/model.md) |
+| HP ゲージやスコアなど、画像や文字を出したい | [UI (画像と文字)](project/Engine/Docs/guides/ui.md) |
+| キャラクターを追うカメラを作りたい。画面を揺らしたい | [カメラ](project/Engine/Docs/guides/camera.md) |
+| パーティクル・ライト・ポストエフェクトを使いたい。時間帯や天気を変えたい | [エフェクトとライト](project/Engine/Docs/guides/effects.md) |
+| 地面の高さを知りたい。草に火をつけたい。雷を落としたい | [地形・草・天気をゲームから使う](project/Engine/Docs/guides/environment.md) |
+| 効果音や BGM を鳴らしたい | [音](project/Engine/Docs/guides/audio.md) |
+| 触れたら何か起こしたい。弾が当たったか調べたい | [当たり判定](project/Engine/Docs/guides/collision.md) |
+| モデル・画像・音・フォントを足したい | [アセットの追加](project/Engine/Docs/guides/assets.md) |
+| うまく動かない・重い原因を調べたい | [デバッグ](project/Engine/Docs/guides/debugging.md) |
+| 提出や配布のためにまとめたい | [完成版を作る](project/Engine/Docs/guides/packaging.md) |
+| 関数の名前や引数を調べたい | [早見表](project/Engine/Docs/reference/cheatsheet.md) / [API リファレンス](project/Engine/Docs/reference/api.md) |
+| 描画の仕組みを知りたい・エンジンを改造したい | [エンジンの仕組み](project/Engine/Docs/concepts/index.md) |
+
+ドキュメントの目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。GitHub Pages にも公開しています。
+
+---
+
+## LAST BLOOD を参考にする
+
+LAST BLOOD は、このエンジンの機能をほぼすべて使っているゲームです。自分のゲームで同じことをしたいときは、次のコードが参考になります。
+
+| やりたいこと | 参考になるコード |
+| :--- | :--- |
+| プレイヤーの状態 (通常・走る・回避・這う・構える) を分ける | [`Player.cpp`](project/Game/GameObject/Character/Player/Player.cpp) と `PlayerState*.cpp` |
+| 種類の違う敵を、共通の土台で作る | [`Enemy.h`](project/Game/GameObject/Character/Enemy/Enemy.h)、[`IEnemyBehavior.h`](project/Game/GameObject/Character/Enemy/IEnemyBehavior.h)、`ZombieBehavior`、`FloatingBehavior` |
+| 敵をまとめて出す・管理する | [`EnemyManager.cpp`](project/Game/GameObject/Character/Enemy/EnemyManager.cpp) |
+| 三人称のカメラ | [`FollowCamera.cpp`](project/Game/Camera/FollowCamera.cpp) |
+| 操作をキーボードとパッドに割り当てる | [`GameInput.cpp`](project/Game/Global/GameInput.cpp) |
+| 当たり判定のレイヤーを決める | [`CollisionConfig.h`](project/Game/Global/CollisionConfig.h) |
+| 草に火をつけ、燃えている所でダメージを与える | [`GrassFireEffects.cpp`](project/Game/GameObject/Field/GrassFireEffects.cpp)、[`PlayerBurn.cpp`](project/Game/GameObject/Character/Player/PlayerBurn.cpp) |
+| 画面の UI、ポーズメニュー、結果画面 | [`GameUI.cpp`](project/Game/GameObject/UI/GameUI.cpp)、[`PauseMenu.cpp`](project/Game/GameObject/UI/PauseMenu.cpp)、[`ResultScreen.cpp`](project/Game/GameObject/UI/ResultScreen.cpp) |
+| ステージごとに設定を分ける | [`StageCatalog.h`](project/Game/Global/StageCatalog.h)、[`PlayScene.cpp`](project/Game/Scene/PlayScene.cpp) |
+
+<details>
+<summary><b>LAST BLOOD の遊び方と操作</b></summary>
+
+救助のヘリが来る 20 時まで生き残る三人称視点のシューティングです。時刻は昼から夜へ進み、19 時からは雷雨になります。焼夷弾で草を燃やして敵を巻き込んだり、草むらや濃い霧に隠れて敵から見つかりにくくしたりできます。
+
+| 操作 | キーボードとマウス | ゲームパッド |
+| :--- | :--- | :--- |
+| 移動 | W A S D | 左スティック |
+| 視点 | マウス / 矢印キー | 右スティック |
+| 撃つ | 左クリック / J | RT |
+| 構える | 右クリック / K | LT |
+| ジャンプ | Space | A |
+| 走る | 左 Shift | 左スティックの押し込み |
+| 回避 | 左 Ctrl | B |
+| 這う | C | X |
+| 弾を切り替える | Q | Y |
+| ポーズ | Esc | メニュー |
+| チュートリアルを飛ばす | Tab | ビュー |
+
+</details>
+
+<details>
+<summary><b>エンジンでできること</b></summary>
+
+| 分類 | 機能 |
+| :--- | :--- |
+| 描画 | PBR、カスケードシャドウ (3 枚)、SSAO、ブルーム、被写界深度、トーンマッピング、ビネット |
+| 自然 | ボリュメトリックフォグ、空・太陽・月・雲・星、時間帯と天気の移り変わり、GPU で生成する草 (最大 200 万本)、木 (最大 8,000 本)、花、地形と遠景、雨と雷 |
+| ゲームとのつながり | 草の延焼、プレイヤーや敵が通った所の草と霧の押しのけ、地面の高さの取得 |
+| キャラクター | スキニングアニメーション、当たり判定とレイキャスト、ステートマシン |
+| 見た目の部品 | パーティクルとトレイル、SDF フォントの文字 (縁取り・影・縦書き)、画像の UI |
+| 音 | XAudio2 / X3DAudio による効果音・BGM・位置のある音 |
+| 道具 | エディター、調整値の保存と元に戻す、GPU 時間の計測、描画の統計、バッファビューアー、開発用のエラーの一覧、ログ |
+
+描画の手順は [描画パイプライン](project/Engine/Docs/concepts/rendering.md) にあります。
+
+</details>
+
+---
+
+## ビルド構成
+
+| 構成 | 使う場面 |
+| :--- | :--- |
+| **Development** | 普段のゲーム作り。最適化されていて速く、エディターも使える |
+| **Debug** | エンジンの不具合を調べるとき。遅いが、DirectX 12 のデバッグレイヤーで描画の使い方の間違いを報告する。シェーダーも最適化せずにコンパイルし、シェーダーのデバッガーで 1 行ずつ追える |
+| **Release** | 完成版の確認と配布。ビルドすると、ほかの PC で動く形のフォルダを出力先の `Package` に作る |
+
+> [!IMPORTANT]
+> Release はシェーダーをその場でコンパイルせず、Development で作った `Cache/Shaders/` の結果を使います。シェーダーを変えたら、Release の前に Development で一度起動してください。
+
+エンジンの初期設定では、Release にはエディターが入りません。LAST BLOOD は Release でも F1 でエディターを出せるように、`FromSoheWare.vcxproj` の Release に `ENABLE_IMGUI` などを足しています。
+
+---
+
+## フォルダの構成
+
+```text
+FromSoheWare/
+├── .github/workflows/   # 3 つの構成のビルドと、ドキュメントの公開
+├── project/
+│   ├── FromSoheWare.slnx
+│   ├── main.cpp
+│   ├── Engine/          # エンジン。直さない (別のリポジトリを git subtree で取り込んでいる)
+│   │   ├── Source/      # エンジンのソース
+│   │   ├── Shaders/     # シェーダー
+│   │   ├── Assets/      # エンジンが使うテクスチャ・モデル・フォント・描画の設定
+│   │   ├── Docs/        # ドキュメント
+│   │   ├── Template/    # 新しいゲームのテンプレート
+│   │   └── externals/   # 外部ライブラリ
+│   ├── Game/            # ゲームのコード (シーン、キャラクター、フィールド、UI)
+│   └── Assets/          # ゲームのモデル・テクスチャ・音・保存した調整値
+└── README.md
+```
+
+ゲームを作るときに触るのは、基本的に `Game/` と `Assets/` だけです。`Cache/` (シェーダーとテクスチャの変換結果)、`logs/`、`Dumps/` は実行すると作られ、git では管理していません。`Cache/` は消しても次の起動で作り直されます。
+
+---
+
+## 困ったとき
+
+| 症状 | 直し方 |
+| :--- | :--- |
+| 起動すると「有効な Win32 アプリケーションではありません」と出る | スタートアップ プロジェクトが DirectXTex になっている。ゲームのプロジェクトを右クリック →「スタートアップ プロジェクトに設定」 |
+| ビルドで「未解決の外部シンボル」と出る | 足した `.cpp` をプロジェクトに追加していない。`Game` を右クリック →「追加」→「既存の項目」 |
+| モデル・テクスチャ・音が出ない | 画面に出る「開発用のエラー」に、見つからない名前と直し方が出る |
+| モデルが真っ黒に見える | シーンに `Environment` を置いていないので、太陽の光がない |
+| コードの初期値を変えても動きが変わらない | 保存した値が優先されている。項目を右クリックして初期値に戻すか、JSON のその値を消す |
+| 文字の漢字が出ない | 使う漢字を `Assets/Data/Fonts/Charset.txt` に書き足す ([UI](project/Engine/Docs/guides/ui.md)) |
+| Release で起動するとシェーダーが古い・出ない | Development で一度起動して、`Cache/Shaders/` を作り直す |
+| `UpdateEngine.ps1` で「スクリプトの実行が無効」と出る | PowerShell で一度だけ `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を実行する |
+| 重い | 速さは Development で確かめる。「GPU 時間」と「描画の統計」の見方は [デバッグ](project/Engine/Docs/guides/debugging.md) |
+
+ここにないことは、エンジンの担当者に聞いてください。
+
+---
+
+## 使っているライブラリと素材
+
+ライセンスの全文は [THIRD_PARTY_NOTICES.txt](project/THIRD_PARTY_NOTICES.txt) にあります。素材を足したときは、ここと THIRD_PARTY_NOTICES に書き足してください。
+
+| 種類 | 内容 |
+| :--- | :--- |
+| ライブラリ | Dear ImGui (docking), ImGuizmo, DirectXTex, Open Asset Import Library (assimp), nlohmann/json, FastNoiseLite, D3DX12, WinPixEventRuntime, DirectX Shader Compiler |
+| フォント | Noto Sans JP, Zen Maru Gothic, Cinzel (SIL Open Font License 1.1)、Material Icons (Apache License 2.0) |
+| 3D モデル・アニメーション | [Sketchfab](https://sketchfab.com/), [Mixamo](https://www.mixamo.com/) |
+| テクスチャ・環境マップ | [Poly Haven](https://polyhaven.com/) |
+| 作るのに使った道具 | Blender, EffectTextureMaker, PIX for Windows |

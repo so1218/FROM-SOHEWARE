@@ -54,7 +54,7 @@ Player* player = objectManager_.Create<Player>(engine_);
 objectManager_.Create<Enemy>(engine_, player);   // 敵は作られたときからプレイヤーを知っている
 ```
 
-後から探す必要があるときは、タグか型で探します。タグは `Game/Global/GameDefine.h` の `ObjectTag` にまとめます。ひな形には `None`・`Player`・`Enemy` だけがあるので、必要な種類を足して使います。
+後から探す必要があるときは、タグか型で探します。タグは `Game/Global/GameDefine.h` の `ObjectTag` にまとめます。テンプレートには `None`・`Player`・`Enemy` だけがあるので、必要な種類を足して使います。
 
 ```cpp
 // 自分のコンストラクタで

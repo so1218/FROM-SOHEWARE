@@ -49,7 +49,7 @@ void Enemy::OnCollisionExit(Collider* mine, Collider* other) {}   // 離れた�
 ## 何と何が当たるか (レイヤー)
 
 関係ないもの同士 (敵と敵など) を判定しないように、コライダーごとに「自分のレイヤー」と「当たる相手のレイヤー (マスク)」を決めます。
-レイヤーは `Game/Global/CollisionConfig.h` にまとめて書きます。ひな形には `Player` と `Enemy` があるので、必要なものを足します。
+レイヤーは `Game/Global/CollisionConfig.h` にまとめて書きます。テンプレートには `Player` と `Enemy` があるので、必要なものを足します。
 
 ```cpp
 namespace CollisionLayer
