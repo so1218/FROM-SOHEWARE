@@ -25,7 +25,7 @@ void WorldInteractionSystem::Initialize()
 void WorldInteractionSystem::Update()
 {
     // 地形があれば、ハイトマップの中心と大きさを合わせる
-    if (terrain_) 
+    if (terrain_)
     {
         constants_.terrainCenter = terrain_->GetCenterXZ();
         constants_.terrainSize = terrain_->GetSizeXZ();

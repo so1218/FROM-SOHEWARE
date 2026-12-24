@@ -33,7 +33,7 @@ void PostEffectManager::Initialize(
     sceneTextureIndex_ = engine->GetOffscreenRTVManager()->GetOffscreenSRVIndex(static_cast<uint32_t>(GBufferIndex::Color));
     sceneDepthIndex_ = sceneDepthSrvIndex;
 
-	uint32_t width = Engine::GetClientWidth(); 
+    uint32_t width = Engine::GetClientWidth();
     uint32_t height = Engine::GetClientHeight();
 
     brightPass_ = std::make_unique<BrightExtractPass>();

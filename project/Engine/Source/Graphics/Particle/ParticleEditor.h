@@ -23,7 +23,7 @@ struct NoiseModule;
 class ParticleEditor
 {
 public:
-    ParticleEditor(ParticleSystem* system, Engine* engine);
+    ParticleEditor(ParticleSystem* particleSystem, Engine* engine);
 
     void ShowEditor();
 

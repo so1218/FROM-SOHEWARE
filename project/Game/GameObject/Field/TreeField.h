@@ -57,9 +57,9 @@ private:
     FS::Vector2 areaCenter_ = { 0.0f, 0.0f };
     float minScale_ = 0.8f;
     float maxScale_ = 1.4f;
-    float trunkColliderRadius_ = 0.5f;  
+    float trunkColliderRadius_ = 0.5f;
 
-    /// falseなら葉を描かない 
+    /// falseなら葉を描かない
     bool isLeafVisible_ = true;
 
     /// GPUに送る値をそのまま持ち、ImGuiからも直接変える

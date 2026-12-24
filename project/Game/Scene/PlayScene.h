@@ -114,7 +114,7 @@ private:
     float endHour_ = 20.0f;
     /// 晴れの間の長さ
     float calmDuration_ = 120.0f;
-    /// 雷雨の間の長さ 
+    /// 雷雨の間の長さ
     float stormDuration_ = 60.0f;
     /// 雷雨の時刻ちょうどに降り終わっているよう、何秒前から天候を変え始めるか
     float stormLeadTime_ = 10.0f;

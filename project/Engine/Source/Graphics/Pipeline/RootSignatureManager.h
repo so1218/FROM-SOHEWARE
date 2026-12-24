@@ -15,7 +15,7 @@ private:
     /// 知らない名前ならFatalで止める
     Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateRootSignature(const std::string& name);
 
-    ID3D12Device* device_ = nullptr; 
+    ID3D12Device* device_ = nullptr;
 
     std::unordered_map<std::string, Microsoft::WRL::ComPtr<ID3D12RootSignature>> rootSignatureCache_;
 };

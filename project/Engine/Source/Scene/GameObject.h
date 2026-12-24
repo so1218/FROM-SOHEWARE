@@ -2,14 +2,14 @@
 #include "Engine.h"
 
 namespace FS
-{ 
+{
 
 class Collider;
 class CollisionManager;
 class GameObjectManager;
 
 /// シーンに置く物の土台で、GameObjectManagerに足すと毎フレームUpdateとDrawが呼ばれる
-class GameObject 
+class GameObject
 {
 public:
     GameObject();

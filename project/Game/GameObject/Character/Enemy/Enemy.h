@@ -15,7 +15,7 @@ enum class EnemyType
 class Enemy : public FS::GameObject
 {
 public:
-    Enemy(FS::Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior);
+    Enemy(FS::Engine* engine, int slotId, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior);
 
     void Initialize() override;
     void Update() override;
@@ -34,20 +34,22 @@ public:
     void Despawn();
     /// 倒されて消えたか
     bool IsDefeated() const { return isDefeated_; }
-    bool IsBurning() const { return behavior_ && behavior_->IsBurning(); }
+    bool IsBurning() const { return behavior_->IsBurning(); }
 
     FS::Engine* GetEngine() const { return engine_; }
-    FS::WorldTransform& GetTransform() { return model_->GetTransform(); }
+    /// 敵の位置と向きはモデルが持っている
+    FS::WorldTransform& GetModelTransform() { return model_->GetTransform(); }
     FS::Model* GetModel() const { return model_.get(); }
     EnemyType GetType() const { return type_; }
-    int GetId() const { return id_; }
+    /// EnemyManagerが決めた枠の番号
+    int GetSlotId() const { return slotId_; }
 
     /// モデルの位置と向きを、GameObjectの位置と向きに写す
     void SyncTransform() { SetTransform(model_->GetTransform()); }
 
 private:
     FS::Engine* engine_ = nullptr;
-    int id_;
+    int slotId_ = 0;
     EnemyType type_;
 
     std::unique_ptr<FS::Model> model_;

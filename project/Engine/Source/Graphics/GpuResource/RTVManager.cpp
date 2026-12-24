@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RTVManager.h"
+#include "DevError.h"
 #include "DescriptorHeapManager.h"
 #include "Engine.h"
 #include "SwapChain.h"
@@ -27,7 +28,7 @@ void RTVManager::Initialize(ID3D12Device* device, IDXGISwapChain4* swapChain, De
     for (uint32_t i = 0; i < SwapChain::kBufferCount; ++i)
     {
         HRESULT hr = swapChain->GetBuffer(i, IID_PPV_ARGS(&swapChainResources_[i]));
-        assert(SUCCEEDED(hr));
+        DevError::FatalIfFailed(hr, "GetBuffer");
 
         rtvHandles_[i].ptr = rtvHeapStartCPUHandle.ptr + (SIZE_T)i * descriptorSize_;
 
@@ -95,7 +96,7 @@ OffscreenRTVManager::CreateOffscreenRenderTarget(uint32_t width, uint32_t height
         &clearValue,
         IID_PPV_ARGS(&texture)
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommittedResource");
 
     offscreenTextures_.push_back(texture);
 

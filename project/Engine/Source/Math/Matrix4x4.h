@@ -26,7 +26,7 @@ public:
     Vector3 TransformPoint(const Vector3& point) const;
     /// 平行移動は掛けない
     Vector3 TransformVector(const Vector3& v) const;
-  
+
     static Matrix4x4 MakeIdentity();
     static Matrix4x4 MakeTranslate(const Vector3& translate);
     static Matrix4x4 MakeScale(const Vector3& scale);
@@ -43,7 +43,7 @@ public:
     static Matrix4x4 MakeViewport(float left, float top, float width, float height, float minDepth, float maxDepth);
     static Matrix4x4 MakeLookAt(const Vector3& eye, const Vector3& target, const Vector3& up);
     static Matrix4x4 Inverse(const Matrix4x4& m);
-    static Matrix4x4 MakeWVPMatrix2D(const WorldTransform& worldTransform, float width, float height);  
+    static Matrix4x4 MakeWVPMatrix2D(const WorldTransform& worldTransform, float width, float height);
     static void Decompose(
         const Matrix4x4& matrix,
         Vector3& outScale,

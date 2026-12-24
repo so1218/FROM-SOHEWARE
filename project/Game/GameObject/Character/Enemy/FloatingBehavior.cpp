@@ -86,7 +86,7 @@ void FloatingBehavior::Initialize(Enemy* owner)
     }
 
     // 最初の目的地の方を向いて出てくる
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     transform.translation_ = spawnPosition_;
     const Vector3 toTarget = { wanderTarget_.x - spawnPosition_.x, 0.0f, wanderTarget_.z - spawnPosition_.z };
     if (toTarget.LengthSq() > 0.0001f)
@@ -127,7 +127,7 @@ void FloatingBehavior::Update(Enemy* owner)
     // 狙っている間や撃っている間も数え、隠れ続ければ見失う
     if (player_ && (IsInState<FloatingStateChase>() || IsInState<FloatingStateLockOn>() || IsInState<FloatingStateFire>()))
     {
-        const float distance = (player_->GetColliderCenter() - owner->GetTransform().translation_).Length();
+        const float distance = (player_->GetColliderCenter() - owner->GetModelTransform().translation_).Length();
         hiddenTimer_ = IsPlayerHiddenFrom(distance) ? hiddenTimer_ + deltaTime : 0.0f;
     }
 
@@ -141,7 +141,7 @@ void FloatingBehavior::Update(Enemy* owner)
 
     owner->SyncTransform();
     UpdateThrusters(owner);
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
 
     if (soundHandleID_ >= 0)
     {
@@ -168,7 +168,7 @@ void FloatingBehavior::Update(Enemy* owner)
     // 狙っている間は狙いの向きへ当てる
     const Vector3 spotDirection = isAiming
         ? aimDirection_
-        : owner->GetTransform().rotation_.RotateVector(config_.spotLocalDirection).Normalize();
+        : owner->GetModelTransform().rotation_.RotateVector(config_.spotLocalDirection).Normalize();
     engine_->GetLightManager()->SubmitSpotLight(
         position,
         currentSpotColor_,
@@ -249,7 +249,7 @@ void FloatingBehavior::PlayIfLoaded3D(const std::string& name, const Vector3& po
 void FloatingBehavior::StartChase(Enemy* owner)
 {
     // 今いる方向から回り始める
-    const Vector3 fromPlayer = owner->GetTransform().translation_ - player_->GetTransform().translation_;
+    const Vector3 fromPlayer = owner->GetModelTransform().translation_ - player_->GetTransform().translation_;
     orbitAngle_ = std::atan2(fromPlayer.z, fromPlayer.x);
     hiddenTimer_ = 0.0f;
     ChangeState<FloatingStateChase>();
@@ -282,7 +282,7 @@ bool FloatingBehavior::IsPlayerHiddenFrom(float distance) const
 
 void FloatingBehavior::MoveToward(Enemy* owner, const Vector3& target, float speed, float deltaTime)
 {
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     const Vector3 toTarget = target - position;
     const float distance = toTarget.Length();
 
@@ -318,7 +318,7 @@ void FloatingBehavior::FaceDirection(Enemy* owner, const Vector3& direction, flo
     }
 
     // モデルは-Zが正面
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     const Quaternion targetRotation = Quaternion::LookRotation(-forward, { 0.0f, 1.0f, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
 }
@@ -471,7 +471,7 @@ void FloatingBehavior::StartCrash()
 
 Vector3 FloatingBehavior::GetMuzzlePosition(Enemy* owner) const
 {
-    const WorldTransform& transform = owner->GetTransform();
+    const WorldTransform& transform = owner->GetModelTransform();
     // スラスターと同じく、機体の大きさを変えても銃口がずれないようにスケールを掛ける
     return transform.translation_ + transform.rotation_.RotateVector(Vector3::Scale(config_.muzzleOffset, transform.scale_));
 }
@@ -486,7 +486,7 @@ Vector3 FloatingBehavior::GetThrusterLocalPosition(int thrusterIndex) const
 // 調整中にImGuiで位置や大きさを変えても、すぐ当たり判定と見た目に反映されるよう毎フレーム設定する
 void FloatingBehavior::UpdateThrusters(Enemy* owner)
 {
-    const WorldTransform& body = owner->GetTransform();
+    const WorldTransform& body = owner->GetModelTransform();
 
     // コライダーは回転だけ反映するので、機体のスケールはここで掛けておく
     const Vector3 colliderSize = Vector3::Scale(config_.thrusterColliderSize, body.scale_);
@@ -534,14 +534,14 @@ void FloatingBehavior::OnDeath(Enemy* owner)
 
     if (explosionEmitter_)
     {
-        explosionEmitter_->SetPosition(owner->GetTransform().translation_);
+        explosionEmitter_->SetPosition(owner->GetModelTransform().translation_);
         explosionEmitter_->Play();
     }
 
     // 爆発と一緒に火花を降らせる
     if (deathSparkEmitter_)
     {
-        deathSparkEmitter_->SetPosition(owner->GetTransform().translation_);
+        deathSparkEmitter_->SetPosition(owner->GetModelTransform().translation_);
         deathSparkEmitter_->Play();
     }
 
@@ -562,7 +562,7 @@ void FloatingBehavior::OnDeath(Enemy* owner)
     }
 
     // 地面の近くで爆発したら草に火がつく
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
     float groundHeight = 0.0f;
     if (config_.deathIgniteRadius > 0.0f && terrain_ && terrain_->GetHeightAt(position.x, position.z, groundHeight) &&
         position.y - groundHeight <= config_.deathIgniteGroundReach)

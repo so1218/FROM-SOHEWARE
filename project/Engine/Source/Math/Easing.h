@@ -40,7 +40,7 @@ enum class EasingType
 class Easing
 {
 public:
- 
+
     /// BackとElasticは、途中で0~1の外に出る
     static float Evaluate(EasingType easingType, const float& t)
     {

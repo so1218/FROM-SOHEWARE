@@ -9,7 +9,7 @@ Vector3 ShapeModule::GetInitialPositionOffset() const
     switch (type)
     {
     case Type::Point:
-        return { 0.0f, 0.0f, 0.0f }; 
+        return { 0.0f, 0.0f, 0.0f };
 
     case Type::Box:
         return {

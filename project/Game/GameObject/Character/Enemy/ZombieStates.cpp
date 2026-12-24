@@ -24,7 +24,7 @@ void ZombieStateEmerge::Update(ZombieBehavior* zombie)
     Enemy* owner = zombie->owner_;
 
     // 足元から組み上がる間はその場で立って待ち、見た目はApplyDissolveで変える
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     position.y = zombie->GetGroundHeight(position.x, position.z);
     zombie->PlayAnimation(ZombieBehavior::kIdleAnimation, true, 1.0f);
 
@@ -75,7 +75,7 @@ void ZombieStateChase::Update(ZombieBehavior* zombie)
     Enemy* owner = zombie->owner_;
     const float deltaTime = zombie->deltaTime_;
 
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
 
     // 少しの間見えなくても、すぐには見失わない
     const bool canSee = zombie->TryNoticePlayer(position);
@@ -125,7 +125,7 @@ void ZombieStateAttack::Update(ZombieBehavior* zombie)
     Enemy* owner = zombie->owner_;
     const float deltaTime = zombie->deltaTime_;
 
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     const Vector3 playerPosition = zombie->player_->GetTransform().translation_;
     const bool hasAttackAnimation = ZombieBehavior::HasAnimation(ZombieBehavior::kAttackAnimation);
     const float attackProgress = hasAttackAnimation ? zombie->animationModel_->GetNormalizedTime() : (zombie->stateTimer_ - jumpHoldTimer_) / ZombieBehavior::kAnimationFallbackTime;
@@ -166,7 +166,7 @@ void ZombieStateAttack::Update(ZombieBehavior* zombie)
         Vector3 toPlayer = { aimPosition.x - position.x, 0.0f, aimPosition.z - position.z };
         const float distance = toPlayer.Length();
         const float jumpDistance = std::clamp(distance - zombie->config_.jumpLandingGap, 0.0f, zombie->config_.jumpMaxDistance);
-        const Vector3 direction = (distance > 0.001f) ? toPlayer * (1.0f / distance) : owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
+        const Vector3 direction = (distance > 0.001f) ? toPlayer * (1.0f / distance) : owner->GetModelTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
         zombie->jumpLandingPosition_ = { position.x + direction.x * jumpDistance, 0.0f, position.z + direction.z * jumpDistance };
         zombie->jumpLandingPosition_.y = zombie->GetGroundHeight(zombie->jumpLandingPosition_.x, zombie->jumpLandingPosition_.z);
 
@@ -190,7 +190,7 @@ void ZombieStateAttack::Update(ZombieBehavior* zombie)
         hasTakenOff_ = true;
         zombie->isJumping_ = true;
         jumpStartPosition_ = position;
-        owner->GetTransform().SetRotation(Quaternion::FromEuler({ 0.0f, std::atan2(direction.x, direction.z), 0.0f }));
+        owner->GetModelTransform().SetRotation(Quaternion::FromEuler({ 0.0f, std::atan2(direction.x, direction.z), 0.0f }));
         zombie->PlayAnimation(ZombieBehavior::kAttackAnimation, false, zombie->config_.attackAnimSpeed);
     }
 
@@ -230,7 +230,7 @@ void ZombieStateSearch::Update(ZombieBehavior* zombie)
     Enemy* owner = zombie->owner_;
     const float deltaTime = zombie->deltaTime_;
 
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
     if (zombie->TryNoticePlayer(position))
     {
         zombie->ChangeState<ZombieStateChase>();
@@ -259,7 +259,7 @@ void ZombieStateWander::Update(ZombieBehavior* zombie)
     Enemy* owner = zombie->owner_;
     const float deltaTime = zombie->deltaTime_;
 
-    const Vector3& position = owner->GetTransform().translation_;
+    const Vector3& position = owner->GetModelTransform().translation_;
     if (zombie->TryNoticePlayer(position))
     {
         zombie->ChangeState<ZombieStateChase>();
@@ -290,7 +290,7 @@ void ZombieStateDying::Update(ZombieBehavior* zombie)
     Enemy* owner = zombie->owner_;
 
     // 飛びかかりの空中で倒されても、地面で倒れる
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     position.y = zombie->GetGroundHeight(position.x, position.z);
     zombie->PlayAnimation(ZombieBehavior::kDeathAnimation, false, 1.0f);
 

@@ -11,7 +11,7 @@ std::wstring StringUtils::ConvertString(const std::string& text)
         return std::wstring();
     }
 
-    auto sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&text[0]), static_cast<int>(text.size()), NULL, 0);
+    auto sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<const char*>(&text[0]), static_cast<int>(text.size()), nullptr, 0);
     if (sizeNeeded == 0)
     {
         return std::wstring();
@@ -21,20 +21,20 @@ std::wstring StringUtils::ConvertString(const std::string& text)
     return result;
 }
 
-std::string StringUtils::ConvertString(const std::wstring& text) 
+std::string StringUtils::ConvertString(const std::wstring& text)
 {
     if (text.empty())
     {
         return std::string();
     }
 
-    auto sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), NULL, 0, NULL, NULL);
+    auto sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
     if (sizeNeeded == 0)
     {
         return std::string();
     }
     std::string result(sizeNeeded, 0);
-    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), sizeNeeded, NULL, NULL);
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), sizeNeeded, nullptr, nullptr);
     return result;
 }
 

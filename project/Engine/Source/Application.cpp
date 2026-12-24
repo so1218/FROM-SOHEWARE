@@ -31,7 +31,7 @@ void Application::Run()
     while (message.message != WM_QUIT && !engine_->IsQuitRequested())
     {
         // ウィンドウにメッセージが来ていたら最優先で処理する
-        if (PeekMessage(&message, NULL, 0, 0, PM_REMOVE))
+        if (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE))
         {
             TranslateMessage(&message);
             DispatchMessage(&message);

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "TrailRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -145,7 +146,7 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
     PIXScopedEvent(commandList, FS::PIXColors::Geometry, "Trail Pass");
 
     TrailVertexData* mappedVertices = nullptr;
-    trailBatch_.mesh.GetVertexResource()->Map(0, nullptr, reinterpret_cast<void**>(&mappedVertices));
+    DevError::FatalIfFailed(trailBatch_.mesh.GetVertexResource()->Map(0, nullptr, reinterpret_cast<void**>(&mappedVertices)), "Map");
     memcpy(mappedVertices, trailBatch_.verticesCPU.data(), sizeof(TrailVertexData) * trailBatch_.verticesCPU.size());
     trailBatch_.mesh.GetVertexResource()->Unmap(0, nullptr);
 
@@ -163,7 +164,7 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
     commandList->SetGraphicsRootConstantBufferView(2, env.frameConstants->GetResource()->GetGPUVirtualAddress());
 
     const uint32_t alignedSize = (sizeof(TrailMaterialData) + 255) & ~255;
-    D3D12_GPU_VIRTUAL_ADDRESS materialBaseAddr = trailBatch_.materialResource->GetGPUVirtualAddress();
+    D3D12_GPU_VIRTUAL_ADDRESS materialBaseAddress = trailBatch_.materialResource->GetGPUVirtualAddress();
     uint8_t* mappedMaterialBytes = reinterpret_cast<uint8_t*>(trailBatch_.mappedMaterial);
 
     for (size_t i = 0; i < trailBatches_.size(); ++i)
@@ -176,7 +177,7 @@ void TrailRenderer::Draw(const RenderEnvironment& env, const Matrix4x4& viewProj
         const uint32_t offset = static_cast<uint32_t>(i) * alignedSize;
 
         memcpy(mappedMaterialBytes + offset, &batch.materialData, sizeof(TrailMaterialData));
-        commandList->SetGraphicsRootConstantBufferView(1, materialBaseAddr + offset);
+        commandList->SetGraphicsRootConstantBufferView(1, materialBaseAddress + offset);
 
         commandList->SetGraphicsRootDescriptorTable(3, env.shaderDescriptorHeap->GetGPUHandle(batch.textureHandle));
 

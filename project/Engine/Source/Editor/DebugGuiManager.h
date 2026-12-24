@@ -15,7 +15,7 @@ class DebugGuiManager
 {
 public:
     DebugGuiManager();
-    ~DebugGuiManager(); 
+    ~DebugGuiManager();
 
     void Initialize(Engine* engine, LightManager* lightManager, DebugCamera* debugCamera);
     void Update();

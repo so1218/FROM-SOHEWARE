@@ -52,13 +52,13 @@ Microsoft::WRL::ComPtr<IDxcBlob> LoadBlobFromFile(const fs::path& filePath, IDxc
 void ShaderManager::Initialize()
 {
     HRESULT hr = DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "DxcCreateInstance");
 
     hr = DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&dxcCompiler_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "DxcCreateInstance");
 
     hr = dxcUtils_->CreateDefaultIncludeHandler(&includeHandler_);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateDefaultIncludeHandler");
 
 #ifdef ENABLE_DEV_TOOLS
     // .csoは元のファイルより新しければ使い回され、設定を変えただけでは作り直されないので、設定が違うキャッシュは消す

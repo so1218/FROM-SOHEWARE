@@ -106,7 +106,7 @@ public:
 
     void ResetToSpawn();
     /// HPが無くなって倒れている
-    bool IsDead() const;
+    bool IsDefeated() const;
     int GetShotCount() const { return shotCount_; }
 
     // 所持金

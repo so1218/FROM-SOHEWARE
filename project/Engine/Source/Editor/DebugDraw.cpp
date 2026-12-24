@@ -7,7 +7,7 @@ bool FS::DebugDraw::enabled_ = true;
 
 #include "RendererManager.h"
 #include "Camera.h"
-#include "MathUtils.h" 
+#include "MathUtils.h"
 
 namespace FS
 {
@@ -23,7 +23,7 @@ void DebugDraw::DrawLine(const Vector3& start, const Vector3& end, const Vector4
 {
     if (!enabled_ || !rendererManager_) return;
 
-    uint32_t colorU = Math::ColorVectorToUint32(color); 
+    uint32_t colorU = Math::ColorVectorToUint32(color);
     rendererManager_->SubmitLine(start, end, colorU);
 }
 
@@ -56,7 +56,7 @@ void DebugDraw::DrawAABB(const Vector3& min, const Vector3& max, const Vector4& 
     DrawLine(p7, p4, color);
 
     // 縦の柱
-    DrawLine(p0, p4, color); 
+    DrawLine(p0, p4, color);
     DrawLine(p1, p5, color);
     DrawLine(p2, p6, color);
     DrawLine(p3, p7, color);
@@ -87,8 +87,8 @@ void DebugDraw::DrawOBB(const Vector3& center, const Vector3& size, const Matrix
     DrawLine(corners[5], corners[6], color);
     DrawLine(corners[6], corners[7], color);
     DrawLine(corners[7], corners[4], color);
-    DrawLine(corners[0], corners[4], color); 
-    DrawLine(corners[1], corners[5], color); 
+    DrawLine(corners[0], corners[4], color);
+    DrawLine(corners[1], corners[5], color);
     DrawLine(corners[2], corners[6], color);
     DrawLine(corners[3], corners[7], color);
 }
@@ -117,7 +117,7 @@ void DebugDraw::DrawFrustum(const Matrix4x4& viewProj, const Vector4& color)
     if (!enabled_) return;
 
     // NDCの箱の8つの角を、逆行列でワールドに戻す
-    std::vector<Vector3> ndc = 
+    std::vector<Vector3> ndc =
     {
         {-1,-1,0},{1,-1,0},{1,1,0},{-1,1,0},
         {-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}
@@ -140,11 +140,11 @@ void DebugDraw::DrawFrustum(const Matrix4x4& viewProj, const Vector4& color)
     DrawLine(wpts[3], wpts[0], color);
     DrawLine(wpts[4], wpts[5], color);
     DrawLine(wpts[5], wpts[6], color);
-    DrawLine(wpts[6], wpts[7], color); 
+    DrawLine(wpts[6], wpts[7], color);
     DrawLine(wpts[7], wpts[4], color);
     DrawLine(wpts[0], wpts[4], color);
     DrawLine(wpts[1], wpts[5], color);
-    DrawLine(wpts[2], wpts[6], color); 
+    DrawLine(wpts[2], wpts[6], color);
     DrawLine(wpts[3], wpts[7], color);
 }
 

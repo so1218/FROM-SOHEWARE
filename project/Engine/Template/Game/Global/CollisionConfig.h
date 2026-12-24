@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// コライダーのレイヤー。1u << 0 はエンジンの既定のレイヤーなので、1u << 1 から使う
+// コライダーのレイヤー。1u << 0はエンジンの既定のレイヤーなので、1u << 1から使う
 namespace CollisionLayer
 {
     constexpr uint32_t Player = 1u << 1;

@@ -32,12 +32,6 @@ float CalculateCellRandom(int cellX, int cellZ, uint32_t index, uint32_t salt)
     return static_cast<float>(hash & 0x00FFFFFFu) / 16777216.0f;
 }
 
-float SmoothStep(float edge0, float edge1, float value)
-{
-    const float ratio = std::clamp((value - edge0) / (edge1 - edge0), 0.0f, 1.0f);
-    return ratio * ratio * (3.0f - 2.0f * ratio);
-}
-
 // 乱数の使い道ごとに混ぜる値
 enum RandomSalt : uint32_t
 {
@@ -132,10 +126,10 @@ float FireflyField::CalculateActivity() const
 
     // 光の向きは太陽から向かう向きなので、太陽の高さは符号を逆にする
     const float sunHeight = -environment->GetSunDirection().y;
-    const float night = SmoothStep(nightStartSunHeight_, nightFullSunHeight_, sunHeight);
+    const float night = Math::SmoothStep(nightStartSunHeight_, nightFullSunHeight_, sunHeight);
 
     const float rain = environment->GetCurrentWeatherProfile().rainIntensity;
-    const float dry = (rainCutoff_ > 0.0f) ? 1.0f - SmoothStep(0.0f, rainCutoff_, rain) : 1.0f;
+    const float dry = (rainCutoff_ > 0.0f) ? 1.0f - Math::SmoothStep(0.0f, rainCutoff_, rain) : 1.0f;
     return night * dry;
 }
 
@@ -290,7 +284,7 @@ void FireflyField::SubmitFireflies(const Vector3& playerPosition, float activity
             // 動かす範囲のふちに近いほど薄くし、出入りを見せない
             const Vector3 toFirefly = position - playerPosition;
             const float distance = std::sqrt(toFirefly.x * toFirefly.x + toFirefly.y * toFirefly.y + toFirefly.z * toFirefly.z);
-            const float distanceFade = 1.0f - SmoothStep(fadeStart, activeRadius_, distance);
+            const float distanceFade = 1.0f - Math::SmoothStep(fadeStart, activeRadius_, distance);
             if (distanceFade <= 0.0f)
             {
                 continue;
@@ -303,7 +297,7 @@ void FireflyField::SubmitFireflies(const Vector3& playerPosition, float activity
             const float cycle = elapsedTime_ / std::max(period, 0.01f) + blinkPhase;
             const float glowTime = (cycle - std::floor(cycle)) * period;
             const float halfGlow = std::max(glowDuration_ * 0.5f, 0.01f);
-            const float pulse = SmoothStep(0.0f, 1.0f, 1.0f - std::abs(glowTime - halfGlow) / halfGlow);
+            const float pulse = Math::SmoothStep(0.0f, 1.0f, 1.0f - std::abs(glowTime - halfGlow) / halfGlow);
             const float brightness = dimBrightness_ + (1.0f - dimBrightness_) * pulse;
 
             const float alpha = brightness * distanceFade * activity;
@@ -349,7 +343,7 @@ void FireflyField::SubmitClusterLights(const Vector3& playerPosition, float acti
         const auto& [distance, cluster] = nearClusters[index];
 
         // 近づくにつれてゆっくり明るくし、集まりの明滅に合わせて少し揺らす
-        const float distanceFade = 1.0f - SmoothStep(lightDistance_ * 0.6f, lightDistance_, distance);
+        const float distanceFade = 1.0f - Math::SmoothStep(lightDistance_ * 0.6f, lightDistance_, distance);
         const float pulse = 0.8f + 0.2f * std::sin((elapsedTime_ * 0.8f + cluster->blinkPhase) * kTwoPi);
 
         lightManager->SubmitPointLight(

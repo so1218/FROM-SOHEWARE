@@ -32,7 +32,7 @@ void PostEffectPass::InitializeBase(Engine* engine, uint32_t width, uint32_t hei
     srvIndex_ = srvIndex;
     uavIndex_ = uavIndex;
 
-    viewport_ = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
+    viewport_ = { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, 1.0f };
     scissorRect_ = { 0, 0, (LONG)width, (LONG)height };
 }
 

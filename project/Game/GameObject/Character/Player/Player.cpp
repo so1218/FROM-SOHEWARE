@@ -233,18 +233,12 @@ void Player::Update()
     }
 
     bool isMoving = moveDirection_.LengthSq() > 0.001f;
-    if (reticle_)
-    {
-        reticle_->Update(isMoving, isAiming);
-    }
+    reticle_->Update(isMoving, isAiming);
 
     // 真ん中が敵に乗っている間は、レティクルの色を変え、スティックで回す速さを落とす
     CollisionManager* aimCollisionManager = GetManager() ? GetManager()->GetCollisionManager() : nullptr;
     const bool isEnemyAtCenter = isAiming && weapon_ && weapon_->IsEnemyAtCenter(camera_, aimCollisionManager, treeField_, terrain_);
-    if (reticle_)
-    {
-        reticle_->SetEnemyAtCenter(isEnemyAtCenter);
-    }
+    reticle_->SetEnemyAtCenter(isEnemyAtCenter);
     if (followCamera_)
     {
         followCamera_->SetEnemyAtCenter(isEnemyAtCenter);
@@ -407,10 +401,8 @@ void Player::FireWeapon()
 
     if (weapon_->Fire(camera_, focusRatio, config.maxDamageMultiplier, config.maxBulletSpread, collisionManager, treeField_, terrain_))
     {
-        if (reticle_)
-        {
-            reticle_->OnShootRecoil(); // 撃つとレティクルが広がる
-        }
+        // 撃つとレティクルが広がる
+        reticle_->OnShootRecoil();
         if (followCamera_)
         {
             followCamera_->AddRecoil(0.08f, 0.03f);
@@ -432,7 +424,7 @@ void Player::PlayDamagedSound()
 
 void Player::TakeBurnDamage(int damage)
 {
-    if (!isDamageEnabled_ || IsDead())
+    if (!isDamageEnabled_ || IsDefeated())
     {
         return;
     }
@@ -459,7 +451,7 @@ void Player::TakeBurnDamage(int damage)
 void Player::TakeHit(int damage, const Vector3& knockbackDirection)
 {
     // 囲まれて続けざまに殴られないよう、殴られた直後は効かない
-    if (!isDamageEnabled_ || IsDead() || invulnerableTimer_ > 0.0f || stateMachine_->IsCurrentState<PlayerStateDodge>())
+    if (!isDamageEnabled_ || IsDefeated() || invulnerableTimer_ > 0.0f || stateMachine_->IsCurrentState<PlayerStateDodge>())
     {
         return;
     }
@@ -530,7 +522,7 @@ void Player::EndHitStop()
     isHitStopActive_ = false;
 }
 
-bool Player::IsDead() const
+bool Player::IsDefeated() const
 {
     return health_->IsDead();
 }
@@ -911,7 +903,7 @@ void Player::DebugGui()
     if (ImGui::CollapsingHeader("HP"))
     {
         health_->DrawProperties(*binder_);
-        if (!IsDead() && ImGui::Button("倒れる (ゲームオーバーの確認)"))
+        if (!IsDefeated() && ImGui::Button("倒れる (ゲームオーバーの確認)"))
         {
             health_->TakeDamage(health_->GetCurrent(), false);
             StartDeath();
@@ -928,7 +920,7 @@ void Player::DebugGui()
         binder_->Draw("AimMoveSpeed", "エイム時移動速度");
         binder_->Draw("AimIdleAnimSpeed", "エイム待機アニメ速度");
         binder_->Draw("AimWalkAnimSpeed", "エイム歩きアニメ速度");
-        binder_->Draw("AimBlendTime", "エイム補間時間(秒)");
+        binder_->Draw("AimBlendTime", "エイム補間時間 (秒)");
         binder_->Draw("MaxDamageMultiplier", "フォーカス時威力倍率");
         binder_->Draw("MaxBulletSpread", "最大弾道ブレ角");
     }

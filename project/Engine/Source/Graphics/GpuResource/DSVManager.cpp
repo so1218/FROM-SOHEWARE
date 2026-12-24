@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "DSVManager.h"
+#include "DevError.h"
 #include "DescriptorHeapManager.h"
 #include "Logger.h"
 #include "ShaderDescriptorHeap.h"
@@ -62,7 +63,7 @@ uint32_t DSVManager::CreateDepthStencilView(uint32_t width, uint32_t height)
         &depthClearValue,
         IID_PPV_ARGS(&resource)
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommittedResource");
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
     srvDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;

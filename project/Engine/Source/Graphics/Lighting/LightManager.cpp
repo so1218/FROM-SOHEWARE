@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "LightManager.h"
+#include "DevError.h"
 #include "Structures.h"
 #include "DebugDraw.h"
 #include "ImGuiManager.h"
@@ -12,7 +13,7 @@ void LightManager::Initialize(ID3D12Device* device)
 {
     directionalLightResource_ = GpuBufferFactory::CreateBufferResource(
         device, sizeof(DirectionalLight) * MAX_DIRECTIONAL_LIGHTS);
-    directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
+    DevError::FatalIfFailed(directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_)), "Map");
 
     for (int i = 0; i < MAX_DIRECTIONAL_LIGHTS; ++i)
     {
@@ -26,11 +27,11 @@ void LightManager::Initialize(ID3D12Device* device)
 
     pointLightResource_ = GpuBufferFactory::CreateBufferResource(
         device, sizeof(PointLight) * MAX_POINT_LIGHTS);
-    pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
+    DevError::FatalIfFailed(pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_)), "Map");
 
     spotLightResource_ = GpuBufferFactory::CreateBufferResource(
         device, sizeof(SpotLight) * MAX_SPOT_LIGHTS);
-    spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
+    DevError::FatalIfFailed(spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_)), "Map");
 
     shadowDataResource_ = GpuBufferFactory::CreateMappedConstantBuffer(device, &shadowData_);
 
@@ -312,7 +313,7 @@ void LightManager::DrawDebugLights()
         {
             up = { 1, 0, 0 };
         }
-        Vector3 right = up.Cross(direction); 
+        Vector3 right = up.Cross(direction);
         up = direction.Cross(right).Normalize();
 
         const int segments = 16;

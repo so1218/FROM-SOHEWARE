@@ -79,6 +79,13 @@ void Fatal(const std::string& message, std::source_location location)
     std::exit(EXIT_FAILURE);
 }
 
+void FatalIfFailed(HRESULT result, std::string_view functionName, std::source_location location)
+{
+    if (SUCCEEDED(result)) return;
+
+    Fatal(std::format("{} が失敗した (HRESULT 0x{:08X})\nDebugで動かして、出力ウィンドウのエラーを見る", functionName, static_cast<uint32_t>(result)), location);
+}
+
 void DrawGui()
 {
 #if defined(ENABLE_IMGUI) && defined(ENABLE_DEV_TOOLS)

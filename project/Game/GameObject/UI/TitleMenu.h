@@ -31,8 +31,8 @@ public:
 private:
     enum class Phase
     {
-        FadeIn,   
-        Waiting,  
+        FadeIn,
+        Waiting,
         Started,
     };
 
@@ -80,15 +80,15 @@ private:
     FS::RepeatInput rightRepeat_;
 
     // 調整する値
-    float fadeInTime_ = 2.0f;       
-    float textFadeInDelay_ = 1.0f;  
+    float fadeInTime_ = 2.0f;
+    float textFadeInDelay_ = 1.0f;
     float textFadeTime_ = 1.0f;
-    float fadeOutTime_ = 0.6f;      
-    float blinkSpeed_ = 2.5f;       
+    float fadeOutTime_ = 0.6f;
+    float blinkSpeed_ = 2.5f;
     float blinkMinOpacity_ = 0.35f;
-    float stageLabelOpacity_ = 0.6f;      
+    float stageLabelOpacity_ = 0.6f;
     float stageArrowSize_ = 36.0f;
-    float stageArrowGap_ = 28.0f;          
-    float stageArrowBobDistance_ = 5.0f;  
+    float stageArrowGap_ = 28.0f;
+    float stageArrowBobDistance_ = 5.0f;
     float stageArrowBobSpeed_ = 3.0f;
 };

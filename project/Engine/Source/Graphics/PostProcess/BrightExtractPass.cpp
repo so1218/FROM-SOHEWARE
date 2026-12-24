@@ -11,7 +11,7 @@ namespace FS
 
 void BrightExtractPass::Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager)
 {
-    InitializeBase(engine, width, height); 
+    InitializeBase(engine, width, height);
     psoManager_ = psoManager;
 
     constantBuffer_ = GpuBufferFactory::CreateMappedConstantBuffer<BrightExtractSettings>(
@@ -39,7 +39,7 @@ void BrightExtractPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
 
     commandList->SetPipelineState(psoManager_->GetPSO("BrightnessExtract"));
     commandList->SetGraphicsRootDescriptorTable(2, sceneSrvGPU);
-    commandList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress()); 
+    commandList->SetGraphicsRootConstantBufferView(0, constantBuffer_->GetGPUVirtualAddress());
 
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(3, 1, 0, 0);

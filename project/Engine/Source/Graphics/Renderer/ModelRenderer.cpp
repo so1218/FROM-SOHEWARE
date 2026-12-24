@@ -18,7 +18,7 @@ namespace FS
 namespace
 {
 
-/// 動かないモデルか、骨で動かすモデルかで変わるパイプラインの名前
+// 動かないモデルか、骨で動かすモデルかで変わるパイプラインの名前
 struct GeometryPipelineNames
 {
     const char* mainFallback; // ブレンドなどを組み合わせたPSOが無いときに使う
@@ -58,13 +58,13 @@ const GeometryPipelineNames& GetPipelineNames(const ModelSubmission& submission)
     return IsSkinned(submission) ? kSkinnedPipelineNames : kStaticPipelineNames;
 }
 
-/// 骨で動かすモデルはインスタンス描画せず、1体ずつ描く
+// 骨で動かすモデルはインスタンス描画せず、1体ずつ描く
 uint32_t GetDrawInstanceCount(const ModelSubmission& submission, uint32_t batchInstanceCount)
 {
     return IsSkinned(submission) ? 1 : batchInstanceCount;
 }
 
-/// メインのパスで使うPSOの名前を、ブレンドと裏面と深度の設定から作る
+// メインのパスで使うPSOの名前を、ブレンドと裏面と深度の設定から作る
 std::string GetMainPipelineName(const ModelSubmission& submission)
 {
     std::string psoName;
@@ -98,7 +98,7 @@ std::string GetMainPipelineName(const ModelSubmission& submission)
     return psoName;
 }
 
-/// 骨で動かすモデルは、骨と重みの頂点バッファも2本目に渡す
+// 骨で動かすモデルは、骨と重みの頂点バッファも2本目に渡す
 void BindGeometry(ID3D12GraphicsCommandList* commandList, const Mesh& mesh, const ModelSubmission& submission)
 {
     if (IsSkinned(submission))
@@ -129,8 +129,8 @@ void ModelRenderer::Initialize(const RenderEnvironment& env)
 
     instanceBuffer_.resource = GpuBufferFactory::CreateMappedBuffer(
         device_->GetDevice(),
-        kMaxInstances, 
-        &instanceBuffer_.mapped 
+        kMaxInstances,
+        &instanceBuffer_.mapped
     );
 
     instanceBuffer_.srvIndex = env.shaderDescriptorHeap->CreateStructuredBufferSRV(

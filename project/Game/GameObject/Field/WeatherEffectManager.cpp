@@ -145,7 +145,7 @@ void WeatherEffectManager::Update()
             AudioPlayer::GetInstance().StopBgm(currentBgmName_);
         }
 
-        if (!nextBgm.empty()) 
+        if (!nextBgm.empty())
         {
             AudioPlayer::GetInstance().PlayBgm(nextBgm, nextBgmVolume);
         }
@@ -254,7 +254,7 @@ void WeatherEffectManager::DebugGui()
         ImGui::Text("同時発生数");
         binder_->Draw("MinStrikeCount", "最小本数");
         binder_->Draw("MaxStrikeCount", "最大本数");
-        if (minStrikeCount_ > maxStrikeCount_) 
+        if (minStrikeCount_ > maxStrikeCount_)
         {
             maxStrikeCount_ = minStrikeCount_;
         }

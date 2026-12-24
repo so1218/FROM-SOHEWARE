@@ -14,7 +14,6 @@ public:
 
     void Initialize() override;
     void Update() override;
-    void Draw() override {}
     void DebugGui() override;
 
 private:
@@ -73,8 +72,8 @@ private:
     std::vector<FireSound> fireSounds_;
 
     // 燃えている塊の見つけ方
-    float peakThreshold_ = 0.12f;     
-    float peakSeparation_ = 10.0f;    
+    float peakThreshold_ = 0.12f;
+    float peakSeparation_ = 10.0f;
 
     // 炎の光
     FS::Vector4 lightColor_ = { 1.0f, 0.45f, 0.12f, 1.0f };
@@ -89,21 +88,21 @@ private:
     int maxEmberEmitterCount_ = 6;
 
     // 炎
-    float flameThreshold_ = 0.05f;    
-    float flameRatePerSquareMeter_ = 0.4f; 
-    float flameSpawnHeight_ = 0.3f;  
-    int maxFlameCount_ = 1200;        
+    float flameThreshold_ = 0.05f;
+    float flameRatePerSquareMeter_ = 0.4f;
+    float flameSpawnHeight_ = 0.3f;
+    int maxFlameCount_ = 1200;
 
     // 煙
     float smokeRatePerSquareMeter_ = 0.04f;
     float smokeDuration_ = 12.0f;
-    float smokeSpawnHeight_ = 1.0f;    
+    float smokeSpawnHeight_ = 1.0f;
     int maxSmokeCount_ = 400;
 
     // 燃える音
-    int maxFireSoundCount_ = 3;      
-    float fireSoundVolume_ = 0.8f;   
+    int maxFireSoundCount_ = 3;
+    float fireSoundVolume_ = 0.8f;
     float fireSoundMaxDistance_ = 50.0f;
-    float fireSoundFadeTime_ = 1.0f;   
-    float fireSoundHeight_ = 1.0f;     
+    float fireSoundFadeTime_ = 1.0f;
+    float fireSoundHeight_ = 1.0f;
 };

@@ -90,9 +90,9 @@ void FoliageField::AddFoliageLayer(const std::string& layerName, const std::stri
     layers_.push_back(layer);
 }
 
-void FoliageField::SetupBinderForLayer(size_t index)
+void FoliageField::SetupBinderForLayer(size_t layerIndex)
 {
-    auto& layer = layers_[index];
+    auto& layer = layers_[layerIndex];
     std::string prefix = layer.name + "_";
 
     binder_->Bind(prefix + "MaxInstances", &layer.uiMaxInstances, 50000, 1000, 1000, 500000);
@@ -102,7 +102,7 @@ void FoliageField::SetupBinderForLayer(size_t index)
     binder_->Bind(prefix + "ColorIntensity", &layer.material.colorIntensity, 1.0f, 0.05f, 0.1f, 5.0f);
     binder_->Bind(prefix + "AlphaCutoff", &layer.material.alphaCutoff, 0.5f, 0.01f, 0.0f, 1.0f);
     binder_->Bind(prefix + "WindResponse", &layer.material.windResponse, 1.0f, 0.01f, 0.0f, 5.0f);
-   
+
     binder_->Bind(prefix + "FlutterSpeed", &layer.material.flutterSpeed, 2.0f, 0.1f, 0.0f, 10.0f);
     binder_->Bind(prefix + "FlutterScale", &layer.material.flutterScale, 0.1f, 0.01f, 0.0f, 1.0f);
     binder_->Bind(prefix + "PlantHeight", &layer.material.plantHeight, 1.0f, 0.1f, 0.1f, 10.0f);
@@ -175,8 +175,6 @@ void FoliageField::Update()
     foliageSystem_->Update();
 }
 
-void FoliageField::Draw() {}
-
 void FoliageField::DebugGui()
 {
     ImGui::Begin("植物プロシージャル");
@@ -199,7 +197,7 @@ void FoliageField::DebugGui()
         auto& layer = layers_[i];
         std::string prefix = layer.name + "_";
 
-        ImGui::PushID(static_cast<int>(i)); 
+        ImGui::PushID(static_cast<int>(i));
         if (ImGui::CollapsingHeader((layer.name + " の設定").c_str()))
         {
             ImGui::Text("配置・スケール");

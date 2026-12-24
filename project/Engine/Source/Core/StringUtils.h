@@ -3,14 +3,14 @@
 namespace FS
 {
 
-class StringUtils 
+class StringUtils
 {
 public:
     /// UTF-8のstringをwstringにする
     static std::wstring ConvertString(const std::string& text);
 
     /// wstringをUTF-8のstringにする
-    static std::string ConvertString(const std::wstring& wstr);
+    static std::string ConvertString(const std::wstring& text);
 
     /// 前後の空白とタブ、ダブルクォートを消し、末尾の\rも消す
     static std::string Trim(const std::string& text);

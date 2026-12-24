@@ -205,7 +205,7 @@ void PropertyBinder::BindSprite(const std::string& groupName, Sprite* sprite)
     Bind(prefix + "Visible", sprite->GetVisiblePointer(), true);
     Bind(prefix + "Layer", sprite->GetLayerOrderPointer(), 0, 1.0f);
 
-    // UV 
+    // UV
     Bind(prefix + "UVTrans", &uvTransform.translation, { 0.0f, 0.0f, 0.0f }, 0.01f);
     Bind(prefix + "UVRot", &uvTransform.rotation, { 0.0f, 0.0f, 0.0f }, 0.01f);
     Bind(prefix + "UVScale", &uvTransform.scale, { 1.0f, 1.0f, 1.0f }, 0.01f);
@@ -381,7 +381,7 @@ void PropertyBinder::DrawSprite(const std::string& groupName, const std::string&
         if (ImGui::TreeNodeEx("UVTransform", nodeFlags, "UV"))
         {
             ImGui::Spacing();
-            Draw(prefix + "UVRect", "切り出し範囲 (u0, v0, u1, v1)");   
+            Draw(prefix + "UVRect", "切り出し範囲 (u0, v0, u1, v1)");
             Draw(prefix + "UVTrans", "UV 位置");
             Draw(prefix + "UVRot", "UV 回転");
             Draw(prefix + "UVScale", "UV スケール");
@@ -431,7 +431,7 @@ void PropertyBinder::BindTexture(
     parameterStore->AddItem(groupPath_, key, valueToSave);
 
     std::string savedValue = parameterStore->GetStringValue(groupPath_, key);
-    if (onValueChanged) 
+    if (onValueChanged)
     {
         // 保存されていた名前のテクスチャがなければ、どのJSONのどの項目かを出す
         DevError::ScopedContext context(DescribeKey(key));
@@ -449,7 +449,7 @@ void PropertyBinder::BindTexture(
     // 項目名と画像を縦に並べて自分で描くので、Drawに項目名を左へ描かせない
     selfLabeledKeys_.insert(key);
 
-    items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride) 
+    items_[key] = [this, key, filterType, onValueChanged](const std::string& nameOverride)
         {
         auto& textureManager = TextureManager::GetInstance();
         auto* shaderDescriptorHeap = this->engine_->GetShaderDescriptorHeap();
@@ -486,7 +486,7 @@ void PropertyBinder::BindTexture(
                 shouldOpenPopup = true;
             }
         }
-        else 
+        else
         {
             if (ImGui::Button("Null", previewSize))
             {
@@ -521,20 +521,20 @@ void PropertyBinder::BindTexture(
 
         // 一覧から選ぶポップアップ
         std::string popupId = "Popup_" + key;
-        if (shouldOpenPopup) 
+        if (shouldOpenPopup)
         {
             ImGui::OpenPopup(popupId.c_str());
         }
 
         ImGui::SetNextWindowSizeConstraints(ImVec2(300, 200), ImVec2(800, 600));
-        if (ImGui::BeginPopup(popupId.c_str())) 
+        if (ImGui::BeginPopup(popupId.c_str()))
         {
             const auto& allTextures = textureManager.GetAllTextures();
             ImVec2 btnSize(48.0f, 48.0f);
             float windowVisibleX2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
             int displayedCount = 0;
 
-            for (size_t i = 0; i < allTextures.size(); i++) 
+            for (size_t i = 0; i < allTextures.size(); i++)
             {
                 const auto& data = allTextures[i];
                 if (data.type != filterType) continue;
@@ -547,14 +547,14 @@ void PropertyBinder::BindTexture(
                 ImGui::PushStyleColor(ImGuiCol_Button, isSelected ? ImVec4(1.0f, 1.0f, 0.0f, 1.0f) : ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
 
                 bool isClicked = false;
-                if (isItemCube) 
+                if (isItemCube)
                 {
                     if (ImGui::Button("CUBE", btnSize))
                     {
                         isClicked = true;
                     }
                 }
-                else 
+                else
                 {
                     if (ImGui::ImageButton("Tex", (ImTextureID)hGPU.ptr, btnSize))
                     {
@@ -563,14 +563,14 @@ void PropertyBinder::BindTexture(
                 }
                 ImGui::PopStyleColor();
 
-                if (isClicked) 
+                if (isClicked)
                 {
                     newName = data.name;
                     hasValueChanged = true;
                     ImGui::CloseCurrentPopup();
                 }
 
-                if (ImGui::IsItemHovered()) 
+                if (ImGui::IsItemHovered())
                 {
                     ImGui::BeginTooltip();
                     ImGui::Text("Name: %s", data.name.c_str());
@@ -585,7 +585,7 @@ void PropertyBinder::BindTexture(
 
                 // 入りきらなくなったら次の行へ折り返す
                 float nextBtnX2 = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + btnSize.x;
-                if (nextBtnX2 < windowVisibleX2) 
+                if (nextBtnX2 < windowVisibleX2)
                 {
                     ImGui::SameLine();
                 }
@@ -624,7 +624,7 @@ void PropertyBinder::BindTexture(
     if (!currentTextureName || !currentTextureHandle) return;
 
     BindTexture(key, *currentTextureName,
-        [currentTextureName, currentTextureHandle, callback](const std::string& newName) 
+        [currentTextureName, currentTextureHandle, callback](const std::string& newName)
         {
             *currentTextureName = newName;
             *currentTextureHandle = TextureManager::GetInstance().Get(newName);
@@ -868,7 +868,7 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
                         Draw(materialPrefix + "UVTrans", "UV 位置");
                         Draw(materialPrefix + "UVRot", "UV 回転");
                         Draw(materialPrefix + "UVScale", "UV スケール");
-                        
+
                         ImGui::TreePop();
                     }
 

@@ -325,7 +325,7 @@ namespace
 
     void PropertyBinder::BindBoolInternal(const std::string& key, int32_t* target, bool defaultValue)
     {
-        RegisterAndLoad(key, defaultValue ? 1 : 0, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue ? 1 : 0, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetIntValue(path, k);
             });
@@ -335,7 +335,7 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target](const std::string& nameOverride) 
+        items_[key] = [this, key, target](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
             bool isChecked = (*target != 0);
@@ -432,11 +432,11 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target, items](const std::string& nameOverride) 
+        items_[key] = [this, key, target, items](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
 
-            if (ImGui::Combo(label.c_str(), target, items)) 
+            if (ImGui::Combo(label.c_str(), target, items))
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
@@ -458,7 +458,7 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride) 
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
 
@@ -503,7 +503,7 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, float* target, float defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetFloatValue(path, k);
             });
@@ -529,7 +529,7 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, float* target, float defaultValue, float speed, float min, float max, std::function<void()> onChange)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetFloatValue(path, k);
             });
@@ -543,7 +543,7 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target, speed, min, max, onChange](const std::string& nameOverride) 
+        items_[key] = [this, key, target, speed, min, max, onChange](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
 
@@ -563,7 +563,7 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, bool* target, bool defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetBoolValue(path, k);
             });
@@ -576,7 +576,7 @@ namespace
         items_[key] = [this, key, target](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::Checkbox(label.c_str(), target)) 
+            if (ImGui::Checkbox(label.c_str(), target))
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
@@ -588,7 +588,7 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, Vector2* target, const Vector2& defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetVector2Value(path, k);
             });
@@ -598,7 +598,7 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride) 
+        items_[key] = [this, key, target, speed, min, max](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
             if (ImGui::DragFloat2(label.c_str(), &target->x, speed, min, max))
@@ -628,7 +628,7 @@ namespace
 
     void PropertyBinder::Bind(const std::string& key, Vector4* target, const Vector4& defaultValue, float speed, float min, float max)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetVector4Value(path, k);
             });
@@ -653,7 +653,7 @@ namespace
 
     void PropertyBinder::BindColor(const std::string& key, Vector3* target, const Vector3& defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetVector3Value(path, k);
             });
@@ -663,10 +663,10 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target](const std::string& nameOverride) 
+        items_[key] = [this, key, target](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::ColorEdit3(label.c_str(), &target->x)) 
+            if (ImGui::ColorEdit3(label.c_str(), &target->x))
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
@@ -678,7 +678,7 @@ namespace
 
     void PropertyBinder::BindColor(const std::string& key, Vector4* target, const Vector4& defaultValue)
     {
-        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k) 
+        RegisterAndLoad(key, defaultValue, target, [](auto* parameterStore, const auto& path, const auto& k)
             {
             return parameterStore->GetVector4Value(path, k);
             });
@@ -688,10 +688,10 @@ namespace
             });
 
 #ifdef ENABLE_IMGUI
-        items_[key] = [this, key, target](const std::string& nameOverride) 
+        items_[key] = [this, key, target](const std::string& nameOverride)
             {
             std::string label = MakeLabel(key, nameOverride);
-            if (ImGui::ColorEdit4(label.c_str(), &target->x)) 
+            if (ImGui::ColorEdit4(label.c_str(), &target->x))
             {
                 ParameterStore::GetInstance().SetValue(groupPath_, key, *target);
                 return true;
@@ -706,7 +706,7 @@ namespace
         auto* parameterStore = &ParameterStore::GetInstance();
 
         // 色はVector4にして保存する
-        if (items_.find(key) == items_.end()) 
+        if (items_.find(key) == items_.end())
         {
             keys_.push_back(key);
             parameterStore->AddItem(groupPath_, key, Math::Uint32ToColorVector(defaultValue));
@@ -724,7 +724,7 @@ namespace
             std::string label = MakeLabel(key, nameOverride);
             Vector4 tempColor = Math::Uint32ToColorVector(*target);
 
-            if (ImGui::ColorEdit4(label.c_str(), &tempColor.x)) 
+            if (ImGui::ColorEdit4(label.c_str(), &tempColor.x))
             {
                 *target = Math::ColorVectorToUint32(tempColor);
                 ParameterStore::GetInstance().SetValue(groupPath_, key, tempColor);
@@ -776,7 +776,7 @@ namespace
                     }
                     return true;
                 }
-                return false; 
+                return false;
             };
 #endif
     }

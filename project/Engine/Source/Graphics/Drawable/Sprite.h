@@ -94,13 +94,13 @@ public:
 private:
     Engine* engine_ = nullptr;
 
-    SpriteMaterial material_;                    
+    SpriteMaterial material_;
 
     Vector2 position_ = { 0.0f, 0.0f };
     Vector2 screenAnchor_ = { 0.0f, 0.0f }; // 左上
     Vector2 size_ = { 1.0f, 1.0f };
     float rotation_ = 0.0f;
-    Vector2 anchorPoint_ = { 0.0f, 0.0f };         
+    Vector2 anchorPoint_ = { 0.0f, 0.0f };
 
     uint32_t color_ = 0xFFFFFFFF;
 
@@ -111,7 +111,7 @@ private:
     std::string dissolveTextureName_ = "white1x1";
 
     UVTransform uvTransform_;
-    Vector4 uvRect_ = { 0.0f, 0.0f, 1.0f, 1.0f };  
+    Vector4 uvRect_ = { 0.0f, 0.0f, 1.0f, 1.0f };
 
     bool isVisible_ = true;
     int layerOrder_ = 0;

@@ -196,7 +196,7 @@ void EnemyManager::SpawnFloating(const Vector3& position, const Vector3& firstWa
     // 生きている機体と重ならない番号を使い回し、ImGuiの番号が重ならないようにする
     int slot = 0;
     while (std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
-        { return enemy->IsActive() && enemy->GetType() == EnemyType::Floating && enemy->GetId() == slot; }))
+        { return enemy->IsActive() && enemy->GetType() == EnemyType::Floating && enemy->GetSlotId() == slot; }))
     {
         ++slot;
     }
@@ -246,7 +246,7 @@ void EnemyManager::Update()
             const int coinCount = enemy->GetType() == EnemyType::Floating
                 ? coinManager_->GetFloatingCoinCount()
                 : coinManager_->GetZombieCoinCount();
-            coinManager_->SpawnBurst(enemy->GetTransform().translation_, coinCount);
+            coinManager_->SpawnBurst(enemy->GetModelTransform().translation_, coinCount);
         }
     }
 
@@ -293,7 +293,7 @@ void EnemyManager::SeparateZombiesFromPlayer()
             continue;
         }
 
-        Vector3& position = enemy->GetTransform().translation_;
+        Vector3& position = enemy->GetModelTransform().translation_;
         const float offsetX = position.x - playerPosition.x;
         const float offsetZ = position.z - playerPosition.z;
         const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
@@ -329,7 +329,7 @@ void EnemyManager::UpdateZombieSpawning()
     for (auto& enemy : enemies_)
     {
         if (enemy->IsActive() && enemy->GetType() == EnemyType::Zombie &&
-            (enemy->GetTransform().translation_ - playerPosition).Length() > zombieConfig_.despawnDistance)
+            (enemy->GetModelTransform().translation_ - playerPosition).Length() > zombieConfig_.despawnDistance)
         {
             enemy->Despawn();
         }
@@ -368,7 +368,7 @@ bool EnemyManager::FindZombieSpawnPosition(const Vector3& playerPosition, Vector
         const bool isCrowded = std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
             {
                 if (!enemy->IsActive() || enemy->GetType() != EnemyType::Zombie) return false;
-                const Vector3 offset = enemy->GetTransform().translation_ - candidate;
+                const Vector3 offset = enemy->GetModelTransform().translation_ - candidate;
                 return offset.x * offset.x + offset.z * offset.z < zombieConfig_.separationRadius * zombieConfig_.separationRadius * 4.0f;
             });
         if (isCrowded)
@@ -387,7 +387,7 @@ void EnemyManager::SpawnZombie(const Vector3& position, const Vector3& playerPos
     // 生きているゾンビと重ならない番号を使い回し、ImGuiの番号が重ならないようにする
     int slot = 0;
     while (std::any_of(enemies_.begin(), enemies_.end(), [&](const std::unique_ptr<Enemy>& enemy)
-        { return enemy->IsActive() && enemy->GetType() == EnemyType::Zombie && enemy->GetId() == kZombieIdOffset + slot; }))
+        { return enemy->IsActive() && enemy->GetType() == EnemyType::Zombie && enemy->GetSlotId() == kZombieIdOffset + slot; }))
     {
         ++slot;
     }
@@ -424,8 +424,8 @@ void EnemyManager::SeparateZombies()
     {
         for (size_t second = first + 1; second < zombies.size(); ++second)
         {
-            Vector3& firstPosition = zombies[first]->GetTransform().translation_;
-            Vector3& secondPosition = zombies[second]->GetTransform().translation_;
+            Vector3& firstPosition = zombies[first]->GetModelTransform().translation_;
+            Vector3& secondPosition = zombies[second]->GetModelTransform().translation_;
             const float offsetX = secondPosition.x - firstPosition.x;
             const float offsetZ = secondPosition.z - firstPosition.z;
             const float distanceSq = offsetX * offsetX + offsetZ * offsetZ;
@@ -490,7 +490,7 @@ void EnemyManager::DebugGui()
     {
         if (!hasZombieAssets_)
         {
-            ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s と %s が無いので出しません", ZombieBehavior::kMeshName, ZombieBehavior::kWalkAnimation);
+            ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s と %s が無いので出さない", ZombieBehavior::kMeshName, ZombieBehavior::kWalkAnimation);
         }
         ImGui::Text("出ている数: %d", CountAliveZombies());
         ImGui::PushID("Zombie");

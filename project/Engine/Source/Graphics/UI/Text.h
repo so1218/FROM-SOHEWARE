@@ -53,7 +53,7 @@ public:
 
     void SetFontSize(float fontSize) { fontSize_ = fontSize; }
     void SetLineSpacing(float lineSpacing) { lineSpacing_ = lineSpacing; }
-    /// 文字と文字の間に足すすき間 
+    /// 文字と文字の間に足すすき間
     void SetCharacterSpacing(float characterSpacing) { characterSpacing_ = characterSpacing; }
     /// 1行の長さがこれを超えたら折り返す
     void SetWrapLength(float wrapLength) { wrapLength_ = wrapLength; }

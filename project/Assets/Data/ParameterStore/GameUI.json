@@ -164,7 +164,6 @@
             0.6000000238418579
         ],
         "Objective_HeaderFontSize": 18.0,
-        "Objective_HeaderGap": 36.0,
         "Objective_MainBulletColor": [
             1.0,
             1.0,
@@ -672,9 +671,6 @@
             1.0
         ],
         "TimeFlashScale": 1.5,
-        "TimeFlashTime": 1.2000000476837158,
-        "TimeFormat": "{}:{:02}",
-        "TimeMinuteStep": 1,
         "TimeText_Align": 0,
         "TimeText_CharSpacing": 4.400000095367432,
         "TimeText_Color": [

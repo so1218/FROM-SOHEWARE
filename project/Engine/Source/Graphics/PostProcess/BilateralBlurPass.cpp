@@ -35,7 +35,7 @@ void BilateralBlurPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     intermediateSRVIndex_ = srvIndex;
 
     auto device = engine->GetGraphicsDevice()->GetDevice();
-   
+
     constantBufferBlurX_ = GpuBufferFactory::CreateMappedConstantBuffer<BilateralBlurSettings>(
         device,
         &cbDataBlurX_
@@ -94,8 +94,8 @@ void BilateralBlurPass::Execute(ID3D12GraphicsCommandList* commandList, const Po
     commandList->SetGraphicsRootConstantBufferView(0, constantBufferBlurX_->GetGPUVirtualAddress());
 
     commandList->SetGraphicsRootDescriptorTable(2, inputSRV);
-    commandList->SetGraphicsRootDescriptorTable(3, depthSRV); 
-    commandList->SetGraphicsRootDescriptorTable(4, normalSRV); 
+    commandList->SetGraphicsRootDescriptorTable(3, depthSRV);
+    commandList->SetGraphicsRootDescriptorTable(4, normalSRV);
 
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(3, 1, 0, 0);

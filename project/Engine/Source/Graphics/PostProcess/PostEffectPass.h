@@ -32,11 +32,11 @@ public:
         uint32_t width,
         uint32_t height,
         DXGI_FORMAT format = DXGI_FORMAT_R16G16B16A16_FLOAT,
-        bool isCompute = false 
+        bool isCompute = false
     );
 
     /// overrideInputはシーンの色のかわりの入力で、BloomPassとBilateralBlurPassしか見ない
-    virtual void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context, 
+    virtual void Execute(ID3D12GraphicsCommandList* commandList, const PostEffectContext& context,
         D3D12_GPU_DESCRIPTOR_HANDLE overrideInput = { 0 }) = 0;
 
     D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle();

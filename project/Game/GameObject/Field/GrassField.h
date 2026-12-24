@@ -13,7 +13,6 @@ public:
 
     void Initialize() override;
     void Update() override;
-    void Draw() override;
     void DebugGui() override;
 
     /// その位置に草が生えているか

@@ -114,8 +114,8 @@ private:
     bool hasStartedComment_ = false;
     std::string commentSpeaker_ = "ホーリー隊長";
     /// この金額に届いたら次の段階
-    int commentThresholds_[kCommentRankCount - 1] = { 150, 500, 1000, 2000 };
-    std::string comments_[kCommentRankCount] =
+    std::array<int, kCommentRankCount - 1> commentThresholds_ = { 150, 500, 1000, 2000 };
+    std::array<std::string, kCommentRankCount> comments_ =
     {
         "…お前はだめだな。もう一度新人からやり直せ！",
         "うーむ、何とも言えない結果だな...w",

@@ -75,7 +75,7 @@ void GrassField::Initialize()
     binder_->Bind("Fire_GroundScorchDarkness", &fire.groundScorchDarkness, 0.85f, 0.01f, 0.0f, 1.0f);
     binder_->BindTexture("DensityMap", &densityMapName_, &densityMapHandle_, "white1x1", TextureType::Noise);
 
-    binder_->BindTexture("WindMap", &windMapName_, &windMapHandle_, "noise_39", FS::TextureType::Noise, [this]() 
+    binder_->BindTexture("WindMap", &windMapName_, &windMapHandle_, "noise_39", FS::TextureType::Noise, [this]()
         {
         grassSystem_->SetWindMapTexture(windMapName_);
         });
@@ -93,11 +93,6 @@ void GrassField::Update()
     }
 
     grassSystem_->Update();
-}
-
-void GrassField::Draw()
-{
-
 }
 
 void GrassField::DebugGui()

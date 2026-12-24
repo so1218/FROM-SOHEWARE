@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GrassRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -81,7 +82,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     heapDesc.NumDescriptors = 16 * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_)), "CreateDescriptorHeap");
 
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
@@ -90,7 +91,7 @@ void GrassRenderer::Initialize(const RenderEnvironment& env)
     commandSignatureDesc.ByteStride = sizeof(D3D12_DRAW_ARGUMENTS);
     commandSignatureDesc.NumArgumentDescs = 1;
     commandSignatureDesc.pArgumentDescs = &argDesc;
-    device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
+    DevError::FatalIfFailed(device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_)), "CreateCommandSignature");
 }
 
 void GrassRenderer::BeginFrame()
@@ -272,7 +273,7 @@ void GrassRenderer::Draw(
         commandList->SetGraphicsRootConstantBufferView(12, fireCBAddress);
 
         commandList->ExecuteIndirect(commandSignature_.Get(), 1, indirectArgsBuffer_[currentFrameIndex_].Get(), 0, nullptr, 0);
-    
+
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
 

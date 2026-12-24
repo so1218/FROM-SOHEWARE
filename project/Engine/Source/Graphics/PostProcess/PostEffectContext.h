@@ -6,7 +6,7 @@
 #include <d3d12.h>
 
 namespace FS
-{ 
+{
 
 /// どのパスにも渡す、共通のマネージャーと入力
 struct PostEffectContext

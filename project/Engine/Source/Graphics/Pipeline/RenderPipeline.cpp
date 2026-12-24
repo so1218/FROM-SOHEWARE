@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "RenderPipeline.h"
-#include "Engine.h" 
+#include "Engine.h"
 #include "GraphicsDevice.h"
 #include "SwapChain.h"
 #include "RTVManager.h"
@@ -44,7 +44,7 @@ void RenderPipeline::Initialize(Engine* engine)
     uint32_t offscreenDsvIndex = renderCoordinator_->GetOffscreenDsvIndex();
     uint32_t offscreenDepthSrvIndex = engine->GetDSVManager()->GetDSVTextureSRVIndex(offscreenDsvIndex);
     offscreenDepthSrvIndex_ = offscreenDepthSrvIndex;
-    
+
     postEffectManager_ = std::make_unique<PostEffectManager>();
     postEffectManager_->Initialize(
         engine,
@@ -95,10 +95,10 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
 
     lightManager->UpdateCascadedShadows(
         lightDirection,
-        cameraState.view,       
-        cameraState.projection, 
-        cameraState.nearClip,        
-        cameraState.farClip          
+        cameraState.view,
+        cameraState.projection,
+        cameraState.nearClip,
+        cameraState.farClip
     );
 
     rendererManager->UpdateCullingFrustums();
@@ -254,8 +254,8 @@ void RenderPipeline::Render(Engine* engine, RendererManager* rendererManager, Co
     renderStatistics_->OnFrameSubmitted(commandManager->GetLastSignaledFenceValue());
 }
 
-uint32_t RenderPipeline::GetWorldInteractionSRVIndex() const 
-{ 
+uint32_t RenderPipeline::GetWorldInteractionSRVIndex() const
+{
     return worldInteractionPass_->GetCurrentSRVIndex();
 }
 

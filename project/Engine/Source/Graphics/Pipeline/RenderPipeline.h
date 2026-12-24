@@ -1,6 +1,6 @@
 #pragma once
 #include "Matrix4x4.h"
-#include "Vector3.h" 
+#include "Vector3.h"
 
 namespace FS
 {
@@ -24,7 +24,7 @@ class BufferViewer;
 class RenderStatistics;
 
 /// 描画に使うカメラの値
-struct RenderCameraState 
+struct RenderCameraState
 {
     Matrix4x4 view;
     Matrix4x4 projection;

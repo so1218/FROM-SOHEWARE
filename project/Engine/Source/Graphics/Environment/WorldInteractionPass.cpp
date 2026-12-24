@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "WorldInteractionPass.h"
+#include "DevError.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "FrameConstants.h"
@@ -57,16 +58,16 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
     CD3DX12_HEAP_PROPERTIES uploadHeapProps(D3D12_HEAP_TYPE_UPLOAD);
     CD3DX12_RESOURCE_DESC bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(bufferSize);
 
-    device->CreateCommittedResource(
+    DevError::FatalIfFailed(device->CreateCommittedResource(
         &uploadHeapProps,
         D3D12_HEAP_FLAG_NONE,
         &bufferDesc,
         D3D12_RESOURCE_STATE_GENERIC_READ,
         nullptr,
         IID_PPV_ARGS(&entityBuffer_)
-    );
+    ), "CreateCommittedResource");
 
-    entityBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedEntityBuffer_));
+    DevError::FatalIfFailed(entityBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedEntityBuffer_)), "Map");
 
     D3D12_SHADER_RESOURCE_VIEW_DESC entitySrvDesc{};
     entitySrvDesc.Format = DXGI_FORMAT_UNKNOWN;
@@ -87,7 +88,7 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
         heapDesc.NumDescriptors = 64;
         heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
         heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-        device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_[i]));
+        DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_[i])), "CreateDescriptorHeap");
     }
 
     auto CreateInteractionTexture = [&](Microsoft::WRL::ComPtr<ID3D12Resource>& resource, const wchar_t* name, uint32_t& uavIndex, uint32_t& srvIndex)
@@ -98,11 +99,11 @@ void WorldInteractionPass::Initialize(Engine* engine, PSOManager* psoManager, ui
             );
             CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
 
-            device->CreateCommittedResource(
+            DevError::FatalIfFailed(device->CreateCommittedResource(
                 &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
                 D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE, nullptr,
                 IID_PPV_ARGS(&resource)
-            );
+            ), "CreateCommittedResource");
             resource->SetName(name);
 
             D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};

@@ -8,7 +8,7 @@ namespace FS
 class PropertyBinder;
 
 /// ギズモで選んでいるライトの種類
-enum class SelectedLightType 
+enum class SelectedLightType
 {
     None,
     Directional,
@@ -114,7 +114,7 @@ private:
 
     float shadowDistance_ = 300.0f;
     /// 1に近いほど手前のカスケードを細かくする
-    float cascadeSplitLambda_ = 0.75f;   
+    float cascadeSplitLambda_ = 0.75f;
 };
 
 }

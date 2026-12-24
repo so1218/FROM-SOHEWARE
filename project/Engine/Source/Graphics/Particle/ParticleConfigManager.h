@@ -9,7 +9,7 @@ class ParticleSystem;
 class ParticleConfigManager
 {
 public:
-    ParticleConfigManager(ParticleSystem* system);
+    ParticleConfigManager(ParticleSystem* particleSystem);
 
     /// フォルダのJSONを全部読み、読めないものも初期値のプリセットとして作る
     void LoadAllParticleDefinitions();

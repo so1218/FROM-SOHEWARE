@@ -6,7 +6,7 @@ namespace FS
 {
 
 /// 深度と法線から、物のかげで暗くなる所を求める
-class SSAOPass : public PostEffectPass 
+class SSAOPass : public PostEffectPass
 {
 public:
     void Initialize(Engine* engine, uint32_t width, uint32_t height, PSOManager* psoManager);

@@ -38,7 +38,7 @@ void ModelManager::Load(const std::string& name, const std::string& path)
 
     LOG_INFO("モデルを読む: {}", path);
     ModelLoader loader;
-    ModelData data = loader.LoadModel(path.c_str());
+    ModelData data = loader.LoadModel(path);
 
     // 読めなかったときはModelLoaderが知らせているので、登録しない
     if (data.meshes.empty())

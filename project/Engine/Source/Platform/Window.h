@@ -10,7 +10,7 @@ public:
     Window(int width, int height)
         : clientWidth_(width), clientHeight_(height) {}
 
-	static LRESULT CALLBACK WindowProc(HWND hwnd, uint32_t message, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK WindowProc(HWND hwnd, uint32_t message, WPARAM wParam, LPARAM lParam);
 
     /// isFullscreenなら、メインモニター全体を覆う枠なしのウィンドウにする
     void Create(const std::wstring& windowTitle, bool isFullscreen);

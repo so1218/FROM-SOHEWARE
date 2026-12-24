@@ -11,10 +11,10 @@ Grid::Grid(Engine* engine)
     engine_ = engine;
 
     model_ = std::make_unique<Model>(engine_, "field");
-	model_->ApplyRenderSettings(RenderingPreset::Grid);
-	model_->GetTransform().scale_ = { 10000.0f, 1.0f,10000.0f };
+    model_->ApplyRenderSettings(RenderingPreset::Grid);
+    model_->GetTransform().scale_ = { 10000.0f, 1.0f,10000.0f };
     model_->GetMaterial()->materialData->isArtGrid = true;
-	model_->SetRenderGroup(RenderGroup::Grid);
+    model_->SetRenderGroup(RenderGroup::Grid);
 }
 
 void Grid::Draw()

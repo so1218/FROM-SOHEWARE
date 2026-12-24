@@ -3,10 +3,10 @@
 namespace FS
 {
 
-enum class LogLevel 
+enum class LogLevel
 {
-    Info,    
-    Warning, 
+    Info,
+    Warning,
     Error
 };
 
@@ -34,9 +34,9 @@ public:
 
 private:
     Logger() = default;
-    ~Logger() 
+    ~Logger()
     {
-        if (logStream_.is_open()) 
+        if (logStream_.is_open())
         {
             logStream_.close();
         }
@@ -102,7 +102,7 @@ inline float SecondsSince(std::chrono::steady_clock::time_point start)
 #define LOG_WARN(...)    FS::Logger::GetInstance().Log(FS::LogLevel::Warning, std::source_location::current(), __VA_ARGS__)
 #define LOG_ERROR(...)   FS::Logger::GetInstance().Log(FS::LogLevel::Error,   std::source_location::current(), __VA_ARGS__)
 
-#else 
+#else
 
 // 製品版では、エラーのログだけ残す
 #define LOG_INFO(...)    ((void)0)

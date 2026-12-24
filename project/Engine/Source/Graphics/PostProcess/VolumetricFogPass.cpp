@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "VolumetricFogPass.h"
+#include "DevError.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
@@ -53,7 +54,7 @@ void VolumetricFogPass::Initialize(Engine* engine, uint32_t width, uint32_t heig
     heapDesc.NumDescriptors = 16;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&passHeap_)), "CreateDescriptorHeap");
     passHeap_->SetName(L"VolumetricFog_Heap");
 
     injectTexture_ = CreateFroxelTexture(device, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, L"VoxelInject");
@@ -98,7 +99,7 @@ VolumetricFogPass::FroxelTexture VolumetricFogPass::CreateFroxelTexture(ID3D12De
     CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex3D(
         DXGI_FORMAT_R16G16B16A16_FLOAT, kFroxelWidth, kFroxelHeight, kFroxelDepth, 1,
         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-    device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr, IID_PPV_ARGS(&texture.resource));
+    DevError::FatalIfFailed(device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr, IID_PPV_ARGS(&texture.resource)), "CreateCommittedResource");
     texture.resource->SetName(name);
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};

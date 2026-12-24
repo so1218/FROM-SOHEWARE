@@ -350,10 +350,10 @@ void EnvironmentManager::Update(LightManager* lightManager)
         deltaAngle += Math::PI * 2.0f;
     }
 
-    float lerpedAngle = currentAngle + deltaAngle * weatherTransitionT_;
+    float blendedAngle = currentAngle + deltaAngle * weatherTransitionT_;
 
     // 角度から作るので、長さはもう1
-    currentWeatherProfile_.windDirection = { std::cos(lerpedAngle), std::sin(lerpedAngle) };
+    currentWeatherProfile_.windDirection = { std::cos(blendedAngle), std::sin(blendedAngle) };
 
     // 濡れ具合は天候の遷移とは別に、濡れるときは早く、乾くときはゆっくり変える
     const float targetWetness = currentWeatherProfile_.wetness;

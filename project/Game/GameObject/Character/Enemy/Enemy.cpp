@@ -6,8 +6,8 @@
 
 using namespace FS;
 
-Enemy::Enemy(Engine* engine, int id, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior)
-    : engine_(engine), id_(id), type_(type), behavior_(std::move(behavior))
+Enemy::Enemy(Engine* engine, int slotId, EnemyType type, std::unique_ptr<IEnemyBehavior> behavior)
+    : engine_(engine), slotId_(slotId), type_(type), behavior_(std::move(behavior))
 {
     model_ = std::make_unique<FS::Model>(engine_, behavior_->GetMeshName());
     collider_ = AddBoxCollider(behavior_->GetBodyConfig().colliderSize);
@@ -20,30 +20,20 @@ void Enemy::Initialize()
 {
     SetTag(ObjectTag::Enemy);
 
-    if (behavior_)
-    {
-        behavior_->Initialize(this);
-    }
+    behavior_->Initialize(this);
 
     // HPと被弾の粒は、敵の種類ごとに決まっている
-    if (behavior_)
-    {
-        hp_ = behavior_->GetBodyConfig().maxHP;
-        std::string particleName = behavior_->GetDamageParticleName();
+    hp_ = behavior_->GetBodyConfig().maxHP;
+    std::string particleName = behavior_->GetDamageParticleName();
 
-        damageParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter(particleName);
-    }
-
+    damageParticleEmitter_ = engine_->GetParticleSystem()->SpawnEmitter(particleName);
 }
 
 void Enemy::Update()
 {
     if (IsDead() || !IsActive()) return;
 
-    if (behavior_)
-    {
-        behavior_->Update(this);
-    }
+    behavior_->Update(this);
 
     // 同じ種類の敵で共有している値なので、調整中の変更がすぐ反映されるよう毎フレーム読む
     const EnemyBodyConfig& body = behavior_->GetBodyConfig();
@@ -56,10 +46,7 @@ void Enemy::TakeDamage(int damage, const Vector3& hitPoint, const Vector3& hitNo
 {
     if (!IsActive()) return;
 
-    if (behavior_)
-    {
-        damage = behavior_->ModifyDamage(this, damage, hitCollider);
-    }
+    damage = behavior_->ModifyDamage(this, damage, hitCollider);
     hp_ -= damage;
 
     if (damageParticleEmitter_)
@@ -73,13 +60,10 @@ void Enemy::TakeDamage(int damage, const Vector3& hitPoint, const Vector3& hitNo
         damageParticleEmitter_->Play();
     }
 
-    if (behavior_)
-    {
-        behavior_->OnTakeDamage(this, damage, hitPoint, hitNormal);
-    }
+    behavior_->OnTakeDamage(this, damage, hitPoint, hitNormal);
 
     // 墜落などの演出がある敵は、演出のあとで自分からDie()する
-    if (hp_ <= 0 && !(behavior_ && behavior_->OnHealthDepleted(this)))
+    if (hp_ <= 0 && !behavior_->OnHealthDepleted(this))
     {
         Die();
     }
@@ -90,7 +74,7 @@ void Enemy::TakeDamageOverTime(int damage)
     if (!IsActive() || damage <= 0) return;
 
     hp_ -= damage;
-    if (hp_ <= 0 && !(behavior_ && behavior_->OnHealthDepleted(this)))
+    if (hp_ <= 0 && !behavior_->OnHealthDepleted(this))
     {
         Die();
     }
@@ -99,10 +83,7 @@ void Enemy::TakeDamageOverTime(int damage)
 void Enemy::Die()
 {
     isDefeated_ = true;
-    if (behavior_)
-    {
-        behavior_->OnDeath(this);
-    }
+    behavior_->OnDeath(this);
     // 敵はこのあと消えるので、被弾のパーティクルは出し終わったら消えるようにする
     if (damageParticleEmitter_)
     {
@@ -114,10 +95,7 @@ void Enemy::Die()
 
 void Enemy::Despawn()
 {
-    if (behavior_)
-    {
-        behavior_->OnDespawn(this);
-    }
+    behavior_->OnDespawn(this);
     if (damageParticleEmitter_)
     {
         damageParticleEmitter_->Destroy();
@@ -129,7 +107,7 @@ void Enemy::Despawn()
 void Enemy::OnCollisionEnter(FS::Collider* mine, FS::Collider* other)
 {
     FS::GameObject* hitObject = other ? other->GetOwner() : nullptr;
-    if (hitObject && behavior_)
+    if (hitObject)
     {
         behavior_->OnCollisionEnter(this, hitObject);
     }
@@ -139,28 +117,22 @@ void Enemy::Draw()
 {
     if (!IsActive()) return;
 
-    if (model_ && behavior_ && behavior_->DrawsBodyModel())
+    if (model_ && behavior_->DrawsBodyModel())
     {
         model_->Draw();
     }
-    if (behavior_)
-    {
-        behavior_->Draw(this);
-    }
+    behavior_->Draw(this);
 }
 
 void Enemy::DebugGui()
 {
-    ImGui::PushID(id_);
-    std::string headerName = "敵 " + std::to_string(id_) + " の設定";
+    ImGui::PushID(slotId_);
+    std::string headerName = "敵 " + std::to_string(slotId_) + " の設定";
 
     if (ImGui::CollapsingHeader(headerName.c_str()))
     {
         ImGui::Text("HP: %d", hp_);
-        if (behavior_)
-        {
-            behavior_->DebugGui(this);
-        }
+        behavior_->DebugGui(this);
     }
     ImGui::PopID();
 }

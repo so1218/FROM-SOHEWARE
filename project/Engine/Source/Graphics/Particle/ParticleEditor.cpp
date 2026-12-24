@@ -4,9 +4,9 @@
 #include "imGuiManager.h"
 #include "TextureManager.h"
 #include "ParticleEmitter.h"
-#include "ParticleConfigManager.h" 
+#include "ParticleConfigManager.h"
 #include "ParticleSystem.h"
-#include "Engine.h" 
+#include "Engine.h"
 #include "ShaderDescriptorHeap.h"
 
 namespace FS
@@ -104,7 +104,7 @@ std::string ParticleEditor::DrawPresetSelector()
         selectedPresetIndex_ = 0;
     }
 
-    ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIndex_, presetNames.data(), (int)presetNames.size());
+    ImGui::Combo(LeftLabel("プリセット").c_str(), &selectedPresetIndex_, presetNames.data(), static_cast<int>(presetNames.size()));
 
     const std::string& selectedPresetName = presetNameStrings[selectedPresetIndex_];
 
@@ -145,7 +145,7 @@ void ParticleEditor::DrawParticleTexturePalette(const char* label, std::string& 
             auto gpuHandle = engine_->GetShaderDescriptorHeap()->GetGPUHandle(data.handle);
             ImTextureID textureId = (ImTextureID)gpuHandle.ptr;
 
-            ImGui::PushID((int)i);
+            ImGui::PushID(static_cast<int>(i));
 
             bool isSelected = (currentTextureName == data.name);
 
@@ -360,7 +360,7 @@ void ParticleEditor::DrawShapeModule(ShapeModule& shape)
     if (ImGui::TreeNode("エミッター形状モジュール"))
     {
         const char* shapeTypes[] = { "点", "ボックス", "球" };
-        int currentShapeType = (int)shape.type;
+        int currentShapeType = static_cast<int>(shape.type);
 
         if (ImGui::Combo(LeftLabel("形状タイプ").c_str(), &currentShapeType, shapeTypes, IM_ARRAYSIZE(shapeTypes)))
         {

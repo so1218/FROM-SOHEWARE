@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "NoiseTextureGenerator.h"
+#include "DevError.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
 #include "RootSignatureManager.h"
@@ -23,7 +24,7 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     GeneratedTextureData result;
 
     D3D12_HEAP_PROPERTIES heapProps = {};
-    heapProps.Type = D3D12_HEAP_TYPE_DEFAULT; 
+    heapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
 
     D3D12_RESOURCE_DESC resourceDesc = {};
     resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE3D;
@@ -31,19 +32,19 @@ GeneratedTextureData NoiseTextureGenerator::Generate3DPerlinNoise(
     resourceDesc.Height = height;
     resourceDesc.DepthOrArraySize = depth;
     resourceDesc.MipLevels = 1;
-    resourceDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT; 
+    resourceDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
     resourceDesc.SampleDesc.Count = 1;
     resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
     resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
-    device->CreateCommittedResource(
+    DevError::FatalIfFailed(device->CreateCommittedResource(
         &heapProps,
         D3D12_HEAP_FLAG_NONE,
         &resourceDesc,
         D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
         nullptr,
         IID_PPV_ARGS(&result.resource)
-    );
+    ), "CreateCommittedResource");
     result.resource->SetName(L"3D_PerlinNoise_Texture");
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};

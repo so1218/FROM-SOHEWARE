@@ -22,7 +22,7 @@ bool IsTriggered(GameAction action);
 // 割り当てをすべて離した瞬間
 bool IsReleased(GameAction action);
 
-// 移動の入力 
+// 移動の入力
 FS::Vector2 GetMoveAxis();
 // 視点の入力
 FS::Vector2 GetLookAxis(float stickDeadzone);

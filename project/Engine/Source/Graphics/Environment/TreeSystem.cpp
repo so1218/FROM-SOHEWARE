@@ -5,7 +5,7 @@
 #include "TextureManager.h"
 #include "TreeRenderer.h"
 
-namespace FS 
+namespace FS
 {
 
 TreeSystem::TreeSystem(Engine* engine, const std::string& windMapTextureName)
@@ -94,7 +94,7 @@ void TreeSystem::UpdateLeafMaterial(TreeMaterial& handle, const LeafMaterialData
 {
     if (handle.mappedLeafData)
     {
-        *handle.mappedLeafData = data; 
+        *handle.mappedLeafData = data;
     }
 }
 
@@ -102,7 +102,7 @@ void TreeSystem::UpdateTrunkMaterial(TreeMaterial& handle, const TrunkMaterialDa
 {
     if (handle.mappedTrunkData)
     {
-        *handle.mappedTrunkData = data; 
+        *handle.mappedTrunkData = data;
     }
 }
 

@@ -1,7 +1,7 @@
 #pragma once
 #include "Mesh.h"
-#include "RenderCommon.h" 
-#include "BlendMode.h" 
+#include "RenderCommon.h"
+#include "BlendMode.h"
 #include "TextureLoader.h"
 #include "Structures.h"
 #include "ShadowMap.h"
@@ -15,7 +15,7 @@ namespace FS
 {
 
 /// 体の跡の地図と、その範囲
-struct WorldInteractionData 
+struct WorldInteractionData
 {
     uint32_t srvIndex = 0;
     float worldSize = 40.0f;

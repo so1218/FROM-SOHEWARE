@@ -17,14 +17,14 @@ void ShaderDescriptorHeap::Initialize(ID3D12Device* device)
     heapDescVisible.NumDescriptors = kMaxDescriptorCount;
     heapDescVisible.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
     HRESULT hr = device_->CreateDescriptorHeap(&heapDescVisible, IID_PPV_ARGS(&srvHeap_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateDescriptorHeap");
 
     D3D12_DESCRIPTOR_HEAP_DESC heapDescCPU = {};
     heapDescCPU.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDescCPU.NumDescriptors = kMaxDescriptorCount;
     heapDescCPU.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
     hr = device_->CreateDescriptorHeap(&heapDescCPU, IID_PPV_ARGS(&srvHeapCPU_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateDescriptorHeap");
 
     allocator_ = std::make_unique<DescriptorIndexAllocator>(kMaxDescriptorCount);
 }
@@ -105,13 +105,13 @@ uint32_t ShaderDescriptorHeap::CreateRawBufferSRV(ID3D12Resource* resource, uint
     uint32_t index = AllocateIndex();
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
-    srvDesc.Format = DXGI_FORMAT_R32_TYPELESS;         
+    srvDesc.Format = DXGI_FORMAT_R32_TYPELESS;
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Buffer.FirstElement = 0;
-    srvDesc.Buffer.NumElements = sizeInBytes / 4;      
-    srvDesc.Buffer.StructureByteStride = 0;           
-    srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;  
+    srvDesc.Buffer.NumElements = sizeInBytes / 4;
+    srvDesc.Buffer.StructureByteStride = 0;
+    srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;
 
     device_->CreateShaderResourceView(resource, &srvDesc, GetCPUHandle(index));
     device_->CreateShaderResourceView(resource, &srvDesc, GetCopySourceHandleCPU(index));

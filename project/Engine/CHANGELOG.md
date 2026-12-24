@@ -5,6 +5,16 @@
 ## 未リリース
 
 ### 変更
+- D3D12 と DXGI の関数の失敗を見るようにした。`DevError::FatalIfFailed` を足し、`assert(SUCCEEDED(hr))` だけで Release では素通りしていた所と、戻り値を見ていなかった `Map`・`CreateCommittedResource`・`CreateDescriptorHeap`・`CreateCommandSignature` を、失敗したら関数の名前と HRESULT を出して終わるようにした
+- `SwapChain::Present` でデバイスが外れたら (`DXGI_ERROR_DEVICE_REMOVED`・`DXGI_ERROR_DEVICE_RESET`)、`GetDeviceRemovedReason` の原因を出して終わるようにした。使える GPU が無いときと、テクスチャのファイルを読めなかったときも、assert ではなく `DevError::Fatal` で知らせる
+- 初期値の無かったメンバーに初期値を入れた (`ParticleEmitter` の発生の設定、`Frustum::planes`、`MaterialInstance::materialData`)
+- ソースとシェーダーの行末の空白を消し、タブの字下げをスペースにし、ファイルの最後に改行を入れた
+- コードの書き方をそろえた。C の形のキャストを `static_cast` に、`NULL` を `nullptr` に、`Easing` の `M_PI` を `Math::PI` にした。宣言と定義で違っていた引数の名前をそろえ、`Math::Project` の `viewProjection` を const 参照で受け取るようにした。`Grid` の何もしない `Initialize`・`Update` を消した。ゲーム側の変更は要らない
+- `Math::SmoothStep` を足した。ゲーム側の2つのファイルにあった同じ関数をこれにまとめた
+- 起動するたびに増えていたログのファイルを、新しい20個だけ残して消すようにした
+- エディターのフォントを読めなかったときに、`OutputDebugStringA` の英語ではなく「開発用のエラー」に日本語で出すようにした
+- 使っていなかったシェーダーの `Hash11` を消した
+- 新しいプロジェクトの雛形の `Assets/Data/GlobalVariables` を、エンジンが読む `Assets/Data/ParameterStore` に名前を変えた
 - ドキュメントに「地形・草・天気をゲームから使う」のガイドを足した。地面の高さとレイ、草に火をつけて炎と燃え跡を調べる方法、草や霧を押しのける方法、雷、時刻と天気をコードから変える方法を書いた。あわせて、デバッグのガイドに「GPU 時間」「描画の統計」「バッファビューアー」と PIX の測り方の違い、当たり判定のガイドに `CollisionMath.h`、モデルのガイドに `FindJointName`・`SetInPlaceJoint`・`ShareMaterialsFrom`・`CopyMaterialsFrom`、GameObject のガイドに `AttachAsChild` を足した
 - GPU時間と描画の統計の表を見やすくした。数は右に寄せ、割合はセルの中の帯で表す。表の見た目をそろえる `Editor/EditorTable.h` を足した
 - エディターの表とグラフの色を、ImGuiの既定の灰色と青から、ほかの画面と同じ紺と生成りにそろえた
@@ -25,7 +35,7 @@
   - `Core`: `pch`・`ProjectConfig`・`TimeManager`・`FrameLimiter`・`StringUtils`・`StateMachine` (`Framework` から移した)
   - `Platform`: `Window`
   - `Input`: `Input`・`InputBinding`・`RepeatInput`
-  - `Parameter`: パラメータの調整と保存の仕組み。`GlobalVariables` (`Core` から) と `PropertyBinder` (`Debugs` から) を同じフォルダにまとめた
+  - `Parameter`: パラメータの調整と保存の仕組み。`ParameterStore` (`Core` から) と `PropertyBinder` (`Debugs` から) を同じフォルダにまとめた
   - `Diagnostics`: `Logger`・`DevError` (`Debugs` から移した)
   - `Graphics/Device`: D3D12 のデバッグ用の `DebugLayerManager`・`DebugUtils` (`Debugs` から移した)
 - 読み込みと GPU のリソースのフォルダを整理した
@@ -57,14 +67,14 @@
 - `Matrix4x4::Decompose` が逆向きの回転を返していたのと、軸ごとに大きさが違う行列で大きさを間違えていたのを直した。`Quaternion::FromMatrix` は `ToMatrix` と同じ形 (上の 3 行が回転後の X・Y・Z 軸) の行列を読む
 - `ParticleEmitter` で対象を追いかけるとき、ずらす量が対象と一緒に回らず、`SetOffsetScale` も効いていなかったのを直した
 - ウィンドウが裏に回ると、押していたキーが押されたままになっていたのを直した。ほかのアプリを操作しているときのマウスのクリックも、入力として数えない
-- `GlobalVariables` の JSON が壊れていても、起動や保存で止まらないようにした。壊れたファイルは読まず、上書きもしない
-- `GlobalVariables::Get*Value` で、項目が無いときや型が違うときに Release で落ちていたのを直した。開発用のエラーを出して既定の値を返す。float の項目に整数が書かれていたら float にして読む
-- `GlobalVariables` の画面で 256 バイト以上の文字列を表示すると落ちていたのを直した
+- `ParameterStore` の JSON が壊れていても、起動や保存で止まらないようにした。壊れたファイルは読まず、上書きもしない
+- `ParameterStore::Get*Value` で、項目が無いときや型が違うときに Release で落ちていたのを直した。開発用のエラーを出して既定の値を返す。float の項目に整数が書かれていたら float にして読む
+- `ParameterStore` の画面で 256 バイト以上の文字列を表示すると落ちていたのを直した
 - `PropertyBinder::Clear` で、スプライトと文字の登録が残っていたのを直した
 - 行列とベクトルを掛ける順番を `Docs/concepts/conventions.md` の「座標と行列」と `Matrix4x4.h` に書いた。位置を変える関数は `TransformPoint`、方向を変える関数は `TransformVector` の 2 つにした
 - `Math::PI` を `std::numbers::pi_v<float>` から作るようにした
 - `Math::RandomFloat` と `Math::RandomInt` を `rand()` から `<random>` (`std::mt19937`) にした。起動するたびに違う並びになり、`RandomInt` の偏りも無くなった
-- `GlobalVariables` の、中だけで使う関数 (`DrawGroupRecursive`・`GroupToJson`・`LoadFile`・`LoadGroupRecursive`・`JsonToAny`・`FindOrCreateGroup`) を private にした
+- `ParameterStore` の、中だけで使う関数 (`DrawGroupRecursive`・`GroupToJson`・`LoadFile`・`LoadGroupRecursive`・`JsonToAny`・`FindOrCreateGroup`) を private にした
 - `ImGuiManager` の Gizmo の、操作の切り替えと右手系への変換の重複をまとめた。`dockInitialized_` と `resetSceneSize_` を private にした
 - ウィンドウのクラス名を `FromSoheWareWindow` にした。使っていない `Window::RegisterWindowClass` を消した
 - シーンは入るたびに作り直すようにした。前は登録したときに 1 回だけ作り、戻ると同じシーンのオブジェクトの `Initialize` をもう一度呼んでいたので、状態が中途半端に残っていた。起動時に全部のシーンを作らなくなった

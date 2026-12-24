@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "DistantMountains.h"
 #include "ImGuiManager.h"
+#include "MathUtils.h"
 
 using namespace FS;
 
@@ -16,12 +17,6 @@ float Hash(int x, int z, int seed)
     value = (value ^ (value >> 13)) * 1274126177u;
     value ^= value >> 16;
     return static_cast<float>(value & 0xFFFFFFu) / static_cast<float>(0xFFFFFF);
-}
-
-float SmoothStep(float edge0, float edge1, float value)
-{
-    const float t = std::clamp((value - edge0) / (edge1 - edge0), 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
 }
 
 // 格子の角の乱数を5次の曲線で補間した、0~1のなめらかなノイズ
@@ -192,7 +187,7 @@ float DistantMountains::CalculateHeight(float worldX, float worldZ, const Vector
     if (outsideDistance <= 0.0f)
     {
         const float insideDistance = std::min({ worldX - playableMin.x, playableMax.x - worldX, worldZ - playableMin.y, playableMax.y - worldZ });
-        return edgeHeight - kSinkDepth * SmoothStep(0.0f, cellSize_ * 2.0f, insideDistance);
+        return edgeHeight - kSinkDepth * Math::SmoothStep(0.0f, cellSize_ * 2.0f, insideDistance);
     }
 
     // 山の立ち上がりが四角い輪にならないよう、始まる距離をゆっくり変える
@@ -200,7 +195,7 @@ float DistantMountains::CalculateHeight(float worldX, float worldZ, const Vector
     const float sampleZ = worldZ * noiseScale_;
     const float riseOffset = ValueNoise(sampleX * 0.5f + 37.0f, sampleZ * 0.5f + 11.0f, seed_ + 7) * 2.0f - 1.0f;
     const float riseStart = std::max(flatWidth_ * (1.0f + riseOffset * 0.5f), 0.0f);
-    const float rise = SmoothStep(riseStart, riseStart + riseLength_, outsideDistance);
+    const float rise = Math::SmoothStep(riseStart, riseStart + riseLength_, outsideDistance);
 
     const float shape = 0.25f + 0.75f * RidgedNoise(sampleX, sampleZ, seed_, ridgeSharpness_);
     return edgeHeight + rise * mountainHeight_ * shape;

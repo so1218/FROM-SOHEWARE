@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "TreeRenderer.h"
+#include "DevError.h"
 #include "GpuBufferFactory.h"
 #include "PSOManager.h"
 #include "RootSignatureManager.h"
@@ -50,7 +51,7 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
     heapDesc.NumDescriptors = maxTotalBatches * 3 * kFrameCount;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_));
+    DevError::FatalIfFailed(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&cullingHeap_)), "CreateDescriptorHeap");
 
     D3D12_INDIRECT_ARGUMENT_DESC argDesc = {};
     argDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
@@ -59,7 +60,7 @@ void TreeRenderer::Initialize(const RenderEnvironment& env)
     commandSignatureDesc.ByteStride = sizeof(AlignedDrawIndexedArguments);
     commandSignatureDesc.NumArgumentDescs = 1;
     commandSignatureDesc.pArgumentDescs = &argDesc;
-    device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
+    DevError::FatalIfFailed(device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&commandSignature_)), "CreateCommandSignature");
 }
 
 void TreeRenderer::BeginFrame()

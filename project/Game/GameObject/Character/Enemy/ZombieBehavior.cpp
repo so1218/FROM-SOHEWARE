@@ -80,7 +80,7 @@ void ZombieBehavior::Initialize(Enemy* owner)
     bodyHeight_ = (headHeight > 0.1f) ? headHeight : config_.body.colliderSize.y;
 
     const float groundHeight = GetGroundHeight(spawnPosition_.x, spawnPosition_.z);
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     transform.translation_ = { spawnPosition_.x, groundHeight, spawnPosition_.z };
     transform.SetRotation(Quaternion::FromEuler({ 0.0f, spawnYaw_, 0.0f }));
     owner->SyncTransform();
@@ -171,7 +171,7 @@ void ZombieBehavior::Update(Enemy* owner)
     owner->SyncTransform();
 
     // 見た目は本体の位置と向きに合わせる
-    const WorldTransform& body = owner->GetTransform();
+    const WorldTransform& body = owner->GetModelTransform();
     WorldTransform& visual = animationModel_->GetTransform();
     visual.translation_ = body.translation_;
     visual.rotation_ = body.rotation_;
@@ -190,7 +190,7 @@ void ZombieBehavior::Update(Enemy* owner)
 
 void ZombieBehavior::SubmitInteraction(Enemy* owner, float deltaTime)
 {
-    const Vector3 position = owner->GetTransform().translation_;
+    const Vector3 position = owner->GetModelTransform().translation_;
     const Vector3 velocity = (deltaTime > 0.0001f) ? (position - previousPosition_) * (1.0f / deltaTime) : Vector3{ 0.0f, 0.0f, 0.0f };
     previousPosition_ = position;
 
@@ -253,7 +253,7 @@ void ZombieBehavior::LandJumpAttack(Enemy* owner)
     Vector3 knockbackDirection = { playerPosition.x - jumpLandingPosition_.x, 0.0f, playerPosition.z - jumpLandingPosition_.z };
     if (knockbackDirection.LengthSq() < 0.0001f)
     {
-        knockbackDirection = owner->GetTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
+        knockbackDirection = owner->GetModelTransform().rotation_.RotateVector({ 0.0f, 0.0f, 1.0f });
     }
     player_->TakeHit(config_.attackDamage, knockbackDirection);
 }
@@ -273,7 +273,7 @@ void ZombieBehavior::ApplyDissolve(Enemy* owner)
     }
 
     const float threshold = GetEmergeThreshold();
-    const float groundHeight = owner->GetTransform().translation_.y;
+    const float groundHeight = owner->GetModelTransform().translation_.y;
     for (size_t i = 0; i < animationModel_->GetMaterialCount(); ++i)
     {
         MaterialInstance* material = animationModel_->GetMaterial(i);
@@ -310,7 +310,7 @@ void ZombieBehavior::UpdateHeadCollider(Enemy* owner)
 
     const Matrix4x4 headMatrix = animationModel_->GetJointWorldMatrix(headJointName_);
     const Vector3 headPosition = Vector3(headMatrix.m[3][0], headMatrix.m[3][1], headMatrix.m[3][2]) + config_.headOffset;
-    headCollider_->SetCenterOffset(headPosition - owner->GetTransform().GetWorldPosition());
+    headCollider_->SetCenterOffset(headPosition - owner->GetModelTransform().GetWorldPosition());
     headCollider_->SetRadius(config_.headRadius);
 }
 
@@ -341,7 +341,7 @@ bool ZombieBehavior::TryNoticePlayer(const Vector3& position)
 
 bool ZombieBehavior::MoveToward(Enemy* owner, const Vector3& target, float speed, float deltaTime)
 {
-    Vector3& position = owner->GetTransform().translation_;
+    Vector3& position = owner->GetModelTransform().translation_;
     const Vector3 toTarget = { target.x - position.x, 0.0f, target.z - position.z };
     const float distance = toTarget.Length();
 
@@ -366,7 +366,7 @@ void ZombieBehavior::FaceDirection(Enemy* owner, const Vector3& direction, float
     }
 
     // モデルは+Zが正面
-    WorldTransform& transform = owner->GetTransform();
+    WorldTransform& transform = owner->GetModelTransform();
     const float targetYaw = std::atan2(direction.x, direction.z);
     const Quaternion targetRotation = Quaternion::FromEuler({ 0.0f, targetYaw, 0.0f });
     transform.SetRotation(Quaternion::Slerp(transform.rotation_, targetRotation, std::min(config_.turnSpeed * deltaTime, 1.0f)));
@@ -417,7 +417,7 @@ void ZombieBehavior::UpdateRoar(Enemy* owner, float deltaTime)
     }
     roarTimer_ = GameRandom::Range(config_.roarMinInterval, std::max(config_.roarMinInterval, config_.roarMaxInterval));
 
-    AudioPlayer::GetInstance().Play3D("zombieRoar", owner->GetTransform().translation_,
+    AudioPlayer::GetInstance().Play3D("zombieRoar", owner->GetModelTransform().translation_,
         { .volume = config_.roarVolume, .maxDistance = config_.roarMaxDistance });
 }
 
@@ -429,14 +429,14 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     AudioPlayer::GetInstance().Play("floatingEnemyExplosion", 0.4f);
     if (explosionEmitter_)
     {
-        explosionEmitter_->SetPosition(owner->GetTransform().translation_);
+        explosionEmitter_->SetPosition(owner->GetModelTransform().translation_);
         explosionEmitter_->Play();
     }
 
     // 爆発と一緒に火花を降らせる
     if (deathSparkEmitter_)
     {
-        deathSparkEmitter_->SetPosition(owner->GetTransform().translation_);
+        deathSparkEmitter_->SetPosition(owner->GetModelTransform().translation_);
         deathSparkEmitter_->Play();
     }
 
@@ -453,7 +453,7 @@ void ZombieBehavior::OnDeath(Enemy* owner)
     // 足元の草に火がつく
     if (config_.deathIgniteRadius > 0.0f)
     {
-        const Vector3& position = owner->GetTransform().translation_;
+        const Vector3& position = owner->GetModelTransform().translation_;
         owner->GetEngine()->GetRendererManager()->SubmitGrassIgnition(
             { position.x, GetGroundHeight(position.x, position.z), position.z }, config_.deathIgniteRadius);
     }
@@ -499,7 +499,7 @@ void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
         return;
     }
 
-    const int damage = burn_.Update(owner->GetEngine()->GetRendererManager(), owner->GetTransform().translation_, config_.burn, deltaTime);
+    const int damage = burn_.Update(owner->GetEngine()->GetRendererManager(), owner->GetModelTransform().translation_, config_.burn, deltaTime);
     if (damage > 0)
     {
         owner->TakeDamageOverTime(damage);
@@ -525,7 +525,7 @@ void ZombieBehavior::UpdateBurning(Enemy* owner, float deltaTime)
     {
         return;
     }
-    const Vector3 toPlayer = player_->GetTransform().translation_ - owner->GetTransform().translation_;
+    const Vector3 toPlayer = player_->GetTransform().translation_ - owner->GetModelTransform().translation_;
     const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
     if (distance < config_.burnSparkHearingDistance)
     {

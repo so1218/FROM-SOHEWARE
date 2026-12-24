@@ -1,5 +1,5 @@
 #pragma once
-#include "DescriptorIndexAllocator.h" 
+#include "DescriptorIndexAllocator.h"
 
 namespace FS
 {
@@ -47,7 +47,7 @@ private:
     /// 空きが無いときは、続けられないので知らせて終了する
     uint32_t AllocateIndex();
 
-    ID3D12Device* device_ = nullptr;               
+    ID3D12Device* device_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeapCPU_;
     uint32_t srvDescriptorSize_ = 0;

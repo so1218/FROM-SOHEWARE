@@ -50,7 +50,7 @@ struct ScreenEffectValues
     float radialBlurStrength = 0.0f;
     Vector2 radialBlurCenter = { 0.5f, 0.5f };
 
-    /// 色収差のずれ 
+    /// 色収差のずれ
     Vector2 chromaOffset = { 0.0f, 0.0f };
 
     // 画面の縁を暗くする

@@ -1,5 +1,5 @@
-#include "Common/Skybox.hlsli" 
-#include "Common/ShaderConstants.hlsli" 
+#include "Common/Skybox.hlsli"
+#include "Common/ShaderConstants.hlsli"
 
 ConstantBuffer<MaterialData> gMaterial : register(b0);
 TextureCube<float4> gTexture : register(t0);
@@ -13,10 +13,10 @@ struct SkyboxPSOutput
 SkyboxPSOutput main(SkyboxVSOutput input)
 {
     SkyboxPSOutput output;
-    
+
     float4 textureColor = gTexture.Sample(gSampler, input.texcoord);
-    
+
     output.color = textureColor * gMaterial.color;
-    
+
     return output;
 }

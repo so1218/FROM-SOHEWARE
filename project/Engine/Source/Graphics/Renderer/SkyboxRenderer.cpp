@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "SkyboxRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -25,7 +26,7 @@ void SkyboxRenderer::Initialize(const RenderEnvironment& env)
     skyboxMesh_.Initialize(env.device->GetDevice(), vertices, indices);
 
     skyboxWvpResource_ = GpuBufferFactory::CreateBufferResource(env.device->GetDevice(), sizeof(TransformationMatrix));
-    skyboxWvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedSkyboxWvp_));
+    DevError::FatalIfFailed(skyboxWvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedSkyboxWvp_)), "Map");
 
     skyboxMaterialHandle_ = CreateMaterial(env.device->GetDevice());
     skyboxMaterialHandle_.materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };

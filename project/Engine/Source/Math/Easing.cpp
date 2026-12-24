@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Easing.h"
+#include "MathUtils.h"
 
 namespace FS
 {
@@ -10,15 +11,15 @@ float Easing::EaseLinear(const float& t)
 }
 float Easing::EaseInSine(const float& t)
 {
-    return 1 - cosf((t * (float)M_PI) / 2);
+    return 1 - cosf((t * Math::PI) / 2);
 }
 float Easing::EaseOutSine(const float& t)
 {
-    return sinf((t * (float)M_PI) / 2);
+    return sinf((t * Math::PI) / 2);
 }
 float Easing::EaseInOutSine(const float& t)
 {
-    return 0.5f * (1 - cosf((float)M_PI * t));
+    return 0.5f * (1 - cosf(Math::PI * t));
 }
 float Easing::EaseInQuad(const float& t)
 {
@@ -152,14 +153,14 @@ float Easing::EaseInElastic(const float& t)
     const float period = 0.3f;
     const float phaseShift = period / 4.0f;
     if (t == 0.0f || t == 1.0f) return t;
-    return -powf(2, 10 * (t - 1)) * sinf((t - 1 - phaseShift) * (2 * (float)M_PI) / period);
+    return -powf(2, 10 * (t - 1)) * sinf((t - 1 - phaseShift) * (2 * Math::PI) / period);
 }
 float Easing::EaseOutElastic(const float& t)
 {
     const float period = 0.3f;
     const float phaseShift = period / 4.0f;
     if (t == 0.0f || t == 1.0f) return t;
-    return powf(2, -10 * t) * sinf((t - phaseShift) * (2 * (float)M_PI) / period) + 1;
+    return powf(2, -10 * t) * sinf((t - phaseShift) * (2 * Math::PI) / period) + 1;
 }
 float Easing::EaseInOutElastic(const float& t)
 {
@@ -169,10 +170,10 @@ float Easing::EaseInOutElastic(const float& t)
     float doubledTime = t * 2;
     if (doubledTime < 1)
     {
-        return -0.5f * powf(2, 10 * (doubledTime - 1)) * sinf((doubledTime - 1 - phaseShift) * (2 * (float)M_PI) / period);
+        return -0.5f * powf(2, 10 * (doubledTime - 1)) * sinf((doubledTime - 1 - phaseShift) * (2 * Math::PI) / period);
     }
     doubledTime -= 1;
-    return powf(2, -10 * doubledTime) * sinf((doubledTime - phaseShift) * (2 * (float)M_PI) / period) * 0.5f + 1;
+    return powf(2, -10 * doubledTime) * sinf((doubledTime - phaseShift) * (2 * Math::PI) / period) * 0.5f + 1;
 }
 float Easing::EaseInBounce(const float& t)
 {

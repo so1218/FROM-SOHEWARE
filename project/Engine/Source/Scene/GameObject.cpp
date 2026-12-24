@@ -23,10 +23,10 @@ GameObject::~GameObject()
 void GameObject::SetUpdatePriority(int priority)
 {
     updatePriority_ = priority;
-    if (manager_) 
+    if (manager_)
     {
         manager_->RequestSort();
-    }   
+    }
 }
 
 Collider* GameObject::AddSphereCollider(float radius)

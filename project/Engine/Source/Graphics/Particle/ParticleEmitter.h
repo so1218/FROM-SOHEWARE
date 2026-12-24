@@ -61,14 +61,14 @@ private:
     friend class ParticleSystem;
     friend class ParticleEditor;
 
-    Vector3 position_;
+    Vector3 position_ = { 0.0f, 0.0f, 0.0f };
     Quaternion rotation_ = { 0.0f, 0.0f, 0.0f, 1.0f };
-    float spawnInterval_;
-    float lifetime_;
-    float timeSinceLastSpawn_;
-    int amount_;
-    float duration_;
-    bool isLooping_;
+    float spawnInterval_ = 0.0f;
+    float lifetime_ = 0.0f;
+    float timeSinceLastSpawn_ = 0.0f;
+    int amount_ = 0;
+    float duration_ = 0.0f;
+    bool isLooping_ = false;
     bool isPlaying_ = false;
     float elapsedTime_ = 0.0f;
     WorldTransform* targetToFollow_ = {};

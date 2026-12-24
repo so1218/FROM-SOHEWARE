@@ -36,7 +36,7 @@ public:
         const Frustum& cameraFrustum,
         const std::vector<Frustum>& shadowFrustums);
 
-    void Draw(const RenderEnvironment& env, RenderGroup group, ShadowMap* shadowMap);
+    void Draw(const RenderEnvironment& env, RenderGroup targetGroup, ShadowMap* shadowMap);
 
     void DrawShadow(const RenderEnvironment& env, uint32_t cascadeIndex);
 
@@ -83,7 +83,7 @@ private:
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
         Object3DInstanceData* mapped = nullptr;
-        uint32_t srvIndex = 0; 
+        uint32_t srvIndex = 0;
     };
 
     const std::vector<Mesh>& GetOrCreateBatch(const ModelData& modelData);

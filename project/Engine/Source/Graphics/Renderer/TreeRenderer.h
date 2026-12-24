@@ -30,7 +30,7 @@ public:
     {
         submissions_.clear();
         batches_.clear();
-        meshCache_.clear(); 
+        meshCache_.clear();
         currentInstanceLocation_ = 0;
     }
 

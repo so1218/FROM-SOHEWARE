@@ -13,65 +13,65 @@ namespace FS
 /// 描く順番と、まとめて描く単位
 enum class RenderGroup
 {
-    Background = 0,   
-    Opaque,           
-    AlphaTest,        
-    Grid,             
-    Skybox,           
-    Transparent,      
-    Particle,         
-    Trail,            
-    UI                
+    Background = 0,
+    Opaque,
+    AlphaTest,
+    Grid,
+    Skybox,
+    Transparent,
+    Particle,
+    Trail,
+    UI
 };
 
 /// 積まれたメッシュ1つ分
 struct ModelSubmission
 {
-    const ModelData* modelData;     
-    uint32_t meshIndex;             
-    MaterialInstance material;  
-    uint32_t textureHandle;         
-    uint32_t envMapSrvHandle;       
-    uint32_t toonRampHandle;        
-    uint32_t dissolveTextureHandle; 
-    uint32_t normalMapHandle;		
-    uint32_t color;                 
-    Matrix4x4 worldMatrix;          
+    const ModelData* modelData;
+    uint32_t meshIndex;
+    MaterialInstance material;
+    uint32_t textureHandle;
+    uint32_t envMapSrvHandle;
+    uint32_t toonRampHandle;
+    uint32_t dissolveTextureHandle;
+    uint32_t normalMapHandle;
+    uint32_t color;
+    Matrix4x4 worldMatrix;
 
-    BlendMode blendMode = BlendMode::kBlendModeNormal;  
+    BlendMode blendMode = BlendMode::kBlendModeNormal;
 
     // アウトライン設定
-    bool enableOutline;               
-    float outlineWidth;               
-    Vector4 outlineColor;             
+    bool enableOutline;
+    float outlineWidth;
+    Vector4 outlineColor;
 
-    size_t instanceIndex;             
+    size_t instanceIndex;
 
     const SkinCluster* skinCluster = nullptr;
 
-    float depth = 0.0f;                      
+    float depth = 0.0f;
 
     CullMode cullMode;
     DepthMode depthMode;
 
-    RenderGroup group;               
+    RenderGroup group;
 
-    int layerOrder = 0;              
+    int layerOrder = 0;
 
-    Vector4 instancingColor;         
-    Matrix4x4 wvpMatrix;             
+    Vector4 instancingColor;
+    Matrix4x4 wvpMatrix;
     Matrix4x4 worldInverseTranspose;
-    Matrix4x4 previousWorldMatrix;    
+    Matrix4x4 previousWorldMatrix;
 
     /// ビット0がカメラ、ビット1から先が影のカスケードに映っているか
-    uint8_t viewMask;        
+    uint8_t viewMask;
 };
 
 struct RenderBatch
 {
-    const ModelSubmission* baseSubmission; 
-    uint32_t instanceCount;                
-    uint32_t startInstanceLocation;        
+    const ModelSubmission* baseSubmission;
+    uint32_t instanceCount;
+    uint32_t startInstanceLocation;
 };
 
 struct RenderSettings

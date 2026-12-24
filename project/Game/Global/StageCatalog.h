@@ -6,8 +6,8 @@
 /// ステージ1つ分で、設定はStages/settingsNameのグループに保存する
 struct StageDefinition
 {
-    std::string settingsName; 
-    std::string displayName;   
+    std::string settingsName;
+    std::string displayName;
 
     std::string GetGroupName(const std::string& name) const { return "Stages/" + settingsName + "/" + name; }
 };

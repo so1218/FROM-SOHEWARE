@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GpuBufferFactory.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -7,15 +8,15 @@ namespace FS
 Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateBufferResource(
     ID3D12Device* device,
     size_t sizeInBytes,
-    D3D12_RESOURCE_FLAGS flags, 
-    D3D12_RESOURCE_STATES initialState, 
+    D3D12_RESOURCE_FLAGS flags,
+    D3D12_RESOURCE_STATES initialState,
     D3D12_HEAP_TYPE heapType
 )
 {
     D3D12_HEAP_PROPERTIES heapProperties = {};
-    heapProperties.Type = heapType; 
+    heapProperties.Type = heapType;
 
-    D3D12_RESOURCE_DESC resourceDesc = {}; 
+    D3D12_RESOURCE_DESC resourceDesc = {};
     resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
     resourceDesc.Width = sizeInBytes;
     resourceDesc.Height = 1;
@@ -23,7 +24,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateBufferResource(
     resourceDesc.MipLevels = 1;
     resourceDesc.SampleDesc.Count = 1;
     resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resourceDesc.Flags = flags; 
+    resourceDesc.Flags = flags;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> bufferResource = nullptr;
     HRESULT hr = device->CreateCommittedResource(
@@ -35,12 +36,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateBufferResource(
         IID_PPV_ARGS(&bufferResource)
     );
 
-    assert(SUCCEEDED(hr));
-
-    if (FAILED(hr))
-    {
-        return nullptr;
-    }
+    DevError::FatalIfFailed(hr, "CreateCommittedResource");
 
     return bufferResource;
 }
@@ -66,10 +62,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> GpuBufferFactory::CreateUAVBufferResource
         IID_PPV_ARGS(&resource)
     );
 
-    if (FAILED(hr))
-    {
-        // 失敗してもnullのまま返す
-    }
+    DevError::FatalIfFailed(hr, "CreateCommittedResource");
 
     return resource;
 }

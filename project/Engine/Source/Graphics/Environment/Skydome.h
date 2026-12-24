@@ -15,10 +15,10 @@ public:
     Skydome(Engine* engine, const std::string& groupName = "Skydome");
     ~Skydome();
 
-    void Initialize(); 
+    void Initialize();
     void Update();
     void Draw();
-    void DebugGui();  
+    void DebugGui();
 
 private:
     Engine* engine_ = nullptr;

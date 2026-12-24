@@ -10,6 +10,40 @@
 namespace FS
 {
 
+namespace
+{
+
+// 起動するたびに1つ増えるので、新しいものだけ残す
+constexpr size_t kMaxLogFileCount = 20;
+
+// 名前が日時なので、名前の順に並べると古い順になる
+void RemoveOldLogFiles()
+{
+    std::error_code errorCode;
+    std::vector<std::filesystem::path> logFiles;
+    for (const auto& entry : std::filesystem::directory_iterator("logs", errorCode))
+    {
+        if (entry.is_regular_file() && entry.path().extension() == ".log")
+        {
+            logFiles.push_back(entry.path());
+        }
+    }
+    if (errorCode || logFiles.size() < kMaxLogFileCount)
+    {
+        return;
+    }
+
+    std::sort(logFiles.begin(), logFiles.end());
+    // これから作る1つを入れて上限になるように消す
+    const size_t removeCount = logFiles.size() - (kMaxLogFileCount - 1);
+    for (size_t i = 0; i < removeCount; ++i)
+    {
+        std::filesystem::remove(logFiles[i], errorCode);
+    }
+}
+
+}
+
 void Logger::Initialize()
 {
     // 落ちたときにダンプを書く
@@ -24,6 +58,8 @@ void Logger::Initialize()
         // まだファイルを開いていないので、ファイルには残らない
         LOG_ERROR("logs フォルダを作れなかったので、ログをファイルに残さない: {}", e.what());
     }
+
+    RemoveOldLogFiles();
 
     // 起動するたびに別のファイルにする
     SYSTEMTIME localTime;
@@ -236,7 +272,7 @@ void Logger::DrawGui(bool* isOpen)
 
 std::string Logger::LevelToString(LogLevel level)
 {
-    switch (level) 
+    switch (level)
     {
     case LogLevel::Info:    return "INFO";
     case LogLevel::Warning: return "WARN";

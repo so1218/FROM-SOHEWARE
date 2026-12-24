@@ -63,7 +63,7 @@
         "Step5_Message": "エイム中に射撃",
         "Step6_Message": "構えていないときに撃つボタンでリロード",
         "Step7_Message": "準備完了だ！",
-        "StepBurnZombie_Message": "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる",
+        "StepBurnZombie_Message": "燃えている草にロボットを誘い込むと、ロボットも燃やせる",
         "StepCrawl_Message": "這う",
         "StepHide_Message": "草むらで這う、または濃い霧に入ると、敵に見つかりにくくなる",
         "StepIgnite_Message": "焼夷弾で草を撃つと燃やせる",

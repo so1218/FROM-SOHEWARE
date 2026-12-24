@@ -5,7 +5,7 @@ namespace FS
 {
 
 class Engine;
-class Camera; 
+class Camera;
 
 /// キューブマップで空を描く
 class Skybox
@@ -24,8 +24,8 @@ public:
 private:
     Engine* engine_ = nullptr;
 
-    WorldTransform transform_; 
-    uint32_t cubeTextureHandle_ = 0; 
+    WorldTransform transform_;
+    uint32_t cubeTextureHandle_ = 0;
     uint32_t color_ = 0xFFFFFFFF;
 };
 

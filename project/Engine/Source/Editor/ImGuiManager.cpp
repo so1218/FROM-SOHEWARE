@@ -4,6 +4,7 @@
 #include "WorldTransform.h"
 #include "Camera.h"
 #include "DebugDraw.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -53,8 +54,8 @@ void ImGuiManager::Initialize(
     const float dpiScale = static_cast<float>(GetDpiForWindow(hwnd)) / USER_DEFAULT_SCREEN_DPI;
     float fontSize = 16.0f * dpiScale;
 
-    ImFontConfig font_config;
-    font_config.PixelSnapH = true; 
+    ImFontConfig fontConfig;
+    fontConfig.PixelSnapH = true;
 
     static const ImWchar ranges[] =
     {
@@ -71,12 +72,12 @@ void ImGuiManager::Initialize(
         0,
     };
 
-    ImFont* font = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), fontSize, &font_config, ranges);
+    ImFont* font = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), fontSize, &fontConfig, ranges);
 
     if (!font)
     {
         io.Fonts->AddFontDefault();
-        OutputDebugStringA("Failed to load font. Using default.\n");
+        DevError::Report(std::format("エディターのフォントを読めなかったので、ImGuiの既定のフォントを使う: {}\nこの場所にフォントのファイルを置く", fontPath));
     }
 
     ImGuiStyle& style = ImGui::GetStyle();
@@ -85,13 +86,13 @@ void ImGuiManager::Initialize(
     ImGui::StyleColorsDark();
 
     // 色
-    const ImVec4 bgDark = ImVec4(0.03f, 0.03f, 0.03f, 0.95f); 
-    const ImVec4 bgPanel = ImVec4(0.05f, 0.05f, 0.05f, 0.85f); 
-    const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f); 
-    const ImVec4 textDisabled = ImVec4(0.45f, 0.43f, 0.40f, 1.00f); 
+    const ImVec4 bgDark = ImVec4(0.03f, 0.03f, 0.03f, 0.95f);
+    const ImVec4 bgPanel = ImVec4(0.05f, 0.05f, 0.05f, 0.85f);
+    const ImVec4 textParchment = ImVec4(0.96f, 0.94f, 0.88f, 1.00f);
+    const ImVec4 textDisabled = ImVec4(0.45f, 0.43f, 0.40f, 1.00f);
 
-    const ImVec4 navyBase = ImVec4(0.03f, 0.07f, 0.15f, 1.00f); 
-    const ImVec4 navyHover = ImVec4(0.06f, 0.12f, 0.25f, 1.00f); 
+    const ImVec4 navyBase = ImVec4(0.03f, 0.07f, 0.15f, 1.00f);
+    const ImVec4 navyHover = ImVec4(0.06f, 0.12f, 0.25f, 1.00f);
     const ImVec4 navyActive = ImVec4(0.10f, 0.18f, 0.35f, 1.00f);
     const ImVec4 navyBorder = ImVec4(0.08f, 0.14f, 0.26f, 0.85f);
 
@@ -106,7 +107,7 @@ void ImGuiManager::Initialize(
     style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
 
     // フレーム
-    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.05f, 0.05f, 0.05f, 0.90f); 
+    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.05f, 0.05f, 0.05f, 0.90f);
     style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.04f, 0.08f, 0.16f, 0.90f);
     style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.06f, 0.12f, 0.22f, 0.95f);
 
@@ -191,7 +192,7 @@ void ImGuiManager::Initialize(
 
     style.WindowTitleAlign = ImVec2(0.5f, 0.5f);
 
-    io.FontGlobalScale = 1.0f; 
+    io.FontGlobalScale = 1.0f;
 
     // 余白やボタンの大きさも拡大率に合わせる
     style.ScaleAllSizes(dpiScale);
@@ -336,7 +337,7 @@ void ImGuiManager::DrawMenuBar()
 
         if (ImGui::BeginMenu("ビュー"))
         {
-            if (ImGui::MenuItem("レイアウトの初期化")) 
+            if (ImGui::MenuItem("レイアウトの初期化"))
             {
                 ImGuiIO& io = ImGui::GetIO();
                 if (io.IniFilename != nullptr)
@@ -351,11 +352,11 @@ void ImGuiManager::DrawMenuBar()
 
             if (ImGui::MenuItem("シーン表示サイズのリセット"))
             {
-                isSceneResetRequested_ = true; 
+                isSceneResetRequested_ = true;
             }
             ImGui::EndMenu();
         }
-        
+
         ImGui::EndMainMenuBar();
     }
 #endif

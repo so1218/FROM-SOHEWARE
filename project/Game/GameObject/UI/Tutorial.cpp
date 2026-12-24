@@ -31,7 +31,7 @@ namespace
         { "Step6", "構えていないときに撃つボタンでリロード", "mouse_left", "xbox_rt" },
         { "StepSwitchAmmo", "通常弾と焼夷弾を切り替える", "keyboard_q", "xbox_button_y" },
         { "StepIgnite", "焼夷弾で草を撃つと燃やせる", "mouse_left", "xbox_rt" },
-        { "StepBurnZombie", "燃えている草にゾンビを誘い込むと、ゾンビも燃やせる", "", "" },
+        { "StepBurnZombie", "燃えている草にロボットを誘い込むと、ロボットも燃やせる", "", "" },
         { "Step7", "準備完了だ！！", "", "" },
     };
 

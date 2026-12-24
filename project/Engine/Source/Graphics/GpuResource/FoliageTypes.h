@@ -6,13 +6,13 @@ namespace FS
 
 struct FoliageLayer
 {
-    std::string name; 
+    std::string name;
 
     std::string modelName;
     std::string albedoName = "white1x1";
     uint32_t albedoHandle = 0;
 
-    std::string densityMapName = "white1x1"; 
+    std::string densityMapName = "white1x1";
     uint32_t densityMapHandle = 0;
 
     FoliageMaterialData material{};

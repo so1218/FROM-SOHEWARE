@@ -52,7 +52,7 @@ void Sprite::Draw()
     instance.color = Math::Uint32ToColorVector(color_);
     instance.uvRect = uvRect_;
 
-    // UV変換 
+    // UV変換
     const Matrix4x4 uvTransformMatrix = uvTransform_.MakeMatrix();
     instance.uvMatrix = Vector4(
         uvTransformMatrix.m[0][0], uvTransformMatrix.m[0][1],

@@ -38,7 +38,7 @@ private:
     using Clock = std::chrono::steady_clock;
     Clock::time_point startTime_;
     Clock::time_point previousTime_;
-    Clock::duration pausedDuration_ = Clock::duration::zero(); 
+    Clock::duration pausedDuration_ = Clock::duration::zero();
     Clock::time_point pauseStartTime_;
 
     float deltaTime_ = 0.0f;

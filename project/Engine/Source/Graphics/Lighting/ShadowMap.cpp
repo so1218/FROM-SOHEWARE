@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ShadowMap.h"
-#include "ShaderDescriptorHeap.h" 
+#include "DevError.h"
+#include "ShaderDescriptorHeap.h"
 
 namespace FS
 {
@@ -32,25 +33,25 @@ void ShadowMap::Initialize(ID3D12Device* device, ShaderDescriptorHeap* shaderDes
     CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
 
     HRESULT hr = device->CreateCommittedResource(
-        &heapProps, 
+        &heapProps,
         D3D12_HEAP_FLAG_NONE,
         &resourceDesc,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
         &clearValue,
         IID_PPV_ARGS(&shadowResource_)
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateCommittedResource");
 
     D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};
     dsvHeapDesc.NumDescriptors = kNumCascades;
     dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
     dsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
     hr = device->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(&dsvHeap_));
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateDescriptorHeap");
 
     D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
     dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
-    dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DARRAY; 
+    dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DARRAY;
     dsvDesc.Texture2DArray.ArraySize = 1; // カスケードごとに1層ずつ書く
 
     auto dsvHandle = dsvHeap_->GetCPUDescriptorHandleForHeapStart();
@@ -69,7 +70,7 @@ void ShadowMap::Initialize(ID3D12Device* device, ShaderDescriptorHeap* shaderDes
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Texture2DArray.MipLevels = 1;
     srvDesc.Texture2DArray.FirstArraySlice = 0;
-    srvDesc.Texture2DArray.ArraySize = kNumCascades;          
+    srvDesc.Texture2DArray.ArraySize = kNumCascades;
     srvDesc.Texture2DArray.PlaneSlice = 0;
 
     srvIndex_ = shaderDescriptorHeap_->CreateSRV(shadowResource_.Get(), srvDesc);

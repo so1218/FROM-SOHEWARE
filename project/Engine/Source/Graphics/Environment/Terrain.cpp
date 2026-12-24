@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Terrain.h"
+#include "DevError.h"
 #include "TextureManager.h"
 #include "Engine.h"
 #include "GraphicsDevice.h"
@@ -237,7 +238,7 @@ void Terrain::UploadOwnedHeightMap()
         const CD3DX12_HEAP_PROPERTIES heapProperties(D3D12_HEAP_TYPE_DEFAULT);
         const CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT_R32_FLOAT, heightMapWidth_, heightMapHeight_, 1, 1);
         ownedHeightMap_.Reset();
-        device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&ownedHeightMap_));
+        DevError::FatalIfFailed(device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&ownedHeightMap_)), "CreateCommittedResource");
         ownedHeightMap_->SetName(L"TerrainOwnedHeightMap");
 
         if (!hasOwnedHeightMapSrv_)
@@ -260,7 +261,7 @@ void Terrain::UploadOwnedHeightMap()
     const CD3DX12_HEAP_PROPERTIES uploadHeapProperties(D3D12_HEAP_TYPE_UPLOAD);
     const CD3DX12_RESOURCE_DESC uploadDesc = CD3DX12_RESOURCE_DESC::Buffer(intermediateSize);
     TextureLoader::TextureResources upload{};
-    device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &uploadDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&upload.intermediate));
+    DevError::FatalIfFailed(device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &uploadDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&upload.intermediate)), "CreateCommittedResource");
 
     D3D12_SUBRESOURCE_DATA subresource = {};
     subresource.pData = heightRatios_.data();

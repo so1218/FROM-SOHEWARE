@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "GameObjectManager.h"
-#include "CollisionManager.h" 
+#include "CollisionManager.h"
 #include "Collider.h"
 
 namespace FS
@@ -46,7 +46,7 @@ void GameObjectManager::Update()
 
     for (size_t i = 0; i < objects_.size(); ++i)
     {
-        if (objects_[i]->IsDead()) 
+        if (objects_[i]->IsDead())
         {
             objects_[i]->OnDestroy();
         }

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "SpriteRenderer.h"
+#include "DevError.h"
 #include "GraphicsDevice.h"
 #include "CommandManager.h"
 #include "PSOManager.h"
@@ -24,11 +25,11 @@ void SpriteRenderer::Initialize(const RenderEnvironment& env, int clientWidth, i
     {
         instanceBuffers_[frameIndex] =
             GpuBufferFactory::CreateBufferResource(device, sizeof(SpriteInstance) * kMaxInstanceCount);
-        instanceBuffers_[frameIndex]->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstanceBuffers_[frameIndex]));
+        DevError::FatalIfFailed(instanceBuffers_[frameIndex]->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstanceBuffers_[frameIndex])), "Map");
     }
 
     frameConstantBuffer_ = GpuBufferFactory::CreateBufferResource(device, sizeof(SpriteFrameConstants));
-    frameConstantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedFrameConstants_));
+    DevError::FatalIfFailed(frameConstantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedFrameConstants_)), "Map");
     mappedFrameConstants_->projection = Matrix4x4::MakeOrthographic(
         0.0f, 0.0f, static_cast<float>(clientWidth), static_cast<float>(clientHeight), 0.0f, 100.0f);
 
@@ -86,7 +87,7 @@ void SpriteRenderer::Draw(const RenderEnvironment& env)
     commandList->SetGraphicsRootShaderResourceView(
         1, instanceBuffers_[currentFrameIndex_]->GetGPUVirtualAddress());
     commandList->SetGraphicsRootDescriptorTable(
-        2, env.shaderDescriptorHeap->GetGPUHandle(0));  
+        2, env.shaderDescriptorHeap->GetGPUHandle(0));
 
     commandList->DrawInstanced(6, lastDrawCount_, 0, 0);
 

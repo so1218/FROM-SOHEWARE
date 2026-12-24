@@ -30,7 +30,7 @@ public:
     }
 
     /// 配っていない番号は無視する
-    void Free(uint32_t index) 
+    void Free(uint32_t index)
     {
         if (index == 0) return;
         if (usedIndices_.erase(index) > 0)

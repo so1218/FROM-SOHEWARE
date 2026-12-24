@@ -115,7 +115,7 @@ void Fade::DebugGui()
 
     if (ImGui::CollapsingHeader("基本設定", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("duration_", "フェード時間(秒)");
+        binder_->Draw("duration_", "フェード時間 (秒)");
         binder_->Draw("Enable Alpha Fade", "通常フェード有効化");
     }
 

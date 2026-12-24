@@ -1,7 +1,7 @@
 #pragma once
 
 namespace FS
-{ 
+{
 
 class ShaderDescriptorHeap;
 
@@ -30,7 +30,7 @@ public:
         uint32_t srvIndex;
     };
 
-    struct UploadResourceEntry 
+    struct UploadResourceEntry
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
         uint64_t fenceValue;

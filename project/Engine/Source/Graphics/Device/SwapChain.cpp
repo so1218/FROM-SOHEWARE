@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "SwapChain.h"
+#include "DevError.h"
 
 namespace FS
 {
@@ -26,7 +27,7 @@ void SwapChain::Initialize(
         nullptr,
         reinterpret_cast<IDXGISwapChain1**>(dxgiSwapChain_.GetAddressOf())
     );
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "CreateSwapChainForHwnd");
 
     // Alt+EnterでDXGIが勝手に排他フルスクリーンへ切り替えないようにする
     dxgiFactory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER);
@@ -34,7 +35,22 @@ void SwapChain::Initialize(
 
 void SwapChain::Present()
 {
-    dxgiSwapChain_->Present(syncInterval_, 0);
+    const HRESULT result = dxgiSwapChain_->Present(syncInterval_, 0);
+
+    // ドライバーの更新やGPUの不具合でデバイスが外れたら、原因を出して終わる
+    if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET)
+    {
+        HRESULT reason = result;
+        // D3D12のスワップチェーンが持つのはコマンドキューなので、そこからデバイスを取る
+        Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue;
+        Microsoft::WRL::ComPtr<ID3D12Device> device;
+        if (SUCCEEDED(dxgiSwapChain_->GetDevice(IID_PPV_ARGS(&commandQueue))) && SUCCEEDED(commandQueue->GetDevice(IID_PPV_ARGS(&device))))
+        {
+            reason = device->GetDeviceRemovedReason();
+        }
+        DevError::Fatal(std::format("GPUが使えなくなった (原因 0x{:08X})\nGPUのドライバーを新しくする。続くときはDebugで動かして、出力ウィンドウのエラーを見る", static_cast<uint32_t>(reason)));
+    }
+    DevError::FatalIfFailed(result, "Present");
 }
 
 }

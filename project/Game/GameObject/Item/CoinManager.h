@@ -28,10 +28,10 @@ public:
 private:
     enum class State
     {
-        Waiting,     
-        Flying,     
-        Resting, 
-        Attracted,  
+        Waiting,
+        Flying,
+        Resting,
+        Attracted,
     };
 
     struct Coin
@@ -41,9 +41,9 @@ private:
         FS::Vector3 position;
         FS::Vector3 velocity;
         float spawnDelay = 0.0f;
-        float elapsedTime = 0.0f;  
-        float attractSpeed = 0.0f;  
-        int burstId = 0;           
+        float elapsedTime = 0.0f;
+        float attractSpeed = 0.0f;
+        int burstId = 0;
         bool isCollected = false;
     };
 
@@ -52,25 +52,25 @@ private:
         int zombieCoinCount = 5;
         int floatingCoinCount = 30;
         int valuePerCoin = 3;
-        float burstSoundVolume = 0.5f;   
-        float spawnDuration = 0.2f;    
-        float ejectSpeed = 6.0f;       
-        float spreadSpeed = 3.0f;      
+        float burstSoundVolume = 0.5f;
+        float spawnDuration = 0.2f;
+        float ejectSpeed = 6.0f;
+        float spreadSpeed = 3.0f;
         float gravity = 25.0f;
-        float bounce = 0.4f;           
-        float restSpeed = 1.5f;        
-        float magnetDelay = 0.3f;      
+        float bounce = 0.4f;
+        float restSpeed = 1.5f;
+        float magnetDelay = 0.3f;
         float magnetRadius = 4.0f;
         float magnetAcceleration = 60.0f;
         float magnetMaxSpeed = 30.0f;
         float collectRadius = 0.8f;
         float lifeTime = 30.0f;
-        float blinkTime = 3.0f;        
+        float blinkTime = 3.0f;
         FS::Vector3 scale = { 0.35f, 0.06f, 0.35f };
 
         /// 地面に落ちている1回分ごとに、上へ昇るきらめきを出す
-        int maxSparkleBursts = 4;    
-        float sparkleHeight = 0.1f;    
+        int maxSparkleBursts = 4;
+        float sparkleHeight = 0.1f;
     };
 
     /// プレイヤーの当たり判定の箱

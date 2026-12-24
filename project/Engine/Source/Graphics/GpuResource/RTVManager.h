@@ -69,7 +69,7 @@ public:
     }
 
 private:
-    ID3D12Device* device_ = nullptr;  
+    ID3D12Device* device_ = nullptr;
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_;
     uint32_t rtvDescriptorSize_ = 0;

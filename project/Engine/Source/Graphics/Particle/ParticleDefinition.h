@@ -14,13 +14,13 @@ struct ShapeModule
 {
     enum class Type { Point, Box, Sphere };
 
-    bool enabled = true;     
-    Type type = Type::Point;  
+    bool enabled = true;
+    Type type = Type::Point;
 
     /// 球の軸ごとの半径で、0の軸は平らになる
-    Vector3 radius = { 10.0f, 10.0f, 10.0f }; 
+    Vector3 radius = { 10.0f, 10.0f, 10.0f };
     /// trueなら表面だけ、falseなら中まで均一に出す
-    bool emitFromEdge = false;              
+    bool emitFromEdge = false;
 
     Vector3 boxSize = { 20.0f, 20.0f, 20.0f };
 
@@ -77,20 +77,20 @@ struct VelocityModule
 /// 重力と空気抵抗と風
 struct PhysicsModule
 {
-    bool enabled = false;              
-    Vector3 gravity = { 0.0f, -9.8f, 0.0f }; 
+    bool enabled = false;
+    Vector3 gravity = { 0.0f, -9.8f, 0.0f };
     /// 1秒あたりに速さを減らす割合
-    float drag = 0.0f;                 
+    float drag = 0.0f;
 
-    bool affectedByWind = false;         
-    float windInfluence = 1.0f;           
+    bool affectedByWind = false;
+    float windInfluence = 1.0f;
 };
 
 /// 粒を回す
 struct RotationOverLifetimeModule
 {
-    bool enabled = false;             
-    bool isBillboard = true;           
+    bool enabled = false;
+    bool isBillboard = true;
 
     /// ビルボードのときの、画面の上で回す角速度(度/秒)
     float minAngularVelocity2D = 0.0f;
@@ -109,18 +109,18 @@ struct RotationOverLifetimeModule
 /// 寿命に合わせて色を変え、色は0xRRGGBBAAで持つ
 struct ColorOverLifetimeModule
 {
-    bool enabled = true;         
+    bool enabled = true;
 
-    unsigned int startColor = 0xffffffff;  
-    unsigned int endColor = 0xffffff00;    
+    unsigned int startColor = 0xffffffff;
+    unsigned int endColor = 0xffffff00;
     EasingType easingType = EasingType::EaseLinear;
 
     Vector4 Evaluate(float t) const
     {
-        float easedProgress = Easing::Evaluate(this->easingType, t);  
+        float easedProgress = Easing::Evaluate(this->easingType, t);
         Vector4 startVec = Math::Uint32ToColorVector(startColor);
         Vector4 endVec = Math::Uint32ToColorVector(endColor);
-        return Math::Lerp(startVec, endVec, easedProgress);         
+        return Math::Lerp(startVec, endVec, easedProgress);
     }
 };
 
@@ -158,7 +158,7 @@ struct ParticleTextureModule
 {
     bool enabled = false;
     std::string textureName = "white1x1";
-    uint32_t textureHandle = 0; 
+    uint32_t textureHandle = 0;
 
     /// textureNameを変えたら呼ぶ
     void RefreshHandle()
@@ -172,19 +172,19 @@ struct NoiseModule
 {
     enum class NoiseType
     {
-        Simplex, 
-        Curl    
+        Simplex,
+        Curl
     };
 
     bool enabled = false;
     NoiseType type = NoiseType::Simplex;
 
-    float strength = 1.0f;     
-    float frequency = 0.05f;   
-    float scrollSpeed = 0.5f; 
+    float strength = 1.0f;
+    float frequency = 0.05f;
+    float scrollSpeed = 0.5f;
 
     /// Simplexのとき、falseなら3軸に同じ値を足す
-    bool separateAxes = true;  
+    bool separateAxes = true;
 };
 
 /// 粒を1点へ吸い寄せる
@@ -192,23 +192,23 @@ struct AttractionModule
 {
     bool enabled = false;
     /// 吸い寄せる先が渡されていないときに使う位置
-    Vector3 target = { 0.0f, 0.0f, 0.0f }; 
+    Vector3 target = { 0.0f, 0.0f, 0.0f };
     /// 吸い寄せる先からのずれ
     Vector3 offset = { 0.0f, 0.0f, 0.0f };
-    float strength = 1.0f;               
+    float strength = 1.0f;
 };
 
 /// 跡の帯をカメラに向けるか、粒の向きに合わせるか
 enum class TrailAlignment
 {
-    View,      
-    Transform  
+    View,
+    Transform
 };
 
 enum class JitterMode
 {
-    Smooth = 0, 
-    Random = 1  
+    Smooth = 0,
+    Random = 1
 };
 
 /// 粒の通った跡に帯を描く
@@ -245,7 +245,7 @@ struct TrailPoint
     Vector3 position;
     Quaternion rotation;
     /// 点を足したときの粒のage
-    float time; 
+    float time;
 };
 
 /// プリセットの粒の見た目と動き
@@ -311,12 +311,12 @@ struct EmitterConfig
 {
     Vector3 position = { 0.0f, 0.0f, 0.0f };
     float spawnInterval = 0.1f;
-    float lifetime = 4.0f;     
-    int amount = 1;            
+    float lifetime = 4.0f;
+    int amount = 1;
     /// 負なら終わらない
-    float duration = -0.1f;     
-    bool looping = true;       
-    bool playOnAwake = true;    
+    float duration = -0.1f;
+    bool looping = true;
+    bool playOnAwake = true;
     Vector3 followOffset = { 0.0f, 0.0f, 0.0f };
 };
 

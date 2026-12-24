@@ -55,8 +55,8 @@ private:
 
     Phase phase_ = Phase::Hidden;
     float phaseTimer_ = 0.0f;
-    float deathTimer_ = 0.0f;    
-    float revealTimer_ = 0.0f;    
+    float deathTimer_ = 0.0f;
+    float revealTimer_ = 0.0f;
     bool isRestartRequested_ = false;
     bool isSlowMotionActive_ = false;
     float timeScaleBeforeDeath_ = 1.0f;

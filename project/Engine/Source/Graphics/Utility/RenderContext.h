@@ -7,8 +7,8 @@ namespace FS
 class RenderContext
 {
 public:
-	/// renderWidth/Heightはゲームを描く解像度、outputWidth/Heightはスワップチェーンの大きさ
-	RenderContext(uint32_t renderWidth, uint32_t renderHeight, uint32_t outputWidth, uint32_t outputHeight);
+    /// renderWidth/Heightはゲームを描く解像度、outputWidth/Heightはスワップチェーンの大きさ
+    RenderContext(uint32_t renderWidth, uint32_t renderHeight, uint32_t outputWidth, uint32_t outputHeight);
 
     // ゲームを描くとき
     const D3D12_VIEWPORT& GetViewport() const { return viewport_; }

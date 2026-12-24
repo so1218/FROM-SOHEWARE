@@ -7,7 +7,7 @@ namespace FS
 {
 
 /// デバッグ用の線を1フレーム分ためて描く
-class LineRenderer 
+class LineRenderer
 {
 public:
     void Initialize(const RenderEnvironment& env);

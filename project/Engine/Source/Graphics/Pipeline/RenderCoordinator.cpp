@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RenderCoordinator.h"
+#include "DevError.h"
 #include "SwapChain.h"
 #include "RTVManager.h"
 #include "CommandManager.h"
@@ -73,7 +74,7 @@ void RenderCoordinator::EndFrame()
     commandManager_->GetCommandList()->ResourceBarrier(1, &barrier);
 
     HRESULT hr = commandManager_->GetCommandList()->Close();
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "Close");
     ID3D12CommandList* commandLists[] = { commandManager_->GetCommandList() };
     commandManager_->GetCommandQueue()->ExecuteCommandLists(1, commandLists);
 
@@ -83,9 +84,9 @@ void RenderCoordinator::EndFrame()
     commandManager_->WaitForFenceValue(fenceValue);
 
     hr = commandManager_->GetCommandAllocator()->Reset();
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "Reset");
     hr = commandManager_->GetCommandList()->Reset(commandManager_->GetCommandAllocator(), nullptr);
-    assert(SUCCEEDED(hr));
+    DevError::FatalIfFailed(hr, "Reset");
 }
 
 void RenderCoordinator::BeginOffscreenRender()
@@ -121,7 +122,7 @@ void RenderCoordinator::EndOffscreenRender()
 
     barriers[0] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenColorTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, readState);
     barriers[1] = CD3DX12_RESOURCE_BARRIER::Transition(offscreenNormalTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, readState);
-    
+
     commandManager_->GetCommandList()->ResourceBarrier(2, barriers);
 
     currentOffscreenState_ = readState;

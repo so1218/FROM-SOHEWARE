@@ -4,7 +4,7 @@
 namespace FS
 {
 
-class ShaderDescriptorHeap; 
+class ShaderDescriptorHeap;
 
 /// ライトから見た深度をカスケードごとの層に描き、影に使う
 class ShadowMap

@@ -147,7 +147,7 @@ void PlayScene::OnUpdate()
         break;
 
     case Phase::Tutorial:
-        if (player_->IsDead())
+        if (player_->IsDefeated())
         {
             EnterGameOver();
             break;
@@ -166,7 +166,7 @@ void PlayScene::OnUpdate()
         break;
 
     case Phase::Playing:
-        if (player_->IsDead())
+        if (player_->IsDefeated())
         {
             EnterGameOver();
             break;

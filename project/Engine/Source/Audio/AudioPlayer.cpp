@@ -344,7 +344,7 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
     if (!hasListener_ || distance >= instance.maxDistance)
     {
         float zeroMatrix[kMaxMatrixSize] = { 0 };
-        instance.voice->SetOutputMatrix(NULL, instance.channels, outputChannels, zeroMatrix);
+        instance.voice->SetOutputMatrix(nullptr, instance.channels, outputChannels, zeroMatrix);
         return;
     }
 
@@ -374,7 +374,7 @@ void AudioPlayer::Apply3D(AudioInstance& instance)
         matrix[i] *= distanceFactor;
     }
 
-    instance.voice->SetOutputMatrix(NULL, dspSettings.SrcChannelCount, dspSettings.DstChannelCount, matrix);
+    instance.voice->SetOutputMatrix(nullptr, dspSettings.SrcChannelCount, dspSettings.DstChannelCount, matrix);
 }
 
 }
