@@ -10,7 +10,16 @@ PlayerHealth::PlayerHealth(Engine* engine)
     gaugeBack_ = std::make_unique<Sprite>(engine);
     gaugeTrail_ = std::make_unique<Sprite>(engine);
     gaugeFill_ = std::make_unique<Sprite>(engine);
+    gaugeFrame_ = std::make_unique<Sprite>(engine);
+    gaugeFrame_->SetTexture("health_frame");
+    // 下の縁が削れた画像を、下地と残像と中身で同じ形に使う
+    for (Sprite* gaugePart : { gaugeBack_.get(), gaugeTrail_.get(), gaugeFill_.get() })
+    {
+        gaugePart->SetTexture("health_gauge");
+    }
     damageFlash_ = std::make_unique<Sprite>(engine);
+    // 中心を透明にして、敵と照準を隠さずに画面の縁だけを赤くする
+    damageFlash_->SetTexture("damage_vignette");
 }
 
 void PlayerHealth::BindProperties(PropertyBinder& binder)
@@ -18,8 +27,10 @@ void PlayerHealth::BindProperties(PropertyBinder& binder)
     binder.Bind("Health_Max", &maxHP_, 100, 1.0f, 1, 10000);
 
     binder.Bind("Health_GaugeOffset", &gaugeOffset_, { 40.0f, -40.0f }, 1.0f);
-    binder.Bind("Health_GaugeSize", &gaugeSize_, { 300.0f, 10.0f }, 1.0f, 1.0f, 1280.0f);
-    binder.BindColor("Health_GaugeColor", &gaugeColor_, { 0.35f, 0.8f, 0.3f, 0.95f });
+    binder.Bind("Health_GaugeSize", &gaugeSize_, { 327.0f, 12.0f }, 1.0f, 1.0f, 1280.0f);
+    binder.BindColor("Health_GaugeColor", &gaugeColor_, { 0.75f, 0.1f, 0.08f, 1.0f });
+    binder.Bind("Health_FramePadding", &framePadding_, { 4.0f, 2.0f }, 0.5f, -50.0f, 50.0f);
+    binder.BindColor("Health_FrameColor", &frameColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
     binder.BindColor("Health_TrailColor", &trailColor_, { 1.0f, 0.92f, 0.85f, 0.9f });
     binder.Bind("Health_TrailDelay", &trailDelay_, 0.4f, 0.01f, 0.0f, 3.0f);
     binder.Bind("Health_TrailShrinkSpeed", &trailShrinkSpeed_, 8.0f, 0.1f, 0.1f, 50.0f);
@@ -29,7 +40,7 @@ void PlayerHealth::BindProperties(PropertyBinder& binder)
     binder.Bind("Health_HitShakeAmount", &hitShakeAmount_, 4.0f, 0.1f, 0.0f, 50.0f);
     binder.Bind("Health_HitShakeSpeed", &hitShakeSpeed_, 70.0f, 1.0f, 0.0f, 300.0f);
 
-    binder.BindColor("Health_FlashColor", &flashColor_, { 0.8f, 0.0f, 0.0f, 0.35f });
+    binder.BindColor("Health_FlashColor", &flashColor_, { 0.8f, 0.0f, 0.0f, 0.6f });
     binder.Bind("Health_FlashDuration", &flashDuration_, 0.35f, 0.01f, 0.01f, 3.0f);
     binder.BindColor("Health_BurnBlinkColor", &burnBlinkColor_, { 1.0f, 0.3f, 0.05f, 0.95f });
     binder.Bind("Health_BurnBlinkSpeed", &burnBlinkSpeed_, 8.0f, 0.1f, 0.0f, 50.0f);
@@ -53,6 +64,8 @@ void PlayerHealth::DrawProperties(PropertyBinder& binder)
     binder.Draw("Health_GaugeOffset", "ゲージの位置 (画面左下から)");
     binder.Draw("Health_GaugeSize", "ゲージの大きさ");
     binder.Draw("Health_GaugeColor", "ゲージの色");
+    binder.Draw("Health_FramePadding", "枠をゲージから広げる量");
+    binder.Draw("Health_FrameColor", "枠の色");
     binder.Draw("Health_TrailColor", "減った分の残像の色");
     binder.Draw("Health_TrailDelay", "残像が縮み始めるまで (秒)");
     binder.Draw("Health_TrailShrinkSpeed", "残像が縮む速さ");
@@ -149,26 +162,34 @@ void PlayerHealth::DrawHUD()
     const Vector2 gaugePosition = { gaugeOffset_.x + shakeX, gaugeOffset_.y + shakeY };
 
     // 同じ番号の中では描いた順に重なるので、下地、残像の順に描く
-    auto drawGaugePart = [](Sprite& sprite, const Vector2& position, const Vector2& size, const Vector4& color, int layerOrder)
+    // 画像を縮めると傷の形が変わるので、ゲージの割合の範囲だけをUVで切り出す
+    auto drawGaugePart = [&](Sprite& sprite, float startRatio, float endRatio, const Vector4& color, int layerOrder)
         {
             sprite.SetScreenAnchor({ 0.0f, 1.0f });
             sprite.SetAnchorPoint({ 0.0f, 0.5f });
-            sprite.SetPosition(position);
-            sprite.SetSize(size);
+            sprite.SetPosition({ gaugePosition.x + gaugeSize_.x * startRatio, gaugePosition.y });
+            sprite.SetSize({ gaugeSize_.x * (endRatio - startRatio), gaugeSize_.y });
+            sprite.SetUVRect({ startRatio, 0.0f, endRatio, 1.0f });
             sprite.SetColor(color);
             sprite.SetLayerOrder(layerOrder);
             sprite.Draw();
         };
 
-    drawGaugePart(*gaugeBack_, gaugePosition, gaugeSize_, Vector4(0.0f, 0.0f, 0.0f, 0.5f), 10);
+    drawGaugePart(*gaugeBack_, 0.0f, 1.0f, Vector4(0.0f, 0.0f, 0.0f, 0.5f), 10);
 
     if (trailRatio_ > healthRatio)
     {
-        drawGaugePart(*gaugeTrail_,
-            { gaugePosition.x + gaugeSize_.x * healthRatio, gaugePosition.y },
-            { gaugeSize_.x * (trailRatio_ - healthRatio), gaugeSize_.y },
-            trailColor_, 10);
+        drawGaugePart(*gaugeTrail_, healthRatio, trailRatio_, trailColor_, 10);
     }
+
+    // 枠は中身より上に重ね、HPが0でも出す
+    gaugeFrame_->SetScreenAnchor({ 0.0f, 1.0f });
+    gaugeFrame_->SetAnchorPoint({ 0.0f, 0.5f });
+    gaugeFrame_->SetPosition({ gaugePosition.x - framePadding_.x, gaugePosition.y });
+    gaugeFrame_->SetSize({ gaugeSize_.x + framePadding_.x * 2.0f, gaugeSize_.y + framePadding_.y * 2.0f });
+    gaugeFrame_->SetColor(frameColor_);
+    gaugeFrame_->SetLayerOrder(12);
+    gaugeFrame_->Draw();
 
     if (healthRatio <= 0.0f)
     {
@@ -183,5 +204,5 @@ void PlayerHealth::DrawHUD()
         fillColor = fillColor + (burnBlinkColor_ - fillColor) * blink;
     }
     fillColor = fillColor + (hitFlashColor_ - fillColor) * (hitRatio * hitRatio);
-    drawGaugePart(*gaugeFill_, gaugePosition, { gaugeSize_.x * healthRatio, gaugeSize_.y }, fillColor, 11);
+    drawGaugePart(*gaugeFill_, 0.0f, healthRatio, fillColor, 11);
 }

@@ -22,6 +22,8 @@ PauseMenu::PauseMenu(Engine* engine)
     overlay_->SetLayerOrder(50);
 
     cursorBand_ = std::make_unique<Sprite>(engine_);
+    // 中央が明るく左右の端へ消えていく帯にする
+    cursorBand_->SetTexture("menu_cursor_band");
     cursorBand_->SetScreenAnchor({ 0.5f, 0.5f });
     cursorBand_->SetAnchorPoint({ 0.5f, 0.5f });
     cursorBand_->SetLayerOrder(51);

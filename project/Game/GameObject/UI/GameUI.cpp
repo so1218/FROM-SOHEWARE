@@ -14,6 +14,9 @@ using namespace FS;
 namespace
 {
 
+// 印の画像で、三角の下の縦線が帯と重なる高さ
+constexpr float kMarkerAnchorY = 34.0f / 48.0f;
+
 // 時間の帯に添える小さな文字の見た目をそろえる
 void StyleTimelineLabel(Text& text)
 {
@@ -28,31 +31,31 @@ GameUI::GameUI(Engine* engine) : engine_(engine)
 {
     binder_ = std::make_unique<FS::PropertyBinder>(engine_, "GameUI");
 
-    // 左上に、四角の印をつけて目的を出す
+    // 左上に、下に線を引いて目的を出す
     objectiveTitleText_ = std::make_unique<Text>(engine_, "Maru");
     objectiveSubText_ = std::make_unique<Text>(engine_, "Maru");
     objectiveSubText_->SetText("敵を倒して金を拾え（スコアになる）");
-    objectiveMainBullet_ = std::make_unique<Sprite>(engine_);
-    objectiveSubBullet_ = std::make_unique<Sprite>(engine_);
-    for (Sprite* sprite : { objectiveMainBullet_.get(), objectiveSubBullet_.get() })
+    objectiveMainUnderline_ = std::make_unique<Sprite>(engine_);
+    objectiveSubUnderline_ = std::make_unique<Sprite>(engine_);
+    for (Sprite* sprite : { objectiveMainUnderline_.get(), objectiveSubUnderline_.get() })
     {
-        sprite->SetAnchorPoint({ 0.5f, 0.5f });
+        // 画像の細い線の高さを、指定した位置に合わせる
+        sprite->SetAnchorPoint({ 0.0f, 10.5f / 16.0f });
     }
 
     // 画面の中央上に、始まりから終わりまでの時間の帯を出す
-    timelineSegment_ = std::make_unique<Sprite>(engine_);
-    timelineSegment_->SetScreenAnchor({ 0.5f, 0.0f });
-    timelineSegment_->SetAnchorPoint({ 0.0f, 0.5f });
-    const std::array<const char*, 3> segmentNames = { "昼", "夜", "雷雨" };
-    for (size_t i = 0; i < segmentLabels_.size(); ++i)
+    timelineLine_ = std::make_unique<Sprite>(engine_);
+    timelineLine_->SetScreenAnchor({ 0.5f, 0.0f });
+    timelineLine_->SetAnchorPoint({ 0.5f, 0.5f });
+    for (std::unique_ptr<Sprite>& icon : segmentIcons_)
     {
-        segmentLabels_[i] = std::make_unique<Text>(engine_, "Maru");
-        segmentLabels_[i]->SetText(segmentNames[i]);
-        StyleTimelineLabel(*segmentLabels_[i]);
+        icon = std::make_unique<Sprite>(engine_);
+        icon->SetScreenAnchor({ 0.5f, 0.0f });
+        icon->SetAnchorPoint({ 0.5f, 0.5f });
     }
     timelineMarker_ = std::make_unique<Sprite>(engine_);
     timelineMarker_->SetScreenAnchor({ 0.5f, 0.0f });
-    timelineMarker_->SetAnchorPoint({ 0.5f, 0.5f });
+    timelineMarker_->SetAnchorPoint({ 0.5f, kMarkerAnchorY });
 
     SetObjective(17, 19, 20);
 }
@@ -79,6 +82,12 @@ void GameUI::PlayMissionStart()
 
 void GameUI::Initialize()
 {
+    objectiveMainUnderline_->SetTexture("objective_underline");
+    objectiveSubUnderline_->SetTexture("objective_underline");
+    segmentIcons_[0]->SetTexture("timeline_icon_day");
+    segmentIcons_[1]->SetTexture("timeline_icon_night");
+    segmentIcons_[2]->SetTexture("timeline_icon_storm");
+    timelineMarker_->SetTexture("timeline_marker");
     binder_->Bind("IsVisible", &isVisible_, true);
 
     // 中身は遊ぶ時刻から決めるので、保存しない
@@ -88,31 +97,36 @@ void GameUI::Initialize()
     binder_->Bind("ObjectiveIntroTime", &objectiveIntroTime_, 0.8f, 0.01f, 0.01f, 5.0f);
     binder_->Bind("ObjectiveIntroSlide", &objectiveIntroSlide_, 60.0f, 1.0f, 0.0f, 500.0f);
     binder_->BindColor("ObjectiveIntroColor", &objectiveIntroColor_, { 1.0f, 0.35f, 0.25f, 1.0f });
-    binder_->Bind("Objective_BulletGap", &objectiveBulletGap_, 16.0f, 0.5f, -200.0f, 200.0f);
-    binder_->Bind("Objective_MainBulletSize", &objectiveMainBulletSize_, 10.0f, 0.1f, 0.0f, 100.0f);
-    binder_->Bind("Objective_SubBulletSize", &objectiveSubBulletSize_, 8.0f, 0.1f, 0.0f, 100.0f);
-    binder_->BindColor("Objective_MainBulletColor", &objectiveMainBulletColor_, { 1.0f, 1.0f, 1.0f, 0.95f });
-    binder_->BindColor("Objective_SubBulletColor", &objectiveSubBulletColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
+    binder_->Bind("Objective_UnderlineLeftMargin", &objectiveUnderlineLeftMargin_, 8.0f, 0.5f, -200.0f, 200.0f);
+    binder_->Bind("Objective_UnderlineExtension", &objectiveUnderlineExtension_, 160.0f, 1.0f, 0.0f, 1000.0f);
+    binder_->Bind("Objective_UnderlineOffsetY", &objectiveUnderlineOffsetY_, 2.0f, 0.5f, -100.0f, 100.0f);
+    binder_->Bind("Objective_UnderlineHeight", &objectiveUnderlineHeight_, 16.0f, 0.5f, 1.0f, 100.0f);
+    binder_->BindColor("Objective_MainUnderlineColor", &objectiveMainUnderlineColor_, { 1.0f, 1.0f, 1.0f, 0.95f });
+    binder_->BindColor("Objective_SubUnderlineColor", &objectiveSubUnderlineColor_, { 1.0f, 1.0f, 1.0f, 0.7f });
     binder_->BindString("MissionStartSound", missionStartSoundName_, [this](const std::string& name) { missionStartSoundName_ = name; });
     binder_->Bind("MissionStartSoundVolume", &missionStartSoundVolume_, 0.8f, 0.01f, 0.0f, 1.0f);
 
     binder_->Bind("Timeline_Position", &timelinePosition_, { 0.0f, 36.0f }, 1.0f);
-    binder_->Bind("Timeline_Size", &timelineSize_, { 360.0f, 3.0f }, 1.0f, 0.0f, 1920.0f);
+    binder_->Bind("Timeline_Size", &timelineSize_, { 360.0f, 4.0f }, 1.0f, 0.0f, 1920.0f);
+    binder_->Bind("Timeline_SegmentGap", &segmentGap_, 4.0f, 0.5f, 0.0f, 100.0f);
     binder_->Bind("Timeline_NightHour", &nightHour_, 18.0f, 0.1f, 0.0f, 24.0f);
-    binder_->BindColor("Timeline_DayColor", &dayColor_, { 0.55f, 0.8f, 1.0f, 1.0f });
-    binder_->BindColor("Timeline_NightColor", &nightColor_, { 0.2f, 0.3f, 0.75f, 1.0f });
-    binder_->BindColor("Timeline_StormSegmentColor", &stormSegmentColor_, { 0.95f, 0.85f, 0.2f, 1.0f });
-    binder_->Bind("Timeline_FutureAlpha", &futureAlpha_, 0.35f, 0.01f, 0.0f, 1.0f);
-    binder_->Bind("Timeline_PassedAlpha", &passedAlpha_, 0.9f, 0.01f, 0.0f, 1.0f);
-    binder_->Bind("Timeline_SegmentLabelFontSize", &segmentLabelFontSize_, 20.0f, 0.5f, 1.0f, 200.0f);
-    binder_->Bind("Timeline_SegmentLabelOffsetY", &segmentLabelOffsetY_, -16.0f, 0.5f, -200.0f, 200.0f);
-    binder_->BindColor("Timeline_SegmentLabelColor", &segmentLabelColor_, { 1.0f, 1.0f, 1.0f, 0.9f });
-    binder_->Bind("Timeline_TickSize", &hourTickSize_, { 1.0f, 8.0f }, 0.1f, 0.0f, 100.0f);
-    binder_->BindColor("Timeline_TickColor", &hourTickColor_, { 1.0f, 1.0f, 1.0f, 0.35f });
+    binder_->BindColor("Timeline_DayColor", &dayColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
+    binder_->BindColor("Timeline_NightColor", &nightColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
+    binder_->BindColor("Timeline_StormSegmentColor", &stormSegmentColor_, { 1.0f, 1.0f, 1.0f, 1.0f });
+    binder_->BindColor("Timeline_TrackColor", &trackColor_, { 0.0f, 0.0f, 0.0f, 0.35f });
+    binder_->Bind("Timeline_PassedAlpha", &passedAlpha_, 1.0f, 0.01f, 0.0f, 1.0f);
+    binder_->Bind("Timeline_IconSize", &iconSize_, 22.0f, 0.5f, 1.0f, 200.0f);
+    binder_->Bind("Timeline_IconOffsetY", &iconOffsetY_, -27.0f, 0.5f, -200.0f, 200.0f);
+    binder_->BindColor("Timeline_DayIconColor", &dayIconColor_, { 1.0f, 0.72f, 0.3f, 1.0f });
+    binder_->BindColor("Timeline_NightIconColor", &nightIconColor_, { 0.6f, 0.75f, 1.0f, 1.0f });
+    binder_->BindColor("Timeline_StormIconColor", &stormIconColor_, { 1.0f, 0.92f, 0.35f, 1.0f });
+    binder_->Bind("Timeline_InactiveIconAlpha", &inactiveIconAlpha_, 0.45f, 0.01f, 0.0f, 1.0f);
+    binder_->Bind("Timeline_TickSize", &hourTickSize_, { 2.0f, 14.0f }, 0.1f, 0.0f, 100.0f);
+    binder_->BindColor("Timeline_TickColor", &hourTickColor_, { 1.0f, 1.0f, 1.0f, 0.9f });
     binder_->Bind("Timeline_HourLabelFontSize", &hourLabelFontSize_, 24.0f, 0.5f, 1.0f, 200.0f);
     binder_->Bind("Timeline_HourLabelOffsetY", &hourLabelOffsetY_, 20.0f, 0.5f, -200.0f, 200.0f);
     binder_->BindColor("Timeline_HourLabelColor", &hourLabelColor_, { 1.0f, 1.0f, 1.0f, 0.6f });
-    binder_->Bind("Timeline_MarkerLineSize", &markerLineSize_, { 2.0f, 14.0f }, 0.1f, 0.0f, 100.0f);
+    binder_->Bind("Timeline_MarkerSize", &markerSize_, { 14.0f, 20.0f }, 0.5f, 0.0f, 200.0f);
     binder_->BindColor("Timeline_MarkerColor", &markerColor_, { 1.0f, 1.0f, 1.0f, 0.95f });
 
     binder_->Bind("Clock_HourPopTime", &hourPopTime_, 0.45f, 0.01f, 0.01f, 5.0f);
@@ -177,20 +191,28 @@ void GameUI::DrawObjective()
         text->SetColor(baseColor);
     }
 
-    // 四角の印は、それぞれの文字の左に置く
-    auto drawBullet = [&](Sprite& bullet, Text& text, float size, const Vector4& color)
+    // 線は文字の幅に合わせて下に引き、本番の始まりは左から伸ばす
+    // 縮めると右端の消え方が変わるので、大きさとUVの範囲を同じ割合で広げる
+    const float revealRatio = 1.0f - inverse * inverse;
+    auto drawUnderline = [&](Sprite& underline, Text& text, const Vector4& color)
         {
             const Vector2 textPosition = *text.GetPositionPointer();
+            const Vector2 textPivot = *text.GetPivotPointer();
+            const Vector2 textSize = text.MeasureSize();
+            const float leftX = textPosition.x - textPivot.x * textSize.x - objectiveUnderlineLeftMargin_;
+            const float bottomY = textPosition.y + (1.0f - textPivot.y) * textSize.y;
+            const float fullWidth = textSize.x + objectiveUnderlineLeftMargin_ + objectiveUnderlineExtension_;
             Vector4 drawColor = color;
             drawColor.w *= objectiveVisibility_;
-            bullet.SetScreenAnchor(*text.GetScreenAnchorPointer());
-            bullet.SetPosition({ textPosition.x + slideX - objectiveBulletGap_, textPosition.y });
-            bullet.SetSize({ size, size });
-            bullet.SetColor(drawColor);
-            bullet.Draw();
+            underline.SetScreenAnchor(*text.GetScreenAnchorPointer());
+            underline.SetPosition({ leftX + slideX, bottomY + objectiveUnderlineOffsetY_ });
+            underline.SetSize({ fullWidth * revealRatio, objectiveUnderlineHeight_ });
+            underline.SetUVRect({ 0.0f, 0.0f, revealRatio, 1.0f });
+            underline.SetColor(drawColor);
+            underline.Draw();
         };
-    drawBullet(*objectiveMainBullet_, *objectiveTitleText_, objectiveMainBulletSize_, objectiveMainBulletColor_);
-    drawBullet(*objectiveSubBullet_, *objectiveSubText_, objectiveSubBulletSize_, objectiveSubBulletColor_);
+    drawUnderline(*objectiveMainUnderline_, *objectiveTitleText_, objectiveMainUnderlineColor_);
+    drawUnderline(*objectiveSubUnderline_, *objectiveSubText_, objectiveSubUnderlineColor_);
 }
 
 void GameUI::DebugGui()
@@ -213,11 +235,12 @@ void GameUI::DebugGui()
         binder_->Draw("ObjectiveIntroTime", "本番の始まりに強調する時間 (秒)");
         binder_->Draw("ObjectiveIntroSlide", "左から滑り込む距離");
         binder_->Draw("ObjectiveIntroColor", "強調の色");
-        binder_->Draw("Objective_BulletGap", "四角の印を文字から左にずらす量");
-        binder_->Draw("Objective_MainBulletSize", "大事な目的の印の大きさ");
-        binder_->Draw("Objective_SubBulletSize", "おまけの目的の印の大きさ");
-        binder_->Draw("Objective_MainBulletColor", "大事な目的の印の色");
-        binder_->Draw("Objective_SubBulletColor", "おまけの目的の印の色");
+        binder_->Draw("Objective_UnderlineLeftMargin", "線を文字の左から出す長さ");
+        binder_->Draw("Objective_UnderlineExtension", "線を文字の右へ伸ばす長さ");
+        binder_->Draw("Objective_UnderlineOffsetY", "線を文字の下へずらす量");
+        binder_->Draw("Objective_UnderlineHeight", "線の画像の高さ");
+        binder_->Draw("Objective_MainUnderlineColor", "大事な目的の線の色");
+        binder_->Draw("Objective_SubUnderlineColor", "おまけの目的の線の色");
         binder_->Draw("MissionStartSound", "始まりの音");
         binder_->Draw("MissionStartSoundVolume", "始まりの音の大きさ");
         if (ImGui::Button("本番の始まりを試す"))
@@ -231,21 +254,25 @@ void GameUI::DebugGui()
         binder_->Draw("Timeline_Position", "帯の位置 (画面の中央上から)");
         binder_->Draw("Timeline_Size", "帯の長さと太さ");
         binder_->Draw("Timeline_NightHour", "夜になる時刻");
+        binder_->Draw("Timeline_SegmentGap", "区間の境目の隙間");
         binder_->Draw("Timeline_DayColor", "昼の区間の色");
         binder_->Draw("Timeline_NightColor", "夜の区間の色");
         binder_->Draw("Timeline_StormSegmentColor", "雷雨の区間の色");
-        binder_->Draw("Timeline_FutureAlpha", "これからの部分の濃さ");
+        binder_->Draw("Timeline_TrackColor", "これからの部分の色");
         binder_->Draw("Timeline_PassedAlpha", "過ぎた部分の濃さ");
-        binder_->Draw("Timeline_SegmentLabelFontSize", "区間の名前の大きさ");
-        binder_->Draw("Timeline_SegmentLabelOffsetY", "区間の名前を帯から上下にずらす量");
-        binder_->Draw("Timeline_SegmentLabelColor", "区間の名前の色");
+        binder_->Draw("Timeline_IconSize", "区間のアイコンの大きさ");
+        binder_->Draw("Timeline_IconOffsetY", "区間のアイコンを帯から上下にずらす量");
+        binder_->Draw("Timeline_DayIconColor", "昼のアイコンの色");
+        binder_->Draw("Timeline_NightIconColor", "夜のアイコンの色");
+        binder_->Draw("Timeline_StormIconColor", "雷雨のアイコンの色");
+        binder_->Draw("Timeline_InactiveIconAlpha", "今いない区間のアイコンの濃さ");
         binder_->Draw("Timeline_TickSize", "目盛りの太さと高さ");
-        binder_->Draw("Timeline_TickColor", "まだ来ていない目盛りの色");
+        binder_->Draw("Timeline_TickColor", "目盛りの色");
         binder_->Draw("Timeline_HourLabelFontSize", "時刻の数字の大きさ");
         binder_->Draw("Timeline_HourLabelOffsetY", "時刻の数字を帯から下にずらす量");
         binder_->Draw("Timeline_HourLabelColor", "時刻の数字の色");
-        binder_->Draw("Timeline_MarkerLineSize", "今の時刻の縦線の太さと高さ");
-        binder_->Draw("Timeline_MarkerColor", "今の時刻の縦線の色");
+        binder_->Draw("Timeline_MarkerSize", "今の時刻の印の幅と高さ");
+        binder_->Draw("Timeline_MarkerColor", "今の時刻の印の色");
     }
 
     if (EditorGui::Section("毎時の目盛りの跳ね"))
@@ -344,49 +371,52 @@ void GameUI::DrawTimeline(float timeOfDay)
     const float centerY = timelinePosition_.y;
     auto toRatio = [&](float hour) { return std::clamp((hour - startHour_) / totalHours, 0.0f, 1.0f); };
 
-    auto drawSegment = [&](float startRatio, float endRatio, const Vector4& color, float alpha)
+    auto drawSegment = [&](float segmentLeftX, float segmentRightX, const Vector4& color, float alpha)
         {
-            if (endRatio <= startRatio)
+            if (segmentRightX <= segmentLeftX)
             {
                 return;
             }
             Vector4 drawColor = color;
             drawColor.w *= alpha;
-            timelineSegment_->SetPosition({ leftX + timelineSize_.x * startRatio, centerY });
-            timelineSegment_->SetSize({ timelineSize_.x * (endRatio - startRatio), timelineSize_.y });
-            timelineSegment_->SetColor(ApplyTimelineEffects(drawColor, opacity));
-            timelineSegment_->Draw();
+            DrawTimelineLine(*timelineLine_, { (segmentLeftX + segmentRightX) * 0.5f, centerY },
+                segmentRightX - segmentLeftX, timelineSize_.y, false, drawColor);
         };
 
-    // 昼と夜と雷雨の区間を、これからの部分は薄く、過ぎた部分は濃く塗る
+    // 昼と夜と雷雨の区間を、これからの部分は暗く、過ぎた部分は明るく塗る
     const float nightHour = std::clamp(nightHour_, startHour_, stormHour_);
     const std::array<float, 4> boundaryHours = { startHour_, nightHour, stormHour_, endHour_ };
     const std::array<Vector4, 3> segmentColors = { dayColor_, nightColor_, stormSegmentColor_ };
-    for (size_t i = 0; i < segmentLabels_.size(); ++i)
+    const std::array<Vector4, 3> iconColors = { dayIconColor_, nightIconColor_, stormIconColor_ };
+    const float elapsedX = leftX + timelineSize_.x * elapsedRatio;
+    const float halfGap = segmentGap_ * 0.5f;
+    for (size_t i = 0; i < segmentIcons_.size(); ++i)
     {
         const float startRatio = toRatio(boundaryHours[i]);
         const float endRatio = toRatio(boundaryHours[i + 1]);
-        drawSegment(startRatio, endRatio, segmentColors[i], futureAlpha_);
-        drawSegment(startRatio, std::min(endRatio, elapsedRatio), segmentColors[i], passedAlpha_);
-
         if (endRatio <= startRatio)
         {
             continue;
         }
-        // 今いる区間の名前だけ明るくする
-        const bool isLastSegment = i + 1 == segmentLabels_.size();
+        const bool isFirstSegment = i == 0;
+        const bool isLastSegment = i + 1 == segmentIcons_.size();
+        const float segmentLeftX = leftX + timelineSize_.x * startRatio + (isFirstSegment ? 0.0f : halfGap);
+        const float segmentRightX = leftX + timelineSize_.x * endRatio - (isLastSegment ? 0.0f : halfGap);
+        drawSegment(segmentLeftX, segmentRightX, trackColor_, 1.0f);
+        drawSegment(segmentLeftX, std::min(segmentRightX, elapsedX), segmentColors[i], passedAlpha_);
+
+        // 今いる区間のアイコンだけ濃くする
         const bool isCurrent = timeOfDay >= boundaryHours[i] && (timeOfDay < boundaryHours[i + 1] || isLastSegment);
-        Vector4 labelColor = segmentLabelColor_;
-        labelColor.w *= isCurrent ? 1.0f : 0.55f;
-        Text& label = *segmentLabels_[i];
-        label.SetPosition({ leftX + timelineSize_.x * (startRatio + endRatio) * 0.5f, centerY + segmentLabelOffsetY_ });
-        label.SetFontSize(segmentLabelFontSize_);
-        label.SetColor(ApplyTimelineEffects(labelColor, 1.0f));
-        label.SetOpacity(opacity);
-        label.Draw();
+        Vector4 iconColor = iconColors[i];
+        iconColor.w *= isCurrent ? 1.0f : inactiveIconAlpha_;
+        Sprite& icon = *segmentIcons_[i];
+        icon.SetPosition({ leftX + timelineSize_.x * (startRatio + endRatio) * 0.5f, centerY + iconOffsetY_ });
+        icon.SetSize({ iconSize_, iconSize_ });
+        icon.SetColor(ApplyTimelineEffects(iconColor, opacity));
+        icon.Draw();
     }
 
-    // 過ぎた時刻は明るくし、今過ぎたばかりの時刻だけ少しの間さらに明るくする
+    // 過ぎた時刻は数字だけ明るくし、今過ぎたばかりの時刻は少しの間さらに明るくする
     const float hourPop = GetHourPopAmount();
     for (size_t i = 0; i < hourTicks_.size(); ++i)
     {
@@ -395,13 +425,9 @@ void GameUI::DrawTimeline(float timeOfDay)
         const bool isPassed = timeOfDay >= static_cast<float>(markedHour);
         const float popAmount = (markedHour == lastHour_) ? hourPop : 0.0f;
 
-        Vector4 tickColor = isPassed ? Vector4(1.0f, 1.0f, 1.0f, 0.9f) : hourTickColor_;
+        Vector4 tickColor = hourTickColor_;
         tickColor.w = std::min(tickColor.w + 0.4f * popAmount, 1.0f);
-        Sprite& tick = *hourTicks_[i];
-        tick.SetPosition({ tickX, centerY });
-        tick.SetSize(hourTickSize_);
-        tick.SetColor(ApplyTimelineEffects(tickColor, opacity));
-        tick.Draw();
+        DrawTimelineLine(*hourTicks_[i], { tickX, centerY }, hourTickSize_.y, hourTickSize_.x, true, ApplyTimelineEffects(tickColor, opacity));
 
         Vector4 labelColor = hourLabelColor_;
         labelColor.w *= isPassed ? 1.0f : 0.6f;
@@ -414,8 +440,8 @@ void GameUI::DrawTimeline(float timeOfDay)
         label.Draw();
     }
 
-    timelineMarker_->SetPosition({ leftX + timelineSize_.x * elapsedRatio, centerY });
-    timelineMarker_->SetSize(markerLineSize_);
+    timelineMarker_->SetPosition({ elapsedX, centerY });
+    timelineMarker_->SetSize(markerSize_);
     timelineMarker_->SetColor(ApplyTimelineEffects(markerColor_, opacity));
     timelineMarker_->Draw();
 }
@@ -439,6 +465,16 @@ float GameUI::GetHourPopAmount() const
 {
     const float remaining = 1.0f - UIEase::Ratio(hourPopTimer_, hourPopTime_);
     return remaining * remaining;
+}
+
+void GameUI::DrawTimelineLine(Sprite& sprite, const Vector2& center, float length, float thickness, bool isVertical, const Vector4& color)
+{
+    // 影の付いた画像を使うと、細い線がにじんで太く見えるので、白い四角のまま描く
+    sprite.SetPosition(center);
+    sprite.SetSize({ length, thickness });
+    sprite.SetRotation(isVertical ? Math::PI * 0.5f : 0.0f);
+    sprite.SetColor(color);
+    sprite.Draw();
 }
 
 Vector4 GameUI::ApplyTimelineEffects(const Vector4& color, float opacity) const

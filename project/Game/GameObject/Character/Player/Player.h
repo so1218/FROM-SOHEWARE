@@ -222,6 +222,8 @@ private:
 
     FS::Collider* collider_ = nullptr;
     std::unique_ptr<FS::PropertyBinder> binder_;
+    /// 残弾と所持金の表示はUIとして、プレイヤーとは別のファイルに保存する
+    std::unique_ptr<FS::PropertyBinder> hudBinder_;
 
     FS::Vector3 moveDirection_{ 0.0f, 0.0f, 0.0f };
     FS::Vector3 lastMoveDirection_ = { 0.0f, 0.0f, 1.0f };

@@ -60,6 +60,7 @@ engine_(engine), camera_(camera), terrain_(terrain), treeField_(treeField)
     burn_ = std::make_unique<PlayerBurn>(engine_);
 
     binder_ = std::make_unique<PropertyBinder>(engine, "Player");
+    hudBinder_ = std::make_unique<PropertyBinder>(engine, "PlayerHud");
     collider_ = AddBoxCollider(colliderSize_);
     collider_->SetCollisionLayer(CollisionLayer::Player);
     collider_->SetCollisionMask(CollisionLayer::Enemy | CollisionLayer::Prop);
@@ -132,8 +133,8 @@ void Player::Initialize()
     burn_->BindProperties(*binder_);
     stamina_->BindProperties(*binder_);
     health_->BindProperties(*binder_);
-    ammoDisplay_->BindProperties(*binder_);
-    moneyDisplay_->BindProperties(*binder_);
+    ammoDisplay_->BindProperties(*hudBinder_);
+    moneyDisplay_->BindProperties(*hudBinder_);
     binder_->Bind("SpawnPosition", &spawnPosition_, { 0.0f, 0.0f, 0.0f }, 0.1f, [this]() { PlaceAtSpawn(); });
     binder_->Bind("SpawnRotationY", &spawnRotationY_, 0.0f, 0.5f, -360.0f, 360.0f, [this]() { PlaceAtSpawn(); });
 
@@ -818,16 +819,16 @@ void Player::DebugGui()
     weapon_->DebugGui();
     reticle_->DebugGui();
 
-    // 残弾と所持金の表示はプレイヤーの保存データに入っているので、プレイヤーのbinderで描く
-    if (Inspector::Begin(GameInspectorCategory::kUI, "残弾の表示", binder_.get()))
+    // 残弾と所持金の表示は同じPlayerHud.jsonに保存するので、片方で保存するともう片方も保存される
+    if (Inspector::Begin(GameInspectorCategory::kUI, "残弾の表示", hudBinder_.get()))
     {
-        ammoDisplay_->DrawProperties(*binder_);
+        ammoDisplay_->DrawProperties(*hudBinder_);
         Inspector::End();
     }
-    if (Inspector::Begin(GameInspectorCategory::kUI, "所持金の表示", binder_.get()))
+    if (Inspector::Begin(GameInspectorCategory::kUI, "所持金の表示", hudBinder_.get()))
     {
         ImGui::Text("所持金: %d", money_);
-        moneyDisplay_->DrawProperties(*binder_);
+        moneyDisplay_->DrawProperties(*hudBinder_);
         Inspector::End();
     }
 }

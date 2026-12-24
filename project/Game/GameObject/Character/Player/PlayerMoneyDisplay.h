@@ -36,12 +36,12 @@ private:
     FS::Vector4 moneyColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
 
     // アイコン
-    std::string iconTextureName_ = "pouch";
+    std::string iconTextureName_ = "money_coin";
     uint32_t iconTextureHandle_ = 0;
     float iconScale_ = 1.0f;
     float iconGap_ = 10.0f;
     float iconOffsetY_ = 0.0f;
-    FS::Vector4 iconColor_ = { 1.0f, 1.0f, 1.0f, 0.95f };
+    FS::Vector4 iconColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     /// 拾ったときに一番大きくなる倍率と、元に戻るまでの時間
     float iconPopScale_ = 1.6f;
     float iconPopTime_ = 0.35f;

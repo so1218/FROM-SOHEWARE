@@ -144,7 +144,7 @@ Ctrl のショートカットは、ゲームの操作とぶつからないよう
 
 ## ドキュメント
 
-ドキュメントは `project/Engine/Docs` にあり、GitHub Pages にも公開しています。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。
+ドキュメントは `project/Engine/Docs` にあります。目次は [project/Engine/Docs/index.md](project/Engine/Docs/index.md) です。
 
 | やりたいこと | 読むところ |
 | :--- | :--- |

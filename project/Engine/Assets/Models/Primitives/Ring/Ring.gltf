@@ -56,8 +56,8 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"gradationLine",
-			"uri":"gradationLine.png"
+			"name":"gradation_line",
+			"uri":"gradation_line.png"
 		}
 	],
 	"accessors":[

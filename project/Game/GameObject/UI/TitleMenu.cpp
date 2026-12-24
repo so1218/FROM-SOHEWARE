@@ -27,7 +27,7 @@ TitleMenu::TitleMenu(Engine* engine)
     // 最高記録は、お金の絵と金額をまとめて中央にそろえる
     bestText_ = std::make_unique<Text>(engine_, "Title");
     bestIcon_ = std::make_unique<Sprite>(engine_);
-    bestIcon_->SetTexture("pouch");
+    bestIcon_->SetTexture("money_coin");
     bestIcon_->SetScreenAnchor({ 0.5f, 0.5f });
     bestIcon_->SetAnchorPoint({ 0.5f, 0.5f });
     bestIcon_->SetLayerOrder(31);
@@ -312,7 +312,7 @@ void TitleMenu::DrawBestRecord(float opacity)
     bestIcon_->SetPosition({ groupLeft + bestIconSize_ * 0.5f, basePosition.y + bestIconOffsetY_ });
     bestIcon_->SetSize({ bestIconSize_, bestIconSize_ });
     Vector4 iconColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-    const std::any savedColor = ParameterStore::GetInstance().GetAnyValue({ "Player" }, "Money_IconColor");
+    const std::any savedColor = ParameterStore::GetInstance().GetAnyValue({ "PlayerHud" }, "Money_IconColor");
     if (const Vector4* color = std::any_cast<Vector4>(&savedColor))
     {
         iconColor = *color;

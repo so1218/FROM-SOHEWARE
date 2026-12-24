@@ -32,7 +32,7 @@ void PlayerMoneyDisplay::BindProperties(PropertyBinder& binder)
             moneyText_->SetFont(fontName);
         });
 
-    binder.BindTexture("Money_IconTexture", &iconTextureName_, &iconTextureHandle_, "pouch", TextureType::UI);
+    binder.BindTexture("Money_IconTexture", &iconTextureName_, &iconTextureHandle_, "money_coin", TextureType::UI);
     binder.Bind("Money_IconScale", &iconScale_, iconScale_, 0.01f, 0.1f, 5.0f);
     binder.Bind("Money_IconGap", &iconGap_, iconGap_, 0.5f, -100.0f, 200.0f);
     binder.Bind("Money_IconOffsetY", &iconOffsetY_, iconOffsetY_, 0.5f, -100.0f, 100.0f);
