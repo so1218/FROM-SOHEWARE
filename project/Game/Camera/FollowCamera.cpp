@@ -248,18 +248,18 @@ void FollowCamera::DrawInspector()
     if (EditorGui::Section("普段", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("Normal Distance", "プレイヤーからの距離");
-        binder_->Draw("Normal LookAt Offset", "見る位置のずれ");
-        binder_->Draw("Normal Shoulder Offset", "肩越しのずれ (プレイヤーを横に寄せる)");
-        binder_->Draw("Normal FOV", "縦の視野角 (ラジアン)");
+        binder_->Draw("Normal LookAt Offset", "注視点オフセット");
+        binder_->Draw("Normal Shoulder Offset", "肩越しオフセット (プレイヤーを横に寄せる)");
+        binder_->Draw("Normal FOV", "FOV (ラジアン)");
         binder_->Draw("Normal Deadzone", "スティックのデッドゾーン");
     }
 
     if (EditorGui::Section("構えたとき", ImGuiTreeNodeFlags_DefaultOpen))
     {
         binder_->Draw("Aim Distance", "プレイヤーからの距離");
-        binder_->Draw("Aim Shoulder Offset", "肩越しのずれ");
-        binder_->Draw("Aim LookAt Offset", "見る位置のずれ");
-        binder_->Draw("Aim FOV", "縦の視野角 (ラジアン)");
+        binder_->Draw("Aim Shoulder Offset", "肩越しオフセット");
+        binder_->Draw("Aim LookAt Offset", "注視点オフセット");
+        binder_->Draw("Aim FOV", "FOV (ラジアン)");
         binder_->Draw("Aim Transition Time", "構えに切り替わる時間 (秒)");
         binder_->Draw("Aim Deadzone", "スティックのデッドゾーン");
         binder_->Draw("Aim Sens Multiplier", "スティックで回す速さの倍率");
@@ -305,7 +305,7 @@ void FollowCamera::DrawInspector()
     if (EditorGui::Section("岩や建物との当たり"))
     {
         binder_->Draw("Prop Collision Enable", "当たったら手前に寄せる");
-        binder_->Draw("Prop Collision Radius", "カメラの太さ (半径)");
+        binder_->Draw("Prop Collision Radius", "カメラの当たり判定の半径");
         binder_->Draw("Prop Collision Min Distance", "寄せるときの一番近い距離");
         binder_->Draw("Prop Collision Return Time", "離れたあと戻るまで (秒)");
     }

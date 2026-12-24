@@ -813,7 +813,7 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
 
     if (EditorGui::Section("追跡"))
     {
-        binder.Draw("MoveSpeed", "一番速いときの速さ");
+        binder.Draw("MoveSpeed", "最高速度");
         binder.Draw("Acceleration", "加速 (大きいほど機敏)");
         binder.Draw("KeepDistance", "プレイヤーとの水平距離");
         binder.Draw("KeepHeight", "プレイヤーより上の高さ");
@@ -869,7 +869,7 @@ void FloatingEnemyConfig::Draw(PropertyBinder& binder)
         binder.Draw("SpotIntensity", "明るさ");
         binder.Draw("SpotDistance", "届く距離");
         binder.Draw("SpotAngle", "照らす角度");
-        binder.Draw("SpotVolumetric", "霧の中の光の筋の強さ");
+        binder.Draw("SpotVolumetric", "ボリュメトリックの強さ");
         binder.Draw("SpotLocalDirection", "照らす向き (機体から見て -Z が正面)");
         EditorGui::SubHeading("状態ごとの色");
         binder.Draw("SpotColor", "巡回中の色");

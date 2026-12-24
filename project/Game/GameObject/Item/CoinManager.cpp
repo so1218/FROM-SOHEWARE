@@ -344,7 +344,7 @@ void CoinManager::DebugGui()
         binder_->Draw("MagnetDelay", "吸い寄せ始めるまで (秒)");
         binder_->Draw("MagnetRadius", "吸い寄せる距離 (当たり判定の表面から)");
         binder_->Draw("MagnetAcceleration", "吸い寄せる加速");
-        binder_->Draw("MagnetMaxSpeed", "吸い寄せる一番速い速さ");
+        binder_->Draw("MagnetMaxSpeed", "吸い寄せの最高速度");
         binder_->Draw("CollectRadius", "拾う範囲 (当たり判定の外側に広げる距離)");
         binder_->Draw("LifeTime", "消えるまで (秒)");
         binder_->Draw("BlinkTime", "消える前に点滅する時間 (秒)");

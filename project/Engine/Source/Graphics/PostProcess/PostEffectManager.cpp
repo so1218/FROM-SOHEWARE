@@ -666,9 +666,9 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         if (screenEffectSettings_.isVignetteEnabled)
         {
             ImGui::Indent();
-            binder.Draw(p + "Vignette/Amount", "暗さ");
+            binder.Draw(p + "Vignette/Amount", "強さ");
             binder.Draw(p + "Vignette/Radius", "半径");
-            binder.Draw(p + "Vignette/Softness", "ぼかし");
+            binder.Draw(p + "Vignette/Softness", "ソフトネス");
             binder.Draw(p + "Vignette/EllipseScale", "楕円の縦横比");
             binder.Draw(p + "Vignette/Color", "色");
             ImGui::Unindent();
@@ -678,28 +678,28 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         if (screenEffectSettings_.isChromaticAberrationEnabled)
         {
             ImGui::Indent();
-            binder.Draw(p + "ChromAberration/Offset", "ずれ (X, Y)");
+            binder.Draw(p + "ChromAberration/Offset", "オフセット (X, Y)");
             ImGui::Unindent();
         }
 
-        binder.Draw(p + "Pixelation/Enable", "ドット絵にする");
+        binder.Draw(p + "Pixelation/Enable", "ピクセル化を使う");
         if (screenEffectSettings_.isPixelationEnabled)
         {
             ImGui::Indent();
-            binder.Draw(p + "Pixelation/Size", "ドットの大きさ (ピクセル)");
+            binder.Draw(p + "Pixelation/Size", "ピクセルサイズ");
             ImGui::Unindent();
         }
 
-        binder.Draw(p + "RadialBlur/Enable", "放射状のぼかしを使う");
+        binder.Draw(p + "RadialBlur/Enable", "放射ブラーを使う");
         if (screenEffectSettings_.isRadialBlurEnabled)
         {
             ImGui::Indent();
-            binder.Draw(p + "RadialBlur/Strength", "ぼかしの強さ");
+            binder.Draw(p + "RadialBlur/Strength", "ブラーの強さ");
             binder.Draw(p + "RadialBlur/Center", "中心 (UV)");
             ImGui::Unindent();
         }
 
-        binder.Draw(p + "ScreenNoise/Enable", "砂嵐を使う");
+        binder.Draw(p + "ScreenNoise/Enable", "画面ノイズを使う");
         if (screenEffectSettings_.isScreenNoiseEnabled)
         {
             ImGui::Indent();
@@ -727,10 +727,10 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
 
     if (EditorGui::Section("ブルーム"))
     {
-        binder.Draw(p + "Bloom/Threshold", "光り始める明るさ");
-        binder.Draw(p + "Bloom/ExtractIntensity", "取り出す強さ");
+        binder.Draw(p + "Bloom/Threshold", "しきい値");
+        binder.Draw(p + "Bloom/ExtractIntensity", "抽出の強さ");
         binder.Draw(p + "Bloom/Radius", "広がる半径");
-        binder.Draw(p + "Bloom/CompositeIntensity", "重ねる強さ");
+        binder.Draw(p + "Bloom/CompositeIntensity", "合成の強さ");
     }
 
     if (EditorGui::Section("被写界深度"))
@@ -740,18 +740,18 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         binder.Draw(p + "DoF/FocusRange", "ピントが合う幅 (m)");
         binder.Draw(p + "DoF/BokehRadius", "ぼけの大きさ");
         binder.Draw(p + "DoF/TransitionRange", "ぼけきるまでの距離 (m)");
-        binder.Draw(p + "DoF/BokehHighlightThreshold", "玉ぼけになる明るさ");
-        binder.Draw(p + "DoF/BokehHighlightIntensity", "玉ぼけの強さ");
+        binder.Draw(p + "DoF/BokehHighlightThreshold", "ボケになる明るさ");
+        binder.Draw(p + "DoF/BokehHighlightIntensity", "ボケの強さ");
     }
 
     if (EditorGui::Section("ボリュメトリックフォグ"))
     {
         binder.Draw(p + "VolumetricFog/Enable", "使う");
 
-        EditorGui::SubHeading("光の散らばり方");
+        EditorGui::SubHeading("散乱");
         binder.Draw(p + "VolumetricFog/Albedo", "散乱の色");
         binder.Draw(p + "VolumetricFog/ExtinctionScale", "全体の濃さの倍率");
-        binder.Draw(p + "VolumetricFog/Anisotropy", "前に散らばる割合 (-1~1)");
+        binder.Draw(p + "VolumetricFog/Anisotropy", "異方性 (-1 ~ 1、正で前方に散乱)");
         binder.Draw(p + "VolumetricFog/AmbientLight", "環境光");
 
         EditorGui::SubHeading("高さと濃さ");
@@ -762,18 +762,18 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
         binder.Draw(p + "VolumetricFog/TerrainFollow", "地面に沿わせる割合 (0 = 世界の高さ、1 = 地面から)");
         binder.Draw(p + "VolumetricFog/TerrainFogOffset", "地面に沿うときの一番濃い高さ (地面から m)");
 
-        EditorGui::SubHeading("むらと形");
+        EditorGui::SubHeading("ノイズ");
         binder.Draw(p + "VolumetricFog/NoiseScale", "ノイズの大きさ");
         binder.Draw(p + "VolumetricFog/NoiseDistortion", "ノイズのゆがみ");
         binder.Draw(p + "VolumetricFog/WindSpeedMultiplier", "風で流れる速さの倍率");
         binder.Draw(p + "VolumetricFog/Coverage", "霧の量");
         binder.Draw(p + "VolumetricFog/Erosion", "縁の削り");
-        binder.Draw(p + "VolumetricFog/NoiseIntensity", "むらの強さ");
-        binder.Draw(p + "VolumetricFog/NoiseFeather", "むらの境目のぼかし");
+        binder.Draw(p + "VolumetricFog/NoiseIntensity", "ノイズの強さ");
+        binder.Draw(p + "VolumetricFog/NoiseFeather", "ノイズの境目のぼかし");
 
         EditorGui::SubHeading("描画");
         binder.Draw(p + "VolumetricFog/MaxDistance", "描く距離 (m)");
-        binder.Draw(p + "VolumetricFog/TemporalWeight", "前のフレームと混ぜる割合");
+        binder.Draw(p + "VolumetricFog/TemporalWeight", "テンポラルの合成率");
 
         EditorGui::SubHeading("ノイズ除去");
         binder.Draw(p + "VolumetricFog/BilateralBlurRadius", "半径");
@@ -855,10 +855,10 @@ void PostEffectManager::DebugGui(PropertyBinder& binder)
                 binder.Draw(vp + "WindDirection", "風の向き");
                 binder.Draw(vp + "WindSpeed", "風の速さ");
                 binder.Draw(vp + "NoiseScale", "ノイズの大きさ");
-                binder.Draw(vp + "NoiseIntensity", "むらの強さ");
+                binder.Draw(vp + "NoiseIntensity", "ノイズの強さ");
                 binder.Draw(vp + "Coverage", "霧の量");
                 binder.Draw(vp + "Erosion", "縁の削り");
-                binder.Draw(vp + "NoiseFeather", "むらの境目のぼかし");
+                binder.Draw(vp + "NoiseFeather", "ノイズの境目のぼかし");
                 binder.Draw(vp + "DistortionAmount", "流れのゆがみ");
                 binder.Draw(vp + "HeightFalloff", "上へ薄くなる速さ");
 

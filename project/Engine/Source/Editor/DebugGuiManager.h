@@ -9,6 +9,7 @@ class DebugCamera;
 class Engine;
 class ShaderDescriptorHeap;
 class PropertyBinder;
+class ParticleEditor;
 
 /// エディターの枠組みを出す
 /// 上のメニューバー、ゲームの絵を出すゲーム画面、アウトライナーとインスペクター、ログなどのツールのウィンドウ
@@ -67,6 +68,14 @@ private:
     /// 前のフレームの開き閉じで、変わったらimgui_layout.iniを書き直す
     std::vector<bool> previousWindowOpenStates_;
 
+    /// 元に戻す相手で、パーティクルエディターを触っている間だけそのプリセットの変更を戻す
+    enum class UndoTarget
+    {
+        Inspector,
+        ParticleEditor,
+    };
+    UndoTarget undoTarget_ = UndoTarget::Inspector;
+
     /// 描画の統計のタブが前に出て中身が見えていたか
     bool isRenderStatisticsVisible_ = false;
     /// 最初の並びを作ったあと、下のタブでログを前に出す
@@ -90,6 +99,18 @@ private:
     /// ゲーム画面ではないエディターのウィンドウを触っているか
     /// ゲーム画面を触っている間はゲームの操作(Ctrlでしゃがむなど)とぶつかるので、ショートカットを受け付けない
     bool IsEditorWindowFocused() const;
+
+    // 保存と元に戻すは、インスペクターの値とパーティクルのプリセットの両方を受け持つ
+    /// 保存していないファイルの名前で、パーティクルは「Particle/」を前に付ける
+    std::vector<std::string> CollectUnsavedFileNames() const;
+    void SaveAllChanges();
+    /// 最後に触ったウィンドウから、元に戻す相手を決める
+    void UpdateUndoTarget();
+    bool CanUndo() const;
+    bool CanRedo() const;
+    void Undo();
+    void Redo();
+    ParticleEditor* GetParticleEditor() const;
 
     // 上のメニューバー
     void DrawMainMenuBar();

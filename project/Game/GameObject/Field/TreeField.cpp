@@ -265,12 +265,12 @@ void TreeField::DebugGui()
         isPlacementChanged |= binder_->Draw("TrunkColliderRadius", "幹の当たり判定の半径 (大きさ 1 のとき)");
     }
 
-    if (EditorGui::Section("距離による省略"))
+    if (EditorGui::Section("描画距離"))
     {
-        isMaterialChanged |= binder_->Draw("MaxDrawDistance", "描く一番遠い距離");
-        isMaterialChanged |= binder_->Draw("TreeRadius", "画面外か調べるときの木の半径");
-        isMaterialChanged |= binder_->Draw("NearFadeMinDist", "カメラが近いとき見えなくなる距離");
-        isMaterialChanged |= binder_->Draw("NearFadeMaxDist", "カメラが近いとき透け始める距離");
+        isMaterialChanged |= binder_->Draw("MaxDrawDistance", "最大描画距離");
+        isMaterialChanged |= binder_->Draw("TreeRadius", "カリング用の木の半径");
+        isMaterialChanged |= binder_->Draw("NearFadeMinDist", "近接フェードで完全に消える距離");
+        isMaterialChanged |= binder_->Draw("NearFadeMaxDist", "近接フェード開始距離");
     }
 
     if (EditorGui::Section("葉"))
@@ -283,23 +283,23 @@ void TreeField::DebugGui()
         binder_->Draw("WindMap", "風のノイズテクスチャ");
         isMaterialChanged |= binder_->Draw("TreeHeight", "揺れの基準にする木の高さ");
         isMaterialChanged |= binder_->Draw("WindSpeedMult", "揺れの速さの倍率 (環境の風に対して)");
-        isMaterialChanged |= binder_->Draw("GustScale", "突風の模様の大きさ");
+        isMaterialChanged |= binder_->Draw("GustScale", "突風ノイズの大きさ");
         isMaterialChanged |= binder_->Draw("GustStrength", "突風の強さ");
         isMaterialChanged |= binder_->Draw("TrunkFlex", "幹のしなりやすさ");
         isMaterialChanged |= binder_->Draw("LeafFlutter", "葉の揺れ幅");
 
         EditorGui::SubHeading("質感");
-        isMaterialChanged |= binder_->Draw("DiffuseWrap", "光を裏へ回り込ませる量");
-        isMaterialChanged |= binder_->Draw("SSSStrength", "透けた光の強さ");
-        isMaterialChanged |= binder_->Draw("SSSColor", "透けた光の色");
-        isMaterialChanged |= binder_->Draw("AlphaCutoff", "透明にする境目のアルファ");
-        isMaterialChanged |= binder_->Draw("BaseRoughness", "粗さ");
-        isMaterialChanged |= binder_->Draw("BaseAO", "環境光の遮り (AO)");
+        isMaterialChanged |= binder_->Draw("DiffuseWrap", "ディフューズラップ");
+        isMaterialChanged |= binder_->Draw("SSSStrength", "SSS (透過光) の強さ");
+        isMaterialChanged |= binder_->Draw("SSSColor", "SSS (透過光) の色");
+        isMaterialChanged |= binder_->Draw("AlphaCutoff", "アルファのしきい値");
+        isMaterialChanged |= binder_->Draw("BaseRoughness", "ラフネス");
+        isMaterialChanged |= binder_->Draw("BaseAO", "AO");
 
         EditorGui::SubHeading("影");
         isMaterialChanged |= binder_->Draw("LeafShadowDensity", "影の濃さ");
-        isMaterialChanged |= binder_->Draw("LeafShadowBias", "深度のバイアス");
-        isMaterialChanged |= binder_->Draw("LeafShadowNormBias", "法線方向のバイアス");
+        isMaterialChanged |= binder_->Draw("LeafShadowBias", "深度バイアス");
+        isMaterialChanged |= binder_->Draw("LeafShadowNormBias", "法線バイアス");
     }
 
     if (EditorGui::Section("幹"))
@@ -309,15 +309,15 @@ void TreeField::DebugGui()
 
         EditorGui::SubHeading("質感");
         isMaterialChanged |= binder_->Draw("TrunkColor", "色");
-        isMaterialChanged |= binder_->Draw("TrunkRoughness", "粗さ");
+        isMaterialChanged |= binder_->Draw("TrunkRoughness", "ラフネス");
         isMaterialChanged |= binder_->Draw("TrunkNormalInt", "法線マップの強さ");
-        isMaterialChanged |= binder_->Draw("TrunkEnvMapInt", "環境マップの映り込みの強さ");
+        isMaterialChanged |= binder_->Draw("TrunkEnvMapInt", "環境マップの強さ");
 
         EditorGui::SubHeading("影");
         isMaterialChanged |= binder_->Draw("TrunkShadowDens", "影の濃さ");
-        isMaterialChanged |= binder_->Draw("TrunkShadowBias", "深度のバイアス");
-        isMaterialChanged |= binder_->Draw("TrunkShadowNBias", "法線方向のバイアス");
-        isMaterialChanged |= binder_->Draw("TrunkShadowSoft", "影の縁の柔らかさ");
+        isMaterialChanged |= binder_->Draw("TrunkShadowBias", "深度バイアス");
+        isMaterialChanged |= binder_->Draw("TrunkShadowNBias", "法線バイアス");
+        isMaterialChanged |= binder_->Draw("TrunkShadowSoft", "影の柔らかさ");
     }
 
     if (isPlacementChanged)

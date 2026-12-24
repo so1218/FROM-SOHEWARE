@@ -283,7 +283,7 @@ void EnvironmentProp::DebugGui()
                 }
             }
 
-            if (binder_->Draw("ColliderOffset", "中心のずれ"))
+            if (binder_->Draw("ColliderOffset", "中心オフセット"))
             {
                 ApplySettings();
             }
@@ -307,7 +307,7 @@ void EnvironmentProp::DebugGui()
             binder_->Draw("LightColor", "色");
             binder_->Draw("LightIntensity", "明るさ");
             binder_->Draw("LightRadius", "届く距離");
-            binder_->Draw("LightVolumetricScatteringIntensity", "霧の中の光の筋の強さ");
+            binder_->Draw("LightVolumetricScatteringIntensity", "ボリュメトリックの強さ");
             ImGui::Unindent();
         }
         EditorGui::TreePop();

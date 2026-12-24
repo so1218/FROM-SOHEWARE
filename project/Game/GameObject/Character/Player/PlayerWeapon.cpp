@@ -571,7 +571,7 @@ void PlayerWeapon::DebugGui()
         binder_->Draw("Muzzle Flash Color", "色");
         binder_->Draw("Muzzle Flash Intensity", "強さ");
         binder_->Draw("Muzzle Flash Radius", "届く距離");
-        binder_->Draw("Muzzle Flash Volumetric", "霧の中の光の筋の強さ");
+        binder_->Draw("Muzzle Flash Volumetric", "ボリュメトリックの強さ");
         binder_->Draw("Muzzle Flash Duration", "光っている時間 (秒)");
     }
 

@@ -595,8 +595,8 @@ void EnvironmentManager::DrawWeatherSettings()
 
     if (EditorGui::TreeNode("地面の質感"))
     {
-        binder_->Draw(p + "_V_Metal", "金属らしさ");
-        binder_->Draw(p + "_V_Rough", "粗さ");
+        binder_->Draw(p + "_V_Metal", "メタリック");
+        binder_->Draw(p + "_V_Rough", "ラフネス");
         binder_->Draw(p + "_V_EnvIntens", "環境マップの映り込み");
         binder_->Draw(p + "_V_RippleSize", "波紋の大きさ");
         binder_->Draw(p + "_V_NormalIntens", "法線の強さ");

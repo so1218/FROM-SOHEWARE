@@ -131,16 +131,16 @@ void GrassField::DebugGui()
     {
         binder_->Draw("RootColor", "根元の色");
         binder_->Draw("TipColor", "先端の色");
-        binder_->Draw("GrassNormalBlend", "法線を上に向ける割合");
-        binder_->Draw("SSSColor", "透けた光の色");
-        binder_->Draw("SSSStrength", "透けた光の強さ");
+        binder_->Draw("GrassNormalBlend", "法線の上向きブレンド");
+        binder_->Draw("SSSColor", "SSS (透過光) の色");
+        binder_->Draw("SSSStrength", "SSS (透過光) の強さ");
     }
 
     if (EditorGui::Section("風"))
     {
         binder_->Draw("WindMap", "風のノイズテクスチャ");
         binder_->Draw("WindSpeedMult", "突風の模様が流れる速さの倍率");
-        binder_->Draw("GustScale", "突風の模様の大きさ");
+        binder_->Draw("GustScale", "突風ノイズの大きさ");
         binder_->Draw("GustStrength", "突風の強さ");
         binder_->Draw("WindFlattenStrength", "風で下へ倒れる割合");
         binder_->Draw("FlutterAmount", "先端の震えの強さ");
@@ -156,25 +156,25 @@ void GrassField::DebugGui()
     if (EditorGui::Section("影"))
     {
         binder_->Draw("ShadowDensity", "影の濃さ");
-        binder_->Draw("ShadowBias", "深度のバイアス");
-        binder_->Draw("ShadowNormalBias", "法線方向のバイアス");
+        binder_->Draw("ShadowBias", "深度バイアス");
+        binder_->Draw("ShadowNormalBias", "法線バイアス");
     }
 
-    if (EditorGui::Section("距離による省略"))
+    if (EditorGui::Section("描画距離と LOD"))
     {
         EditorGui::SubHeading("カメラの近く");
-        binder_->Draw("NearFadeMinDist", "見えなくなる距離");
-        binder_->Draw("NearFadeMaxDist", "薄くなり始める距離");
+        binder_->Draw("NearFadeMinDist", "完全に消える距離");
+        binder_->Draw("NearFadeMaxDist", "フェード開始距離");
 
         EditorGui::SubHeading("遠く");
-        binder_->Draw("MaxDrawDistance", "描く一番遠い距離");
-        binder_->Draw("ThinStartDistance", "間引き始める距離");
-        binder_->Draw("MaxThinningRate", "一番遠くで間引く割合 (1 に近いほど消える)");
+        binder_->Draw("MaxDrawDistance", "最大描画距離");
+        binder_->Draw("ThinStartDistance", "間引き開始距離");
+        binder_->Draw("MaxThinningRate", "最大間引き率 (1 に近いほど消える)");
         binder_->Draw("MaxWidthMultiplier", "間引いた分を補う太さの倍率");
 
-        EditorGui::SubHeading("ポリゴン数の切り替え");
-        binder_->Draw("LodDistance1", "細かい形から中くらいに切り替える距離");
-        binder_->Draw("LodDistance2", "中くらいから粗い形に切り替える距離");
+        EditorGui::SubHeading("LOD");
+        binder_->Draw("LodDistance1", "LOD1 に切り替える距離");
+        binder_->Draw("LodDistance2", "LOD2 に切り替える距離");
     }
 
     if (EditorGui::Section("延焼"))

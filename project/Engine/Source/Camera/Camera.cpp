@@ -41,7 +41,7 @@ void Camera::DebugGui(PropertyBinder& binder)
 
     binder.Draw(keyPrefix + "Position", "位置");
     binder.Draw(keyPrefix + "RotationEuler", "回転 (ラジアン)");
-    binder.Draw(keyPrefix + "FOV", "縦の視野角 (ラジアン)");
+    binder.Draw(keyPrefix + "FOV", "FOV (ラジアン)");
     binder.Draw(keyPrefix + "NearClip", "ニアクリップ (m)");
     binder.Draw(keyPrefix + "FarClip", "ファークリップ (m)");
 }

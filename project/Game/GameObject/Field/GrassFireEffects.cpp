@@ -449,7 +449,7 @@ void GrassFireEffects::DebugGui()
         binder_->Draw("LightIntensity", "強さ");
         binder_->Draw("LightRadius", "届く距離");
         binder_->Draw("LightHeight", "地面からの高さ");
-        binder_->Draw("LightVolumetricIntensity", "霧の中の光の筋の強さ");
+        binder_->Draw("LightVolumetricIntensity", "ボリュメトリックの強さ");
         binder_->Draw("LightGatherRadius", "一番強い所からまとめる範囲 (m)");
         binder_->Draw("LightSpreadRadiusRate", "火の広がりに応じて届く距離を伸ばす割合");
     }

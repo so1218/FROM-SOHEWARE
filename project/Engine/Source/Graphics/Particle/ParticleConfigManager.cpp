@@ -289,9 +289,8 @@ void ParticleConfigManager::LoadAllParticleDefinitions()
     LOG_INFO("パーティクルの設定を {} 個読んだ", particleSystem_->definitions_.size());
 }
 
-void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& presetName)
+nlohmann::json ParticleConfigManager::MakeDefinitionJson(const ParticleDefinition& definition)
 {
-    const auto& definition = particleSystem_->definitions_.at(presetName);
     const auto& config = definition.particleConfig;
     const auto& emitterConfig = definition.emitterConfig;
 
@@ -422,16 +421,23 @@ void ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& pres
         { "ParticleConfig", particleConfigJson },
         { "EmitterConfig", emitterConfigJson }
     };
+    return rootJson;
+}
+
+bool ParticleConfigManager::SaveParticleDefinitionToJson(const std::string& presetName)
+{
+    const nlohmann::json rootJson = MakeDefinitionJson(particleSystem_->definitions_.at(presetName));
 
     std::string filename = particleSystem_->kConfigDirectoryPath + presetName + ".json";
     std::ofstream ofs(filename);
     if (!ofs)
     {
         DevError::Report(std::format("パーティクルの設定を保存できなかった: {}\nファイルが読み取り専用になっていないか確認する", filename));
-        return;
+        return false;
     }
 
     ofs << rootJson.dump(4);
+    return true;
 }
 
 }

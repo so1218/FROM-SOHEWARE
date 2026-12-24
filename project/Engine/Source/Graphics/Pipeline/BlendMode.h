@@ -3,7 +3,7 @@
 namespace FS
 {
 
-/// モデルやパーティクルの重ね方
+/// モデルやパーティクルのブレンドモード
 enum BlendMode
 {
     kBlendModeNone,
@@ -14,7 +14,7 @@ enum BlendMode
     kBlendModeScreen,
     kBlendModeExclusion,
 
-    /// 種類の数で、重ね方としては使わない
+    /// 種類の数で、ブレンドモードとしては使わない
     kCountOfBlendMode,
 };
 

@@ -118,7 +118,7 @@ void Ball::OnCollisionEnter(Collider* mine, Collider* other)
 
 1. 「パーティクルエディター」ウィンドウのプリセットで `gemSparkle` を選ぶ
 2. 色・大きさ・数・寿命などを変える。変えた内容はすぐ画面に反映される (ジェムを拾って確かめる)
-3. 「セーブ」を押すと `gemSparkle.json` に保存される
+3. 「保存」(または Ctrl+S) を押すと `gemSparkle.json` に保存される
 
 画像を使った火花や煙を作るときは、画像を `Assets/Textures/Particles/` に置くと、エディターのテクスチャの選択に出てきます。
 別のエフェクトを作るときは、`gemSparkle.json` をコピーして名前を変え、起動し直してから調整してください。

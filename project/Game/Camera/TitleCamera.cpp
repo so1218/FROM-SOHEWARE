@@ -106,7 +106,7 @@ void TitleCamera::DrawInspector()
 
     binder_->Draw("Position", "位置");
     binder_->Draw("Rotation", "向き (度)");
-    binder_->Draw("Fov", "縦の視野角 (ラジアン)");
+    binder_->Draw("Fov", "FOV (ラジアン)");
     binder_->Draw("SwayAmount", "揺れの大きさ");
     binder_->Draw("SwaySpeed", "揺れの速さ");
 

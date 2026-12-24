@@ -185,11 +185,11 @@ void FoliageField::DebugGui()
     }
 
     // 生える範囲とハイトマップは地形から取る
-    if (FS::EditorGui::Section("距離による省略", ImGuiTreeNodeFlags_DefaultOpen))
+    if (FS::EditorGui::Section("描画距離と間引き", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("MaxDrawDistance", "描く一番遠い距離");
-        binder_->Draw("ThinStartDistance", "間引き始める距離");
-        binder_->Draw("MaxThinningRate", "一番遠くで間引く割合");
+        binder_->Draw("MaxDrawDistance", "最大描画距離");
+        binder_->Draw("ThinStartDistance", "間引き開始距離");
+        binder_->Draw("MaxThinningRate", "最大間引き率");
 
         if (ImGui::Button("今すぐ作り直す"))
         {
@@ -216,7 +216,7 @@ void FoliageField::DebugGui()
             binder_->Draw(prefix + "Albedo", "テクスチャ");
             binder_->Draw(prefix + "BaseColor", "色");
             binder_->Draw(prefix + "ColorIntensity", "明るさの倍率");
-            binder_->Draw(prefix + "AlphaCutoff", "透明にする境目のアルファ");
+            binder_->Draw(prefix + "AlphaCutoff", "アルファのしきい値");
             binder_->Draw(prefix + "ShadowDensity", "影の濃さ");
 
             FS::EditorGui::SubHeading("風");

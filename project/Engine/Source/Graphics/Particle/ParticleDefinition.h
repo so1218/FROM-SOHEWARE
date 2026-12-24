@@ -198,7 +198,7 @@ struct AttractionModule
     float strength = 1.0f;
 };
 
-/// 跡の帯をカメラに向けるか、粒の向きに合わせるか
+/// トレイルをカメラに向けるか、粒の回転に合わせるか
 enum class TrailAlignment
 {
     View,

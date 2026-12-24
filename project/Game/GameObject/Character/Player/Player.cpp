@@ -932,7 +932,7 @@ void Player::DrawInspector()
 
     if (EditorGui::Section("当たり判定"))
     {
-        binder_->Draw("ColliderOffset", "位置のずれ");
+        binder_->Draw("ColliderOffset", "オフセット");
         binder_->Draw("ColliderSize", "大きさ (幅・高さ・奥行き)");
     }
 

@@ -368,9 +368,9 @@ void FireflyField::DebugGui()
     ImGui::Text("出る量: %.2f / 描いている数: %d / ライト: %d / 近くの集まり: %d",
         CalculateActivity(), submittedCount_, submittedLightCount_, static_cast<int>(clusters_.size()));
 
-    if (EditorGui::Section("居場所と数", ImGuiTreeNodeFlags_DefaultOpen))
+    if (EditorGui::Section("配置と数", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        binder_->Draw("CellSize", "居場所を決めるマスの大きさ (m)");
+        binder_->Draw("CellSize", "配置を決めるマスの大きさ (m)");
         binder_->Draw("BaseDensity", "集まりの外の数 (1 m² あたり)");
         binder_->Draw("ClusterDensity", "集まりの真ん中の数 (1 m² あたり)");
         binder_->Draw("ClusterCellSize", "集まりを置くか決めるマスの大きさ (m)");
@@ -426,7 +426,7 @@ void FireflyField::DebugGui()
         binder_->Draw("LightIntensity", "強さ");
         binder_->Draw("LightRadius", "届く距離 (m)");
         binder_->Draw("LightHeight", "地面からの高さ (m)");
-        binder_->Draw("LightVolumetricIntensity", "霧の中の光の筋の強さ");
+        binder_->Draw("LightVolumetricIntensity", "ボリュメトリックの強さ");
     }
 
     Inspector::End();

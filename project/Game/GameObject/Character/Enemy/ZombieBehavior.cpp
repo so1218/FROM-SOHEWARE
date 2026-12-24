@@ -847,7 +847,7 @@ void ZombieConfig::Draw(PropertyBinder& binder)
     if (EditorGui::Section("頭"))
     {
         binder.Draw("HeadRadius", "頭の当たり判定の半径");
-        binder.Draw("HeadOffset", "頭の骨からのずれ");
+        binder.Draw("HeadOffset", "頭の骨からのオフセット");
         binder.Draw("HeadDamageRate", "頭に当たったときのダメージ (倍)");
         binder.Draw("FlinchAnimSpeed", "ひるむアニメーション (humanHit) の速さ (遅いほど長くひるむ)");
         binder.Draw("FlinchEndTime", "ひるむアニメーションをどこまで流すか (0 ~ 1)");

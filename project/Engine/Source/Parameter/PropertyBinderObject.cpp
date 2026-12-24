@@ -313,14 +313,14 @@ void PropertyBinder::DrawTextElement(const std::string& groupName, const std::st
         Draw(prefix + "LineSpacing", labelPrefix + "行間 (倍)");
         Draw(prefix + "CharSpacing", labelPrefix + "字間 (ピクセル)");
         Draw(prefix + "Color", labelPrefix + "文字の色");
-        Draw(prefix + "OutlineWidth", labelPrefix + "縁取りの太さ");
-        Draw(prefix + "OutlineColor", labelPrefix + "縁取りの色");
+        Draw(prefix + "OutlineWidth", labelPrefix + "アウトラインの太さ");
+        Draw(prefix + "OutlineColor", labelPrefix + "アウトラインの色");
 
         EditorGui::SubHeading("影");
         Draw(prefix + "ShadowColor", labelPrefix + "影の色 (アルファ 0 で出さない)");
-        Draw(prefix + "ShadowOffset", labelPrefix + "影のずれ (ピクセル)");
+        Draw(prefix + "ShadowOffset", labelPrefix + "影のオフセット (ピクセル)");
         Draw(prefix + "ShadowSoftness", labelPrefix + "影のぼかし (ピクセル)");
-        Draw(prefix + "ShadowSpread", labelPrefix + "影を太らせる量 (ピクセル)");
+        Draw(prefix + "ShadowSpread", labelPrefix + "影の広がり (ピクセル)");
 
         ImGui::Unindent(12.0f);
     }
@@ -736,14 +736,14 @@ bool PropertyBinder::DrawMaterialUI(ModelType* targetModel, const std::string& p
             ImGui::Indent(10.0f);
             if (currentMode == 3)
             {
-                isChanged |= Draw(materialPrefix + "Roughness", labelPrefix + "粗さ");
-                isChanged |= Draw(materialPrefix + "Metalness", labelPrefix + "金属らしさ");
+                isChanged |= Draw(materialPrefix + "Roughness", labelPrefix + "ラフネス");
+                isChanged |= Draw(materialPrefix + "Metalness", labelPrefix + "メタリック");
             }
             else
             {
-                isChanged |= Draw(materialPrefix + "Shininess", labelPrefix + "光沢の鋭さ");
+                isChanged |= Draw(materialPrefix + "Shininess", labelPrefix + "スペキュラの鋭さ");
                 isChanged |= Draw(materialPrefix + "SpecColor", labelPrefix + "スペキュラの色");
-                isChanged |= Draw(materialPrefix + "DiffuseRef", labelPrefix + "拡散反射率");
+                isChanged |= Draw(materialPrefix + "DiffuseRef", labelPrefix + "ディフューズの反射率");
             }
             ImGui::Unindent(10.0f);
 

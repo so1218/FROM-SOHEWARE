@@ -18,6 +18,8 @@
 #include "BufferViewer.h"
 #include "Logger.h"
 #include "RenderStatistics.h"
+#include "ParticleSystem.h"
+#include "ParticleEditor.h"
 
 namespace FS
 {
@@ -164,6 +166,7 @@ void DebugGuiManager::EndFrame()
         isLogTabFocusRequested_ = true;
     }
 
+    UpdateUndoTarget();
     HandleShortcuts();
     DrawMainMenuBar();
     DrawMenuPopups();
@@ -219,23 +222,122 @@ void DebugGuiManager::HandleShortcuts()
 
     if (ImGui::IsKeyPressed(ImGuiKey_S, false))
     {
-        ParameterStore::GetInstance().SaveChangedFiles();
+        SaveAllChanges();
     }
     if (ImGui::IsKeyPressed(ImGuiKey_Z, true))
     {
         if (io.KeyShift)
         {
-            PropertyBinder::Redo();
+            Redo();
         }
         else
         {
-            PropertyBinder::Undo();
+            Undo();
         }
     }
     if (ImGui::IsKeyPressed(ImGuiKey_Y, true))
     {
-        PropertyBinder::Redo();
+        Redo();
     }
+}
+
+ParticleEditor* DebugGuiManager::GetParticleEditor() const
+{
+    ParticleSystem* particleSystem = engine_->GetParticleSystem();
+    return particleSystem ? particleSystem->GetEditor() : nullptr;
+}
+
+std::vector<std::string> DebugGuiManager::CollectUnsavedFileNames() const
+{
+    std::vector<std::string> fileNames;
+    for (const std::string& fileName : ParameterStore::GetInstance().GetUnsavedFileNames())
+    {
+        fileNames.push_back(fileName + ".json");
+    }
+    if (const ParticleEditor* particleEditor = GetParticleEditor())
+    {
+        for (const std::string& presetName : particleEditor->GetUnsavedPresetNames())
+        {
+            fileNames.push_back("Particle/" + presetName + ".json");
+        }
+    }
+    return fileNames;
+}
+
+void DebugGuiManager::SaveAllChanges()
+{
+    ParameterStore::GetInstance().SaveChangedFiles();
+    if (ParticleEditor* particleEditor = GetParticleEditor())
+    {
+        particleEditor->SaveChangedPresets();
+    }
+}
+
+void DebugGuiManager::UpdateUndoTarget()
+{
+    const ImGuiWindow* focusedWindow = ImGui::GetCurrentContext()->NavWindow;
+    if (!focusedWindow)
+    {
+        return;
+    }
+    // メニューを開いている間は、開く前に触っていたウィンドウを相手のままにする
+    if (focusedWindow->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_ChildMenu | ImGuiWindowFlags_Tooltip))
+    {
+        return;
+    }
+    const ImGuiWindow* rootWindow = focusedWindow->RootWindow;
+    if (std::strcmp(rootWindow->Name, "##MainMenuBar") == 0)
+    {
+        return;
+    }
+    const bool isParticleEditor = rootWindow->ID == ImHashStr(EditorWindowName::kParticleEditor);
+    undoTarget_ = isParticleEditor ? UndoTarget::ParticleEditor : UndoTarget::Inspector;
+}
+
+bool DebugGuiManager::CanUndo() const
+{
+    if (undoTarget_ == UndoTarget::ParticleEditor)
+    {
+        const ParticleEditor* particleEditor = GetParticleEditor();
+        return particleEditor && particleEditor->CanUndo();
+    }
+    return PropertyBinder::CanUndo();
+}
+
+bool DebugGuiManager::CanRedo() const
+{
+    if (undoTarget_ == UndoTarget::ParticleEditor)
+    {
+        const ParticleEditor* particleEditor = GetParticleEditor();
+        return particleEditor && particleEditor->CanRedo();
+    }
+    return PropertyBinder::CanRedo();
+}
+
+void DebugGuiManager::Undo()
+{
+    if (undoTarget_ == UndoTarget::ParticleEditor)
+    {
+        if (ParticleEditor* particleEditor = GetParticleEditor())
+        {
+            particleEditor->Undo();
+        }
+        return;
+    }
+    PropertyBinder::Undo();
+}
+
+void DebugGuiManager::Redo()
+{
+    if (undoTarget_ == UndoTarget::ParticleEditor)
+    {
+        if (ParticleEditor* particleEditor = GetParticleEditor())
+        {
+            particleEditor->Redo();
+        }
+        return;
+    }
+    PropertyBinder::Redo();
 }
 
 void DebugGuiManager::DrawMainMenuBar()
@@ -261,17 +363,17 @@ void DebugGuiManager::DrawFileMenu()
 {
     if (!ImGui::BeginMenu("ファイル")) return;
 
-    const std::vector<std::string> unsavedFileNames = ParameterStore::GetInstance().GetUnsavedFileNames();
+    const std::vector<std::string> unsavedFileNames = CollectUnsavedFileNames();
     if (ImGui::MenuItem("すべて保存", "Ctrl+S", false, !unsavedFileNames.empty()))
     {
-        ParameterStore::GetInstance().SaveChangedFiles();
+        SaveAllChanges();
     }
     if (!unsavedFileNames.empty() && ImGui::IsItemHovered())
     {
         std::string fileList;
         for (const std::string& fileName : unsavedFileNames)
         {
-            fileList += fileName + ".json\n";
+            fileList += fileName + "\n";
         }
         fileList.pop_back();
         ImGui::SetTooltip("%s", fileList.c_str());
@@ -294,13 +396,13 @@ void DebugGuiManager::DrawEditMenu()
 {
     if (!ImGui::BeginMenu("編集")) return;
 
-    if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, PropertyBinder::CanUndo()))
+    if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, CanUndo()))
     {
-        PropertyBinder::Undo();
+        Undo();
     }
-    if (ImGui::MenuItem("やり直す", "Ctrl+Y", false, PropertyBinder::CanRedo()))
+    if (ImGui::MenuItem("やり直す", "Ctrl+Y", false, CanRedo()))
     {
-        PropertyBinder::Redo();
+        Redo();
     }
     ImGui::EndMenu();
 }
@@ -371,7 +473,7 @@ void DebugGuiManager::DrawMenuBarStatus()
     TimeManager& time = TimeManager::GetInstance();
     const ImGuiStyle& style = ImGui::GetStyle();
 
-    const std::vector<std::string> unsavedFileNames = ParameterStore::GetInstance().GetUnsavedFileNames();
+    const std::vector<std::string> unsavedFileNames = CollectUnsavedFileNames();
     const std::string unsavedLabel = std::format("{} 保存していない変更 {}", EditorIcon::kDot, unsavedFileNames.size());
     const std::string pauseLabel = time.IsPaused() ? EditorGui::WithIcon(EditorIcon::kPlay, "再開") : EditorGui::WithIcon(EditorIcon::kPause, "一時停止");
     const float speedWidth = ImGui::GetFontSize() * 7.0f;
@@ -398,7 +500,7 @@ void DebugGuiManager::DrawMenuBarStatus()
             std::string fileList;
             for (const std::string& fileName : unsavedFileNames)
             {
-                fileList += fileName + ".json\n";
+                fileList += fileName + "\n";
             }
             ImGui::SetTooltip("%s保存は Ctrl+S か「ファイル」→「すべて保存」", fileList.c_str());
         }
